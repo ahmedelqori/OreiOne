@@ -1,6 +1,6 @@
 // The Sandboxes page: a production org's sandboxes, each copy Salesforce is
 // making of them with its progress, and creating, cloning, refreshing,
-// activating and deleting them. When a copy sfDesk started is done, sfDesk
+// activating and deleting them. When a copy mdivo-sf started is done, mdivo-sf
 // signs in to the sandbox so it shows up in Connections.
 
 import { ArrowDown, ArrowUp, Boxes, ChevronsUpDown, Ellipsis, ExternalLink, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
@@ -109,7 +109,7 @@ type Dialog =
 export function SandboxesView({ visible }: { visible: boolean }) {
   const { s, act, native } = useStore();
   const { t, mac } = useUi();
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.sandboxes', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.sandboxes', loadPrefs);
   const prods = productionOrgs(s.orgs);
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   // The production org follows the active connection: the org itself, or the one a
@@ -149,7 +149,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   const lastRead = useRef<Record<string, number>>({});
   const retry = useRef<Record<string, { misses: number; at: number }>>({});
   const reading = useRef(new Set<string>());
-  /** Sandboxes sfDesk created, by production org and name, with the connection name the person gave. */
+  /** Sandboxes mdivo-sf created, by production org and name, with the connection name the person gave. */
   const started = useRef(new Map<string, string | null>());
 
   const putList = (who: string, list: Sandbox[]) => {
@@ -176,10 +176,10 @@ export function SandboxesView({ visible }: { visible: boolean }) {
         }
         await act.reloadOrgs();
         const as = named ?? alias;
-        act.toast(auto ? `${sb.name} is ready, and sfDesk signed in to it${as ? ` as ${as}` : ''}` : `Signed in to ${sb.name}${as ? ` as ${as}` : ''}`, 'ok', { label: 'Make active', run: () => act.setActive(username) });
+        act.toast(auto ? `${sb.name} is ready, and mdivo-sf signed in to it${as ? ` as ${as}` : ''}` : `Signed in to ${sb.name}${as ? ` as ${as}` : ''}`, 'ok', { label: 'Make active', run: () => act.setActive(username) });
         return true;
       } catch (e) {
-        act.toast(auto ? `${sb.name} is ready, but sfDesk couldn’t sign in to it: ${errorText(e)}` : errorText(e), 'error');
+        act.toast(auto ? `${sb.name} is ready, but mdivo-sf couldn’t sign in to it: ${errorText(e)}` : errorText(e), 'error');
         return false;
       } finally {
         setSigning((p) => p.filter((k) => k !== key));
@@ -305,7 +305,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
     if (r.what === 'newSandbox' && prod) setDialog({ kind: 'create', prod, source: null });
   });
 
-  /** A copy sfDesk started. A new sandbox gets signed in to when it's ready; a refreshed one when it has a connection already. */
+  /** A copy mdivo-sf started. A new sandbox gets signed in to when it's ready; a refreshed one when it has a connection already. */
   const onStarted = (org: Org, copy: Copy, info: { name: string; type: string; description?: string | null; sourceId?: string | null; sourceName?: string | null }, alias: string | null | undefined) => {
     if (alias !== undefined) started.current.set(keyOf(org.username, info.name), alias);
     putList(org.username, withStarted(listsRef.current[org.username] ?? [], copy, info));
@@ -430,7 +430,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   } else if (!prod) {
     body = (
       <Empty title={s.orgs.length ? 'Connect a production org to see its sandboxes' : 'Add a production org to see its sandboxes'}>
-        Sandboxes belong to a production org. Add yours as a connection, and sfDesk lists its sandboxes here and follows each copy while Salesforce makes it.
+        Sandboxes belong to a production org. Add yours as a connection, and mdivo-sf lists its sandboxes here and follows each copy while Salesforce makes it.
         <div style={{ marginTop: 14 }}>
           <PrimaryButton
             onClick={() => {
@@ -943,7 +943,7 @@ function CreateDialog({ prod, source: from, sandboxes, sources, onClose, onStart
     setError(null);
     try {
       const r = await act.tool(prod, line, (b, target) => b.sandboxCreate({ ...input, target }));
-      act.toast(`Salesforce is ${source ? 'cloning' : 'creating'} ${input.name}. sfDesk signs in to it when it’s ready.`);
+      act.toast(`Salesforce is ${source ? 'cloning' : 'creating'} ${input.name}. mdivo-sf signs in to it when it’s ready.`);
       onStarted(normalizeCopy(r.result), input, source);
     } catch (e) {
       setError(e);
@@ -954,7 +954,7 @@ function CreateDialog({ prod, source: from, sandboxes, sources, onClose, onStart
   const show = (p: string | null) => (tried ? p : null);
   return (
     <Modal onClose={onClose} labelledBy="od-sbnew-title" width={600}>
-      <DialogTitle id="od-sbnew-title" title={from ? `Clone ${from.name}` : 'New sandbox'} sub={<>In {prod.name}. Salesforce makes the copy in the background, which takes from minutes to days. sfDesk follows it here, even on other pages.</>} onClose={onClose} />
+      <DialogTitle id="od-sbnew-title" title={from ? `Clone ${from.name}` : 'New sandbox'} sub={<>In {prod.name}. Salesforce makes the copy in the background, which takes from minutes to days. mdivo-sf follows it here, even on other pages.</>} onClose={onClose} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1022,7 +1022,7 @@ function CreateDialog({ prod, source: from, sandboxes, sources, onClose, onStart
           <Labeled id="od-sb-desc" label="Description" hint="Optional. Shows in Setup and here.">
             <input id="od-sb-desc" type="text" value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Testing the spring release" style={fieldStyle(t)} />
           </Labeled>
-          <Labeled id="od-sb-alias" label="Connection name" hint="When it’s ready, sfDesk signs in and adds it to Connections with this name." problem={show(problems.alias)}>
+          <Labeled id="od-sb-alias" label="Connection name" hint="When it’s ready, mdivo-sf signs in and adds it to Connections with this name." problem={show(problems.alias)}>
             <input id="od-sb-alias" type="text" value={connection} spellCheck={false} autoComplete="off" onChange={(e) => setAlias(e.target.value)} placeholder="e.g. acme-uat2" style={fieldStyle(t)} />
           </Labeled>
         </div>
@@ -1232,7 +1232,7 @@ function DeleteDialog({ prod, sb, linked, onClose, onDone }: { prod: Org; sb: Sa
         await act.tool(linked.org, cmd.logout(linked.org), (b, target) => b.orgLogout(target));
         await act.reloadOrgs();
       } catch {
-        act.toast(`Salesforce is deleting ${sb.name}, but sfDesk couldn’t remove the ${linked.org.name} connection`, 'error');
+        act.toast(`Salesforce is deleting ${sb.name}, but mdivo-sf couldn’t remove the ${linked.org.name} connection`, 'error');
         onDone();
         return;
       }
@@ -1322,7 +1322,7 @@ function SignInDialog({ prod, sb, onClose, onSignIn }: { prod: Org; sb: Sandbox;
   };
   return (
     <Modal onClose={onClose} labelledBy="od-sbsign-title" width={500}>
-      <DialogTitle id="od-sbsign-title" title={`Sign in to ${sb.name}`} sub={<>sfDesk signs in with {prod.name}’s sign-in, as {user}. Salesforce copies your production user into every sandbox.</>} onClose={onClose} />
+      <DialogTitle id="od-sbsign-title" title={`Sign in to ${sb.name}`} sub={<>mdivo-sf signs in with {prod.name}’s sign-in, as {user}. Salesforce copies your production user into every sandbox.</>} onClose={onClose} />
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -152,7 +152,7 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
   const { s } = useStore();
   const { t, mac } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.orginfo', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.orginfo', loadPrefs);
   const overview = useOrgData(active, cmd.orgOverview, (b, target) => b.orgOverview(target), normalizeOverview, false);
   const limits = useOrgData(active, cmd.orgLimits, (b, target) => b.orgLimits(target), normalizeLimits, true);
   const licenses = useOrgData(active, cmd.orgLicenses, (b, target) => b.orgLicenses(target), normalizeLicenses, true);

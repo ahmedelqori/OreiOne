@@ -125,14 +125,12 @@ export function Sidebar() {
   const width = sidebarWidth(mac, collapsed, s.buttons);
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   // Updates show only when there is one, or one is under way.
-  const app = s.appUpd;
   const cli = s.cliUpd;
-  const appNews = ['available', 'downloading', 'ready', 'restarting'].includes(app.state);
   const cliNews = cli.state === 'available' || cli.state === 'updating';
-  const busy = ['downloading', 'ready', 'restarting'].includes(app.state) || cli.state === 'updating';
-  const newsKey = `${appNews ? app.version : ''}|${cliNews ? cli.latest : ''}`;
+  const busy = cli.state === 'updating';
+  const newsKey = cliNews ? (cli.latest ?? '') : '';
   const [later, setLater] = useState('');
-  const anyUpdate = (appNews || cliNews) && (busy || later !== newsKey);
+  const anyUpdate = cliNews && (busy || later !== newsKey);
   const reminder = useReminderNote();
   const pages = shownPages(s.settings);
   const keys = shownPageKeys(s.settings);
@@ -284,7 +282,7 @@ export function Sidebar() {
                 <span aria-hidden style={{ position: 'absolute', top: Math.round(size / 5), right: Math.round(size / 5), width: 8, height: 8, borderRadius: '50%', background: t.accent }} />
               </RailButton>
             )}
-            <RailButton size={size} label="About sfDesk" tip="About sfDesk" onClick={() => act.set({ dialog: 'about', pop: null })}>
+            <RailButton size={size} label="About mdivo-sf" tip="About mdivo-sf" onClick={() => act.set({ dialog: 'about', pop: null })}>
               <Info size={icon} strokeWidth={1.8} aria-hidden />
             </RailButton>
             <RailButton size={size} label="Settings" tip={`Settings (${mac ? '⌘,' : 'Ctrl+,'})`} onClick={() => togglePop('settings')} expanded={s.pop === 'settings'}>
@@ -382,22 +380,20 @@ export function Sidebar() {
                   <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 8, marginTop: 5, borderRadius: '50%', background: t.accent }} />
                   <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: 1 }}>
                     <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-                      {app.state === 'ready' ? 'Restart to finish updating' : app.state === 'restarting' ? 'Restarting…' : busy ? 'Updating…' : appNews && cliNews ? '2 updates available' : 'Update available'}
+                      {busy ? 'Updating…' : 'Update available'}
                     </span>
-                    {appNews && <span style={{ fontSize: 11.5, color: t.sideText2 }}>sfDesk {app.version}</span>}
-                    {cliNews && <span style={{ fontSize: 11.5, color: t.sideText2 }}>Salesforce CLI {cli.latest}</span>}
+                    <span style={{ fontSize: 11.5, color: t.sideText2 }}>Salesforce CLI {cli.latest}</span>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
                     type="button"
-                    onClick={() => (app.state === 'ready' ? act.restartApp() : togglePop('upd'))}
-                    aria-haspopup={app.state === 'ready' ? undefined : 'dialog'}
-                    aria-expanded={app.state === 'ready' ? undefined : s.pop === 'upd'}
-                    disabled={app.state === 'restarting'}
+                    onClick={() => togglePop('upd')}
+                    aria-haspopup="dialog"
+                    aria-expanded={s.pop === 'upd'}
                     style={{ flex: 1, height: 28, border: 0, borderRadius: t.btnRadius, background: t.accent, boxShadow: t.primaryShadow, color: '#ffffff', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                   >
-                    {app.state === 'ready' ? 'Restart' : busy ? 'Details' : 'Update'}
+                    {busy ? 'Details' : 'Update'}
                   </button>
                   {!busy && (
                     <button type="button" onClick={() => setLater(newsKey)} style={{ height: 28, padding: '0 10px', borderRadius: t.btnRadius, border: t.sideBtnBorder, background: t.sideBtnBg, color: t.sideText, fontSize: 12.5, whiteSpace: 'nowrap' }}>
@@ -424,8 +420,8 @@ export function Sidebar() {
                 type="button"
                 className="od-act"
                 onClick={() => act.set({ dialog: 'about', pop: null })}
-                aria-label="About sfDesk"
-                title="About sfDesk"
+                aria-label="About mdivo-sf"
+                title="About mdivo-sf"
                 style={{ flex: '0 0 auto', width: t.navH, height: t.navH, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: t.navRadius, background: 'transparent', color: t.sideText }}
               >
                 <Info size={16} strokeWidth={1.8} aria-hidden />

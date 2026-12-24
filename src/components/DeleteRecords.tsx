@@ -66,7 +66,7 @@ export function SelectionBar({
             {searching && ' matching'}
           </button>
         )}
-        {tooMany && <span style={{ color: t.danger }}> · sfDesk deletes up to {MAX_DELETE.toLocaleString()} at a time.</span>}
+        {tooMany && <span style={{ color: t.danger }}> · mdivo-sf deletes up to {MAX_DELETE.toLocaleString()} at a time.</span>}
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
         <button type="button" className="od-act" onClick={onClear} style={{ ...link, height: 28, padding: '0 10px', color: t.text, fontWeight: 500 }}>
@@ -265,7 +265,7 @@ export function DeleteRecordsDialog({
         {unfetched > 0 && <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Salesforce found {unfetched.toLocaleString()} more matching records that sf didn’t fetch. They aren’t deleted.</p>}
         {askProd && !running ? (
           <Note>
-            <strong>{askProd.orgId ? `${org.name} is a production org.` : `sfDesk couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Deleting removes real data that people and automations use.
+            <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Deleting removes real data that people and automations use.
           </Note>
         ) : (
           prod && !running && <Note><strong>{org.name} is a production org.</strong> Deleting removes real data that people and automations use.</Note>

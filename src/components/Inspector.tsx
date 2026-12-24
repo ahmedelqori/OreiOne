@@ -42,7 +42,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
       key: 'active',
       label: isActive ? 'This is the active connection' : 'Make this the active connection',
       icon: <CircleDot size={16} strokeWidth={1.8} />,
-      cmd: 'sfDesk setting, no sf command',
+      cmd: 'mdivo-sf setting, no sf command',
       disabled: isActive || expired,
       run: () => act.setActive(o.username),
     },
@@ -249,7 +249,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
 
 /**
  * Which org family the connection is listed under when Connections groups by org:
- * the one sfDesk found, another production or Developer Edition org, or none.
+ * the one mdivo-sf found, another production or Developer Edition org, or none.
  */
 function FamilyPicker({ o }: { o: Org }) {
   const { s, act } = useStore();

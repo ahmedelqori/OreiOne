@@ -55,7 +55,7 @@ pub fn check_ids(ids: &[String]) -> R<Vec<String>> {
     }
     if ids.len() > MAX_DELETE {
         return Err(SfError::Invalid(
-            "sfDesk deletes up to 10,000 records at a time. Pick fewer.".into(),
+            "mdivo-sf deletes up to 10,000 records at a time. Pick fewer.".into(),
         ));
     }
     let mut seen = HashSet::new();
@@ -227,7 +227,7 @@ fn not_sent(ids: &[String], message: &str) -> Vec<Value> {
 /// `{deleted: [id], failed: [{id, message}], stopped, skipped}`.
 ///
 /// On production it first asks for a confirmation, like a record save: the org's
-/// own type decides, not the category picked in sfDesk.
+/// own type decides, not the category picked in mdivo-sf.
 ///
 /// If the first request fails as a whole (say, an expired session), its error is
 /// returned as it is, so the page can offer to sign in again. A later failure stops

@@ -512,7 +512,7 @@ export function EngineOptionsDialog({ engine, options, useYml, configFile, onSav
         }
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 24px' }}>
-        {useYml && <Note>sfDesk uses these only while the project’s {configFile} is off. Turn it off under Project to use them.</Note>}
+        {useYml && <Note>mdivo-sf uses these only while the project’s {configFile} is off. Turn it off under Project to use them.</Note>}
         {body}
       </div>
       <Footer>

@@ -70,7 +70,7 @@ describe('highlight', () => {
       expect(codePalette(k, true).dark).toBe(true);
       expect(codePalette(k, false).dark).toBe(!!CODE_THEMES[k].light === false);
     }
-    expect(codePalette('nope', false)).toBe(CODE_THEMES.sfdesk.light);
+    expect(codePalette('nope', false)).toBe(CODE_THEMES.mdivo.light);
     expect(isCodeTheme('dracula')).toBe(true);
     expect(isCodeTheme('__proto__')).toBe(false);
   });

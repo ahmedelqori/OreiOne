@@ -25,7 +25,7 @@ fn unsupported() -> SfError {
 /// Downloads the installer into a fresh temp folder. Blocking; run off the main thread.
 pub fn download() -> Result<PathBuf, SfError> {
     let file = installer_file().ok_or_else(unsupported)?;
-    let dir = std::env::temp_dir().join(format!("sfdesk-install-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mdivo-sf-install-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let dest = dir.join(file);
     let mut resp = crate::net::agent(None)
@@ -98,7 +98,7 @@ pub fn mac_signer(text: &str) -> Result<(), String> {
 /// Reads "<status>|<signer's common name>" from Get-AuthenticodeSignature: the
 /// signature must be valid (whole file, trusted chain) and the certificate's
 /// common name exactly Salesforce's.
-#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+#[cfg(any(windows, test))]
 pub fn windows_signer(text: &str) -> Result<(), String> {
     let (status, name) = text.trim().split_once('|').ok_or("no signature")?;
     if status != "Valid" {
@@ -134,10 +134,10 @@ pub fn verify(path: &Path) -> Result<(), SfError> {
     #[cfg(windows)]
     {
         // SimpleName is the certificate's common name, unquoted.
-        let script = "$s = Get-AuthenticodeSignature -LiteralPath $env:SFDESK_FILE; $n = if ($s.SignerCertificate) { $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) } else { '' }; \"$($s.Status)|$n\"";
+        let script = "$s = Get-AuthenticodeSignature -LiteralPath $env:MDIVO_SF_FILE; $n = if ($s.SignerCertificate) { $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) } else { '' }; \"$($s.Status)|$n\"";
         let out = std::process::Command::new("powershell.exe")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .env("SFDESK_FILE", path)
+            .env("MDIVO_SF_FILE", path)
             .output()?;
         return windows_signer(&String::from_utf8_lossy(&out.stdout))
             .map_err(|w| not_salesforce(&w));
@@ -174,9 +174,9 @@ pub fn run(path: &Path) -> Result<(), SfError> {
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                "Start-Process -FilePath $env:SFDESK_FILE -Wait",
+                "Start-Process -FilePath $env:MDIVO_SF_FILE -Wait",
             ])
-            .env("SFDESK_FILE", path)
+            .env("MDIVO_SF_FILE", path)
             .status()?;
         if status.success() {
             return Ok(());
@@ -201,7 +201,7 @@ mod tests {
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn refuses_unsigned_installers() {
-        let dir = std::env::temp_dir().join(format!("sfdesk-verify-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-verify-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join(installer_file().unwrap());
         std::fs::write(&file, b"not a real installer").unwrap();

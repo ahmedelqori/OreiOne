@@ -281,7 +281,7 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
   );
 }
 
-const SORT_KEY = 'sfdesk.sort';
+const SORT_KEY = 'mdivo-sf.sort';
 const SORT_WORDS: Record<SortKey, { label: string; asc: string; desc: string }> = {
   name: { label: 'Name', asc: 'A to Z', desc: 'Z to A' },
   type: { label: 'Type', asc: 'Production first', desc: 'scratch orgs first' },

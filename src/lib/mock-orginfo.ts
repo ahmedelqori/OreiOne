@@ -55,7 +55,7 @@ export function mockOverview(o: MockOrgRef) {
         : shape === 'scratch'
           ? { ...base, name: 'Acme Feature Org', edition: 'Developer Edition', instance: 'CS203', trialExpires: o.expirationDate ?? date(2), created: sfTime(new Date(Date.now() - 5 * DAY).toISOString()), city: null, state: null, timeZone: 'Europe/London', locale: 'en_GB', currency: 'GBP', fiscalYearStart: 1 }
           : shape === 'developer'
-            ? { ...base, name: o.alias === 'trailhead-pg' ? 'Trailhead Playground' : 'Ahmad Dev Org', edition: 'Developer Edition', instance: 'USA694S', namespace: o.alias === 'my-dev-ed' ? 'sfdeskdemo' : null, created: sfTime('2022-09-21T11:02:00.000Z'), city: 'Cairo', state: null, country: 'EG', timeZone: 'Africa/Cairo', locale: 'en_US', currency: 'EGP', fiscalYearStart: 1 }
+            ? { ...base, name: o.alias === 'trailhead-pg' ? 'Trailhead Playground' : 'Demo Dev Org', edition: 'Developer Edition', instance: 'USA694S', namespace: o.alias === 'my-dev-ed' ? 'mdivo-sfdemo' : null, created: sfTime('2022-09-21T11:02:00.000Z'), city: 'Cairo', state: null, country: 'EG', timeZone: 'Africa/Cairo', locale: 'en_US', currency: 'EGP', fiscalYearStart: 1 }
             : o.alias === 'partner-demo'
               ? { ...base, name: 'Partner Demo Co', instance: 'EU45', city: 'Dublin', state: null, country: 'IE', timeZone: 'Europe/Dublin', locale: 'en_IE', currency: 'EUR', language: 'en_US', fiscalYearStart: 1 }
               : base;

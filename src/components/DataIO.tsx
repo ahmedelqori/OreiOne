@@ -63,7 +63,7 @@ export function DataIOView({ visible }: { visible: boolean }) {
   const { s } = useStore();
   const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, save] = useRemembered('sfdesk.dataio', loadPrefs);
+  const [prefs, save] = useRemembered('mdivo-sf.dataio', loadPrefs);
   const tabs = (
     <Tabs
       items={[

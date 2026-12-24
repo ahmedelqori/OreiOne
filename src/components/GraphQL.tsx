@@ -49,7 +49,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
   const { t, seg } = useUi();
   const copy = useCopy();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [saved, save] = useRemembered<Saved>('sfdesk.graphql', (v) => {
+  const [saved, save] = useRemembered<Saved>('mdivo-sf.graphql', (v) => {
     const r = (v ?? {}) as Partial<Saved>;
     return { text: typeof r.text === 'string' ? r.text : STARTER_GRAPHQL, view: r.view === 'json' ? 'json' : 'table' };
   });

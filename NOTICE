@@ -1,3 +1,11 @@
+mdivo-sf
+A modified version of sfDesk 1.4.0 (https://github.com/iahmadezzat/sfdesk,
+commit c975fde). The files have been changed: renamed, limited to macOS builds,
+and with the updater and release tooling removed. The git history shows every
+change since the unmodified import, which is the first commit.
+
+The original notice follows.
+
 sfDesk
 Copyright 2026 sfDesk contributors
 

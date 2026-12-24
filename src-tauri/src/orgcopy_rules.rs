@@ -31,7 +31,7 @@ pub const SETUP: &[(&str, &[&str])] = &[
 ];
 
 /// Files and the records around them: they need their contents copied too, which
-/// sfDesk doesn't do yet.
+/// mdivo-sf doesn't do yet.
 const FILES: &[&str] = &[
     "Attachment",
     "ContentAsset",

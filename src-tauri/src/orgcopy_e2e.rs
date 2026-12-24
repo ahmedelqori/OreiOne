@@ -8,7 +8,7 @@
 //! were two, and deletes everything it made. Run it by hand:
 //!
 //! ```text
-//! SFDESK_E2E_ORG=<sandbox> cargo test --lib orgcopy_e2e -- --ignored --nocapture
+//! MDIVO_SF_E2E_ORG=<sandbox> cargo test --lib orgcopy_e2e -- --ignored --nocapture
 //! ```
 
 #![cfg(unix)]
@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 const PROD: &str = "ann@acme.example";
 const UAT: &str = "ann@acme.example.uat";
 
-/// Two pretend orgs and an sfDesk that knows only them.
+/// Two pretend orgs and an mdivo-sf that knows only them.
 struct Pretend {
     dir: PathBuf,
     state: AppState,
@@ -37,7 +37,7 @@ struct Pretend {
 impl Pretend {
     fn new(name: &str) -> Self {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("sfdesk-copy-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-copy-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("logs")).unwrap();
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/fake-sf.mjs");
@@ -1124,19 +1124,19 @@ async fn clean_up_sales(org: &Org, tag: &str) -> Res<()> {
 }
 
 #[test]
-#[ignore = "needs a signed-in sandbox: SFDESK_E2E_ORG=<alias> cargo test --lib orgcopy_e2e -- --ignored --nocapture"]
+#[ignore = "needs a signed-in sandbox: MDIVO_SF_E2E_ORG=<alias> cargo test --lib orgcopy_e2e -- --ignored --nocapture"]
 fn copies_inside_a_sandbox() {
-    let Ok(target) = std::env::var("SFDESK_E2E_ORG") else {
-        println!("SFDESK_E2E_ORG isn't set; nothing to do.");
+    let Ok(target) = std::env::var("MDIVO_SF_E2E_ORG") else {
+        println!("MDIVO_SF_E2E_ORG isn't set; nothing to do.");
         return;
     };
     tauri::async_runtime::block_on(async move {
         let stamp = chrono::Local::now().format("%Y%m%d%H%M%S").to_string();
-        let folder = std::env::temp_dir().join(format!("sfdesk-copy-e2e-{stamp}"));
+        let folder = std::env::temp_dir().join(format!("mdivo-sf-copy-e2e-{stamp}"));
         std::fs::create_dir_all(&folder).unwrap();
         let state = AppState::new(folder.join("app"), Settings::default());
         let org = Org::sandbox(&state, target).await;
-        let tag = format!("sfDesk e2e {stamp}");
+        let tag = format!("mdivo-sf e2e {stamp}");
         let mut result = scenario(&state, &org, &tag, &folder).await;
         if result.is_ok() {
             result = sales(&state, &org, &tag, &folder).await;

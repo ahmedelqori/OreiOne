@@ -25,7 +25,6 @@ mod orginfo;
 mod packages;
 mod pools;
 mod records;
-mod relaunch;
 mod restore;
 #[cfg(test)]
 mod restore_e2e;
@@ -33,7 +32,6 @@ mod sandboxes;
 mod settings;
 mod sf;
 mod snippets;
-mod store;
 mod transfer;
 mod users;
 mod xlsx;
@@ -43,14 +41,8 @@ use settings::Settings;
 use tauri::Manager;
 
 pub fn run() {
-    // After an update, the old copy starts this executable to reopen the app once it quits.
-    #[cfg(target_os = "macos")]
-    relaunch::run_helper_if_asked();
-
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         // Used from Rust only (pools::expiry_notify); the window can't call it directly.
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
@@ -66,7 +58,6 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            store::app_from_store,
             commands::cli_info,
             commands::cli_rescan,
             commands::cli_locate,
@@ -231,7 +222,6 @@ pub fn run() {
             deploy::deploy_history,
             deploy::retrieve_start,
             deploy::retrieve_cancel,
-            relaunch::app_relaunch,
             users::users_search,
             users::users_counts,
             users::user_detail,
@@ -245,5 +235,5 @@ pub fn run() {
             commands::settings_set,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running sfDesk");
+        .expect("error while running mdivo-sf");
 }

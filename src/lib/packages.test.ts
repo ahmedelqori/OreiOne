@@ -136,7 +136,7 @@ describe('packages, builds and installs', () => {
       normalizeBuild({ id: '08cD', status: 'Error' }),
     ];
     const r = mergeBuilds([mine, done], list, 'hub');
-    // Known builds move on and keep what sfDesk knew; new running ones join; finished
+    // Known builds move on and keep what mdivo-sf knew; new running ones join; finished
     // ones it never saw running stay out; errors already read are kept.
     expect(r.next.map((b) => [b.id, b.status])).toEqual([
       ['08cA', 'VerifyingMetadata'],

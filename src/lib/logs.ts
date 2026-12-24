@@ -150,7 +150,7 @@ export function filterLogs(logs: LogRow[], f: LogFilter, now = Date.now()): LogR
   );
 }
 
-/** "Debug log 2026-12-01 14.05 Ahmad Ezzat": a file name for a downloaded log. */
+/** "Debug log 2026-12-01 14.05 Alex Morgan": a file name for a downloaded log. */
 export function logFileName(l: LogRow): string {
   const d = new Date(l.start);
   const p = (n: number) => String(n).padStart(2, '0');
@@ -243,11 +243,11 @@ export function leftText(minutes: number): string {
   return `${h} h${m ? ` ${m} min` : ''} left`;
 }
 
-/** The debug level's name as sfDesk shows it. */
+/** The debug level's name as mdivo-sf shows it. */
 export function levelLabel(name: string): string {
-  if (name === 'sfDesk_Standard') return 'Apex and database';
-  if (name === 'sfDesk_DebugOnly') return 'Debug lines only';
-  if (name === 'sfDesk_Everything') return 'Everything';
+  if (name === 'mdivo_sf_Standard') return 'Apex and database';
+  if (name === 'mdivo_sf_DebugOnly') return 'Debug lines only';
+  if (name === 'mdivo_sf_Everything') return 'Everything';
   return name || 'Custom level';
 }
 

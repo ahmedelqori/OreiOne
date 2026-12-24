@@ -76,7 +76,7 @@ async function objectOf(act: Actions, org: Org, ref: RecordRef): Promise<{ objec
     const data = (await prefixesOf(act, org, false))[prefix];
     if (data) return { object: data, tooling: false };
   }
-  const e: SfError = { kind: 'invalid', message: `sfDesk couldn’t tell which object the id ${ref.id} belongs to.`, name: null };
+  const e: SfError = { kind: 'invalid', message: `mdivo-sf couldn’t tell which object the id ${ref.id} belongs to.`, name: null };
   throw e;
 }
 
@@ -134,7 +134,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
   const { t, mac, tone, switchStyle } = useUi();
   const copy = useCopy();
   const showCmds = s.settings.showCommands;
-  const [prefs, setPrefs] = useRemembered('sfdesk.record', (raw) => ({ empty: typeof raw === 'object' && raw !== null && (raw as { empty?: unknown }).empty === true }));
+  const [prefs, setPrefs] = useRemembered('mdivo-sf.record', (raw) => ({ empty: typeof raw === 'object' && raw !== null && (raw as { empty?: unknown }).empty === true }));
   const [stack, setStack] = useState<RecordRef[]>(() => [{ id: start.id, object: start.object, tooling: start.tooling }]);
   /** A record asked for while there are unsaved changes, or 'close'. */
   const [pending, setPending] = useState<Viewing | 'close' | null>(null);
@@ -827,7 +827,7 @@ function ReviewDialog({
               </>
             ) : (
               <>
-                <strong>sfDesk couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. Saving changes real data there.
+                <strong>mdivo-sf couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. Saving changes real data there.
               </>
             )}
           </Note>

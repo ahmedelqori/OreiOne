@@ -80,7 +80,7 @@ export function JobsView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const { t, mac, switchStyle } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.jobs', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.jobs', loadPrefs);
   const [list, setList] = useState<{ org: string; data: JobList } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -933,7 +933,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
         </div>
         {askProd ? (
           <Note>
-            <strong>{askProd.orgId ? `${org.name} is a production org.` : `sfDesk couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Integrations and people may count on {n === 1 ? 'this job' : 'these jobs'}.
+            <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Integrations and people may count on {n === 1 ? 'this job' : 'these jobs'}.
           </Note>
         ) : (
           prod && (

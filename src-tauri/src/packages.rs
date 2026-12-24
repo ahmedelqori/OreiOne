@@ -265,7 +265,7 @@ pub async fn package_versions(state: State<'_, AppState>, hub: String, package: 
     })
 }
 
-/// Version builds of the last week: builds started anywhere (sfDesk, the
+/// Version builds of the last week: builds started anywhere (mdivo-sf, the
 /// command line, CI) that are still running, and where each one is.
 #[tauri::command]
 pub async fn package_builds(state: State<'_, AppState>, hub: String) -> R<Ran> {

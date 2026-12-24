@@ -69,7 +69,7 @@ const byteLength = (s: string) => new TextEncoder().encode(s).length;
 
 export function textProblem(text: string): string | null {
   if (!text.trim()) return 'There is nothing to save yet.';
-  if (byteLength(text) > MAX_TEXT) return 'This is too long to save. sfDesk saves up to 100 KB of text.';
+  if (byteLength(text) > MAX_TEXT) return 'This is too long to save. mdivo-sf saves up to 100 KB of text.';
   return null;
 }
 

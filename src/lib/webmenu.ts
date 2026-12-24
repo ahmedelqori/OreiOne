@@ -1,6 +1,6 @@
 // The webview's own right-click menu. Away from text all it offers is "Reload", which
 // restarts the page under someone's work, so it only opens where it has something useful:
-// Cut, Copy and Paste in a text field, and Copy on selected text. sfDesk's own menus
+// Cut, Copy and Paste in a text field, and Copy on selected text. mdivo-sf's own menus
 // aren't affected.
 
 /** The inputs nothing is typed in. */

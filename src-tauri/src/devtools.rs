@@ -327,7 +327,7 @@ fn first_error(item: &Value) -> String {
 // Turning logging on for a user (trace flags)
 // ---------------------------------------------------------------------------
 
-/// How much a log records. Each is a debug level sfDesk adds to the org the first
+/// How much a log records. Each is a debug level mdivo-sf adds to the org the first
 /// time it's used, named so people can tell where it came from.
 pub struct Detail {
     pub name: &'static str,
@@ -337,15 +337,15 @@ pub struct Detail {
 pub fn detail(key: &str) -> R<Detail> {
     let d = match key {
         "standard" => Detail {
-            name: "sfDesk_Standard",
+            name: "mdivo_sf_Standard",
             levels: "ApexCode=FINEST ApexProfiling=INFO Callout=INFO Database=FINEST System=DEBUG Validation=INFO Visualforce=INFO Workflow=INFO",
         },
         "debug" => Detail {
-            name: "sfDesk_DebugOnly",
+            name: "mdivo_sf_DebugOnly",
             levels: "ApexCode=DEBUG ApexProfiling=NONE Callout=NONE Database=NONE System=NONE Validation=NONE Visualforce=NONE Workflow=NONE",
         },
         "finest" => Detail {
-            name: "sfDesk_Everything",
+            name: "mdivo_sf_Everything",
             levels: "ApexCode=FINEST ApexProfiling=FINEST Callout=FINEST Database=FINEST System=FINEST Validation=FINEST Visualforce=FINEST Workflow=FINEST",
         },
         _ => return Err(SfError::Invalid("Pick how much the logs record.".into())),
@@ -1370,7 +1370,7 @@ mod tests {
 
     #[test]
     fn names_debug_levels() {
-        assert_eq!(detail("standard").unwrap().name, "sfDesk_Standard");
+        assert_eq!(detail("standard").unwrap().name, "mdivo_sf_Standard");
         assert!(detail("debug").unwrap().levels.contains("ApexCode=DEBUG"));
         assert!(detail("all of it").is_err());
     }

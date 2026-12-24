@@ -74,20 +74,20 @@ describe('formatting', () => {
 describe('trace flags', () => {
   it('says how long logging has left', () => {
     const now = Date.parse('2026-12-01T12:00:00.000Z');
-    const flag = { id: '7tf', entityId: '005A', kind: 'user' as const, name: 'Maya', detail: 'maya@acme.com', start: '', expires: '2026-12-01T12:41:30.000Z', level: 'sfDesk_Standard' };
+    const flag = { id: '7tf', entityId: '005A', kind: 'user' as const, name: 'Maya', detail: 'maya@acme.com', start: '', expires: '2026-12-01T12:41:30.000Z', level: 'mdivo_sf_Standard' };
     expect(minutesLeft(flag, now)).toBe(42);
     expect(minutesLeft({ ...flag, expires: '2026-12-01T11:00:00.000Z' }, now)).toBe(0);
     expect(leftText(42)).toBe('42 min left');
     expect(leftText(190)).toBe('3 h 10 min left');
     expect(leftText(120)).toBe('2 h left');
     expect(leftText(0)).toBe('Stopped');
-    expect(levelLabel('sfDesk_DebugOnly')).toBe('Debug lines only');
+    expect(levelLabel('mdivo_sf_DebugOnly')).toBe('Debug lines only');
     expect(levelLabel('SFDC_DevConsole')).toBe('SFDC_DevConsole');
   });
 
   it('reads flags on users, classes and triggers', () => {
     const flags = normalizeTraces([
-      { id: '7tf1', entityId: '0055j00000AbCdEAAZ', kind: 'user', name: 'Maya Chen', detail: 'maya@acme.com', expires: '2026-12-01T12:41:30.000Z', level: 'sfDesk_Standard' },
+      { id: '7tf1', entityId: '0055j00000AbCdEAAZ', kind: 'user', name: 'Maya Chen', detail: 'maya@acme.com', expires: '2026-12-01T12:41:30.000Z', level: 'mdivo_sf_Standard' },
       { id: '7tf2', entityId: '0055j00000AutoPAAZ', kind: 'automatedProcess', name: '', detail: '' },
       { id: '7tf3', entityId: '01p5j00000AbCdEAAZ', name: 'AccountService' },
       { id: '7tf4', entityId: '01q5j00000AbCdEAAZ', kind: 'trigger', name: 'AccountTrigger', detail: 'Account' },

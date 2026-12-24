@@ -2,11 +2,11 @@
 //! run it by hand with a signed-in sandbox's alias or username:
 //!
 //! ```text
-//! SFDESK_E2E_ORG=<sandbox> cargo test --lib restore_e2e -- --ignored --nocapture
+//! MDIVO_SF_E2E_ORG=<sandbox> cargo test --lib restore_e2e -- --ignored --nocapture
 //! ```
 //!
 //! It refuses any org that isn't a sandbox. It makes a few records named
-//! "sfDesk e2e <stamp> …", takes a zipped full backup of Account, Contact and
+//! "mdivo-sf e2e <stamp> …", takes a zipped full backup of Account, Contact and
 //! Opportunity (and the file objects, when the org has few files), deletes and
 //! changes some of them, compares the backup with the org, restores, and checks
 //! the org. Then it takes a backup of changes, deletes once more and restores from
@@ -60,7 +60,7 @@ impl Org {
         assert_eq!(
             o["IsSandbox"],
             Value::Bool(true),
-            "SFDESK_E2E_ORG must be a sandbox"
+            "MDIVO_SF_E2E_ORG must be a sandbox"
         );
         org
     }
@@ -408,7 +408,7 @@ fn id(r: &Value) -> String {
 }
 
 async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Res<()> {
-    let tag = format!("sfDesk e2e {stamp}");
+    let tag = format!("mdivo-sf e2e {stamp}");
     let files_in_org = org.count("SELECT COUNT() FROM Attachment").await?
         + org
             .count("SELECT COUNT() FROM ContentVersion WHERE IsLatest = true")
@@ -512,14 +512,14 @@ async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Re
         att = org
             .insert(
                 "Attachment",
-                vec![json!({ "Name": format!("{tag}.txt"), "ParentId": a, "Body": b64.encode(b"attachment from the sfDesk restore test") })],
+                vec![json!({ "Name": format!("{tag}.txt"), "ParentId": a, "Body": b64.encode(b"attachment from the mdivo-sf restore test") })],
             )
             .await?[0]
             .clone();
         let cv = org
             .insert(
                 "ContentVersion",
-                vec![json!({ "Title": format!("{tag} file"), "PathOnClient": "e2e.txt", "VersionData": b64.encode(b"a Salesforce File from the sfDesk restore test"), "FirstPublishLocationId": a })],
+                vec![json!({ "Title": format!("{tag} file"), "PathOnClient": "e2e.txt", "VersionData": b64.encode(b"a Salesforce File from the mdivo-sf restore test"), "FirstPublishLocationId": a })],
             )
             .await?[0]
             .clone();
@@ -746,7 +746,8 @@ async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Re
             "the attachment should be on A again"
         );
         ensure!(
-            num(&atts[0], "BodyLength") == b"attachment from the sfDesk restore test".len() as u64,
+            num(&atts[0], "BodyLength")
+                == b"attachment from the mdivo-sf restore test".len() as u64,
             "the attachment's body should be back"
         );
         let cvs = org
@@ -852,7 +853,7 @@ async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Re
 
 /// Deletes everything the test made, from the Recycle Bin too.
 pub(crate) async fn clean_up(org: &Org, stamp: &str) {
-    let p = format!("sfDesk e2e {stamp}%");
+    let p = format!("mdivo-sf e2e {stamp}%");
     let code = format!(
         "String p = '{p}';\n\
          try {{ delete [SELECT Id FROM ContentDocument WHERE Title LIKE :p]; }} catch (Exception e) {{ System.debug(e); }}\n\
@@ -897,15 +898,15 @@ pub(crate) async fn clean_up(org: &Org, stamp: &str) {
 }
 
 #[test]
-#[ignore = "needs a signed-in sandbox: SFDESK_E2E_ORG=<alias> cargo test --lib restore_e2e -- --ignored --nocapture"]
+#[ignore = "needs a signed-in sandbox: MDIVO_SF_E2E_ORG=<alias> cargo test --lib restore_e2e -- --ignored --nocapture"]
 fn backs_up_and_restores_a_sandbox() {
-    let Ok(target) = std::env::var("SFDESK_E2E_ORG") else {
-        println!("SFDESK_E2E_ORG isn't set; nothing to do.");
+    let Ok(target) = std::env::var("MDIVO_SF_E2E_ORG") else {
+        println!("MDIVO_SF_E2E_ORG isn't set; nothing to do.");
         return;
     };
     tauri::async_runtime::block_on(async move {
         let stamp = chrono::Local::now().format("%Y%m%d%H%M%S").to_string();
-        let folder: PathBuf = std::env::temp_dir().join(format!("sfdesk-e2e-{stamp}"));
+        let folder: PathBuf = std::env::temp_dir().join(format!("mdivo-sf-e2e-{stamp}"));
         std::fs::create_dir_all(&folder).unwrap();
         let state = AppState::new(folder.join("app"), Settings::default());
         std::fs::create_dir_all(&state.dir).unwrap();

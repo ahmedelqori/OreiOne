@@ -68,7 +68,7 @@ fn parse(mut entry: impl Read, size: u64) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
-/// backup.json in a zip: the first entry when sfDesk made the zip, or found
+/// backup.json in a zip: the first entry when mdivo-sf made the zip, or found
 /// through the zip's list when someone zipped the folder another way.
 fn manifest_in_zip(path: &Path) -> Option<Value> {
     if let Some(found) = first_entry_manifest(path) {
@@ -393,7 +393,7 @@ mod tests {
     use std::cell::Cell;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("sfdesk-zip-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-zip-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -406,7 +406,7 @@ mod tests {
         std::fs::create_dir_all(root.join("metadata/empty")).unwrap();
         std::fs::write(
             root.join("backup.json"),
-            json!({ "createdBy": "sfDesk 1.0.0", "state": "done" }).to_string(),
+            json!({ "createdBy": "mdivo-sf 1.0.0", "state": "done" }).to_string(),
         )
         .unwrap();
         std::fs::write(
@@ -458,14 +458,14 @@ mod tests {
         assert_eq!(
             seen.get(),
             8500 + 3000
-                + json!({ "createdBy": "sfDesk 1.0.0", "state": "done" })
+                + json!({ "createdBy": "mdivo-sf 1.0.0", "state": "done" })
                     .to_string()
                     .len() as u64
         );
         assert!(z.size > 0 && z.size < 8500, "records shrink: {}", z.size);
 
         let m = read_manifest(&z.path).unwrap();
-        assert_eq!(m["createdBy"], "sfDesk 1.0.0");
+        assert_eq!(m["createdBy"], "mdivo-sf 1.0.0");
 
         let mut a = ZipArchive::new(File::open(&z.path).unwrap()).unwrap();
         let names: Vec<String> = a.file_names().map(|n| n.unwrap().into_owned()).collect();
@@ -490,9 +490,12 @@ mod tests {
         w.start_file("b/data/Account.csv", o).unwrap();
         w.write_all(b"Id\n").unwrap();
         w.start_file("b/backup.json", o).unwrap();
-        w.write_all(br#"{"createdBy":"sfDesk 0.3.0"}"#).unwrap();
+        w.write_all(br#"{"createdBy":"mdivo-sf 0.3.0"}"#).unwrap();
         w.finish().unwrap();
-        assert_eq!(read_manifest(&other).unwrap()["createdBy"], "sfDesk 0.3.0");
+        assert_eq!(
+            read_manifest(&other).unwrap()["createdBy"],
+            "mdivo-sf 0.3.0"
+        );
 
         // Its files read the same as a folder's.
         let mut files = BackupFiles::open(&z.path).unwrap();

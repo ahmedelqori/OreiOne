@@ -1,5 +1,5 @@
 // Commands as people would type them in Terminal, for "Show sf commands" and
-// the Code Analyzer preview. sfDesk never runs these lines through a shell: the
+// the Code Analyzer preview. mdivo-sf never runs these lines through a shell: the
 // core passes each argument to sf on its own. They only have to read back right
 // when someone pastes one.
 

@@ -84,7 +84,7 @@ export function pickToTake(ready: PoolOrg[]): PoolOrg | null {
   return best;
 }
 
-/** Pool orgs to drop: they expired, or were deleted or removed outside sfDesk. */
+/** Pool orgs to drop: they expired, or were deleted or removed outside mdivo-sf. */
 export function poolsToForget(pools: Pool[], orgs: Org[]): string[] {
   const byUser = new Map(orgs.map((o) => [o.username, o]));
   return pools.flatMap((p) => p.members.filter((u) => !byUser.has(u) || byUser.get(u)?.status === 'expired'));
@@ -181,6 +181,6 @@ export function poolProblem(input: PoolInput, pools: Pool[]): string | null {
   if (others.some((p) => p.name.toLowerCase() === name.toLowerCase())) return `There is already a pool called ${name}.`;
   const clash = others.find((p) => p.prefix.toLowerCase() === input.prefix.trim().toLowerCase());
   if (clash) return `The pool ${clash.name} already names its orgs ${clash.prefix}-1, ${clash.prefix}-2. Pick another start.`;
-  if (!input.id && pools.length >= MAX_POOLS) return 'sfDesk keeps up to 20 pools.';
+  if (!input.id && pools.length >= MAX_POOLS) return 'mdivo-sf keeps up to 20 pools.';
   return null;
 }

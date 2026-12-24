@@ -72,7 +72,7 @@ export const MOCK_PICKED = SAMPLE_PATH;
 
 export function mockOpenFile(path: string): FileInfo {
   const lower = path.toLowerCase();
-  if (!/\.(csv|txt|tsv|xlsx|xlsm|xlsb|xls|ods)$/.test(lower)) throw { kind: 'invalid', message: 'sfDesk reads CSV files and Excel workbooks (.csv, .xlsx, .xls).', name: null };
+  if (!/\.(csv|txt|tsv|xlsx|xlsm|xlsb|xls|ods)$/.test(lower)) throw { kind: 'invalid', message: 'mdivo-sf reads CSV files and Excel workbooks (.csv, .xlsx, .xls).', name: null };
   opened = lower.endsWith('.csv') || path === CONTACTS_PATH ? file(path, CONTACT_COLUMNS, CONTACT_ROWS, contactRow, false) : file(path, SAMPLE_COLUMNS, SAMPLE_ROWS.length, (i) => SAMPLE_ROWS[i], true);
   checked = null;
   return opened.info;
@@ -225,7 +225,7 @@ export function mockResults(id: string): ImportResults {
 
 export function mockFinishExport(id: string): { file: string | null; records: number } {
   const j = jobs.get(id);
-  if (!j) throw { kind: 'invalid', message: 'sfDesk lost track of this export. Export again.', name: null };
+  if (!j) throw { kind: 'invalid', message: 'mdivo-sf lost track of this export. Export again.', name: null };
   jobs.delete(id);
   return { file: `${j.name}.${j.format}`, records: j.total };
 }

@@ -84,11 +84,9 @@ fn new_id() -> R<String> {
 }
 
 pub fn check_kind(kind: &str) -> R<&'static str> {
-    KINDS
-        .iter()
-        .find(|k| **k == kind)
-        .copied()
-        .ok_or_else(|| invalid("sfDesk saves SOQL queries, GraphQL queries and Apex scripts only."))
+    KINDS.iter().find(|k| **k == kind).copied().ok_or_else(|| {
+        invalid("mdivo-sf saves SOQL queries, GraphQL queries and Apex scripts only.")
+    })
 }
 
 /// A name of 1 to 80 characters on one line, with the spaces around it trimmed.
@@ -113,13 +111,13 @@ pub fn check_text(text: &str) -> R<()> {
     }
     if text.len() > MAX_TEXT {
         return Err(invalid(
-            "This is too long to save. sfDesk saves up to 100 KB of text.",
+            "This is too long to save. mdivo-sf saves up to 100 KB of text.",
         ));
     }
     Ok(())
 }
 
-/// An id sfDesk made: "s" and 16 hex digits.
+/// An id mdivo-sf made: "s" and 16 hex digits.
 pub fn check_id(id: &str) -> R<&str> {
     let ok = id.len() == 17
         && id.starts_with('s')
@@ -240,7 +238,7 @@ pub fn upsert(
     }
     if items.len() >= MAX_ITEMS {
         return Err(invalid(
-            "sfDesk keeps up to 500 saved items. Delete some you no longer need first.",
+            "mdivo-sf keeps up to 500 saved items. Delete some you no longer need first.",
         ));
     }
     let s = Snippet {
@@ -539,7 +537,7 @@ mod tests {
 
     #[test]
     fn round_trips_and_sanitizes() {
-        let dir = std::env::temp_dir().join(format!("sfdesk-snippets-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-snippets-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(load(&dir).unwrap().is_empty());
 

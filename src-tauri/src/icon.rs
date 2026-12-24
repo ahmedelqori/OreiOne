@@ -1,19 +1,19 @@
 //! The app icon picked in Settings. The installed app always carries the default
 //! icon (in Finder, Stage Manager, the Start menu and the installer). This swaps the
 //! Dock and ⌘Tab icon on macOS, and the window and taskbar icon on Windows and Linux,
-//! while sfDesk runs.
+//! while mdivo-sf runs.
 
 use tauri::{AppHandle, Runtime};
 
-pub const DEFAULT: &str = "orgs";
-pub const CHOICES: [&str; 2] = ["orgs", "sf"];
+pub const DEFAULT: &str = "mdivo";
+pub const CHOICES: [&str; 2] = ["mdivo", "sf"];
 
 /// macOS draws Dock icons with room around the rounded square, so these keep it.
 #[cfg(target_os = "macos")]
 fn png(choice: &str) -> &'static [u8] {
     match choice {
         "sf" => include_bytes!("../icons/choices/sf-mac.png"),
-        _ => include_bytes!("../icons/choices/orgs-mac.png"),
+        _ => include_bytes!("../icons/choices/mdivo-mac.png"),
     }
 }
 
@@ -22,7 +22,7 @@ fn png(choice: &str) -> &'static [u8] {
 fn png(choice: &str) -> &'static [u8] {
     match choice {
         "sf" => include_bytes!("../icons/choices/sf.png"),
-        _ => include_bytes!("../icons/choices/orgs.png"),
+        _ => include_bytes!("../icons/choices/mdivo.png"),
     }
 }
 
@@ -83,9 +83,9 @@ mod tests {
     #[test]
     fn bundled_icons_decode() {
         let all: [&[u8]; 4] = [
-            include_bytes!("../icons/choices/orgs.png"),
+            include_bytes!("../icons/choices/mdivo.png"),
             include_bytes!("../icons/choices/sf.png"),
-            include_bytes!("../icons/choices/orgs-mac.png"),
+            include_bytes!("../icons/choices/mdivo-mac.png"),
             include_bytes!("../icons/choices/sf-mac.png"),
         ];
         for bytes in all {

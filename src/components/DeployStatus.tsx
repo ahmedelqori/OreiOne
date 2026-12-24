@@ -1,5 +1,5 @@
 // The Deployment status tab of Deploy & Retrieve: the org's deployments of the
-// last 30 days from any tool (sfDesk, sf, change sets, IDEs), the ones running
+// last 30 days from any tool (mdivo-sf, sf, change sets, IDEs), the ones running
 // now followed live, each one's errors and test failures, cancelling a running
 // one, and quick deploying a validation that passed.
 
@@ -116,7 +116,7 @@ export function QuickDeploy({ org, id, onStarted, compact }: { org: Org; id: str
           </div>
           <div style={{ padding: '0 24px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, lineHeight: 1.5 }}>
             <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg }}>
-              <strong>{ask.orgId ? `${org.name} is a production org.` : `sfDesk couldn’t check what kind of org ${org.name} is,`}</strong> {ask.orgId ? `Salesforce reports it as ${ask.orgName ?? 'this org'}${ask.edition ? ` (${ask.edition})` : ''}.` : 'so it treats it as production.'} The deploy changes it for everyone who uses it.
+              <strong>{ask.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {ask.orgId ? `Salesforce reports it as ${ask.orgName ?? 'this org'}${ask.edition ? ` (${ask.edition})` : ''}.` : 'so it treats it as production.'} The deploy changes it for everyone who uses it.
             </div>
             <span style={{ color: t.text2 }}>The validation’s tests already passed, so they don’t run again.</span>
           </div>
@@ -443,7 +443,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
             Reading {org.name}’s deployments…
           </span>
         ) : !list.length ? (
-          <Placeholder>No deployments in {org.name} in the last 30 days. Deploys from sfDesk, sf, change sets and other tools all show here.</Placeholder>
+          <Placeholder>No deployments in {org.name} in the last 30 days. Deploys from mdivo-sf, sf, change sets and other tools all show here.</Placeholder>
         ) : !shown.length ? (
           <Placeholder>No deployments match.</Placeholder>
         ) : groups ? (

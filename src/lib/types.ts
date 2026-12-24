@@ -61,13 +61,13 @@ export interface SfError {
   name: string | null;
   /** Set when kind is 'network': the technical text behind the message, for whoever helps out. */
   detail?: string;
-  /** Set when kind is 'production': Apex was about to run on a production org, or one sfDesk couldn't check. */
+  /** Set when kind is 'production': Apex was about to run on a production org, or one mdivo-sf couldn't check. */
   production?: ProductionOrg;
   /** Set when kind is 'portBusy': the port browser sign-ins wait on (1717) is taken. */
   portBusy?: PortBusy;
 }
 
-/** What holds the port a browser sign-in needs, when sfDesk could tell. */
+/** What holds the port a browser sign-in needs, when mdivo-sf could tell. */
 export interface PortBusy {
   port: number;
   holder: { pid: number; app: string; signIn: boolean } | null;
@@ -77,7 +77,7 @@ export interface PortBusy {
 export interface ProductionOrg {
   /** Passed back to run anyway. It names this exact org. */
   confirm: string;
-  /** Null when sfDesk couldn't ask the org. */
+  /** Null when mdivo-sf couldn't ask the org. */
   orgId: string | null;
   orgName: string | null;
   edition: string | null;
@@ -125,7 +125,7 @@ export interface Settings {
   groupBy: GroupBy;
   /** Org families picked by hand, by username: the production or Developer Edition org it belongs with, or '' for on its own (see lib/families.ts). */
   orgFamilies: Record<string, string>;
-  appIcon: 'orgs' | 'sf';
+  appIcon: 'mdivo' | 'sf';
   sidebarCollapsed: boolean;
   /** Days before a scratch org expires to remind about it: 0 (off), 1, 3 or 7. */
   expiryReminderDays: 0 | 1 | 3 | 7;
@@ -155,7 +155,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recentConnections: [],
   groupBy: 'type',
   orgFamilies: {},
-  appIcon: 'orgs',
+  appIcon: 'mdivo',
   sidebarCollapsed: false,
   expiryReminderDays: 3,
   expiryDismissed: {},
@@ -163,20 +163,14 @@ export const DEFAULT_SETTINGS: Settings = {
   showPools: true,
   pageShortcuts: [],
   projects: {},
-  codeTheme: 'sfdesk',
+  codeTheme: 'mdivo',
 };
-
-/** A downloadable new version of sfDesk itself. */
-export interface AppUpdate {
-  version: string;
-  install(onProgress: (pct: number | null) => void): Promise<void>;
-}
 
 export function isSfError(e: unknown): e is SfError {
   return typeof e === 'object' && e !== null && 'message' in e && 'kind' in e;
 }
 
-/** The sign-in failed because an earlier sf sign-in still waits on the port, which sfDesk can stop. */
+/** The sign-in failed because an earlier sf sign-in still waits on the port, which mdivo-sf can stop. */
 export function canStopSignIn(e: unknown): boolean {
   return isSfError(e) && e.kind === 'portBusy' && !!e.portBusy?.holder?.signIn;
 }

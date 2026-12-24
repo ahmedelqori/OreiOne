@@ -1,4 +1,4 @@
-//! sfDesk's own preferences. This file never holds tokens, passwords or auth URLs.
+//! mdivo-sf's own preferences. This file never holds tokens, passwords or auth URLs.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -22,7 +22,7 @@ pub struct Settings {
     pub categories: BTreeMap<String, String>,
     /// A path to sf picked by hand, used when sf isn't on the PATH.
     pub sf_path: Option<String>,
-    /// When sfDesk last used each org (milliseconds since 1970), by username.
+    /// When mdivo-sf last used each org (milliseconds since 1970), by username.
     pub last_used: BTreeMap<String, i64>,
     /// Connections made active or opened in the browser, newest first, by username.
     pub recent_connections: Vec<String>,
@@ -35,7 +35,7 @@ pub struct Settings {
     /// Org families picked by hand, by username: the username of the production or
     /// Developer Edition org it belongs with, or "" to keep it on its own.
     pub org_families: BTreeMap<String, String>,
-    /// The icon shown in the Dock or taskbar: "orgs" or "sf".
+    /// The icon shown in the Dock or taskbar: "mdivo" or "sf".
     pub app_icon: String,
     /// Show the sidebar as a slim column of icons.
     pub sidebar_collapsed: bool,
@@ -61,7 +61,7 @@ pub struct Settings {
 
 /// The code editors' color themes (src/lib/code-themes.ts).
 pub const CODE_THEMES: [&str; 10] = [
-    "sfdesk",
+    "mdivo",
     "vscode",
     "github",
     "one",
@@ -96,7 +96,7 @@ impl Default for Settings {
             show_pools: true,
             page_shortcuts: Vec::new(),
             projects: BTreeMap::new(),
-            code_theme: "sfdesk".into(),
+            code_theme: "mdivo".into(),
         }
     }
 }
@@ -172,7 +172,7 @@ impl Settings {
             self.app_icon = crate::icon::DEFAULT.into();
         }
         if !CODE_THEMES.contains(&self.code_theme.as_str()) {
-            self.code_theme = "sfdesk".into();
+            self.code_theme = "mdivo".into();
         }
         self.categories.retain(|_, v| v == "prod" || v == "dev");
         if !self
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn round_trip_and_sanitize() {
-        let dir = std::env::temp_dir().join(format!("sfdesk-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-test-{}", std::process::id()));
         let mut s = Settings {
             theme: "neon".into(),
             app_icon: "../../evil".into(),
@@ -243,8 +243,8 @@ mod tests {
         s.save(&dir).unwrap();
         let back = Settings::load(&dir);
         assert_eq!(back.theme, "system");
-        assert_eq!(back.app_icon, "orgs");
-        assert_eq!(back.code_theme, "sfdesk");
+        assert_eq!(back.app_icon, "mdivo");
+        assert_eq!(back.code_theme, "mdivo");
         assert_eq!(back.categories.len(), 1);
         assert_eq!(back.projects.len(), 1);
         assert_eq!(back.projects["a@b.c"], home);
@@ -257,8 +257,8 @@ mod tests {
         assert_eq!(s.accent, "rose");
         assert!(s.auto_update_check);
         assert_eq!(s.clone().sanitized().group_by.as_deref(), Some("type"));
-        assert_eq!(s.app_icon, "orgs");
-        assert_eq!(s.code_theme, "sfdesk");
+        assert_eq!(s.app_icon, "mdivo");
+        assert_eq!(s.code_theme, "mdivo");
         let d: Settings = serde_json::from_str("{\"codeTheme\":\"dracula\"}").unwrap();
         assert_eq!(d.sanitized().code_theme, "dracula");
         assert!(!s.sidebar_collapsed);

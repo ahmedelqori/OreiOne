@@ -44,7 +44,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
   const lastCommand = s.settings.showCommands ? s.last?.command : undefined;
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const [prefs, savePrefs] = useRemembered<{ recent: string[] }>('sfdesk.palette', (v) => {
+  const [prefs, savePrefs] = useRemembered<{ recent: string[] }>('mdivo-sf.palette', (v) => {
     const r = (v ?? {}) as { recent?: unknown };
     return { recent: Array.isArray(r.recent) ? r.recent.filter((x): x is string => typeof x === 'string').slice(0, 12) : [] };
   });
@@ -182,9 +182,9 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       const on = s.settings.theme === th.key;
       out.push({ id: `theme:${th.key}`, group: 'Actions', title: `Appearance: ${th.label}`, keywords: 'theme mode color light dark', icon: icon(th.Icon), meta: on ? checkMark : undefined, run: () => act.updateSettings({ theme: th.key }) });
     }
-    out.push({ id: 'action:updates', group: 'Actions', title: 'Check for updates', subtitle: 'sfDesk and the Salesforce CLI', keywords: 'upgrade version new', icon: icon(Download), run: () => act.checkUpdates() });
+    out.push({ id: 'action:updates', group: 'Actions', title: 'Check for updates', subtitle: 'The Salesforce CLI', keywords: 'upgrade version new', icon: icon(Download), run: () => act.checkUpdates() });
     out.push({ id: 'action:settings', group: 'Actions', title: 'Settings', keywords: 'preferences options keyboard shortcuts keys', icon: icon(Gear), meta: kbd(mac ? '⌘,' : 'Ctrl+,'), run: () => act.set({ pop: 'settings' }) });
-    out.push({ id: 'action:about', group: 'Actions', title: 'About sfDesk', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
+    out.push({ id: 'action:about', group: 'Actions', title: 'About mdivo-sf', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
 
     const kindOrder: SnippetKind[] = ['soql', 'graphql', 'apex'];
     const saved = [...s.snippets].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));

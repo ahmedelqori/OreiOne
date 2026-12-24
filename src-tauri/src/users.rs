@@ -9,7 +9,7 @@
 //! built here from checked ids and passed as `--body @file`.
 //!
 //! Everything that changes the org asks first on production, like a record save:
-//! the org's own type decides (see `guard`), not the category picked in sfDesk.
+//! the org's own type decides (see `guard`), not the category picked in mdivo-sf.
 //! Logging in as someone only opens the browser, so it doesn't ask.
 
 use crate::commands::{args, get_sf, org_class, AppState, TempFile, QUICK, R};
@@ -510,7 +510,7 @@ pub fn check_grants(ids: &[String]) -> R<Vec<String>> {
     }
     if ids.len() > MAX_BATCH {
         return Err(SfError::Invalid(
-            "sfDesk assigns up to 200 permission sets at a time. Pick fewer.".into(),
+            "mdivo-sf assigns up to 200 permission sets at a time. Pick fewer.".into(),
         ));
     }
     let mut out: Vec<String> = Vec::new();
@@ -635,7 +635,7 @@ pub fn check_assignments(ids: &[String]) -> R<Vec<String>> {
     }
     if ids.len() > MAX_BATCH {
         return Err(SfError::Invalid(
-            "sfDesk removes up to 200 permission sets at a time. Pick fewer.".into(),
+            "mdivo-sf removes up to 200 permission sets at a time. Pick fewer.".into(),
         ));
     }
     let mut out: Vec<String> = Vec::new();
@@ -803,7 +803,7 @@ pub fn open_path(page: &str, user: &str, org_id: Option<&str>) -> R<String> {
                 .and_then(|o| check_id(o, "00D", "org").ok())
                 .ok_or_else(|| {
                     SfError::Invalid(
-                        "sfDesk couldn't read this org's ID, so it can't log in as this user."
+                        "mdivo-sf couldn't read this org's ID, so it can't log in as this user."
                             .into(),
                     )
                 })?;

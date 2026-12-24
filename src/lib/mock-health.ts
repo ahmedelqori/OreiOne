@@ -101,7 +101,7 @@ const PEOPLE: Record<Shape, Person[]> = {
     { name: 'Maya Chen', user: 'maya.chen', login: 0, profile: 'System Administrator', modifyAll: true, viewAll: true, manageUsers: true },
     { name: 'Release Bot', user: 'release.bot', login: 1, profile: 'System Administrator', modifyAll: true, viewAll: true, manageUsers: true },
   ],
-  developer: [{ name: 'Ahmad Ezzat', user: 'ahmad', login: 0, profile: 'System Administrator', modifyAll: true, viewAll: true, manageUsers: true }],
+  developer: [{ name: 'Alex Morgan', user: 'alex', login: 0, profile: 'System Administrator', modifyAll: true, viewAll: true, manageUsers: true }],
   scratch: [{ name: 'User User', user: 'test-user', login: 0, profile: 'System Administrator', modifyAll: true, viewAll: true, manageUsers: true }],
 };
 
