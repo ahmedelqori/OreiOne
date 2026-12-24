@@ -2,7 +2,7 @@
 // review it, send it and watch it arrive. The History tab undoes it.
 // The core does the work (src-tauri/src/release.rs).
 
-import { ArrowLeft, ArrowLeftRight, Check, EyeOff, FileDown, ListChecks, Rocket, ShieldCheck, Square, Undo2, X } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Check, EyeOff, FileDown, GitCommitHorizontal, ListChecks, Rocket, ShieldCheck, Square, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { deployFinished, deployRunning, normalizeHistory, parseTests, quickDeployable, TEST_LEVELS, typeLabel, validTestName, type TestLevel } from '../lib/deploy';
@@ -56,25 +56,29 @@ function loadPrefs(raw: unknown): Prefs {
   };
 }
 
-interface Comparison extends Compared {
-  from: Org;
-  to: Org;
+/** One side of a comparison: an org, or on the Pipeline page a branch. */
+export interface Side {
+  name: string;
+  username: string;
 }
+export interface Comparison extends Compared {
+  from: Side;
+  to: Side;
+  /** The org that's asked, and that releases go to. */
+  org: Org;
+}
+type Lists = Pick<Prefs, 'hidden' | 'lists'>;
 
-export function ReleaseView({ visible }: { visible: boolean }) {
-  const { s, act } = useStore();
-  const { t } = useUi();
-  const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.release', loadPrefs);
-  const [tab, setTab] = useState<'compare' | 'history'>('compare');
+/** A comparison, what's ticked in it, and the check or release that was sent from it. */
+export function useComparison(visible: boolean) {
+  const { act } = useStore();
+
   const [cmp, setCmp] = useState<Comparison | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [carry, setCarry] = useState<Ref[] | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [verified, setVerified] = useState<{ id: string; look: Look | null; error: unknown } | null>(null);
   const [releases, setReleases] = useState<Release[] | null>(null);
   const [listError, setListError] = useState<unknown>(null);
-  const [focus, setFocus] = useState<string | null>(null);
   const running = !!job && !job.details;
 
   const reload = useCallback(async () => {
@@ -92,8 +96,9 @@ export function ReleaseView({ visible }: { visible: boolean }) {
     }
   }, []);
   useEffect(() => {
-    if (visible && !releases) reload();
-  }, [visible, releases, reload]);
+    // Each time the page shows: the other page releases too.
+    if (visible) reload();
+  }, [visible, reload]);
 
   const now = useFollow(job, setJob, async (j) => {
     const ok = j.info?.status === 'Succeeded';
@@ -126,6 +131,18 @@ export function ReleaseView({ visible }: { visible: boolean }) {
     setJob({ kind, org, deployId: x.deployId, release: x.release, info: null, details: false, picked: what });
     if (x.release) reload();
   };
+  return { cmp, setCmp, picked, setPicked, job, setJob, now, verified, releases, listError, reload, running, started };
+}
+
+export function ReleaseView({ visible }: { visible: boolean }) {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.release', loadPrefs);
+  const [tab, setTab] = useState<'compare' | 'history'>('compare');
+  const { cmp, setCmp, picked, setPicked, job, setJob, now, verified, releases, listError, reload, running, started } = useComparison(visible);
+  const [carry, setCarry] = useState<Ref[] | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
 
   const tabs = (
     <Tabs
@@ -181,14 +198,14 @@ export function ReleaseView({ visible }: { visible: boolean }) {
                 now={now}
                 verified={verified}
                 setJob={setJob}
-                onStarted={(kind, x, what) => started(kind, x, cmp.to, what)}
+                onStarted={(kind, x, what) => started(kind, x, cmp.org, what)}
                 onBack={() => {
                   // The ticks come back after comparing again, except the ones to delete.
                   const { send } = splitPicks(cmp.items, picked);
                   setCarry(send.length ? send.map(({ type, name }) => ({ type, name })) : null);
                   setCmp(null);
                   if (!running) setJob(null);
-                  getBackend().then((b) => b.releaseClose()).catch(() => {});
+                  getBackend().then((b) => b.releaseClose(cmp.id)).catch(() => {});
                 }}
                 onUndo={(id) => {
                   setFocus(id);
@@ -254,7 +271,7 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
     setError(null);
     try {
       const r = await act.tool(from, cmd.releaseCompare(from.target, to.target), (b, source) => b.releaseCompare({ source, target: to.target, types: areaTypes(prefs.areas) }));
-      onDone({ ...(r.result as Compared), from, to });
+      onDone({ ...(r.result as Compared), from, to, org: to });
     } catch (e) {
       if (!(isSfError(e) && e.kind === 'cancelled')) setError({ error: e, org: needsSignIn(e) && from.signedIn && !to.signedIn ? to : from });
       setWorking(false);
@@ -298,20 +315,7 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
             </button>
           }
         >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', columnGap: 18, rowGap: 2 }}>
-            {AREAS.map((a) => {
-              const on = prefs.areas.includes(a.key);
-              return (
-                <label key={a.key} style={{ display: 'flex', gap: 9, padding: '7px 0' }}>
-                  <input type="checkbox" checked={on} onChange={() => savePrefs({ areas: on ? prefs.areas.filter((k) => k !== a.key) : [...prefs.areas, a.key] })} style={{ margin: '2px 0 0', width: 14, height: 14, accentColor: t.accent }} />
-                  <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <span style={{ fontSize: 13, fontWeight: 500 }}>{a.label}</span>
-                    <span style={{ fontSize: 12, color: t.text2 }}>{a.hint}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <AreaPicker areas={prefs.areas} onChange={(areas) => savePrefs({ areas })} />
           <Hint>Profiles aren’t here: Salesforce only sends part of one, so releasing it could take access away. Use permission sets.</Hint>
         </Step>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingLeft: 24 }}>
@@ -348,6 +352,26 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
   );
 }
 
+export function AreaPicker({ areas, onChange }: { areas: string[]; onChange: (areas: string[]) => void }) {
+  const { t } = useUi();
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', columnGap: 18, rowGap: 2 }}>
+      {AREAS.map((a) => {
+        const on = areas.includes(a.key);
+        return (
+          <label key={a.key} style={{ display: 'flex', gap: 9, padding: '7px 0' }}>
+            <input type="checkbox" checked={on} onChange={() => onChange(on ? areas.filter((k) => k !== a.key) : [...areas, a.key])} style={{ margin: '2px 0 0', width: 14, height: 14, accentColor: t.accent }} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ fontSize: 13, fontWeight: 500 }}>{a.label}</span>
+              <span style={{ fontSize: 12, color: t.text2 }}>{a.hint}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // The differences
 // ---------------------------------------------------------------------------
@@ -359,12 +383,13 @@ const SINCE = [
   { value: '30', label: 'Last 30 days' },
 ];
 
-function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now, verified, setJob, onStarted, onBack, onUndo }: {
+/** `saveDialog`: what's picked is saved to a branch with it, instead of released to an org. */
+export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now, verified, setJob, onStarted, onBack, onUndo, saveDialog }: {
   cmp: Comparison;
   picked: ReadonlySet<string>;
   setPicked: (update: (p: ReadonlySet<string>) => ReadonlySet<string>) => void;
-  prefs: Prefs;
-  savePrefs: Save;
+  prefs: Lists;
+  savePrefs: (patch: Partial<Lists> | ((p: Lists) => Partial<Lists>)) => void;
   releases: Release[];
   job: Job | null;
   now: number;
@@ -372,7 +397,8 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
   setJob: (update: (j: Job | null) => Job | null) => void;
   onStarted: (kind: Job['kind'], x: Started, picked: ReadonlySet<string>) => void;
   onBack: () => void;
-  onUndo: (id: string) => void;
+  onUndo?: (id: string) => void;
+  saveDialog?: (picks: ReturnType<typeof splitPicks>, close: () => void) => ReactNode;
 }) {
   const { act } = useStore();
   const { t, tone, selBg } = useUi();
@@ -382,7 +408,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
   const [current, setCurrent] = useState<string | null>(null);
   const [panel, setPanel] = useState<'diff' | 'review' | 'job'>('diff');
   const [scan, setScan] = useState<{ key: string; data: Scan; error: unknown } | null>(null);
-  const [dialog, setDialog] = useState<'check' | 'release' | 'list' | null>(null);
+  const [dialog, setDialog] = useState<'check' | 'release' | 'list' | 'save' | null>(null);
   const [saved, setSaved] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const running = !!job && !job.details;
@@ -401,7 +427,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
 
   // Read what the picks need, a moment after the last tick.
   useEffect(() => {
-    if (!total) return setScan(null);
+    if (!total || saveDialog) return setScan(null);
     let old = false;
     const id = window.setTimeout(() => {
       getBackend()
@@ -578,13 +604,13 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
             }}
             style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', outline: 'none' }}
           >
-            {!rows.length && <Placeholder>{counts.new + counts.changed + counts.targetOnly === 0 ? 'The two orgs are the same here.' : filter.pickedOnly ? 'Nothing is ticked.' : 'Nothing matches these filters.'}</Placeholder>}
+            {!rows.length && <Placeholder>{counts.new + counts.changed + counts.targetOnly === 0 ? 'The two are the same here.' : filter.pickedOnly ? 'Nothing is ticked.' : 'Nothing matches these filters.'}</Placeholder>}
             {rows.slice(0, MAX_ROWS).map((i) => {
               const k = refKey(i);
               const word = STATE_WORDS[i.state];
               return (
                 <div key={k} id={`od-rel-${k}`} role="option" aria-selected={k === current} className="od-row" data-state={k === current ? 'on' : undefined} onClick={() => show(i)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 12px', borderBottom: `1px solid ${t.divider}`, background: k === current ? selBg : undefined }}>
-                  <input type="checkbox" aria-label={`${i.state === 'targetOnly' ? 'Delete' : 'Release'} ${i.name}`} checked={picked.has(k)} disabled={i.state === 'same'} onClick={(e) => e.stopPropagation()} onChange={() => tick([k], !picked.has(k))} style={{ margin: 0, accentColor: i.state === 'targetOnly' ? t.danger : t.accent }} />
+                  <input type="checkbox" aria-label={`${i.state === 'targetOnly' ? 'Delete' : saveDialog ? 'Save' : 'Release'} ${i.name}`} checked={picked.has(k)} disabled={i.state === 'same'} onClick={(e) => e.stopPropagation()} onChange={() => tick([k], !picked.has(k))} style={{ margin: 0, accentColor: i.state === 'targetOnly' ? t.danger : t.accent }} />
                   <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <span title={i.name} style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
                     <span style={{ fontSize: 11.5, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -611,7 +637,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
               onChange={setPanel}
               items={[
                 { key: 'diff' as const, label: 'Difference' },
-                { key: 'review' as const, label: found.length ? `Review (${found.length})` : 'Review' },
+                ...(saveDialog ? [] : [{ key: 'review' as const, label: found.length ? `Review (${found.length})` : 'Review' }]),
                 ...(job ? [{ key: 'job' as const, label: job.kind === 'check' ? 'Check' : 'Release' }] : []),
               ]}
             />
@@ -662,7 +688,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
                       Reading what’s ticked…
                     </span>
                   )}
-                  {scanned?.error != null && <RunError error={scanned.error} org={cmp.to} />}
+                  {scanned?.error != null && <RunError error={scanned.error} org={cmp.org} />}
                   {scanned && !scanned.error && !found.length && <Note tone="green">Nothing stands out. A check with Salesforce is still the surest way to know.</Note>}
                   {found.map((c) => (
                     <Note key={c.text} tone={c.tone}>
@@ -710,7 +736,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
                   Always hide
                 </button>
               </div>
-              <FileDiffs key={refKey(item)} item={item} from={{ id: cmp.id }} org={cmp.to} names={{ old: cmp.to.name, new: cmp.from.name, legend: `Red is what ${cmp.to.name} has now, green is what ${cmp.from.name} has.` }} />
+              <FileDiffs key={refKey(item)} item={item} from={{ id: cmp.id }} org={cmp.org} names={{ old: cmp.to.name, new: cmp.from.name, legend: `Red is what ${cmp.to.name} has now, green is what ${cmp.from.name} has.` }} />
             </>
           ) : (
             <Placeholder>Click a component to see its two versions side by side with each other.</Placeholder>
@@ -722,7 +748,7 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
         <span style={{ fontSize: 13 }}>
           {total ? (
             <>
-              <strong style={{ fontWeight: 600 }}>{picks.send.length.toLocaleString()} to release</strong>
+              <strong style={{ fontWeight: 600 }}>{picks.send.length.toLocaleString()} to {saveDialog ? 'save' : 'release'}</strong>
               {picks.remove.length > 0 && <strong style={{ fontWeight: 600, color: t.danger }}>, {picks.remove.length.toLocaleString()} to delete</strong>}
             </>
           ) : (
@@ -735,16 +761,26 @@ function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now,
           </button>
         )}
         <span style={{ flex: 1 }} />
-        <SecondaryButton onClick={() => setDialog('check')} disabled={!total || running} title="Salesforce tries it and keeps nothing">
-          <ShieldCheck size={14} strokeWidth={2} aria-hidden />
-          Check…
-        </SecondaryButton>
-        <PrimaryButton onClick={() => setDialog('release')} disabled={!total || running}>
-          <Rocket size={14} strokeWidth={2.2} aria-hidden />
-          Release…
-        </PrimaryButton>
+        {saveDialog ? (
+          <PrimaryButton onClick={() => setDialog('save')} disabled={!total}>
+            <GitCommitHorizontal size={14} strokeWidth={2.2} aria-hidden />
+            Save to the branch…
+          </PrimaryButton>
+        ) : (
+          <>
+            <SecondaryButton onClick={() => setDialog('check')} disabled={!total || running} title="Salesforce tries it and keeps nothing">
+              <ShieldCheck size={14} strokeWidth={2} aria-hidden />
+              Check…
+            </SecondaryButton>
+            <PrimaryButton onClick={() => setDialog('release')} disabled={!total || running}>
+              <Rocket size={14} strokeWidth={2.2} aria-hidden />
+              Release…
+            </PrimaryButton>
+          </>
+        )}
       </div>
 
+      {dialog === 'save' && saveDialog?.(picks, () => setDialog(null))}
       {(dialog === 'check' || dialog === 'release') && (
         <SendDialog
           cmp={cmp}
@@ -805,7 +841,7 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
   useEffect(() => {
     let old = false;
     act
-      .tool(cmp.to, cmd.deployHistory(cmp.to.target), (b, target) => b.deployHistory(target), true)
+      .tool(cmp.org, cmd.deployHistory(cmp.org.target), (b, target) => b.deployHistory(target), true)
       .then((r) => !old && setAhead(normalizeHistory(r.result).filter((x) => deployRunning(x.status)).length))
       .catch(() => {});
     return () => {
@@ -874,8 +910,8 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
           </>
         )}
         {ahead > 0 && <Hint tone="amber">{ahead === 1 ? 'Another deployment is' : `${ahead} other deployments are`} running or waiting in {cmp.to.name}. This one waits its turn.</Hint>}
-        {ask && <ProductionNote ask={ask} org={cmp.to}>Releasing changes it for everyone who uses it.</ProductionNote>}
-        {error !== null && <RunError error={error} org={cmp.to} />}
+        {ask && <ProductionNote ask={ask} org={cmp.org}>Releasing changes it for everyone who uses it.</ProductionNote>}
+        {error !== null && <RunError error={error} org={cmp.org} />}
         <Hint>{check ? 'Salesforce tries everything and keeps nothing.' : `First mdivo-sf reads these components from ${cmp.to.name} again: it saves them for undo, and stops if someone changed one since you compared.`}</Hint>
       </div>
       <Footer>
@@ -927,13 +963,13 @@ function ListDialog({ taken, count, onClose, onSave }: { taken: string[]; count:
 // Watching it
 // ---------------------------------------------------------------------------
 
-interface Verified {
+export interface Verified {
   id: string;
   look: Look | null;
   error: unknown;
 }
 
-function JobPanel({ job, now, verified, setJob, onUndo, actions }: { job: Job; now: number; verified: Verified | null; setJob: (update: (j: Job | null) => Job | null) => void; onUndo?: (id: string) => void; actions?: ReactNode }) {
+export function JobPanel({ job, now, verified, setJob, onUndo, actions }: { job: Job; now: number; verified: Verified | null; setJob: (update: (j: Job | null) => Job | null) => void; onUndo?: (id: string) => void; actions?: ReactNode }) {
   const { t } = useUi();
   const { cancel, cancelling } = useCancelDeploy(job.org, (info) => info && setJob((j) => (j?.deployId === job.deployId && !j.details ? { ...j, info } : j)));
   const info = job.info;

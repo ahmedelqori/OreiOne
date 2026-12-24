@@ -11,6 +11,8 @@
 //!   only when the target's own list doesn't have it.
 //! - Production asks first, for a release and for an undo (see `guard`).
 
+pub mod pipeline;
+
 use crate::backup_meta::{merge_into, parts, project};
 use crate::commands::{args, cancel, cancellable, get_sf, join_err, org_class, AppState, R};
 use crate::deploy::{
@@ -87,7 +89,8 @@ struct OrgCopy {
 
 #[derive(Default)]
 pub struct ReleaseState {
-    compare: Option<Compared>,
+    /// The last comparison of each page (`Compared::page`).
+    compares: Vec<Compared>,
     next: u32,
     /// What each side of the comparison is doing now.
     progress: BTreeMap<&'static str, String>,
@@ -95,6 +98,10 @@ pub struct ReleaseState {
 
 struct Compared {
     id: u32,
+    /// `release` or `pipeline`.
+    page: &'static str,
+    /// The branch that's one of the two sides, on the Pipeline page.
+    branch: Option<pipeline::Side>,
     /// Holds both copies until the next comparison.
     _work: WorkDir,
     source_org: String,
@@ -403,14 +410,17 @@ async fn shared_version(cli: &Sf, a: &str, b: &str) -> String {
     }
 }
 
-pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
-    let from = sf::check_target(&input.source)?;
-    let to = sf::check_target(&input.target)?;
-    if from == to {
-        return Err(bad("Pick two different orgs."));
+/// One side of a comparison: what it lists, its copy, and the types it couldn't list.
+type Read = (BTreeMap<Key, Seen>, OrgCopy, Vec<String>);
+
+fn say(state: &AppState, side: &'static str, text: String) {
+    if let Ok(mut s) = state.release.lock() {
+        s.progress.insert(side, text);
     }
-    let mut types = input
-        .types
+}
+
+fn wanted_types(types: &[String]) -> R<Vec<String>> {
+    let mut types = types
         .iter()
         .map(|t| deploy::check_type(t))
         .collect::<R<Vec<_>>>()?;
@@ -424,6 +434,38 @@ pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
             "{t} can't be compared: Salesforce only sends part of it."
         )));
     }
+    Ok(types)
+}
+
+async fn read_org(
+    state: &AppState,
+    cli: &Sf,
+    side: &'static str,
+    target: &str,
+    types: &[String],
+    version: &str,
+    root: &Path,
+) -> R<Read> {
+    let on = |text: String| say(state, side, text);
+    on(format!("Listing: 0 of {} types", types.len()));
+    let (mut listed, unread) = list_org(cli, target, types, &on).await?;
+    let items = items_of(listed.keys());
+    let mut copy = copy_org(cli, root, target, &items, version, &on).await?;
+    // An object brings parts nobody asked to compare, like its list views.
+    copy.files.retain(|(k, _), _| types.contains(k));
+    // An org without labels lists its labels file all the same, and sends it empty.
+    listed.retain(|k, _| k.0 != "CustomLabels" || copy.files.contains_key(k));
+    on("Done".into());
+    Ok((listed, copy, unread))
+}
+
+pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
+    let from = sf::check_target(&input.source)?;
+    let to = sf::check_target(&input.target)?;
+    if from == to {
+        return Err(bad("Pick two different orgs."));
+    }
+    let types = wanted_types(&input.types)?;
     let cli = get_sf(state).await?;
     let work = WorkDir::new("release")?;
     // The two orgs under two names could still be one.
@@ -434,32 +476,41 @@ pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
     }
     let version = shared_version(&cli, &from, &to).await;
     state.release.lock().map_err(join_err)?.progress.clear();
-
-    let side = |name: &'static str, target: String| {
-        let (cli, types, version, work) = (&cli, &types, &version, &work);
-        async move {
-            let on = move |text: String| {
-                if let Ok(mut s) = state.release.lock() {
-                    s.progress.insert(name, text);
-                }
-            };
-            on(format!("Listing: 0 of {} types", types.len()));
-            let (mut listed, unread) = list_org(cli, &target, types, &on).await?;
-            let items = items_of(listed.keys());
-            let mut copy =
-                copy_org(cli, &work.path().join(name), &target, &items, version, &on).await?;
-            // An object brings parts nobody asked to compare, like its list views.
-            copy.files.retain(|(k, _), _| types.contains(k));
-            // An org without labels lists its labels file all the same, and sends it empty.
-            listed.retain(|k, _| k.0 != "CustomLabels" || copy.files.contains_key(k));
-            on("Done".into());
-            Ok::<_, SfError>((listed, copy, unread))
-        }
+    let (at_source, at_target) = (work.path().join("source"), work.path().join("target"));
+    let job = async {
+        tokio::try_join!(
+            read_org(state, &cli, "source", &from, &types, &version, &at_source),
+            read_org(state, &cli, "target", &to, &types, &version, &at_target)
+        )
     };
-    let job = async { tokio::try_join!(side("source", from.clone()), side("target", to.clone())) };
-    let ((in_source, source, no_source), (in_target, target, no_target)) =
-        cancellable(&state.release_cancel, job).await?;
+    let (source, target) = cancellable(&state.release_cancel, job).await?;
+    let sides = Sides {
+        page: "release",
+        branch: None,
+        work,
+        source_org: from,
+        target_org: to,
+        version,
+        production: b.production,
+    };
+    keep(state, sides, source, target).await
+}
 
+/// What a comparison is of.
+struct Sides {
+    page: &'static str,
+    branch: Option<pipeline::Side>,
+    work: WorkDir,
+    source_org: String,
+    target_org: String,
+    version: String,
+    production: bool,
+}
+
+/// Compares the two copies, keeps them for what comes next and lists the result.
+async fn keep(state: &AppState, sides: Sides, source: Read, target: Read) -> R<Value> {
+    let (in_source, source, no_source) = source;
+    let (in_target, target, no_target) = target;
     // A type only one org could list would look all new, or all gone.
     let skipped: BTreeSet<String> = no_source.into_iter().chain(no_target).collect();
     let (source, target, states, unread) =
@@ -501,12 +552,15 @@ pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
     let mut st = state.release.lock().map_err(join_err)?;
     st.next += 1;
     let id = st.next;
-    st.compare = Some(Compared {
+    st.compares.retain(|c| c.page != sides.page);
+    st.compares.push(Compared {
         id,
-        _work: work,
-        source_org: from,
-        target_org: to,
-        version,
+        page: sides.page,
+        branch: sides.branch,
+        _work: sides.work,
+        source_org: sides.source_org,
+        target_org: sides.target_org,
+        version: sides.version,
         source,
         target,
         states: states.into_iter().map(|(k, v)| (k, v.0)).collect(),
@@ -518,7 +572,7 @@ pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
         "unread": unread.iter().map(|(t, n)| json!({ "type": t, "name": n })).collect::<Vec<_>>(),
         "skipped": skipped,
         "notes": notes,
-        "production": b.production,
+        "production": sides.production,
     }))
 }
 
@@ -562,10 +616,11 @@ pub fn release_cancel(state: State<'_, AppState>) -> R<()> {
     cancel(&state.release_cancel)
 }
 
-/// Forgets the comparison and removes both orgs' copies.
+/// Forgets a comparison and removes both copies.
 #[tauri::command]
-pub fn release_close(state: State<'_, AppState>) -> R<()> {
-    state.release.lock().map_err(join_err)?.compare = None;
+pub fn release_close(state: State<'_, AppState>, id: u32) -> R<()> {
+    let mut st = state.release.lock().map_err(join_err)?;
+    st.compares.retain(|c| c.id != id);
     Ok(())
 }
 
@@ -807,9 +862,9 @@ fn scan(c: &Compared, picks: &BTreeSet<Key>, deletes: &BTreeSet<Key>) -> Value {
 }
 
 fn current(st: &ReleaseState, id: u32) -> R<&Compared> {
-    st.compare
-        .as_ref()
-        .filter(|c| c.id == id)
+    st.compares
+        .iter()
+        .find(|c| c.id == id)
         .ok_or_else(|| bad("Compare again: this comparison is gone."))
 }
 
@@ -1331,17 +1386,25 @@ pub(crate) async fn start(state: &AppState, input: StartInput) -> R<Value> {
     let cli = get_sf(state).await?;
     // Taken out while it's used, so a long run doesn't hold the lock. It goes
     // back below, unless a newer comparison took its place.
-    let mut c = {
-        let mut st = state.release.lock().map_err(join_err)?;
-        current(&st, input.id)?;
-        st.compare.take().expect("checked above")
-    };
+    let mut c = take(state, input.id)?;
     let r = start_with(state, &cli, &mut c, picks, deletes, &input).await;
-    let mut st = state.release.lock().map_err(join_err)?;
-    if st.compare.is_none() && st.next == c.id {
-        st.compare = Some(c);
-    }
+    put_back(state, c)?;
     r
+}
+
+fn take(state: &AppState, id: u32) -> R<Compared> {
+    let mut st = state.release.lock().map_err(join_err)?;
+    current(&st, id)?;
+    let at = st.compares.iter().position(|c| c.id == id);
+    Ok(st.compares.remove(at.expect("checked above")))
+}
+
+fn put_back(state: &AppState, c: Compared) -> R<()> {
+    let mut st = state.release.lock().map_err(join_err)?;
+    if !st.compares.iter().any(|x| x.page == c.page) {
+        st.compares.push(c);
+    }
+    Ok(())
 }
 
 async fn start_with(
@@ -1352,6 +1415,9 @@ async fn start_with(
     deletes: BTreeSet<Key>,
     input: &StartInput,
 ) -> R<Value> {
+    if c.branch.as_ref().is_some_and(|b| b.save) {
+        return Err(bad("This comparison saves to a branch, not to an org."));
+    }
     if let Some(k) = picks
         .iter()
         .find(|k| !matches!(c.states.get(*k), Some(&("new" | "changed"))))

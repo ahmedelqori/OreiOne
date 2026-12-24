@@ -411,7 +411,21 @@ pub async fn exec_in(
     env_path: Option<&OsString>,
     timeout: Duration,
 ) -> Result<ExecOut, SfError> {
+    exec_with(program, args, stdin, cwd, env_path, &[], timeout).await
+}
+
+/// `exec_in` with more environment variables, for git.
+pub async fn exec_with(
+    program: &Path,
+    args: &[String],
+    stdin: Option<&str>,
+    cwd: Option<&Path>,
+    env_path: Option<&OsString>,
+    env: &[(&str, &std::ffi::OsStr)],
+    timeout: Duration,
+) -> Result<ExecOut, SfError> {
     let mut cmd = Command::new(program);
+    cmd.envs(env.iter().copied());
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }

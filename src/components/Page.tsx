@@ -97,12 +97,12 @@ export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: num
 }
 
 /** `side` is a panel on the right, like the record viewer, and `inset` keeps the page clear of it. `foot` is a pane of its own under the page's. */
-export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
+export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot }: { visible: boolean; title: string; org?: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-        <PageTitle title={title} org={org} sub={org ? sub : 'No active connection'} />
-        {org && right}
+        <PageTitle title={title} org={org} sub={org === null ? 'No active connection' : sub} />
+        {org !== null && right}
       </div>
       {/* The panel sits beside the pane, not in it: the pane is already narrower to make room. */}
       <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>

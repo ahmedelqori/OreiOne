@@ -1,0 +1,665 @@
+// The Pipeline page: a branch in GitHub or GitLab for each org. Save an org's
+// metadata to its branch, see how the branches differ, open the request that
+// moves changes to the next one, and deploy a branch to its org.
+
+import { ArrowLeft, ArrowRight, CloudDownload, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getBackend } from '../lib/backend';
+import { typeLabel } from '../lib/deploy';
+import {
+  cellOf, envLabel, firstPicks, gapCount, guessBranch, inOrder, providerOf, requestUrl, requestWord, saveBranch, stagesProblem, suggestStages,
+  type Board, type BoardRow, type Provider, type Repo, type Saved, type Stage,
+} from '../lib/pipeline';
+import { envOf } from '../lib/org-look';
+import { AREAS, areaTypes, DEFAULT_AREAS, refKey, targetIsNewer, type Compared, type splitPicks } from '../lib/release';
+import { errorText, isSfError, type Org } from '../lib/types';
+import { cmd, useStore } from '../state/store';
+import { useUi } from '../theme/theme';
+import { DialogTitle } from './BackupParts';
+import { Hint, Labeled, Note, Step, Steps } from './DataIO';
+import { Footer, Modal } from './Dialogs';
+import { Toggle } from './OrgInfoParts';
+import { PageShell, Placeholder, RunError, useRemembered } from './Page';
+import { ago, SearchField, Select, Tabs } from './Panels';
+import { AreaPicker, JobPanel, Results, useComparison } from './Release';
+import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner } from './ui';
+
+const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
+const MAX_ROWS = 400;
+
+interface Prefs {
+  url: string;
+  provider: Provider;
+  stages: Stage[];
+  areas: string[];
+  hidden: string[];
+  lists: { name: string; refs: { type: string; name: string }[] }[];
+}
+function loadPrefs(raw: unknown): Prefs {
+  const r = (raw ?? {}) as Partial<Prefs>;
+  const list = <T,>(v: unknown, ok: (x: T) => boolean) => (Array.isArray(v) ? (v as T[]).filter((x) => !!x && ok(x)) : []);
+  const areas = list<string>(r.areas, (k) => AREAS.some((a) => a.key === k));
+  return {
+    url: typeof r.url === 'string' ? r.url : '',
+    provider: r.provider === 'github' ? 'github' : 'gitlab',
+    stages: list<Stage>(r.stages, (x) => typeof x.org === 'string' && typeof x.branch === 'string'),
+    areas: areas.length ? areas : DEFAULT_AREAS,
+    hidden: list<string>(r.hidden, (x) => typeof x === 'string'),
+    lists: list<Prefs['lists'][number]>(r.lists, (l) => typeof l.name === 'string' && Array.isArray(l.refs)),
+  };
+}
+
+/** What's being compared, or about to be: an org and its branch, and which way. */
+interface Flow {
+  org: Org;
+  branch: string;
+  save: boolean;
+}
+
+export function PipelineView({ visible }: { visible: boolean }) {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.pipeline', loadPrefs);
+  const [editing, setEditing] = useState(false);
+  const [repo, setRepo] = useState<Repo | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [flow, setFlow] = useState<Flow | null>(null);
+  const [done, setDone] = useState<{ saved: Saved; into: string } | null>(null);
+  const work = useComparison(visible);
+  const { cmp, setCmp, setPicked, job, setJob, running } = work;
+  const { url, provider } = prefs;
+  const stages = useMemo(() => prefs.stages.flatMap((x) => {
+    const org = s.orgs.find((o) => o.username === x.org);
+    return org ? [{ ...x, orgRow: org }] : [];
+  }), [prefs.stages, s.orgs]);
+  const branchKey = stages.map((x) => x.branch).join('\n');
+  const ready = !!url && stages.length > 1;
+
+  const load = useCallback(async (fresh: boolean) => {
+    if (!url || !branchKey) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const b = await getBackend();
+      setRepo(await b.pipelineOpen(url, fresh));
+      setBoard(await b.pipelineBoard(url, branchKey.split('\n')));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [url, branchKey]);
+  // What was fetched last shows at once, then what's new.
+  const shown = visible && ready && !editing && !flow;
+  useEffect(() => {
+    if (shown) load(false).then(() => load(true));
+  }, [shown, load]);
+
+  const openRequest = (from: string, to: string) => repo && act.openUrl(requestUrl(repo.web, provider, from, to));
+  const leave = () => {
+    if (cmp) getBackend().then((b) => b.releaseClose(cmp.id)).catch(() => {});
+    setCmp(null);
+    setPicked(new Set());
+    if (!running) setJob(null);
+    setFlow(null);
+  };
+
+  const setup = !ready || editing;
+  return (
+    <PageShell
+      visible={visible}
+      title="Pipeline"
+      sub={flow ? (flow.save ? `${flow.org.name} → ${flow.branch} branch` : `${flow.branch} branch → ${flow.org.name}`) : repo && !setup ? repo.web.replace('https://', '') : 'A branch for each org, in GitHub or GitLab'}
+      right={
+        !setup && !flow && (
+          <>
+            {repo && (
+              <SecondaryButton onClick={() => act.openUrl(repo.web)}>
+                <ExternalLink size={13} strokeWidth={2} aria-hidden />
+                {provider === 'github' ? 'GitHub' : 'GitLab'}
+              </SecondaryButton>
+            )}
+            <SecondaryButton onClick={() => load(true)} disabled={loading}>
+              {loading ? <Spinner size={12} /> : <RefreshCw size={13} strokeWidth={2} aria-hidden />}
+              Refresh
+            </SecondaryButton>
+            <IconButton label="Change the repository and branches" onClick={() => setEditing(true)}>
+              <Settings2 size={16} strokeWidth={1.9} />
+            </IconButton>
+          </>
+        )
+      }
+    >
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
+        {setup ? (
+          <Setup
+            prefs={prefs}
+            onCancel={ready ? () => setEditing(false) : undefined}
+            onDone={(p, r) => {
+              savePrefs(p);
+              setRepo(r);
+              setBoard(null);
+              setDone(null);
+              setEditing(false);
+            }}
+          />
+        ) : flow ? (
+          cmp ? (
+            <Results
+              key={cmp.id}
+              {...work}
+              cmp={cmp}
+              releases={work.releases ?? []}
+              prefs={prefs}
+              savePrefs={savePrefs}
+              onStarted={(kind, x, what) => work.started(kind, x, cmp.org, what)}
+              onBack={leave}
+              saveDialog={
+                flow.save
+                  ? (picks, close) => (
+                      <SaveDialog
+                        id={cmp.id}
+                        flow={flow}
+                        provider={provider}
+                        picks={picks}
+                        onClose={close}
+                        onSaved={(saved) => {
+                          setDone({ saved, into: flow.branch });
+                          leave();
+                        }}
+                      />
+                    )
+                  : undefined
+              }
+            />
+          ) : (
+            <Compare
+              flow={flow}
+              url={url}
+              areas={prefs.areas}
+              onAreas={(areas) => savePrefs({ areas })}
+              onBack={leave}
+              onDone={(c) => {
+                const [branch, org] = [{ name: `${flow.branch} branch`, username: `${flow.branch} branch` }, flow.org];
+                setCmp({ ...c, from: flow.save ? org : branch, to: flow.save ? branch : org, org });
+                // Saving takes everything unless something is unticked. Deletes are always ticked by hand.
+                setPicked(new Set(flow.save ? firstPicks(c.items) : []));
+              }}
+            />
+          )
+        ) : (
+          <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '16px 18px 32px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {error !== null && <Note tone="red">{errorText(error)}</Note>}
+            {done && (
+              <Note tone="green">
+                Saved {done.saved.files === 1 ? '1 file' : `${done.saved.files} files`} to {done.saved.branch}.
+                {done.saved.branch !== done.into && (
+                  <SecondaryButton style={{ ...small, marginLeft: 10 }} onClick={() => openRequest(done.saved.branch, done.into)}>
+                    <GitPullRequest size={13} strokeWidth={2} aria-hidden />
+                    Open the {requestWord(provider)}
+                  </SecondaryButton>
+                )}
+              </Note>
+            )}
+            {board?.problems.map((p) => <Note key={p} tone="amber">{p}</Note>)}
+            {job && <JobPanel job={job} now={work.now} verified={work.verified} setJob={setJob} />}
+            {!repo && loading && (
+              <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+                <Spinner size={12} />
+                Copying the repository. The first time can take a few minutes.
+              </span>
+            )}
+            {repo && (
+              <>
+                <Track
+                  stages={stages}
+                  repo={repo}
+                  board={board}
+                  provider={provider}
+                  url={url}
+                  busy={running}
+                  onFlow={(f) => {
+                    setDone(null);
+                    setFlow(f);
+                  }}
+                  onRequest={openRequest}
+                  onChanged={() => load(true)}
+                />
+                {board && <Matrix board={board} stages={stages} />}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </PageShell>
+  );
+}
+
+type StageRow = Stage & { orgRow: Org };
+
+// ---------------------------------------------------------------------------
+// The repository, and which branch is whose
+// ---------------------------------------------------------------------------
+
+function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => void; onDone: (p: Partial<Prefs>, repo: Repo) => void }) {
+  const { s } = useStore();
+  const { t } = useUi();
+  const looks = s.settings.orgLooks;
+  const [url, setUrl] = useState(prefs.url);
+  const [found, setFound] = useState<string | null>(null);
+  const [repo, setRepo] = useState<Repo | null>(null);
+  const [provider, setProvider] = useState<Provider>(prefs.provider);
+  const [stages, setStages] = useState<Stage[]>(prefs.stages);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const names = repo?.branches.map((b) => b.name) ?? [];
+  const orgs = s.orgs.filter((o) => o.kind !== 'scratch' && o.status !== 'expired');
+  const problem = stagesProblem(stages);
+
+  // The active connection's project already knows its repository.
+  const folder = s.settings.projects[s.settings.activeUsername ?? ''] ?? Object.values(s.settings.projects)[0];
+  useEffect(() => {
+    if (!folder) return;
+    getBackend().then((b) => b.pipelineRemote(folder)).then(setFound).catch(() => {});
+  }, [folder]);
+
+  const connect = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await (await getBackend()).pipelineOpen(url.trim(), true);
+      setRepo(r);
+      setProvider(providerOf(url) ?? prefs.provider);
+      if (url.trim() !== prefs.url || !stages.length) setStages(suggestStages(orgs, looks, r.branches.map((b) => b.name)));
+    } catch (e) {
+      setRepo(null);
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = (o: Org) => {
+    const env = envOf(o, looks);
+    const own = { org: o.username, branch: env ? guessBranch(env, names) : '' };
+    setStages((x) => (x.some((y) => y.org === o.username) ? x.filter((y) => y.org !== o.username) : inOrder([...x, own], s.orgs, looks)));
+  };
+
+  return (
+    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+      <Steps visible>
+        <Step n={1} title="Connect the repository" done={!!repo}>
+          <form
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (url.trim() && !busy) connect();
+            }}
+          >
+            <Labeled label="Address, from GitHub or GitLab" style={{ flex: '0 1 520px' }}>
+              <input
+                value={url}
+                placeholder="git@gitlab.com:team/project.git"
+                spellCheck={false}
+                autoCapitalize="off"
+                onChange={(e) => {
+                  setUrl(e.target.value);
+                  setRepo(null);
+                }}
+                style={{ ...fieldStyle(t), width: '100%', fontFamily: t.mono, fontSize: 12.5 }}
+              />
+            </Labeled>
+            <PrimaryButton type="submit" disabled={busy || !url.trim() || !!repo}>
+              {busy && <Spinner size={12} color="#ffffff" />}
+              {busy ? 'Copying…' : 'Connect'}
+            </PrimaryButton>
+            {onCancel && (
+              <SecondaryButton onClick={onCancel} disabled={busy}>
+                Cancel
+              </SecondaryButton>
+            )}
+          </form>
+          {found && found !== url.trim() && (
+            <span>
+              <SecondaryButton style={small} onClick={() => { setUrl(found); setRepo(null); }}>
+                Use {found}
+              </SecondaryButton>
+            </span>
+          )}
+          {error !== null && <Note tone="red">{errorText(error)}</Note>}
+          <Hint>Git signs in with what your Mac already has saved, the same as in Terminal. mdivo-sf keeps its own copy of the repository and never touches your project folders.</Hint>
+          {repo && !providerOf(url) && (
+            <Labeled label="What runs it">
+              <Tabs label="What runs it" value={provider} onChange={setProvider} items={[{ key: 'gitlab', label: 'GitLab' }, { key: 'github', label: 'GitHub' }]} />
+            </Labeled>
+          )}
+        </Step>
+        <Step n={2} title="Pick a branch for each org" done={!!repo && !problem} off={!repo}>
+          <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 640 }}>
+            {inOrder(orgs.map((o) => ({ org: o.username, branch: '' })), s.orgs, looks).map(({ org }) => {
+              const o = orgs.find((x) => x.username === org)!;
+              const stage = stages.find((x) => x.org === org);
+              const env = envOf(o, looks);
+              const fresh = [stage?.branch, env && guessBranch(env, names)].filter((n): n is string => !!n && !names.includes(n));
+              return (
+                <div key={org} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 46, borderBottom: `1px solid ${t.divider}` }}>
+                  <input type="checkbox" checked={!!stage} onChange={() => toggle(o)} aria-label={`Include ${o.name}`} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
+                  <OrgTile org={o} size={32} />
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</span>
+                    <EnvTag org={o} />
+                  </span>
+                  {stage && (
+                    <Select
+                      label={`Branch for ${o.name}`}
+                      value={stage.branch}
+                      onChange={(branch) => setStages((x) => x.map((y) => (y.org === org ? { ...y, branch } : y)))}
+                      options={[...(stage.branch ? [] : [{ value: '', label: 'Choose a branch…' }]), ...[...new Set(fresh)].map((n) => ({ value: n, label: `${n} (new)` })), ...names.map((n) => ({ value: n, label: n }))]}
+                      width={230}
+                      plain
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <Hint>Changes travel from the top down. New branches aren’t made until you say so.</Hint>
+          {repo && problem && <Hint tone="amber">{problem}</Hint>}
+          <span>
+            <PrimaryButton disabled={!repo || !!problem} onClick={() => repo && onDone({ url: url.trim(), provider, stages }, repo)}>
+              Show the pipeline
+            </PrimaryButton>
+          </span>
+        </Step>
+      </Steps>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The board
+// ---------------------------------------------------------------------------
+
+function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, onChanged }: { stages: StageRow[]; repo: Repo; board: Board | null; provider: Provider; url: string; busy: boolean; onFlow: (f: Flow) => void; onRequest: (from: string, to: string) => void; onChanged: () => void }) {
+  const { act } = useStore();
+  const { t } = useUi();
+  const [making, setMaking] = useState<string | null>(null);
+  const has = (n: string) => repo.branches.some((b) => b.name === n);
+  const start = repo.main && has(repo.main) ? repo.main : (stages.find((x) => has(x.branch))?.branch ?? repo.branches[0]?.name);
+  const make = async (name: string) => {
+    if (!start) return;
+    setMaking(name);
+    try {
+      await (await getBackend()).pipelineBranch(url, name, start);
+      act.toast(`Made the branch ${name}`);
+      onChanged();
+    } catch (e) {
+      act.toast(errorText(e), 'error');
+    } finally {
+      setMaking(null);
+    }
+  };
+  return (
+    <ol aria-label="Stages" style={{ margin: 0, padding: '0 0 6px', listStyle: 'none', display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: '0 0 auto' }}>
+      {stages.map((x, i) => {
+        const o = x.orgRow;
+        const b = repo.branches.find((y) => y.name === x.branch);
+        const next = stages[i + 1];
+        const step = board?.steps[i];
+        const gap = board ? gapCount(board.rows, i) : 0;
+        // A cut list can only say there are at least this many.
+        const more = board && board.rows.length < board.differ ? '+' : '';
+        const both = !!b && !!next && has(next.branch);
+        return (
+          <li key={x.org} style={{ display: 'flex', flex: '1 0 auto' }}>
+            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, borderRadius: t.cardRadius, border: t.paneBorder, background: t.headFill }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <OrgTile org={o} size={38} />
+                <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</strong>
+                  <EnvTag org={o} />
+                </span>
+              </span>
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, width: 174, fontSize: 12, color: t.text2 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: t.text, fontFamily: t.mono }}>
+                  <GitBranch size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
+                  <span title={x.branch} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.branch}</span>
+                </span>
+                {b ? (
+                  <>
+                    <span title={b.subject} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.4 }}>{b.subject}</span>
+                    <span>{b.by}, {ago(b.at)}</span>
+                  </>
+                ) : (
+                  <span>Not in the repository yet.{start ? '' : ' The first save makes it.'}</span>
+                )}
+              </span>
+              {b || !start ? (
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <SecondaryButton style={{ ...small, flex: 1, padding: '0 8px' }} disabled={busy} onClick={() => onFlow({ org: o, branch: x.branch, save: true })} title={`Save ${o.name}’s metadata to ${x.branch}`}>
+                    <CloudDownload size={13} strokeWidth={2} aria-hidden />
+                    Save
+                  </SecondaryButton>
+                  <SecondaryButton style={{ ...small, flex: 1, padding: '0 8px' }} disabled={busy || !b} onClick={() => onFlow({ org: o, branch: x.branch, save: false })} title={`Deploy ${x.branch} to ${o.name}`}>
+                    <Rocket size={13} strokeWidth={2} aria-hidden />
+                    Deploy
+                  </SecondaryButton>
+                </span>
+              ) : (
+                <SecondaryButton style={small} disabled={!!making} onClick={() => make(x.branch)}>
+                  {making === x.branch && <Spinner size={11} />}
+                  Make it from {start}
+                </SecondaryButton>
+              )}
+            </div>
+            {next && (
+              <div style={{ flex: '0 0 116px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 6px', textAlign: 'center', fontSize: 11.5, color: t.text2 }}>
+                <ArrowRight size={18} strokeWidth={2} aria-hidden />
+                {both && board && (
+                  <>
+                    <span>
+                      {gap ? <strong style={{ display: 'block', color: t.text, fontWeight: 600 }}>{gap}{more} {gap === 1 && !more ? 'difference' : 'differences'}</strong> : 'The same'}
+                      {!!step?.ahead && <span>{step.ahead === 1 ? '1 commit waiting' : `${step.ahead} commits waiting`}</span>}
+                    </span>
+                    {!!step?.ahead && (
+                      <SecondaryButton style={{ height: 26, padding: '0 9px', fontSize: 12 }} onClick={() => onRequest(x.branch, next.branch)} title={`Opens a new ${requestWord(provider)} from ${x.branch} to ${next.branch} in your browser`}>
+                        <GitPullRequest size={12} strokeWidth={2} aria-hidden />
+                        {provider === 'github' ? 'Pull request' : 'Merge'}
+                      </SecondaryButton>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const CELLS = {
+  none: ['Missing', 'gray'],
+  first: ['Has it', 'green'],
+  same: ['Same', 'green'],
+  different: ['Different', 'amber'],
+} as const;
+
+function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
+  const { s } = useStore();
+  const { t, tone } = useUi();
+  const [find, setFind] = useState('');
+  const [type, setType] = useState('');
+  const types = useMemo(() => [...new Set(board.rows.map((r) => r.type))], [board]);
+  const q = find.trim().toLowerCase();
+  const rows = board.rows.filter((r) => (!type || r.type === type) && (!q || r.name.toLowerCase().includes(q)));
+  const grid = { display: 'grid', gridTemplateColumns: `minmax(200px, 1fr) repeat(${stages.length}, minmax(76px, 112px))`, alignItems: 'center', columnGap: 8, padding: '0 12px' };
+  if (!board.rows.length) {
+    const known = board.total > 0;
+    return <Note tone={known ? 'green' : 'amber'}>{known ? `The branches have the same ${board.total.toLocaleString()} components.` : 'There’s no metadata in these branches yet. Start with Save, on your first org.'}</Note>;
+  }
+  const cell = (r: BoardRow, i: number): ReactNode => {
+    const [word, color] = CELLS[cellOf(r.versions, i)];
+    return <span key={i} role="cell" style={{ fontSize: 12, fontWeight: color === 'amber' ? 600 : 400, color: color === 'gray' ? t.text2 : tone(color)[1] }}>{word}</span>;
+  };
+  return (
+    <section aria-label="What differs" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>What differs</h2>
+        <span style={{ fontSize: 12.5, color: t.text2 }}>{board.differ.toLocaleString()} of {board.total.toLocaleString()} components</span>
+        <span style={{ flex: 1 }} />
+        <SearchField value={find} onChange={setFind} placeholder="Find a component" width={200} />
+        <Select label="Type" value={type} onChange={setType} options={[{ value: '', label: 'Every type' }, ...types.map((x) => ({ value: x, label: typeLabel(x) }))]} />
+      </div>
+      <div role="table" aria-label="Components in each branch" style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflowX: 'auto' }}>
+        <div role="row" style={{ ...grid, height: 30, fontSize: 12, fontWeight: 600, color: t.text2 }}>
+          <span role="columnheader">Component</span>
+          {stages.map((x) => <span key={x.org} role="columnheader" title={x.branch} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{envLabel(x.orgRow, s.settings.orgLooks)}</span>)}
+        </div>
+        {rows.slice(0, MAX_ROWS).map((r) => (
+          <div key={refKey(r)} role="row" style={{ ...grid, minHeight: 42, borderTop: `1px solid ${t.divider}` }}>
+            <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <span title={r.name} style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text' }}>{r.name}</span>
+              <span style={{ fontSize: 11.5, color: t.text2 }}>{typeLabel(r.type)}</span>
+            </span>
+            {stages.map((_, i) => cell(r, i))}
+          </div>
+        ))}
+        {!rows.length && <Placeholder>Nothing matches.</Placeholder>}
+        {rows.length > MAX_ROWS && <Placeholder>{(rows.length - MAX_ROWS).toLocaleString()} more. Search or pick a type to see them.</Placeholder>}
+      </div>
+      <Hint>Each column is compared with the one before it. This compares the branches, not the orgs: Save and Deploy read the org itself.</Hint>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// An org against its branch
+// ---------------------------------------------------------------------------
+
+function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; url: string; areas: string[]; onAreas: (a: string[]) => void; onBack: () => void; onDone: (c: Compared) => void }) {
+  const { act } = useStore();
+  const { t } = useUi();
+  const [working, setWorking] = useState(false);
+  const [progress, setProgress] = useState<{ source?: string; target?: string }>({});
+  const [error, setError] = useState<unknown>(null);
+  const { org, branch, save } = flow;
+  useEffect(() => {
+    if (!working) return;
+    const id = window.setInterval(() => {
+      getBackend().then((b) => b.releaseProgress()).then(setProgress).catch(() => {});
+    }, 700);
+    return () => window.clearInterval(id);
+  }, [working]);
+  const stop = () => getBackend().then((b) => b.releaseCancel()).catch(() => {});
+  const go = async () => {
+    setWorking(true);
+    setProgress({});
+    setError(null);
+    try {
+      const r = await act.tool(org, cmd.releaseCompare(org.target, `${branch} branch`), (b, target) => b.pipelineCompare({ url, branch, org: target, types: areaTypes(areas), save }));
+      onDone(r.result as Compared);
+    } catch (e) {
+      if (!(isSfError(e) && e.kind === 'cancelled')) setError(e);
+      setWorking(false);
+    }
+  };
+  const side = (name: string, text?: string) => (
+    <span style={{ display: 'contents' }}>
+      <strong style={{ fontWeight: 600 }}>{name}</strong>
+      <span style={{ color: t.text2 }}>{text ?? 'Starting'}</span>
+    </span>
+  );
+  return (
+    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 18px 40px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1040 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <IconButton label="Back to the pipeline" onClick={() => { if (working) stop(); onBack(); }}>
+          <ArrowLeft size={15} strokeWidth={2} />
+        </IconButton>
+        <OrgTile org={org} size={36} />
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{save ? `Save ${org.name} to ${branch}` : `Deploy ${branch} to ${org.name}`}</h2>
+          <Hint>{save ? 'Reads the org, shows what its branch doesn’t have yet, and you pick what to save. What’s newer in the branch starts unticked.' : 'Compares the branch with the org, and you pick what to deploy. Nothing is sent before you confirm.'}</Hint>
+        </span>
+      </div>
+      {!save && org.kind === 'prod' && <Note tone="amber">{org.name} is a production org. Comparing only reads it. Deploying asks again.</Note>}
+      <div inert={working || undefined} style={{ opacity: working ? 0.5 : 1 }}>
+        <AreaPicker areas={areas} onChange={onAreas} />
+      </div>
+      {error !== null && <RunError error={error} org={org} />}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {working ? (
+          <SecondaryButton onClick={stop}>
+            <Square size={12} strokeWidth={2} aria-hidden />
+            Stop
+          </SecondaryButton>
+        ) : (
+          <PrimaryButton onClick={go} disabled={!areas.length}>
+            Compare
+          </PrimaryButton>
+        )}
+        {working && <Spinner size={13} />}
+      </div>
+      {working && (
+        <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 12.5 }}>
+          {side(org.name, save ? progress.source : progress.target)}
+          {side(`${branch} branch`, save ? progress.target : progress.source)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SaveDialog({ id, flow, provider, picks, onClose, onSaved }: { id: number; flow: Flow; provider: Provider; picks: ReturnType<typeof splitPicks>; onClose: () => void; onSaved: (s: Saved) => void }) {
+  const { t } = useUi();
+  const [message, setMessage] = useState(`Save ${flow.org.name}`);
+  const [apart, setApart] = useState(flow.org.kind === 'prod');
+  const [to, setTo] = useState(() => saveBranch(flow.branch, new Date()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const close = () => !busy && onClose();
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(await (await getBackend()).pipelineSave({ id, items: picks.items, deletes: picks.deletes, message, to: apart ? to : null }));
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  };
+  const field = { ...fieldStyle(t), width: '100%' };
+  const newer = picks.send.filter(targetIsNewer);
+  return (
+    <Modal onClose={close} labelledBy="od-save" width={520}>
+      <DialogTitle id="od-save" title={`Save to ${apart ? 'a new branch' : flow.branch}`} sub={`${picks.send.length} to save${picks.remove.length ? `, ${picks.remove.length} to delete` : ''}, from ${flow.org.name}`} onClose={close} />
+      <div style={{ padding: '0 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {picks.remove.length > 0 && <Note tone="amber">The branch loses {picks.remove.length === 1 ? picks.remove[0].name : `${picks.remove.length} components the org doesn’t have`}. Its history keeps them.</Note>}
+        {newer.length > 0 && <Note tone="amber">{newer.length === 1 ? `${newer[0].name} changed` : `${newer.length} components changed`} later in the branch than in the org. Saving puts the org’s older version back.</Note>}
+        <Labeled label="What changed">
+          <textarea value={message} rows={3} maxLength={4000} onChange={(e) => setMessage(e.target.value)} style={{ ...field, height: 'auto', padding: '7px 10px', resize: 'vertical', fontFamily: 'inherit' }} />
+        </Labeled>
+        <Toggle on={apart} onClick={() => setApart((v) => !v)}>
+          Save to a new branch, to review it in a {requestWord(provider)} first
+        </Toggle>
+        {apart && (
+          <Labeled label="New branch">
+            <input value={to} spellCheck={false} onChange={(e) => setTo(e.target.value)} style={{ ...field, fontFamily: t.mono, fontSize: 12.5 }} />
+          </Labeled>
+        )}
+        {error !== null && <Note tone="red">{errorText(error)}</Note>}
+        <Hint>Makes one commit with your git name and pushes it. Everyone with access to the repository can see it. The org isn’t changed.</Hint>
+      </div>
+      <Footer>
+        <SecondaryButton onClick={close} disabled={busy}>
+          Cancel
+        </SecondaryButton>
+        <PrimaryButton onClick={go} disabled={busy || !message.trim() || (apart && !to.trim())}>
+          {busy ? <Spinner size={13} color="#ffffff" /> : <GitCommitHorizontal size={14} strokeWidth={2.2} aria-hidden />}
+          {busy ? 'Saving…' : 'Commit and push'}
+        </PrimaryButton>
+      </Footer>
+    </Modal>
+  );
+}

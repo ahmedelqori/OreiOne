@@ -46,6 +46,14 @@ elif cmd == "project convert mdapi":
         open(os.path.join(out, f), "w").write(open(os.path.join(src, f)).read())
         tags.append({"type": "ApexClass", "fullName": f[:-4], "filePath": os.path.join(out, f)})
     say(tags)
+elif cmd == "project convert source":
+    out = os.path.join(flag("--output-dir"), "classes")
+    os.makedirs(out)
+    for d, _, files in os.walk(flag("--root-dir")):
+        for f in files:
+            if f.endswith(".cls"):
+                open(os.path.join(out, f), "w").write(open(os.path.join(d, f)).read())
+    say({"location": out})
 elif cmd == "project deploy start":
     if "--dry-run" not in a:
         for n in names(flag("--manifest")):

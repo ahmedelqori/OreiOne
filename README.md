@@ -31,7 +31,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 
 | Option | Effect |
 | --- | --- |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `pipeline`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -81,6 +81,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
+| **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
@@ -158,6 +159,15 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **See why a job failed**: Salesforce's error for the job, the class behind it one click away, and a shortcut to its debug logs.
 - **Abort jobs** that are waiting or running, or unschedule scheduled jobs, one or many at a time. A job that finished in the meantime is left as it was, and if Salesforce refuses one, mdivo-sf says which and why. Production orgs ask first.
 - **Auto refresh** checks again every 15 seconds while jobs run or wait. The page also shows how much of the org's daily async Apex allowance is used.
+
+### Pipeline
+
+- **Connect a repository** by its HTTPS or SSH address, then pick a branch for each org, from development to production. mdivo-sf uses the git sign-in your computer already has, and refuses addresses with a password or token in them.
+- **Save** compares an org with its branch, line by line. You pick what goes into the commit, and whether it goes to the org's branch or to a new one for review. What changed later in the branch than in the org starts unticked, so saving doesn't undo merged work.
+- **See what differs** between the branches, component by component, and how many commits wait to move on.
+- **Merge** opens the pull or merge request in your browser. mdivo-sf doesn't show its approvals or checks.
+- **Deploy** compares a branch with its org and works like Release: the same review, check, production question and undo. The undo is in Release → History.
+- Your own project folders are never touched, and nothing is force-pushed. If someone pushed since you compared, the save stops.
 
 ### Release
 
@@ -278,13 +288,13 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 
 ## How it works, and what it never does
 
-mdivo-sf is a thin, friendly layer over the official [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Every action runs a real `sf` command on your computer.
+mdivo-sf is a thin, friendly layer over the official [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Actions on an org run a real `sf` command on your computer, and the Pipeline page runs `git`.
 
 - **No passwords or tokens are stored by mdivo-sf.** The Salesforce CLI keeps your sign-ins, encrypted, exactly as it does when you use it in Terminal. mdivo-sf removes tokens from sf's sign-in details before the window ever sees them.
 - **Only a fixed list of commands can run.** The window can't ask for arbitrary commands; every button maps to one named action, and every value (aliases, usernames, sign-in addresses, object names, queries, scripts) is checked first. Commands run directly, never through a shell.
 - **Sign-in happens in your browser**, on Salesforce's own page.
 - **Sign-ins leave the Salesforce CLI only when you ask.** An export with sign-ins is locked with your password (Argon2id and XChaCha20-Poly1305), and nothing in it, not even the usernames, can be read without it. mdivo-sf never keeps the password.
-- **Nothing is sent anywhere else.** The only network calls mdivo-sf makes itself are the check for a newer Salesforce CLI (Salesforce's download site, or the npm registry) and the CLI installer from Salesforce's download site when you choose to install the CLI.
+- **Nothing is sent anywhere else.** The only network calls mdivo-sf makes itself are the check for a newer Salesforce CLI (Salesforce's download site, or the npm registry) and the CLI installer from Salesforce's download site when you choose to install the CLI. If you connect a repository on the Pipeline page, `git` fetches from it, and pushes to it only when you save or make a branch.
 
 See [SECURITY.md](SECURITY.md) for details.
 
@@ -306,6 +316,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/jobs.rs` | Apex jobs and scheduled jobs, and aborting them |
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
+| `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch, commits and pushes |
+| `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |
 | `src/lib/release.ts` | The Release page's rules: filters, warnings, missing dependencies, suggested tests and `package.xml` |
 | `src/lib/diff.ts` | The line-by-line diff shown when comparing files |
