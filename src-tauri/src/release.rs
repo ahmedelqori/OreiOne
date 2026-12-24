@@ -917,7 +917,7 @@ pub struct Release {
     pub items: Vec<Entry>,
 }
 
-const FINISHED: &[&str] = &[
+pub(crate) const FINISHED: &[&str] = &[
     "Succeeded",
     "SucceededPartial",
     "Failed",
