@@ -13,6 +13,8 @@ import { rgba } from '../theme/tokens';
 import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { KINDS } from '../lib/orgs';
+import { GAP, SidebarToggle } from './Sidebar';
 import { PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
 
 /** Errors that a fresh browser sign-in fixes. */
@@ -48,28 +50,63 @@ export function useRemembered<T>(key: string, load: (raw: unknown) => T): [T, (p
   return [value, update];
 }
 
-/** The page's title row. The org it runs on is in the bar above, so `sub` only says what isn't there. */
-export function PageTitle({ title, sub }: { title: string; sub?: ReactNode }) {
-  const { t } = useUi();
+/**
+ * The page's title in the toolbar, with the org it runs on under it. Without the
+ * sidebar it also makes room for the window buttons and shows the button that brings it back.
+ */
+export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode; org?: Org | null }) {
+  const { s } = useStore();
+  const { t, mac, tone } = useUi();
+  const folded = s.settings.sidebarCollapsed;
   return (
-    <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 10 }}>
-      <h1 style={{ flex: '0 0 auto', margin: 0, fontSize: t.h1, lineHeight: '28px', fontWeight: Number(t.h1w), whiteSpace: 'nowrap' }}>{title}</h1>
-      {sub && <div style={{ flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>}
+    <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, minHeight: 36, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: folded && mac ? s.buttons.right - 6 : 0 }}>
+      {folded && <SidebarToggle />}
+      <div data-tauri-drag-region style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <h1 data-tauri-drag-region style={{ margin: 0, fontSize: t.h1, lineHeight: '19px', fontWeight: Number(t.h1w), whiteSpace: 'nowrap' }}>
+          {title}
+        </h1>
+        {(org || sub) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 16, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>
+            {org && (
+              <>
+                <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: 2.5, background: KINDS[org.kind].color }} />
+                {org.name}
+                {org.kind === 'prod' && <strong style={{ padding: '0 6px', borderRadius: t.pillRadius, background: tone('red')[0], color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
+              </>
+            )}
+            {org && sub && <span aria-hidden>·</span>}
+            {sub}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-export const HEADER_PAD = '12px 18px 10px';
+/** The toolbar's padding: its middle is level with the window buttons. */
+export const HEADER_PAD = '4px 14px 8px 8px';
 
-/** `inset` keeps the page clear of a panel on its right, like the record viewer. */
-export function PageShell({ visible, title, org, right, children, inset = 0, sub }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; inset?: number; sub?: ReactNode }) {
+/** The rounded pane a page's content sits in, under its toolbar. */
+export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: number }) {
+  const { t } = useUi();
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column', paddingRight: inset || undefined }}>
-      <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-        <PageTitle title={title} sub={org ? sub : 'No active connection'} />
+    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: `0 ${GAP + inset}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill, overflow: 'hidden' }}>
+      {/* A line at the very top of the content would double the pane's own edge. */}
+      <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', marginTop: -1 }}>{children}</div>
+    </div>
+  );
+}
+
+/** `inset` keeps the page clear of a panel on its right, like the record viewer. `foot` is a pane of its own under the page's. */
+export function PageShell({ visible, title, org, right, children, inset = 0, sub, foot }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
+  return (
+    <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
+      <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD, marginRight: inset }}>
+        <PageTitle title={title} org={org} sub={org ? sub : 'No active connection'} />
         {org && right}
       </div>
-      {children}
+      <Pane inset={inset}>{children}</Pane>
+      {foot}
     </div>
   );
 }
@@ -81,7 +118,7 @@ export function NoConnection({ what }: { what: string }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>{s.orgs.length ? `Choose a connection to ${what}` : `Add a connection to ${what}`}</strong>
-      <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Everything here runs on the active connection. You can change it at any time in the strip of orgs on the left.</span>
+      <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Everything here runs on the active connection. You can change it at any time at the top of the sidebar.</span>
       {s.orgs.length ? (
         <PrimaryButton onClick={() => act.set({ pop: 'picker' })} aria-haspopup="dialog">
           Choose connection
@@ -290,7 +327,7 @@ export function MenuButton({ Icon, label, items, groups, iconOnly }: { Icon: Luc
               }
               if (e.key === 'Tab') close(false);
             }}
-            style={{ position: 'fixed', zIndex: 20, left: spot?.left ?? 0, top: spot?.top ?? 0, visibility: spot ? 'visible' : 'hidden', minWidth: 190, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', boxSizing: 'border-box', padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, animation: 'od-in 0.12s ease-out' }}
+            style={{ position: 'fixed', zIndex: 20, left: spot?.left ?? 0, top: spot?.top ?? 0, visibility: spot ? 'visible' : 'hidden', minWidth: 190, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', boxSizing: 'border-box', padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow, animation: 'od-in 0.12s ease-out' }}
           >
             {sections.map((g, gi) => {
               const list = g.items.map((it, i) => (

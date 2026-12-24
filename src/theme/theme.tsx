@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ACCENTS, TONES, rgba, switchStyle, tokens, type Accent, type AccentKey, type Platform, type Theme, type ThemeChoice, type Tokens } from './tokens';
+import { TONES, rgba, switchStyle, tokens, type Accent, type Look, type Platform, type Theme, type ThemeChoice, type Tokens } from './tokens';
 import type { ToneKey } from '../lib/orgs';
 
 export interface Ui {
@@ -11,7 +11,7 @@ export interface Ui {
   theme: Theme;
   tone(key: ToneKey): [string, string, string];
   /** Segmented control item colours. */
-  seg(on: boolean): { background: string; color: string; fontWeight: number };
+  seg(on: boolean): { background: string; color: string; fontWeight: number; boxShadow: string };
   /** Choice cards (radio-like). */
   choice(on: boolean): { border: string; background: string; radioBorder: string; radioDot: string };
   selBg: string;
@@ -20,11 +20,11 @@ export interface Ui {
   switchStyle(on: boolean): ReturnType<typeof switchStyle>;
 }
 
-export function makeUi(platform: Platform, theme: Theme, accentKey: AccentKey): Ui {
-  const a = ACCENTS[accentKey] ?? ACCENTS.ocean;
+export function makeUi(platform: Platform, look: Look, a: Accent): Ui {
+  const { theme } = look;
   const mac = platform === 'mac';
   const dark = theme === 'dark';
-  const t = tokens(platform, theme, a);
+  const t = tokens(platform, look, a);
   return {
     t,
     a,
@@ -33,7 +33,7 @@ export function makeUi(platform: Platform, theme: Theme, accentKey: AccentKey): 
     dark,
     theme,
     tone: (key) => TONES[key][dark ? 'dark' : 'light'],
-    seg: (on) => ({ background: on ? t.navActiveBg : 'transparent', color: on ? t.text : t.text2, fontWeight: on ? 600 : 400 }),
+    seg: (on) => ({ background: on ? t.segThumb : 'transparent', color: on ? t.text : t.text2, fontWeight: on ? 600 : 500, boxShadow: on ? t.segShadow : 'none' }),
     choice(on) {
       return {
         border: `1px solid ${on ? t.accent : t.divider}`,

@@ -19,8 +19,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'org';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'org'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'org';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'org'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';

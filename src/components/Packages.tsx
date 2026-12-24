@@ -49,7 +49,7 @@ import { useWidth } from './AnalyzerResults';
 import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
 import { Badge, SearchField, Tabs, ago } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
@@ -516,7 +516,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontSize: 13, color: t.text2, borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>{packages?.list.length ? 'Pick a package to see its versions.' : ''}</div>
     );
     body = (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
         {(wide || !detailOnly || !pkg) && listPane}
         {(wide || (detailOnly && pkg)) && <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{detail}</div>}
       </div>
@@ -526,7 +526,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   return (
     <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {header}
-      {body}
+      <Pane>{body}</Pane>
       {dialog?.kind === 'build' && hub && (
         <BuildDialog
           hub={hub}

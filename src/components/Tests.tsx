@@ -286,7 +286,7 @@ export function TestsView({ visible }: { visible: boolean }) {
       {prefs.view === 'coverage' ? (
         <CoverageView org={active} data={coverage && coverage.org === org ? coverage.data : null} loading={loadingCoverage} error={coverageError} onRefresh={loadCoverage} />
       ) : (
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '0 18px 14px' }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
           {/* Test classes */}
           <div style={{ flex: '0 1 340px', minWidth: 270, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
@@ -926,7 +926,7 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
   const row = items.find((c) => c.id === picked) ?? null;
   const org75 = data?.orgWide ?? null;
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '0 18px 14px' }}>
+    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <StatCard label="Org-wide coverage" value={pctText(org75)} tone={org75 !== null ? coverageTone(org75) : undefined} sub={org75 === null ? (loading ? 'Loading…' : 'Run tests to measure it') : org75 >= DEPLOY_MIN ? `Deploys to production need ${DEPLOY_MIN}%` : `Below the ${DEPLOY_MIN}% deploys need`}>
           {org75 !== null && (

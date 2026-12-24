@@ -39,7 +39,7 @@ export function Header() {
   return (
     // One line across the details panel too, so its buttons stay put when panels open and close.
     <div data-tauri-drag-region className="od-toolbar" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-      <PageTitle title={shown && shown.key !== 'all' ? shown.label : 'All orgs'} sub={s.loaded ? undefined : 'Loading…'} />
+      <PageTitle title="Connections" sub={!s.loaded ? 'Loading…' : shown ? `${shown.count} ${shown.count === 1 ? 'org' : 'orgs'}` : undefined} />
       <label
         style={{
           position: 'relative',
@@ -104,7 +104,7 @@ export function Header() {
   );
 }
 
-/** The ways to narrow the list, with how many orgs each shows. Shown in the sidebar, or over the list when it's folded. */
+/** The ways to narrow the list, with how many orgs each shows.  */
 export function useFilters(): { key: FilterKey | 'soon'; label: string; count: number; on: boolean; pick: () => void }[] {
   const { s, act } = useStore();
   const pools = usePools();
@@ -135,10 +135,10 @@ export function Filters() {
   const filters = useFilters();
   if (!filters.length) return null;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', padding: '0 18px 8px 10px' }}>
-      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', padding: '12px 14px 10px' }}>
+      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack }}>
         {filters.map((f) => (
-          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(f.on) }}>
+          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(f.on) }}>
             {f.label}
             <span style={{ fontSize: 11.5, opacity: 0.8 }}>{f.count}</span>
           </button>
@@ -167,7 +167,7 @@ export function ExpiredBanner() {
   const n = expired.length;
   if (!n || s.bannerHidden) return null;
   return (
-    <div role="status" style={{ margin: '0 18px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
+    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
         <TriangleAlert size={16} strokeWidth={2} />
       </span>

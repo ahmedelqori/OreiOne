@@ -46,7 +46,7 @@ import { useLinkedProject, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { EngineOptionsDialog, RulesDialog } from './AnalyzerDialogs';
 import { ResultsPanel, useWidth, type Finished, type LeftOut } from './AnalyzerResults';
-import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, useRemembered } from './Page';
+import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
 import { Badge, Tabs } from './Panels';
 import { IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
@@ -389,12 +389,12 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
     );
     const doneCount = run.state === 'done' ? run.done.results.total : undefined;
     body = wide ? (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: `${width >= 1280 ? 380 : 340}px minmax(0, 1fr)`, gap: 12, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: `${width >= 1280 ? 380 : 340}px minmax(0, 1fr)`, gap: 12, padding: '14px 18px' }}>
         {setup}
         {results}
       </div>
     ) : (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
         <Tabs
           label="Code Analyzer"
           value={tab}
@@ -413,7 +413,7 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   return (
     <div ref={pageRef} style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {header}
-      {body}
+      <Pane>{body}</Pane>
       {dragging && <DropOverlay />}
       {optionsFor && (
         <EngineOptionsDialog
@@ -454,7 +454,7 @@ function Centered({ children }: { children: ReactNode }) {
 function DropOverlay() {
   const { t } = useUi();
   return (
-    <div aria-hidden style={{ position: 'absolute', inset: 10, zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: t.cardRadius, border: `2px dashed ${t.accent}`, background: t.glassBgStrong, color: t.accentText, pointerEvents: 'none' }}>
+    <div aria-hidden style={{ position: 'absolute', inset: 10, zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: t.cardRadius, border: `2px dashed ${t.accent}`, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, color: t.accentText, pointerEvents: 'none' }}>
       <strong style={{ fontSize: 15 }}>Drop to scan this folder</strong>
     </div>
   );

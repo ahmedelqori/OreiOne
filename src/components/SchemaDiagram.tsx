@@ -127,7 +127,7 @@ function usePalette() {
       dark,
       sans: t.font,
       mono: t.mono,
-      bg: dark ? '#1d1e23' : '#f6f7f9',
+      bg: t.contentBg,
       card: `rgb(${card.join(',')})`,
       head: dark ? 'rgb(48,49,56)' : 'rgb(244,245,248)',
       headCustom: mix(a.rgb, card, dark ? 0.2 : 0.09),
@@ -135,7 +135,7 @@ function usePalette() {
       shadow: dark ? 'rgba(0,0,0,0.35)' : 'rgba(20,30,60,0.07)',
       text: t.text,
       text2: t.text2,
-      accent: dark ? a.textDark : a.fill,
+      accent: dark ? t.accentText : a.fill,
       accentText: t.accentText,
       rowLit: rgba(a.rgb, dark ? 0.22 : 0.1),
       lookup: dark ? 'rgba(235,235,245,0.5)' : 'rgba(60,64,80,0.5)',
@@ -774,7 +774,7 @@ export function SchemaDiagram({
         {names.length > 0 && (
           <>
             <Legend pal={pal} />
-            <div data-overlay style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow }}>
+            <div data-overlay style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow }}>
               <IconButton label="Zoom out (−)" onClick={() => zoomBy(1 / 1.2)} style={{ width: 28, height: 28 }}>
                 <Minus size={14} strokeWidth={2.2} />
               </IconButton>
@@ -1063,7 +1063,7 @@ function CardToolbar({
       data-overlay
       role="toolbar"
       aria-label={name}
-      style={{ position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, whiteSpace: 'nowrap', zIndex: 2 }}
+      style={{ position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow, whiteSpace: 'nowrap', zIndex: 2 }}
     >
       <SecondaryButton onClick={onOpen} title={`See all of ${name}’s fields (Enter)`} style={btn}>
         <FileText size={13} strokeWidth={2} aria-hidden />
@@ -1101,7 +1101,7 @@ function Legend({ pal }: { pal: Palette }) {
     </span>
   );
   return (
-    <div data-overlay style={{ position: 'absolute', left: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 14, height: 34, padding: '0 12px', boxSizing: 'border-box', borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, fontSize: 12, color: t.text2, pointerEvents: 'auto' }}>
+    <div data-overlay style={{ position: 'absolute', left: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 14, height: 34, padding: '0 12px', boxSizing: 'border-box', borderRadius: t.glassRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow, fontSize: 12, color: t.text2, pointerEvents: 'auto' }}>
       {item(false, 'Lookup', 'The field can be empty, and deleting the parent keeps the child')}
       {item(true, 'Master-detail', 'Every child has a parent, and deleting the parent deletes its children')}
       <span style={srOnly}>The forked end of a line is the child: many records can point to one parent.</span>

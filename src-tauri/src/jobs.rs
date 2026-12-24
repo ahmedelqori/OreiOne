@@ -176,7 +176,7 @@ pub fn async_limit(result: &Value) -> Value {
         )
 }
 
-fn error_json(e: &SfError) -> Value {
+pub(crate) fn error_json(e: &SfError) -> Value {
     let name = match e {
         SfError::Command { name, .. } => name.clone(),
         _ => None,

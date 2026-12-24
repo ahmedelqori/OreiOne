@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { canSignInAgain, isLiveScratch, KINDS, pickerGroups, recentOrgs, relTime, type PickerRow } from '../lib/orgs';
 import { commandsShortcut, highlightParts, openPickedShortcut } from '../lib/palette';
 import { useStore } from '../state/store';
-import { ACCENTS, type AccentKey } from '../theme/tokens';
+import { ACCENTS, PALETTES, accentOf, type AccentKey, type PaletteKey } from '../theme/tokens';
 import { CODE_THEME_KEYS, codePalette, codeThemeLabel, codeVars, type CodeThemeKey } from '../lib/code-themes';
 import { highlightHtml } from '../lib/highlight';
 import { useCopy } from './Page';
@@ -12,7 +12,7 @@ import { useUi } from '../theme/theme';
 import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/page-keys';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
-import { PAGES, shownPageKeys, shownPages, POP_LEFT } from './Sidebar';
+import { GAP, PAGES, shownPageKeys, shownPages } from './Sidebar';
 import { APP_ICONS, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
 import { REMINDER_CHOICES } from '../lib/reminders';
 
@@ -76,7 +76,7 @@ export function LastCommand() {
   const iconBtn = { flex: '0 0 auto', width: 20, height: 20, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 5, background: 'transparent', color: t.text2 } as const;
   const toggle = whole ? 'Show on one line' : 'Show the whole command';
   return (
-    <div ref={bar} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 18px', borderTop: `1px solid ${t.divider}`, fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>
+    <div ref={bar} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '0 14px 8px 8px', fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>
       <span aria-hidden style={{ ...line, display: 'inline-flex', alignItems: 'center', height: 20 }}>
         <SquareTerminal size={14} strokeWidth={2} />
       </span>
@@ -156,6 +156,8 @@ export function BulkBar() {
         whiteSpace: 'nowrap',
         borderRadius: t.glassRadius,
         background: t.glassBg,
+        backdropFilter: t.popFilter,
+        WebkitBackdropFilter: t.popFilter,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
         animation: 'od-in 0.18s ease-out',
@@ -213,6 +215,8 @@ export function Toast() {
         padding: '9px 10px 9px 14px',
         borderRadius: t.popRadius,
         background: t.glassBg,
+        backdropFilter: t.popFilter,
+        WebkitBackdropFilter: t.popFilter,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
         fontSize: 13,
@@ -522,7 +526,7 @@ export function UpdatesPopover() {
   else Object.assign(cliRow, { detail: `Up to date · version ${s.cli?.version ?? '?'}`, ok: true });
 
   return (
-    <Popover label="Updates" style={{ left: POP_LEFT, bottom: 16, gap: 10 }}>
+    <Popover label="Updates" style={{ left: 2 * GAP, bottom: 56, gap: 10 }}>
       <PopHeader title="Updates" onClose={() => act.set({ pop: null })} />
       {[cliRow].map((r) => (
         <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: t.cardRadius, background: t.codeBg }}>
@@ -581,10 +585,7 @@ function CodeColors() {
   const { t, dark } = useUi();
   const pal = codePalette(s.settings.codeTheme, dark);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span id="od-set-code" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
-        Code colors
-      </span>
+    <SettingGroup title="Code colors">
       <Select<CodeThemeKey> label="Code colors" value={s.settings.codeTheme} options={CODE_THEME_KEYS.map((k) => ({ value: k, label: codeThemeLabel(k) }))} onChange={(codeTheme) => act.updateSettings({ codeTheme })} plain />
       <pre
         aria-hidden
@@ -593,7 +594,7 @@ function CodeColors() {
         dangerouslySetInnerHTML={{ __html: highlightHtml(CODE_SAMPLE, 'apex') }}
       />
       <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>For Query, Anonymous Apex, GraphQL and Apex files.</span>
-    </div>
+    </SettingGroup>
   );
 }
 
@@ -607,16 +608,66 @@ const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
 /** The tab Settings opens on: the one used last, while mdivo-sf is open. */
 let lastSettingsTab: SettingsTab = 'general';
 
-/** A titled group of settings. */
-function SettingGroup({ title, id, divider, children }: { title: string; id?: string; divider?: boolean; children: ReactNode }) {
+/** A titled group of settings, in a rounded box as in System Settings. */
+function SettingGroup({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   const { t } = useUi();
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(divider ? { borderTop: `1px solid ${t.divider}`, paddingTop: 12 } : {}) }}>
-      <span id={id} style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <h3 id={id} style={{ margin: '0 0 0 12px', fontSize: 13, fontWeight: 600 }}>
         {title}
-      </span>
-      {children}
-    </div>
+      </h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>{children}</div>
+    </section>
+  );
+}
+
+/** A colour the person picks, with macOS's own colour panel. */
+function ColorWell({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 28, fontSize: 13 }}>
+      {label}
+      <input type="color" className="od-well" value={value} onChange={(e) => onPick(e.target.value)} />
+    </label>
+  );
+}
+
+/** The window's background and sidebar: ready-made pairs, or any two colours. */
+function Backgrounds() {
+  const { s, act } = useStore();
+  const { t, theme } = useUi();
+  const { palette, customBackground, customSidebar } = s.settings;
+  const accent = accentOf(s.settings).fill;
+  const all: { key: PaletteKey; name: string; bg: string; side: string }[] = [
+    ...Object.entries(PALETTES).map(([key, p]) => ({ key: key as PaletteKey, name: p.name, bg: p[theme][0], side: p[theme][1] })),
+    { key: 'custom', name: 'Custom', bg: customBackground, side: customSidebar },
+  ];
+  return (
+    <SettingGroup title="Background">
+      <div role="group" aria-label="Background" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px 8px' }}>
+        {all.map((p) => {
+          const on = palette === p.key;
+          return (
+            <button key={p.key} type="button" onClick={() => act.updateSettings({ palette: p.key })} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12, fontWeight: on ? 600 : 400 }}>
+              {/* A tiny window in these colours. */}
+              <span aria-hidden style={{ width: '100%', height: 58, boxSizing: 'border-box', display: 'flex', gap: 4, padding: 5, borderRadius: 10, background: p.bg, boxShadow: `0 0 0 ${on ? 3 : 1}px ${on ? t.accent : t.dashed}` }}>
+                <span style={{ flex: '0 0 30%', borderRadius: 5, background: p.side, padding: 4, boxSizing: 'border-box' }}>
+                  <span style={{ display: 'block', height: 5, borderRadius: 2, background: accent }} />
+                </span>
+                <span style={{ flex: 1, borderRadius: 5, background: 'rgba(255,255,255,0.35)' }} />
+              </span>
+              {p.name}
+            </button>
+          );
+        })}
+      </div>
+      {palette === 'custom' && (
+        <>
+          <ColorWell label="Window" value={customBackground} onPick={(customBackground) => act.updateSettings({ customBackground })} />
+          <ColorWell label="Sidebar" value={customSidebar} onPick={(customSidebar) => act.updateSettings({ customSidebar })} />
+          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>Text turns light or dark by itself, so it stays readable on any color.</span>
+        </>
+      )}
+    </SettingGroup>
   );
 }
 
@@ -682,7 +733,7 @@ function PageShortcuts() {
 
 export function SettingsPopover() {
   const { s, act } = useStore();
-  const { t, seg, dark, mac } = useUi();
+  const { t, seg, mac } = useUi();
   const [tab, setTab] = useState<SettingsTab>(lastSettingsTab);
   if (s.pop !== 'settings') return null;
   const pick = (k: SettingsTab) => {
@@ -705,7 +756,7 @@ export function SettingsPopover() {
             <Switch on={s.settings.showPools} onClick={() => act.updateSettings({ showPools: !s.settings.showPools })} title="Scratch org pools" hint="For teams that create many scratch orgs" />
           </div>
         </SettingGroup>
-        <SettingGroup title="Remind me before scratch orgs expire" id="od-set-remind" divider>
+        <SettingGroup title="Remind me before scratch orgs expire" id="od-set-remind">
           <div role="group" aria-labelledby="od-set-remind" style={segGroup}>
             {REMINDER_CHOICES.map((c) => {
               const on = s.settings.expiryReminderDays === c.days;
@@ -717,7 +768,7 @@ export function SettingsPopover() {
             })}
           </div>
         </SettingGroup>
-        <SettingGroup title="Updates" divider>
+        <SettingGroup title="Updates">
           <div style={{ marginTop: -6 }}>
             <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for Salesforce CLI updates automatically" hint="Once a day, for the Salesforce CLI" />
           </div>
@@ -726,20 +777,26 @@ export function SettingsPopover() {
     ),
     appearance: (
       <>
-        <SettingGroup title="Theme" id="od-set-theme">
+        <SettingGroup title="Appearance" id="od-set-theme">
           <div role="group" aria-labelledby="od-set-theme" style={segGroup}>
             {themes.map((m) => {
               const on = s.settings.theme === m.key;
               return (
-                <button key={m.key} type="button" onClick={() => act.updateSettings({ theme: m.key })} aria-pressed={on} style={{ ...segItem, ...seg(on) }}>
+                <button key={m.key} type="button" disabled={s.settings.palette === 'custom'} onClick={() => act.updateSettings({ theme: m.key })} aria-pressed={on} style={{ ...segItem, ...seg(on) }}>
                   {m.label}
                 </button>
               );
             })}
           </div>
         </SettingGroup>
+        <SettingGroup title="Glass">
+          <div style={{ marginTop: -6 }}>
+            <Switch on={s.settings.glass} onClick={() => act.updateSettings({ glass: !s.settings.glass })} title="Liquid Glass window" hint="Your desktop shows through, tinted by the background below" />
+          </div>
+        </SettingGroup>
+        <Backgrounds />
         <SettingGroup title="Accent color">
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {(Object.keys(ACCENTS) as AccentKey[]).map((k) => {
               const on = s.settings.accent === k;
               return (
@@ -750,11 +807,13 @@ export function SettingsPopover() {
                   aria-label={ACCENTS[k].name}
                   aria-pressed={on}
                   title={ACCENTS[k].name}
-                  style={{ width: 24, height: 24, borderRadius: '50%', padding: 0, border: `2px solid ${on ? t.text : 'transparent'}`, background: ACCENTS[k].fill, boxShadow: `inset 0 0 0 2px ${on ? (dark ? '#2c2c32' : '#ffffff') : 'transparent'}` }}
+                  style={{ width: 22, height: 22, borderRadius: '50%', padding: 0, border: 0, background: ACCENTS[k].fill, boxShadow: on ? `0 0 0 2px ${t.contentBg}, 0 0 0 4px ${ACCENTS[k].fill}` : 'none' }}
                 />
               );
             })}
           </div>
+          <ColorWell label={s.settings.accent === 'custom' ? 'Custom (in use)' : 'Custom'} value={s.settings.customAccent} onPick={(customAccent) => act.updateSettings({ accent: 'custom', customAccent })} />
+          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>A light color is darkened a little, so white text reads on it.</span>
         </SettingGroup>
         <CodeColors />
         <SettingGroup title="App icon">
@@ -793,7 +852,7 @@ export function SettingsPopover() {
             />
           </div>
         </SettingGroup>
-        <SettingGroup title="Salesforce CLI" divider>
+        <SettingGroup title="Salesforce CLI">
           {s.cli?.path ? (
             <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>
               mdivo-sf uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
@@ -806,18 +865,17 @@ export function SettingsPopover() {
     ),
   };
   return (
-    <Popover label="Settings" style={{ width: 384, left: POP_LEFT, bottom: 16, gap: 12, maxHeight: 'calc(100% - 32px)', overflow: 'hidden' }}>
-      <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
-      <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'flex-start' }} />
-      {/* Every tab sits in the same grid cell, so the popover keeps the tallest
-          one's height and the tabs don't move when you switch. */}
-      <div style={{ display: 'grid', flex: '1 1 auto', minHeight: 0, overflowY: 'auto', margin: '0 -16px', padding: '2px 16px 0' }}>
-        {SETTINGS_TABS.map(({ key, label }) => (
-          <div key={key} role="tabpanel" aria-label={label} style={{ gridArea: '1 / 1', display: 'flex', flexDirection: 'column', gap: 14, visibility: key === tab ? 'visible' : 'hidden' }}>
-            {panels[key]}
+    <div style={{ position: 'absolute', inset: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: t.scrim }}>
+      <Popover label="Settings" style={{ position: 'relative', width: 540, maxHeight: '100%', gap: 12, padding: '14px 20px 0', overflow: 'hidden', borderRadius: t.dlgRadius, background: t.winBg, boxShadow: t.dlgShadow }}>
+        <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
+        <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'center' }} />
+        {/* One height for every tab, so the window doesn't jump when you switch. */}
+        <div style={{ height: 520, flex: '0 1 auto', minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '4px 20px 20px' }}>
+          <div key={tab} role="tabpanel" aria-label={SETTINGS_TABS.find((x) => x.key === tab)?.label} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {panels[tab]}
           </div>
-        ))}
-      </div>
-    </Popover>
+        </div>
+      </Popover>
+    </div>
   );
 }

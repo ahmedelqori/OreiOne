@@ -17,6 +17,7 @@ import { OrgInfoView } from './components/OrgInfo';
 import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
+import { LoyaltyView } from './components/Loyalty';
 import { TableauView } from './components/Tableau';
 import { QueryView } from './components/Query';
 import { DataIOView } from './components/DataIO';
@@ -26,16 +27,19 @@ import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopo
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
 import { isRefreshShortcut, refreshButton, refreshWhat } from './lib/refresh';
-import { OrgRail, TitleBar } from './components/Frame';
-import { POP_LEFT, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
+import { GAP, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
+import { Pane } from './components/Page';
 import { AppIcon } from './components/ui';
 import { getBackend } from './lib/backend';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { PoolsProvider } from './state/pools';
-import { detectPlatform, frameColors } from './theme/tokens';
+import { accentOf, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
+
+/** A desktop for the browser preview, so glass has something to show. */
+const WALLPAPER = 'radial-gradient(circle at 15% 20%, #ff9d6c, transparent 45%), radial-gradient(circle at 85% 15%, #6a8dff, transparent 50%), radial-gradient(circle at 70% 90%, #27c9a5, transparent 50%), #7a4fc9';
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -50,18 +54,16 @@ function useWide(min: number): boolean {
 function Shell() {
   const { s, act, native } = useStore();
   const platform = useMemo(detectPlatform, []);
-  const theme = useResolvedTheme(s.settings.theme);
-  const ui = useMemo(() => makeUi(platform, theme, s.settings.accent), [platform, theme, s.settings.accent]);
+  const chosen = useResolvedTheme(s.settings.theme);
+  const ui = useMemo(() => makeUi(platform, lookOf(s.settings, chosen), accentOf(s.settings)), [platform, chosen, s.settings]);
   const wide = useWide(native ? 1220 : 1280);
   const { t, mac, dark } = ui;
-  const activeKind = s.view === 'connections' ? null : (s.orgs.find((o) => o.username === s.settings.activeUsername)?.kind ?? null);
-  const frame = frameColors(activeKind, theme).bar;
 
   // Native window chrome (title bar buttons, scrollbars) follows the theme.
   useEffect(() => {
     if (!native) return;
-    getBackend().then((b) => b.setWindowTheme(s.settings.theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}));
-  }, [native, s.settings.theme, dark]);
+    getBackend().then((b) => b.setWindowTheme(s.settings.theme === 'system' && s.settings.palette !== 'custom' ? null : dark ? 'dark' : 'light').catch(() => {}));
+  }, [native, s.settings.theme, s.settings.palette, dark]);
 
   useEffect(() => {
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
@@ -202,12 +204,12 @@ function Shell() {
     const w = box.getBoundingClientRect();
     const x = w.left + box.clientLeft;
     const y = w.top + box.clientTop;
-    if (!anchor) setPickerAt({ top: 52, left: POP_LEFT });
+    if (!anchor) setPickerAt({ top: 48, left: GAP });
     else setPickerAt({ top: Math.round(anchor.bottom - y + 6), left: Math.round(anchor.left - x) });
   }, [s.pop]);
 
   if (!s.booted) {
-    return <div style={{ minHeight: '100vh', background: t.winBg }} />;
+    return <div style={{ minHeight: '100vh', background: t.winFill }} />;
   }
 
   const preview = !native;
@@ -227,7 +229,7 @@ function Shell() {
         flexDirection: 'column',
         overflow: 'hidden',
         boxSizing: 'border-box',
-        background: s.firstRun ? t.winBg : frame,
+        background: t.winFill,
         color: t.text,
         fontFamily: t.font,
         ...(preview
@@ -236,8 +238,11 @@ function Shell() {
               maxWidth: 1360,
               height: 'min(860px, calc(100vh - 40px))',
               minHeight: 600,
-              borderRadius: 10,
+              borderRadius: 22,
               boxShadow: '0 0 0 1px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.25)',
+              // macOS does this in the app.
+              backdropFilter: t.popFilter,
+              WebkitBackdropFilter: t.popFilter,
             }
           : { width: '100vw', height: '100vh' }),
       }}
@@ -264,34 +269,23 @@ function Shell() {
         <FirstRun />
       ) : (
         <>
-          <TitleBar onSearch={openPalette} />
-          <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
-          <OrgRail />
-          <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', margin: '0 6px 6px 0', borderRadius: 10, overflow: 'hidden' }}>
-          <Sidebar />
-          <div
-            style={{
-              flex: '1 1 auto',
-              minWidth: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              background: t.contentBg,
-            }}
-          >
+          <div style={{ flex: '1 1 auto', display: 'flex', gap: GAP, minHeight: 0, position: 'relative', paddingLeft: collapsed ? GAP : 0 }}>
+          <Sidebar onSearch={openPalette} />
+          <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             {/* The Connections toolbar spans the details panel too, so its buttons stay put when the panel opens. */}
             {onConnections && <Header />}
             <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
               <main style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
                 {onConnections && (
-                  <>
-                    {collapsed && <Filters />}
+                  <Pane>
+                    <Filters />
                     <ExpiredBanner />
                     <ReminderBanner />
                     {/* Room at the bottom only while the floating selection bar is showing. */}
                     <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: `0 10px ${hasSelection ? 72 : 12}px` }}>
                       <OrgTable />
                     </div>
-                  </>
+                  </Pane>
                 )}
                 {opened.current.has('query') && <QueryView visible={s.view === 'query'} />}
                 {opened.current.has('data') && <DataIOView visible={s.view === 'data'} />}
@@ -308,6 +302,7 @@ function Shell() {
                 {opened.current.has('users') && <UsersView visible={s.view === 'users'} />}
                 {opened.current.has('backup') && <BackupView visible={s.view === 'backup'} />}
                 {opened.current.has('tableau') && <TableauView visible={s.view === 'tableau'} />}
+                {opened.current.has('loyalty') && <LoyaltyView visible={s.view === 'loyalty'} />}
                 {opened.current.has('org') && <OrgInfoView visible={s.view === 'org'} />}
                 <LastCommand />
                 {onConnections && <BulkBar />}
@@ -315,7 +310,6 @@ function Shell() {
               </main>
               {inspected && <Inspector o={inspected} overlay={!wide} />}
             </div>
-          </div>
           </div>
           </div>
         </>
@@ -341,7 +335,7 @@ function Shell() {
   return (
     <UiProvider value={ui}>
       {preview ? (
-        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: dark ? '#0c0c0d' : '#b9bbc0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
+        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' ? (dark ? '#0c0c0d' : '#b9bbc0') : WALLPAPER, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
       ) : (
         win
       )}

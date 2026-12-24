@@ -7,7 +7,7 @@
 //   ?empty=1     start with no connections
 //   ?theme=dark|light  &accent=grape  &platform=mac|windows
 //   ?group=org|type|none  how Connections groups the list
-//   ?rail=1      start with the sidebar folded to icons
+//   ?rail=1      start with the sidebar hidden
 //   ?npm=blocked  an npm install of the CLI on a network that blocks npm
 //   ?checked=1   list connections with their status already checked
 
@@ -19,6 +19,7 @@ import { mockSnippets } from './mock-snippets';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
+import { mockLoyalty } from './mock-loyalty';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
 import { mockSandboxes } from './mock-sandboxes';
@@ -792,6 +793,11 @@ export function mockBackend(): Backend {
       const body = mockSource(c.name, !!c.trigger);
       const lines = mockLines(body, c.pct);
       return ran(`sf data query --query "SELECT Coverage FROM ApexCodeCoverageAggregate WHERE ApexClassOrTriggerId = '${cid}'" --target-org ${target} --use-tooling-api --json`, 800, { name: c.name, body, ...lines });
+    },
+    async loyaltyRead(target, queries) {
+      needCli();
+      signedIn(target);
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries));
     },
     async jobsList(target) {
       needCli();

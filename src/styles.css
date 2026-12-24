@@ -311,24 +311,39 @@ input[type='search']::-webkit-search-cancel-button {
   }
 }
 
-/* On the window's coloured frame, hover and focus are white. */
-.od-frame .od-act:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.13) !important;
+/* A sidebar heading's arrow shows under the pointer, as in Finder. */
+.od-sect .od-sect-i {
+  opacity: 0;
 }
-.od-frame button:focus-visible {
-  outline-color: #ffffff;
+.od-sect:hover .od-sect-i,
+.od-sect:focus-visible .od-sect-i {
+  opacity: 1;
+}
+.od-side button:focus-visible {
   outline-offset: -2px;
 }
-.od-stop-tile {
-  transition: transform 0.12s ease-out;
+/* Colour wells in Settings. */
+.od-well {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px solid rgba(127, 127, 127, 0.5);
+  border-radius: 8px;
+  background: transparent;
 }
-.od-stop:hover .od-stop-tile {
-  transform: scale(1.06);
+.od-well::-webkit-color-swatch-wrapper {
+  padding: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .od-stop-tile {
-    transition: none;
-  }
+.od-well::-webkit-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}
+/* A press answers at once, as macOS controls do. */
+button:active:not(:disabled) {
+  filter: brightness(0.93);
 }
 /* A narrow list of orgs drops when each was last used, so the status and buttons stay in view. */
 @container (max-width: 640px) {

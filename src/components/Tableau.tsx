@@ -4,16 +4,17 @@
 // differs and is ticked, one asset at a time, after asking. The core does the work (src-tauri/src/tableau.rs).
 
 import { ArrowLeft, RefreshCw, Square } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { KINDS } from '../lib/orgs';
 import { isSameOrg } from '../lib/orgcopy';
 import { refreshProps } from '../lib/refresh';
-import { ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, someNames, type LabeledAsset, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
+import { addLine, ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, someNames, type LabeledAsset, type LogLine, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
+import { TableauLog, type Say } from './TableauLog';
 import { Hint, Labeled, Note, Step, Steps } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { ErrorAlert, needsSignIn, NoConnection, PageShell, Placeholder, RunError } from './Page';
@@ -40,13 +41,36 @@ export function TableauView({ visible }: { visible: boolean }) {
   const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [log, setLog] = useState<LogLine[]>([]);
+  const [open, setOpen] = useState(false);
+  const say = useCallback<Say>((text, error) => {
+    setOpen(true);
+    setLog((l) => addLine(l, { at: Date.now(), text, state: error ? 'failed' : 'step', error }));
+  }, []);
+  useEffect(() => {
+    let gone = false;
+    let stop: (() => void) | undefined;
+    getBackend()
+      .then((b) => b.onTableauLog((line) => setLog((l) => addLine(l, { ...line, at: Date.now() }))))
+      .then((f) => (gone ? f() : (stop = f)));
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
   return (
-    <PageShell visible={visible} title="Tableau Next" org={active} sub={plan ? `${plan.from.name} to ${plan.to.name}` : undefined}>
+    <PageShell
+      visible={visible}
+      title="Tableau Next"
+      org={active}
+      sub={plan ? `Moving to ${plan.to.name}` : undefined}
+      foot={active && <TableauLog log={log} open={open} onOpen={setOpen} onClear={() => setLog((l) => l.filter((x) => x.state === 'running'))} />}
+    >
       {active ? (
         <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', borderTop: `1px solid ${t.divider}` }}>
           {/* The steps stay behind a plan, so going back finds everything still ticked. */}
-          <Setup key={active.username} visible={visible && !plan} org={active} onPlan={setPlan} />
-          {plan && <Checked visible={visible} plan={plan} onBack={() => setPlan(null)} />}
+          <Setup key={active.username} visible={visible && !plan} org={active} onPlan={setPlan} say={say} />
+          {plan && <Checked visible={visible} plan={plan} onBack={() => setPlan(null)} say={say} />}
         </div>
       ) : (
         <NoConnection what="move Tableau Next assets" />
@@ -59,7 +83,7 @@ export function TableauView({ visible }: { visible: boolean }) {
 // Pick the workspace, the assets and the other org
 // ---------------------------------------------------------------------------
 
-function Setup({ visible, org, onPlan }: { visible: boolean; org: Org; onPlan: (p: Plan) => void }) {
+function Setup({ visible, org, onPlan, say }: { visible: boolean; org: Org; onPlan: (p: Plan) => void; say: Say }) {
   const { s } = useStore();
   const { t, mac } = useUi();
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
@@ -132,11 +156,16 @@ function Setup({ visible, org, onPlan }: { visible: boolean; org: Org; onPlan: (
     if (!to || !workspace) return;
     setChecking(true);
     setError(null);
+    say(`Checking ${assetsText(chosen)} from ${org.name} against ${to.name}`);
     try {
       const b = await getBackend();
       const plan = await b.tableauCheck({ from: org.target, to: to.target, workspace: workspace.name, items: chosen.map(({ kind, name: n }) => ({ kind, name: n })) });
+      const n = (state: string) => plan.items.filter((i) => i.state === state).length;
+      say(`Check finished: ${n('new')} new, ${n('changed')} changed, ${n('same')} up to date, ${n('blocked')} can’t move`);
       if (!gone.current) onPlan({ ...plan, from: org, to, workspace });
     } catch (e) {
+      if (isSfError(e) && e.kind === 'cancelled') say('Check stopped');
+      else say('Check failed', errorText(e));
       if (!gone.current && !(isSfError(e) && e.kind === 'cancelled')) setError({ error: e, org: needsSignIn(e) ? to : org });
     }
     if (!gone.current) setChecking(false);
@@ -275,7 +304,7 @@ function AssetName({ a }: { a: LabeledAsset }) {
 // What moving would do, then doing it
 // ---------------------------------------------------------------------------
 
-function Checked({ visible, plan, onBack }: { visible: boolean; plan: Plan; onBack: () => void }) {
+function Checked({ visible, plan, onBack, say }: { visible: boolean; plan: Plan; onBack: () => void; say: Say }) {
   const { t } = useUi();
   const [confirming, setConfirming] = useState(false);
   const [move, setMove] = useState<Move | null>(null);
@@ -302,18 +331,25 @@ function Checked({ visible, plan, onBack }: { visible: boolean; plan: Plan; onBa
       const lost = lostNeed(i, items, results);
       if (lost) {
         results[assetKey(i)] = { state: 'skipped', problems: [`It needs ${lost}, which didn’t make it.`] };
+        say(`Skipped ${i.label}`, `It needs ${lost}, which didn’t make it.`);
         continue;
       }
       setMove({ state: 'moving', results: { ...results }, now: assetKey(i) });
+      const one = ASSET_KINDS.find((k) => k.kind === i.kind)!.one;
+      say(`${i.state === 'changed' ? 'Updating' : 'Creating'} the ${one} ${i.label} in ${to.name}`);
       try {
         const r = await b.tableauCreate({ from: from.target, to: to.target, workspace: workspace.name, asset: { kind: i.kind, name: i.name }, update: i.state === 'changed', confirmed });
         results[assetKey(i)] = r;
+        const how = r.state === 'exists' ? `${i.label} was there already, so nothing changed` : r.state === 'updated' ? `Updated ${i.label}. The version it replaced is in Downloads` : `Created ${i.label}`;
+        say(r.problems.length ? `${how}, with problems` : how, r.problems.join('\n') || undefined);
       } catch (e) {
         results[assetKey(i)] = { state: 'failed', problems: [errorText(e)] };
+        say(`${i.label} failed`, errorText(e));
         // Every other one would fail the same way.
         if (needsSignIn(e)) stop.current = true;
       }
     }
+    say(state === 'stopped' ? 'Stopped' : 'Finished');
     setMove({ state, results, now: null });
   };
 

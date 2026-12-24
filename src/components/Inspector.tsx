@@ -7,6 +7,7 @@ import { canSignInAgain, formatDay, isLiveScratch, KINDS, relTime, slug } from '
 import { errorText, type Org } from '../lib/types';
 import { cmd, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { GAP } from './Sidebar';
 import { tilde } from './Analyzer';
 import { Chip, CloseButton, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle } from './ui';
 
@@ -71,10 +72,11 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         flexDirection: 'column',
         gap: 14,
         padding: '12px 16px 16px',
-        background: t.contentBg,
-        borderLeft: `1px solid ${t.divider}`,
+        background: overlay ? t.contentBg : t.paneFill,
+        border: t.paneBorder,
+        borderRadius: t.paneRadius,
         color: t.text,
-        ...(overlay ? { position: 'absolute', right: 0, top: 0, bottom: 0, zIndex: 4, boxShadow: t.glassShadow } : {}),
+        ...(overlay ? { position: 'absolute', right: GAP, top: 0, bottom: GAP, zIndex: 4, boxShadow: t.glassShadow } : { margin: `0 ${GAP}px ${GAP}px 0`, boxShadow: t.paneShadow }),
       }}
     >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>

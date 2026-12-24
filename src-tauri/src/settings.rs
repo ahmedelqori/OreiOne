@@ -9,8 +9,16 @@ use std::path::{Path, PathBuf};
 pub struct Settings {
     /// "system", "light" or "dark".
     pub theme: String,
-    /// "ocean", "grape", "sunset", "forest", "rose" or "graphite".
+    /// "ocean", "grape", "sunset", "forest", "rose", "graphite" or "custom".
     pub accent: String,
+    /// The window's background, one of PALETTES. "custom" uses the two colours below.
+    pub palette: String,
+    /// The desktop shows through the window, as macOS glass.
+    pub glass: bool,
+    /// The custom colours, like "#1c2b3a".
+    pub custom_accent: String,
+    pub custom_background: String,
+    pub custom_sidebar: String,
     /// Show the sf command behind each button.
     pub show_commands: bool,
     /// Check for app and CLI updates once a day.
@@ -59,6 +67,16 @@ pub struct Settings {
     pub code_theme: String,
 }
 
+/// The window backgrounds (src/theme/tokens.ts).
+const PALETTES: [&str; 8] = [
+    "system", "graphite", "sky", "lavender", "blush", "mint", "sand", "custom",
+];
+
+fn hex_color(s: &str) -> bool {
+    s.strip_prefix('#')
+        .is_some_and(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
 /// The code editors' color themes (src/lib/code-themes.ts).
 pub const CODE_THEMES: [&str; 10] = [
     "mdivo",
@@ -78,6 +96,11 @@ impl Default for Settings {
         Settings {
             theme: "system".into(),
             accent: "ocean".into(),
+            palette: "system".into(),
+            glass: true,
+            custom_accent: "#0a6ae6".into(),
+            custom_background: "#1b2333".into(),
+            custom_sidebar: "#26314a".into(),
             show_commands: false,
             auto_update_check: true,
             active_username: None,
@@ -163,10 +186,25 @@ impl Settings {
         if !["system", "light", "dark"].contains(&self.theme.as_str()) {
             self.theme = "system".into();
         }
-        if !["ocean", "grape", "sunset", "forest", "rose", "graphite"]
-            .contains(&self.accent.as_str())
+        if ![
+            "ocean", "grape", "sunset", "forest", "rose", "graphite", "custom",
+        ]
+        .contains(&self.accent.as_str())
         {
             self.accent = "ocean".into();
+        }
+        let usual = Settings::default();
+        if !PALETTES.contains(&self.palette.as_str()) {
+            self.palette = usual.palette;
+        }
+        for (color, usual) in [
+            (&mut self.custom_accent, usual.custom_accent),
+            (&mut self.custom_background, usual.custom_background),
+            (&mut self.custom_sidebar, usual.custom_sidebar),
+        ] {
+            if !hex_color(color) {
+                *color = usual;
+            }
         }
         if !crate::icon::CHOICES.contains(&self.app_icon.as_str()) {
             self.app_icon = crate::icon::DEFAULT.into();
@@ -255,6 +293,16 @@ mod tests {
     fn missing_fields_use_defaults() {
         let s: Settings = serde_json::from_str("{\"accent\":\"rose\"}").unwrap();
         assert_eq!(s.accent, "rose");
+        assert_eq!(s.palette, "system");
+        assert!(s.glass);
+        let odd: Settings = serde_json::from_str(
+            r##"{"palette":"plaid","customSidebar":"#12zz56","customAccent":"#FFcc00"}"##,
+        )
+        .unwrap();
+        let odd = odd.sanitized();
+        assert_eq!(odd.palette, "system");
+        assert_eq!(odd.custom_sidebar, "#26314a");
+        assert_eq!(odd.custom_accent, "#FFcc00");
         assert!(s.auto_update_check);
         assert_eq!(s.clone().sanitized().group_by.as_deref(), Some("type"));
         assert_eq!(s.app_icon, "mdivo");

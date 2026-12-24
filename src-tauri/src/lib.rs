@@ -17,6 +17,7 @@ mod install;
 mod jobs;
 mod latest;
 mod login_port;
+mod loyalty;
 mod net;
 mod orgcopy;
 #[cfg(test)]
@@ -55,6 +56,7 @@ pub fn run() {
                 icon::apply(app.handle(), &settings.app_icon);
             }
             app.manage(AppState::new(dir, settings));
+            tableau::log_to(app.handle().clone());
             // Scheduled backups run while the app is open.
             backup_plan::start_clock(app.handle().clone());
             Ok(())
@@ -114,6 +116,7 @@ pub fn run() {
             devtools::coverage_list,
             devtools::coverage_detail,
             jobs::jobs_list,
+            loyalty::loyalty_read,
             jobs::jobs_abort,
             records::records_delete,
             records::records_delete_stop,

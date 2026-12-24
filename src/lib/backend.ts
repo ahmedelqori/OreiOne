@@ -3,7 +3,7 @@
 // commands from here. Outside Tauri (a plain browser, for UI work and
 // screenshots) the same calls go to an in-memory mock.
 
-import type { Asset, LabeledAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { Asset, LabeledAsset, LogLine, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
@@ -121,6 +121,8 @@ export interface Backend {
   testRuns(target: string): Promise<Ran>;
   coverageList(target: string): Promise<Ran>;
   coverageDetail(target: string, id: string): Promise<Ran>;
+  /** Runs up to 10 Loyalty queries at once. Result: one {records} or {error} per query, in order. */
+  loyaltyRead(target: string, queries: string[]): Promise<Ran>;
   /** Batch, queueable and future jobs, scheduled jobs, and today's async Apex allowance (src/lib/jobs.ts reads it). */
   jobsList(target: string): Promise<Ran>;
   /**
@@ -327,6 +329,8 @@ export interface Backend {
   /** What moving assets to another org would do (only reads). */
   tableauCheck(input: { from: string; to: string; workspace: string; items: Asset[] }): Promise<TableauPlan>;
   tableauCheckStop(): Promise<void>;
+  /** Every request the Tableau Next page makes, as it starts and ends. Returns a function that stops listening. */
+  onTableauLog(cb: (line: Omit<LogLine, 'at'>) => void): Promise<() => void>;
   /** Creates one asset, or the workspace, in the other org, or replaces its version with `update`. Production asks first (SfError kind production). */
   tableauCreate(input: { from: string; to: string; workspace: string; asset: Asset; update: boolean; confirmed: string | null }): Promise<TableauCreated>;
 
@@ -581,6 +585,7 @@ async function tauriBackend(): Promise<Backend> {
     testRuns: (target) => invoke('test_runs', { target }),
     coverageList: (target) => invoke('coverage_list', { target }),
     coverageDetail: (target, id) => invoke('coverage_detail', { target, id }),
+    loyaltyRead: (target, queries) => invoke('loyalty_read', { target, queries }),
     jobsList: (target) => invoke('jobs_list', { target }),
     jobsAbort: (target, ids, confirmed) => invoke('jobs_abort', { target, ids, confirmed }),
     orgOverview: (target) => invoke('org_overview', { target }),
@@ -698,6 +703,7 @@ async function tauriBackend(): Promise<Backend> {
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
     tableauCheck: (input) => invoke('tableau_check', { input }),
     tableauCheckStop: () => invoke('tableau_check_stop'),
+    onTableauLog: (cb) => listen<Omit<LogLine, 'at'>>('tableau-log', (e) => cb(e.payload)),
     tableauCreate: (input) => invoke('tableau_create', { input }),
     deployInventory: (project) => invoke('deploy_inventory', { project }),
     deployIgnoreFile: (project, file) => invoke('deploy_ignore_file', { project, file }),
