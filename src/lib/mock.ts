@@ -25,7 +25,9 @@ import { mockSandboxes } from './mock-sandboxes';
 import { mockUsersCalls } from './mock-users';
 import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
+import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
+import { shareCommand } from './access';
 import { shellArg } from './shell';
 import { mockBuildList, mockBuildReport, mockInstallReport, mockPackageList, mockPromote, mockStartBuild, mockStartInstall, mockVersions } from './mock-packages';
 import { MOCK_HOME, MOCK_PROJECT, mockProject, mockRules, mockManyResults, mockRunResults, mockSource as mockAnalyzerSource } from './mock-analyzer';
@@ -282,6 +284,14 @@ export function mockBackend(): Backend {
     productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
     fail,
   });
+  const tableauCalls = mockTableauCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
+    productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
+    fail,
+  });
   const { userRecord, userSave, ...userCalls } = mockUsersCalls({
     signedIn: (target) => {
       needCli();
@@ -372,6 +382,16 @@ export function mockBackend(): Backend {
       touch(o);
       // A made-up link. The browser may refuse the clipboard this long after the click; the app's core isn't bound by that.
       await navigator.clipboard?.writeText('https://example.my.salesforce.com/secur/frontdoor.jsp?otp=sample').catch(() => {});
+      return r;
+    },
+    async orgShareAccess(target, what, confirmed) {
+      needCli();
+      const o = signedIn(target);
+      await productionCheck(o, confirmed, 'This is a production org.');
+      if (what !== 'token' && o.usesJwt) fail('This connection has no SFDX auth URL. Only browser sign-ins have one, not JWT keys or access tokens.');
+      const r = await ran(shareCommand(target, what), 1100, what === 'file' ? { file: `${target.replace(/[^A-Za-z0-9 ._-]/g, '-')}-login.json` } : null);
+      // Made up, like the login link above.
+      if (what !== 'file') await navigator.clipboard?.writeText(what === 'token' ? '00D000000000000!sample' : 'force://PlatformCLI::sample@example.my.salesforce.com').catch(() => {});
       return r;
     },
     async orgLoginWeb(instanceUrl, alias, setDefault, stopWaiting = false) {
@@ -914,6 +934,7 @@ export function mockBackend(): Backend {
     ...userCalls,
     ...backupCalls,
     ...orgCopyCalls,
+    ...tableauCalls,
 
     homeDir: async () => MOCK_HOME,
     async pickFolder(title) {

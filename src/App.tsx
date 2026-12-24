@@ -3,6 +3,7 @@ import { Header, Filters, ExpiredBanner, OrgTable } from './components/Connectio
 import { AboutDialog, AddDialog, DeleteScratchDialog, RemoveDialog, ScratchDialog } from './components/Dialogs';
 import { ExportDialog, ImportDialog } from './components/Transfer';
 import { FirstRun } from './components/FirstRun';
+import { AccessDialog } from './components/Access';
 import { Inspector } from './components/Inspector';
 import { ApexView } from './components/Apex';
 import { LogsView } from './components/Logs';
@@ -16,6 +17,7 @@ import { OrgInfoView } from './components/OrgInfo';
 import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
+import { TableauView } from './components/Tableau';
 import { QueryView } from './components/Query';
 import { DataIOView } from './components/DataIO';
 import { SchemaView } from './components/Schema';
@@ -343,6 +345,7 @@ function Shell() {
                 {opened.current.has('sandboxes') && <SandboxesView visible={s.view === 'sandboxes'} />}
                 {opened.current.has('users') && <UsersView visible={s.view === 'users'} />}
                 {opened.current.has('backup') && <BackupView visible={s.view === 'backup'} />}
+                {opened.current.has('tableau') && <TableauView visible={s.view === 'tableau'} />}
                 {opened.current.has('org') && <OrgInfoView visible={s.view === 'org'} />}
                 <LastCommand />
                 {onConnections && <BulkBar />}
@@ -357,6 +360,7 @@ function Shell() {
       <ActivePicker top={pickerAt.top} left={pickerAt.left} />
       <UpdatesPopover />
       <SettingsPopover />
+      {s.dialog === 'access' && <AccessDialog />}
       {s.dialog === 'add' && <AddDialog />}
       {s.dialog === 'remove' && <RemoveDialog />}
       {s.dialog === 'deleteScratch' && <DeleteScratchDialog />}

@@ -7,6 +7,7 @@ import { linkOf, parseSandboxes, type SandboxLinks } from '../lib/families';
 import { linkCommand, mergeKnownStatus, nameList, normalizeOrgs, openCommand, plural, recentAfterSwitch, recentAfterUse, removableAlias, slug, startPage, STATUS, statusFromDisplay, type FilterKey, type OpenPage } from '../lib/orgs';
 import { shellArg } from '../lib/shell';
 import { oneLine, type Cell, type ObjectInfo } from '../lib/soql';
+import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type Ran, type Settings, type WindowButtons } from '../lib/types';
@@ -18,8 +19,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'org';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'org'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'org';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'org'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -122,12 +123,14 @@ export interface State {
   aliasDraft: string | null;
   filter: FilterKey;
   query: string;
-  dialog: 'add' | 'remove' | 'deleteScratch' | 'scratch' | 'about' | 'export' | 'import' | null;
+  dialog: 'access' | 'add' | 'remove' | 'deleteScratch' | 'scratch' | 'about' | 'export' | 'import' | null;
   sc: ScratchForm;
   xp: ExportForm;
   im: ImportForm;
   /** The connections the remove or delete dialog is about, by username. */
   removeTargets: string[];
+  /** The connection the Share access dialog is about, by username. */
+  accessOf: string | null;
   removing: boolean;
   cleaning: boolean;
   addEnv: AddEnv;
@@ -182,6 +185,7 @@ const initial: State = {
   xp: NEW_EXPORT,
   im: NEW_IMPORT,
   removeTargets: [],
+  accessOf: null,
   removing: false,
   cleaning: false,
   addEnv: 'prod',
@@ -263,7 +267,7 @@ export const cmd = {
   describe: (target: string, name: string, tooling: boolean) => `sf sobject describe --sobject ${name} --target-org ${shellArg(target)}${tooling ? ' --use-tooling-api' : ''} --json`,
   graphql: (target: string) => `sf api request graphql --body query.graphql --target-org ${shellArg(target)} --json`,
   apex: (target: string) => `sf apex run --file script.apex --target-org ${shellArg(target)} --debug-level DETAIL --json`,
-  signIn: (target: string) => `sf org display --target-org ${shellArg(target)} --verbose --json`,
+  signIn: (target: string) => shareCommand(target, 'authUrl'),
   importOne: (alias: string | null) => `sf org login sfdx-url --sfdx-url-file sign-in.txt${alias ? ` --alias ${alias}` : ''} --json`,
   logs: (target: string) => `sf data query --query "SELECT Id, LogUser.Name, Operation, Status, DurationMilliseconds, LogLength, StartTime FROM ApexLog ORDER BY StartTime DESC" --target-org ${shellArg(target)} --use-tooling-api --json`,
   log: (target: string, id: string) => `sf apex get log --log-id ${id} --target-org ${shellArg(target)} --json`,
@@ -340,6 +344,8 @@ export interface Actions {
   openOrg(o: Org, page?: OpenPage, priv?: boolean): void;
   /** Copies a link that signs in to the org, for another browser or profile. The window never sees the link. */
   copyLoginLink(o: Org): void;
+  /** Opens the dialog that hands over a sign-in: login link, access token, SFDX auth URL or login file. */
+  openAccess(o: Org): void;
   setActive(username: string): void;
   checkOne(o: Org): void;
   /** With stopWaiting, an earlier sign-in still waiting on the port is stopped first. */
@@ -742,6 +748,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           failed(line, e);
           toast(`Couldn't copy a login link for ${o.name}: ${errorText(e)}`, 'error');
         }
+      },
+
+      openAccess(o) {
+        set({ dialog: 'access', accessOf: o.username, pop: null });
       },
 
       setActive(username) {

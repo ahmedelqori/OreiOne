@@ -11,7 +11,7 @@ mdivo-sf is a desktop app for the Salesforce CLI. It has no account, no analytic
 
 ## What stays on your computer
 
-- **Sign-ins** stay in the Salesforce CLI. mdivo-sf doesn't store passwords or tokens. The one exception is a connections file you export with sign-ins included, which is locked with a password you choose.
+- **Sign-ins** stay in the Salesforce CLI. mdivo-sf doesn't store passwords or tokens. There are two exceptions, both files you ask for: a connections file you export with sign-ins included, which is locked with a password you choose, and a login file from Share access, which isn't locked.
 - **Settings, saved queries and scratch org pools** are files in mdivo-sf's settings folder on your computer.
 - **Files you save**, such as query results, logs and reports, go to your Downloads folder.
 

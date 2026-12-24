@@ -11,7 +11,7 @@ mdivo-sf is based on [sfDesk](https://github.com/iahmadezzat/sfdesk) 1.4.0 by Ah
 None of these exist yet:
 
 - **Data Cloud:** browse objects and run queries.
-- **Tableau Next:** semantic models and dashboards.
+- **Tableau Next:** building semantic models and dashboards. (Moving them between orgs works today.)
 - **MuleSoft:** Anypoint sign-in, then API and MUnit testing.
 
 ## Build and run
@@ -31,7 +31,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 
 | Option | Effect |
 | --- | --- |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users` or `org`) |
+| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light`, `dark` or `colorful` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -82,6 +82,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Sandboxes** | Create, clone, refresh and delete sandboxes, and follow each copy | |
 | **Users** | Find a user, edit their fields, reset their password, freeze them, log in as them and manage their permission sets | |
 | **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | |
+| **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
 | **Org Info** | Check security health, limits, storage, licenses and installed packages, or compare two orgs | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
@@ -94,6 +95,7 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 - **Add a connection** with the **+** button. You sign in on Salesforce's own page in your browser, so your password never touches mdivo-sf.
 - **Open an org**, its Setup or a private window with one click. Rename, sign out of several orgs at once, and clear out expired scratch orgs.
 - **Copy a login link** to open an org in another browser or profile: it's in the right-click menu, in the connection's details and in ⌘K. The link signs in as you and works once, so make a new one each time and share it with care. (Versions of the Salesforce CLI from before one-time links make one that works until its session ends.)
+- **Share access** to an org from its right-click menu, its details or ⌘K: copy a login link, the access token (for Postman and scripts) or the SFDX auth URL (for CI), or save a JSON login file someone can use with `sf org login sfdx-url --sfdx-url-file`. Each one signs in as you, so treat it like your password. For a production org, everything but the login link asks first.
 - **Choose the active connection** for mdivo-sf's pages from the top of the sidebar: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection's card has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
 - **Open the active connection in your browser** with the ↗ button on its card, or with ⇧⌘O from any page. Right-click its card, or its badge when the sidebar is folded, to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
 - **A project folder for each connection.** Set it in the connection's details, and Deploy & Retrieve, Code Analyzer and Packages open that folder whenever the connection is active.
@@ -225,6 +227,16 @@ Every change asks first. On production, mdivo-sf checks with the org itself and 
 
 Backups only read from the org; only a restore you confirm writes to it. Each backup has a `backup.json` describing what it holds, so it explains itself later.
 
+### Tableau Next
+
+- **Move reports between any two of your orgs.** Pick a workspace of the active connection, tick dashboards, visualizations or semantic models, and pick the other org. What a dashboard needs comes along: its visualizations, and the models behind them with their calculated fields, parameters and metrics.
+- **A check comes first, only reading.** It shows what is new, what is up to date, what changed (with the fields or widgets an update would add, change or remove), and what can't be moved because the other org lacks Data Cloud fields, listed by name.
+- **Update what changed.** Tick **Update** on an asset the other org has in another version, and it's replaced with yours. Without the tick it stays as it is. An update also removes fields and widgets that only the other org's version has. That version is saved first, as JSON, in *mdivo-sf Tableau Next backups* in Downloads.
+- **If Salesforce refuses one**, mdivo-sf says why, skips only what needs it, and carries on. Production asks first.
+- **Not moved:** the data itself, sharing, permissions, a dashboard's saved views, and the Lightning components a dashboard uses, which have to be deployed first.
+
+Both orgs need Tableau Next, on an API version that can read the assets (68.0 for recent ones).
+
 ### Org Info
 
 - **At a glance:** edition, instance and release, active users (and who hasn't signed in for 90 days), API requests and storage.
@@ -289,6 +301,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/records.rs` | Deleting the records picked in query results |
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
+| `src-tauri/src/tableau.rs` | Moving Tableau Next assets between orgs: what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |
 | `src-tauri/src/net.rs` | The few web requests mdivo-sf makes itself: the CLI's latest version and its installer |

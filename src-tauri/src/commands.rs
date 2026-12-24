@@ -1,6 +1,7 @@
 //! The only actions the UI can ask for. Each one builds a fixed sf command from
 //! validated values; there is no way to run an arbitrary command.
 
+use crate::access;
 use crate::guard;
 use crate::icon;
 use crate::install;
@@ -58,6 +59,8 @@ pub struct AppState {
     /// Stops a comparison's retrieve, or a retrieve into the project.
     pub compare_cancel: Cancel,
     pub retrieve_cancel: Cancel,
+    /// Stops the Tableau Next page's check.
+    pub tableau_cancel: Cancel,
 }
 
 impl AppState {
@@ -84,6 +87,7 @@ impl AppState {
             deploy: std::sync::Mutex::new(Default::default()),
             compare_cancel: std::sync::Mutex::new(None),
             retrieve_cancel: std::sync::Mutex::new(None),
+            tableau_cancel: std::sync::Mutex::new(None),
         }
     }
 }
@@ -969,6 +973,28 @@ pub(crate) async fn save_download(
     ext: String,
     bytes: Vec<u8>,
 ) -> R<String> {
+    save_new(app, state, name, ext, bytes, false).await
+}
+
+/// `save_download` for a file that holds a secret: only this user account can read it.
+pub(crate) async fn save_private_download(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+    name: String,
+    ext: String,
+    bytes: Vec<u8>,
+) -> R<String> {
+    save_new(app, state, name, ext, bytes, true).await
+}
+
+async fn save_new(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+    name: String,
+    ext: String,
+    bytes: Vec<u8>,
+    private: bool,
+) -> R<String> {
     use tauri::Manager;
     let dir = app
         .path()
@@ -980,11 +1006,16 @@ pub(crate) async fn save_download(
             for n in 1..=999 {
                 let file_name = download_file_name(&name, &ext, n);
                 let path = dir.join(&file_name);
-                match std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&path)
-                {
+                let mut options = std::fs::OpenOptions::new();
+                options.write(true).create_new(true);
+                #[cfg(unix)]
+                if private {
+                    use std::os::unix::fs::OpenOptionsExt;
+                    options.mode(0o600);
+                }
+                #[cfg(not(unix))]
+                let _ = private;
+                match options.open(&path) {
                     Ok(mut f) => {
                         f.write_all(&bytes)?;
                         return Ok((path, file_name));
@@ -1096,7 +1127,7 @@ pub async fn connections_export(
     })
 }
 
-/// Each connection's sign-in, from `sf org display --verbose`, four at a time. A
+/// Each connection's sign-in (its SFDX auth URL), four at a time. A
 /// connection signed in with a JWT key or an access token, or whose sign-in has
 /// expired, has none.
 async fn read_sign_ins(s: &Sf, list: Vec<transfer::Connection>) -> R<Vec<transfer::Entry>> {
@@ -1108,23 +1139,11 @@ async fn read_sign_ins(s: &Sf, list: Vec<transfer::Connection>) -> R<Vec<transfe
             let gate = gate.clone();
             tauri::async_runtime::spawn(async move {
                 let _turn = gate.acquire_owned().await.ok();
-                let a = args(&[
-                    "org",
-                    "display",
-                    "--target-org",
-                    &connection.username,
-                    "--verbose",
-                    "--json",
-                ]);
-                let sign_in = match s.run_raw(&a, QUICK).await {
-                    Ok(run) if run.ok => run
-                        .json
-                        .as_ref()
-                        .and_then(|v| v.pointer("/result/sfdxAuthUrl"))
-                        .and_then(Value::as_str)
-                        .and_then(transfer::check_sign_in),
-                    _ => None,
-                };
+                let sign_in =
+                    access::read_secret(&s, &connection.username, access::Secret::AuthUrl)
+                        .await
+                        .ok()
+                        .map(|(url, _)| url);
                 transfer::Entry {
                     connection,
                     sign_in,
