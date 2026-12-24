@@ -140,6 +140,8 @@ export interface Settings {
   lastUsed: Record<string, number>;
   /** Connections made active or opened in the browser, newest first, by username. The active connection picker starts with them. */
   recentConnections: string[];
+  /** The person's own order for connections, by username. Empty: as sf lists them. */
+  connectionOrder: string[];
   /** How Connections groups the list: by type, by org family (a production org with its sandboxes and scratch orgs), or not at all. */
   groupBy: GroupBy;
   /** Org families picked by hand, by username: the production or Developer Edition org it belongs with, or '' for on its own (see lib/families.ts). */
@@ -179,6 +181,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfPath: null,
   lastUsed: {},
   recentConnections: [],
+  connectionOrder: [],
   groupBy: 'type',
   orgFamilies: {},
   orgLooks: {},

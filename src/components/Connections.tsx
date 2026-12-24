@@ -1,6 +1,6 @@
-import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FlaskConical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, nameList, relTime, sortOrgs, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
+import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FlaskConical, GripVertical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, moveName, nameList, relTime, sortOrgs, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
 import { groupFamilies, OTHERS_KEY } from '../lib/families';
 import { menuOrigin } from '../lib/menu';
 import type { GroupBy, Org } from '../lib/types';
@@ -190,7 +190,7 @@ export function ExpiredBanner() {
  * `child`: a sandbox or scratch org listed under its production org or Dev Hub.
  * `menuOn`: the username of the row whose right-click menu is open, if any.
  */
-function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: string; onMenu: (o: Org, e: MouseEvent<HTMLDivElement>) => void }) {
+function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: Org; child?: boolean; menuOn?: string; onMenu: (o: Org, e: MouseEvent<HTMLDivElement>) => void; dragged: boolean; line?: 'top' | 'bottom'; onGrab?: (o: Org, e: ReactPointerEvent<HTMLDivElement>) => void; onStep: (o: Org, by: 1 | -1) => void }) {
   const { s, act } = useStore();
   const { t, mac, selBg, inspBg, inspRing } = useUi();
   const { members } = usePools();
@@ -204,6 +204,8 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
     // and the checkbox and the row's own buttons keep their clicks.
     <div
       className="od-row od-orgs"
+      data-user={o.username}
+      onPointerDown={onGrab && ((e) => onGrab(o, e))}
       // While a row's menu is open, the pointer lights no other row.
       data-state={sel ? 'selected' : insp ? 'open' : menuOn === o.username ? 'menu' : menuOn ? 'idle' : undefined}
       onContextMenu={(e) => onMenu(o, e)}
@@ -217,6 +219,8 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
         if (!(e.target as HTMLElement).closest('button, input, a, label')) inspect();
       }}
       style={{
+        position: 'relative',
+        opacity: dragged ? 0.45 : 1,
         cursor: 'pointer',
         display: 'grid',
         gridTemplateColumns: `var(--org-grid, ${GRID})`,
@@ -229,10 +233,18 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
         boxShadow: insp ? inspRing : 'none',
       }}
     >
+      {onGrab && <GripVertical className="od-grip" size={12} strokeWidth={2} aria-hidden style={{ position: 'absolute', left: -1, top: 'calc(50% - 6px)', color: t.text2 }} />}
+      {line && <DropLine edge={line} />}
       <label style={{ display: 'flex', alignItems: 'center', alignSelf: 'stretch', cursor: 'pointer' }}>
         <input type="checkbox" checked={sel} onChange={() => act.toggleSelect(o.username)} aria-label={`Select ${o.name}`} style={{ width: 13, height: 13, margin: 0, accentColor: t.accent }} />
       </label>
-      <button type="button" data-row-name onClick={inspect} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+      <button type="button" data-row-name onClick={inspect} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        onKeyDown={(e) => {
+          if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+          e.preventDefault();
+          onStep(o, e.key === 'ArrowUp' ? -1 : 1);
+        }}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
         {child && <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 12, margin: '-10px 0 0 8px', borderLeft: `1px solid ${t.dashed}`, borderBottom: `1px solid ${t.dashed}` }} />}
         <OrgTile org={o} size={36} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -270,8 +282,15 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
   );
 }
 
+/** Where a dragged row or family lands. */
+function DropLine({ edge }: { edge: 'top' | 'bottom' }) {
+  const { t } = useUi();
+  return <span aria-hidden style={{ position: 'absolute', zIndex: 1, left: 4, right: 4, [edge]: -1, height: 2, borderRadius: 1, background: t.accent, pointerEvents: 'none' }} />;
+}
+
 const SORT_KEY = 'mdivo-sf.sort';
 const SORT_WORDS: Record<SortKey, { label: string; asc: string; desc: string }> = {
+  mine: { label: 'My order', asc: 'your way', desc: 'your way' },
   name: { label: 'Name', asc: 'A to Z', desc: 'Z to A' },
   type: { label: 'Type', asc: 'Production first', desc: 'scratch orgs first' },
   status: { label: 'Status', asc: 'needs attention first', desc: 'connected first' },
@@ -290,7 +309,7 @@ function useSort(): [Sort, (key: SortKey) => void] {
     return DEFAULT_SORT;
   });
   const choose = (key: SortKey) => {
-    const next: Sort = sort.key === key ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] };
+    const next: Sort = sort.key === key && key !== 'mine' ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] };
     setSort(next);
     try {
       localStorage.setItem(SORT_KEY, JSON.stringify(next));
@@ -312,7 +331,8 @@ function SortHead({ k, sort, onSort }: { k: SortKey; sort: Sort; onSort: (k: Sor
       className="od-act od-sort"
       data-on={on || undefined}
       onClick={() => onSort(k)}
-      aria-label={on ? `${w.label}, sorted ${w[sort.dir]}. Change order` : `Sort by ${w.label.toLowerCase()}`}
+      title={k === 'mine' ? 'Drag connections up or down to set your own order' : undefined}
+      aria-label={on ? `${w.label}, sorted ${w[sort.dir]}${k === 'mine' ? '' : '. Change order'}` : k === 'mine' ? 'Use my own order' : `Sort by ${w.label.toLowerCase()}`}
       style={{
         justifySelf: 'start',
         display: 'inline-flex',
@@ -327,10 +347,11 @@ function SortHead({ k, sort, onSort }: { k: SortKey; sort: Sort; onSort: (k: Sor
         color: on ? t.text : t.text2,
         fontSize: 12,
         fontWeight: on ? 600 : 500,
+        whiteSpace: 'nowrap',
       }}
     >
       {w.label}
-      <Arrow className="od-sort-i" size={13} strokeWidth={2.4} aria-hidden />
+      {k !== 'mine' && <Arrow className="od-sort-i" size={13} strokeWidth={2.4} aria-hidden />}
     </button>
   );
 }
@@ -370,6 +391,11 @@ export function OrgTable() {
     window.addEventListener('scroll', onScroll, true);
     return () => window.removeEventListener('scroll', onScroll, true);
   }, [menuOpen]);
+  const [drag, setDrag] = useState<{ username: string; target?: string; after: boolean } | null>(null);
+  const stopDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDrag.current?.(), []);
+  /** A drag just ended, so the click that comes with it opens nothing. */
+  const wasDrag = useRef(false);
   // Grouping by org can ask production orgs for their sandboxes, once a session.
   const byOrg = s.settings.groupBy === 'org';
   useEffect(() => {
@@ -406,18 +432,99 @@ export function OrgTable() {
   }
 
   const by = s.settings.groupBy;
-  const families = by === 'org' ? groupFamilies(s.orgs, visible, s.settings.orgFamilies, s.sandboxLinks) : [];
-  const groups: { key: string; title: string; rows: Org[]; header: boolean; head?: string; note?: string | null }[] =
-    by === 'type'
-      ? CATS.map((c) => ({ key: c.key, title: c.title, rows: visible.filter((o) => o.kind === c.key), header: true })).filter((g) => g.rows.length)
-      : by === 'org'
-        ? families.map((f) => ({ key: f.key, title: f.title, rows: f.rows, header: families.length > 1 || f.key !== OTHERS_KEY, head: f.head?.username, note: f.note }))
-        : visible.length
-          ? [{ key: 'all', title: 'All connections', rows: visible, header: false }]
-          : [];
+  const mine = sort.key === 'mine';
+  const groupsOf = (rows: Org[]): { key: string; title: string; rows: Org[]; header: boolean; head?: string; note?: string | null }[] => {
+    if (by === 'type') return CATS.map((c) => ({ key: c.key, title: c.title, rows: rows.filter((o) => o.kind === c.key), header: true })).filter((g) => g.rows.length);
+    if (by !== 'org') return rows.length ? [{ key: 'all', title: 'All connections', rows, header: false }] : [];
+    const families = groupFamilies(s.orgs, rows, s.settings.orgFamilies, s.sandboxLinks, mine);
+    return families.map((f) => ({ key: f.key, title: f.title, rows: f.rows, header: families.length > 1 || f.key !== OTHERS_KEY, head: f.head?.username, note: f.note }));
+  };
+  const groups = groupsOf(visible);
+  const isHead = (username: string) => groups.some((g) => g.head === username);
+  /** What a row can trade places with, itself included: the rest of its group, or for the org that heads a family, the other families (by their first row). */
+  const peersOf = (username: string): string[] => {
+    if (isHead(username)) return groups.filter((g) => g.key !== OTHERS_KEY).map((g) => g.rows[0].username);
+    const g = groups.find((x) => x.rows.some((o) => o.username === username));
+    return g ? g.rows.map((o) => o.username).filter((u) => u !== g.head) : [];
+  };
+  const place = (username: string, target: string, after: boolean) => {
+    // The first move starts from the order on screen, with the connections a filter hides in it too.
+    const from = mine ? s.orgs : groupsOf(sortOrgs(s.orgs, sort)).flatMap((g) => g.rows);
+    act.setOrder(moveName(from.map((o) => o.username), username, target, after));
+    if (!mine) onSort('mine');
+  };
+  const step = (o: Org, by: 1 | -1) => {
+    const peers = peersOf(o.username);
+    const target = peers[peers.indexOf(o.username) + by];
+    if (!target) return undefined;
+    return () => {
+      place(o.username, target, by === 1);
+      // Moving the row in the page can drop its focus.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-user="${CSS.escape(o.username)}"] [data-row-name]`)?.focus());
+    };
+  };
+  const grab = (o: Org, e: ReactPointerEvent<HTMLDivElement>) => {
+    const on = (e.target as HTMLElement).closest('button, input, a, label');
+    if (e.button !== 0 || e.ctrlKey || (on && !on.hasAttribute('data-row-name'))) return;
+    stopDrag.current?.();
+    const list = e.currentTarget.closest('section')!.parentElement!;
+    const startY = e.clientY;
+    const family = isHead(o.username);
+    const peers = peersOf(o.username);
+    const from = peers.indexOf(o.username);
+    let drop: { target: string; after: boolean } | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!wasDrag.current && Math.abs(ev.clientY - startY) < 5) return;
+      wasDrag.current = true;
+      // The first one whose middle is below the pointer is what it lands before.
+      const boxes = peers.map((u) => {
+        const row = list.querySelector(`[data-user="${CSS.escape(u)}"]`);
+        return ((family && row?.closest('section')) || row)?.getBoundingClientRect();
+      });
+      const below = boxes.findIndex((b) => !!b && ev.clientY < b.top + b.height / 2);
+      const at = below < 0 ? peers.length : below;
+      const stays = at === from || at === from + 1;
+      drop = stays ? null : at < peers.length ? { target: peers[at], after: false } : { target: peers[peers.length - 1], after: true };
+      setDrag({ username: o.username, after: false, ...drop });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('blur', stop);
+      window.removeEventListener('keydown', key, true);
+      stopDrag.current = null;
+      setDrag(null);
+    };
+    const up = () => {
+      stop();
+      if (drop) place(o.username, drop.target, drop.after);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape' || !wasDrag.current) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      stop();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
+    window.addEventListener('keydown', key, true);
+    stopDrag.current = stop;
+  };
 
   return (
-    <div style={{ containerType: 'inline-size' }}>
+    <div
+      style={{ containerType: 'inline-size' }}
+      onPointerDownCapture={() => (wasDrag.current = false)}
+      onClickCapture={(e) => {
+        if (!wasDrag.current) return;
+        wasDrag.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
       <div className="od-orgs" style={{ display: 'grid', gridTemplateColumns: `var(--org-grid, ${GRID})`, alignItems: 'center', columnGap: 12, height: 28, padding: '0 8px', fontSize: 12, fontWeight: 500, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
         <span style={{ display: 'flex' }}>
           <input
@@ -434,10 +541,11 @@ export function OrgTable() {
         <span className="od-org-used">
           <SortHead k="used" sort={sort} onSort={onSort} />
         </span>
-        <span />
+        <SortHead k="mine" sort={sort} onSort={onSort} />
       </div>
       {groups.map((g) => (
-        <section key={g.key} aria-label={g.title}>
+        <section key={g.key} aria-label={g.title} style={{ position: 'relative' }}>
+          {drag?.target && drag.target === g.rows[0].username && isHead(drag.username) && <DropLine edge={drag.after ? 'bottom' : 'top'} />}
           {g.header && (
             <h2 style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, padding: '14px 8px 4px', fontSize: 12, fontWeight: 600, color: t.text }}>
               {g.title}
@@ -446,7 +554,12 @@ export function OrgTable() {
             </h2>
           )}
           {g.rows.map((o) => (
-            <Row key={o.username} o={o} child={by === 'org' && g.key !== OTHERS_KEY && o.username !== g.head} menuOn={menuOrg?.username} onMenu={openMenu} />
+            <Row key={o.username} o={o} child={by === 'org' && g.key !== OTHERS_KEY && o.username !== g.head} menuOn={menuOrg?.username} onMenu={openMenu}
+              dragged={drag?.username === o.username || (!!drag && drag.username === g.head)}
+              line={drag?.target === o.username && !isHead(drag.username) ? (drag.after ? 'bottom' : 'top') : undefined}
+              onGrab={peersOf(o.username).length > 1 ? grab : undefined}
+              onStep={(x, by) => step(x, by)?.()}
+            />
           ))}
         </section>
       ))}
@@ -455,7 +568,7 @@ export function OrgTable() {
           {s.query.trim() ? `No connections match “${s.query.trim()}”.` : 'Nothing here. Try another filter, or add a connection.'}
         </div>
       )}
-      {menu && menuOrg && <ConnectionMenu org={menuOrg} x={menu.x} y={menu.y} from="page" onClose={closeMenu} />}
+      {menu && menuOrg && <ConnectionMenu org={menuOrg} x={menu.x} y={menu.y} from="page" onClose={closeMenu} move={{ up: step(menuOrg, -1), down: step(menuOrg, 1) }} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend, type Backend, type SaveKind } from '../lib/backend';
 import { linkOf, parseSandboxes, type SandboxLinks } from '../lib/families';
-import { linkCommand, mergeKnownStatus, nameList, normalizeOrgs, openCommand, plural, recentAfterSwitch, recentAfterUse, removableAlias, slug, startPage, STATUS, statusFromDisplay, type FilterKey, type OpenPage } from '../lib/orgs';
+import { linkCommand, mergeKnownStatus, nameList, normalizeOrgs, openCommand, orderOrgs, plural, recentAfterSwitch, recentAfterUse, removableAlias, slug, startPage, STATUS, statusFromDisplay, type FilterKey, type OpenPage } from '../lib/orgs';
 import { shellArg } from '../lib/shell';
 import { oneLine, type Cell, type ObjectInfo } from '../lib/soql';
 import { shareCommand } from '../lib/access';
@@ -371,6 +371,7 @@ export interface Actions {
   saveAlias(): void;
   setCategory(o: Org, kind: 'prod' | 'dev'): void;
   setLook(o: Org, change: OrgLook): void;
+  setOrder(usernames: string[]): void;
   /** Puts a connection in a family: under `parent` (a username), on its own (null), or back to automatic (undefined). */
   setFamily(o: Org, parent: string | null | undefined): void;
   /**
@@ -1031,6 +1032,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLook(o, change) {
         const looks = ref.current.settings.orgLooks;
         patchSettings({ orgLooks: { ...looks, [o.username]: { ...looks[o.username], ...change } } });
+      },
+
+      setOrder(connectionOrder) {
+        patchSettings({ connectionOrder });
+        set((p) => ({ orgs: orderOrgs(p.orgs, connectionOrder) }));
       },
 
       setFamily(o, parent) {

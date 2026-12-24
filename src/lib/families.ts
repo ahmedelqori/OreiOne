@@ -180,9 +180,10 @@ export const OTHERS_KEY = 'others';
  * The Connections list grouped by family. Families are worked out from every
  * connection (`all`), so a search or a filter never moves a row to another family;
  * `shown` is what to list, already sorted. A family needs two connections or
- * more; the rest go under Other connections, at the end.
+ * more; the rest go under Other connections, at the end. Families go by name, or with
+ * `mine` in the order of `all`, by the org that heads them.
  */
-export function groupFamilies(all: readonly Org[], shown: readonly Org[], choices: FamilyChoices, sandboxes: SandboxLinks): FamilyGroup[] {
+export function groupFamilies(all: readonly Org[], shown: readonly Org[], choices: FamilyChoices, sandboxes: SandboxLinks, mine = false): FamilyGroup[] {
   const keys = familyKeys(all, choices, sandboxes);
   const size = new Map<string, number>();
   for (const k of keys.values()) size.set(k, (size.get(k) ?? 0) + 1);
@@ -203,8 +204,9 @@ export function groupFamilies(all: readonly Org[], shown: readonly Org[], choice
     else g.rows.push(o);
   }
   const byTitle = (a: FamilyGroup, b: FamilyGroup) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+  const place = (g: FamilyGroup) => all.findIndex((o) => (g.head ? o.username === g.head.username : keys.get(o.username) === g.key));
   const list = [...groups.values()];
-  return [...list.filter((g) => g.key !== OTHERS_KEY).sort(byTitle), ...list.filter((g) => g.key === OTHERS_KEY)];
+  return [...list.filter((g) => g.key !== OTHERS_KEY).sort(mine ? (a, b) => place(a) - place(b) : byTitle), ...list.filter((g) => g.key === OTHERS_KEY)];
 }
 
 /** Says how a connection's family was found, for its details. `parent` is the parent's name. */

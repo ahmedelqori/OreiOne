@@ -21,7 +21,7 @@ type Item = { label: string; keys?: string; aria?: string; disabled?: boolean; d
  * connection the active one instead. Opening the org from the picker closes the picker
  * too, as the row's ↗ button does.
  */
-export function ConnectionMenu({ org, x, y, onClose, from = 'card' }: { org: Org; x: number; y: number; onClose: (refocus: boolean) => void; from?: 'card' | 'picker' | 'page' }) {
+export function ConnectionMenu({ org, x, y, onClose, from = 'card', move }: { org: Org; x: number; y: number; onClose: (refocus: boolean) => void; from?: 'card' | 'picker' | 'page'; move?: { up?: () => void; down?: () => void } }) {
   const { s, act } = useStore();
   const { t, mac } = useUi();
   const copy = useCopy();
@@ -102,6 +102,13 @@ export function ConnectionMenu({ org, x, y, onClose, from = 'card' }: { org: Org
       },
     },
     ...change,
+    ...(move
+      ? ([
+          'separator',
+          { label: 'Move up', keys: mac ? '⌥↑' : 'Alt+↑', aria: 'Alt+ArrowUp', disabled: !move.up, run: () => move.up?.() },
+          { label: 'Move down', keys: mac ? '⌥↓' : 'Alt+↓', aria: 'Alt+ArrowDown', disabled: !move.down, run: () => move.down?.() },
+        ] satisfies Item[])
+      : []),
     ...(isLiveScratch(org) ? (['separator', { label: 'Delete scratch org…', danger: true, run: () => act.askDeleteScratch([org.username]) }] satisfies Item[]) : []),
   ];
 

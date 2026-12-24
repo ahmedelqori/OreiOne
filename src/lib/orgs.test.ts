@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, normalizeOrgs, openCommand, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
+import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, moveName, normalizeOrgs, openCommand, orderOrgs, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
 import type { Org } from './types';
 
 const NOW = new Date(2026, 10, 30, 12, 0, 0).getTime(); // Nov 30, 2026, local time
@@ -126,6 +126,21 @@ describe('normalizeOrgs', () => {
     expect(names('used', 'desc')[0]).toBe('acme-prod');
     expect(names('type', 'asc')[0]).toBe('acme-prod');
     expect(names('type', 'desc').slice(-1)[0]).toBe('acme-prod');
+  });
+});
+
+describe('my own order', () => {
+  it('puts new connections last and keeps the rest where they were dragged', () => {
+    const list = { nonScratchOrgs: ['a@x', 'b@x', 'c@x', 'd@x'].map((username) => ({ username })) };
+    const orgs = normalizeOrgs(list, { ...settings, connectionOrder: ['c@x', 'gone@x', 'a@x'] }, NOW);
+    expect(orgs.map((o) => o.username)).toEqual(['c@x', 'a@x', 'b@x', 'd@x']);
+    expect(sortOrgs(orgs, { key: 'mine', dir: 'asc' })).toEqual(orgs);
+    expect(orderOrgs(orgs, [])).toEqual(orgs);
+  });
+  it('moves one before or after another', () => {
+    expect(moveName(['a', 'b', 'c'], 'c', 'a', false)).toEqual(['c', 'a', 'b']);
+    expect(moveName(['a', 'b', 'c'], 'a', 'b', true)).toEqual(['b', 'a', 'c']);
+    expect(moveName(['a', 'b'], 'a', 'gone', true)).toEqual(['a', 'b']);
   });
 });
 
