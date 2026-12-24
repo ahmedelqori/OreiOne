@@ -3,6 +3,7 @@
 // commands from here. Outside Tauri (a plain browser, for UI work and
 // screenshots) the same calls go to an in-memory mock.
 
+import type { Asset, LabeledAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
@@ -12,6 +13,7 @@ import type { ConfigInput, Project, ReportKind } from './analyzer';
 import type { CheckResult, ExportInput, FileInfo, Plan, SaveWhich } from './dataio';
 import type { Direction, Item } from './deploy';
 import type { UserShow } from './users';
+import type { Share } from './access';
 import type { OpenPage } from './orgs';
 import type { BackupPick, BackupPlan, BackupStatus } from './backup';
 import type { CopyChoice, CopyInput, CopyStatus } from './orgcopy';
@@ -41,6 +43,11 @@ export interface Backend {
    * says whether it works once (`once`), as links from current versions of sf do.
    */
   orgCopyLink(target: string, page: OpenPage): Promise<Ran>;
+  /**
+   * Copies the org's access token or SFDX auth URL, or saves a login file for sf in Downloads
+   * (`result.file`). The secret never comes back here. A production org throws `production` first.
+   */
+  orgShareAccess(target: string, what: Share, confirmed: string | null): Promise<Ran>;
   /** With stopWaiting, an earlier sf sign-in still waiting on the port is stopped first. */
   orgLoginWeb(instanceUrl: string, alias: string | null, setDefault: boolean, stopWaiting?: boolean): Promise<Ran>;
   orgLoginCancel(): Promise<void>;
@@ -314,6 +321,15 @@ export interface Backend {
   /** Shows the copy's log folder in Finder or File Explorer. */
   copyReveal(): Promise<void>;
 
+  tableauWorkspaces(target: string): Promise<Workspace[]>;
+  /** A workspace's assets; `listed` also counts the data objects it lists. */
+  tableauAssets(target: string, workspace: string): Promise<{ assets: LabeledAsset[]; listed: number }>;
+  /** What moving assets to another org would do (only reads). */
+  tableauCheck(input: { from: string; to: string; workspace: string; items: Asset[] }): Promise<TableauPlan>;
+  tableauCheckStop(): Promise<void>;
+  /** Creates one asset, or the workspace, in the other org, or replaces its version with `update`. Production asks first (SfError kind production). */
+  tableauCreate(input: { from: string; to: string; workspace: string; asset: Asset; update: boolean; confirmed: string | null }): Promise<TableauCreated>;
+
   /** Every component in the project's package folders. Result: {items, packageDirs}. */
   deployInventory(project: string): Promise<Ran>;
   /** One Apex class or trigger from the project, to edit: its path in the project and its text. */
@@ -509,6 +525,7 @@ async function tauriBackend(): Promise<Backend> {
     orgDisplay: (target) => invoke('org_display', { target }),
     orgOpen: (target, page, privateWindow, recordId) => invoke('org_open', { target, page, private: privateWindow, record: recordId ?? null }),
     orgCopyLink: (target, page) => invoke('org_copy_link', { target, page }),
+    orgShareAccess: (target, what, confirmed) => invoke('org_share_access', { target, what, confirmed }),
     orgLoginWeb: (instanceUrl, alias, setDefault, stopWaiting = false) => invoke('org_login_web', { instanceUrl, alias, setDefault, stopWaiting }),
     orgLoginCancel: () => invoke('org_login_cancel'),
     orgLogout: (target) => invoke('org_logout', { target }),
@@ -677,6 +694,11 @@ async function tauriBackend(): Promise<Backend> {
     copyClear: () => invoke('copy_clear'),
     copyStart: (input) => invoke('copy_start', { input }),
     copyReveal: () => invoke('copy_reveal'),
+    tableauWorkspaces: (target) => invoke('tableau_workspaces', { target }),
+    tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
+    tableauCheck: (input) => invoke('tableau_check', { input }),
+    tableauCheckStop: () => invoke('tableau_check_stop'),
+    tableauCreate: (input) => invoke('tableau_create', { input }),
     deployInventory: (project) => invoke('deploy_inventory', { project }),
     deployIgnoreFile: (project, file) => invoke('deploy_ignore_file', { project, file }),
     deploySourceRead: (project, kind, name) => invoke('deploy_source_read', { project, kind, name }),

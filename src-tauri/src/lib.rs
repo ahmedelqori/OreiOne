@@ -1,3 +1,4 @@
+mod access;
 mod analyzer;
 mod backup;
 mod backup_meta;
@@ -32,6 +33,7 @@ mod sandboxes;
 mod settings;
 mod sf;
 mod snippets;
+mod tableau;
 mod transfer;
 mod users;
 mod xlsx;
@@ -68,6 +70,7 @@ pub fn run() {
             commands::org_display,
             commands::org_open,
             commands::org_copy_link,
+            access::org_share_access,
             commands::org_login_web,
             commands::org_login_cancel,
             commands::org_create_scratch,
@@ -201,6 +204,11 @@ pub fn run() {
             orgcopy::copy_clear,
             orgcopy::copy_start,
             orgcopy::copy_reveal,
+            tableau::tableau_workspaces,
+            tableau::tableau_assets,
+            tableau::tableau_check,
+            tableau::tableau_check_stop,
+            tableau::tableau_create,
             deploy::deploy_inventory,
             deploy::deploy_ignore_file,
             deploy::deploy_source_read,

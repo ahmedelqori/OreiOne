@@ -1,4 +1,4 @@
-import { Check, CircleDot, EyeOff, ExternalLink, FlaskConical, FolderOpen, Link, RefreshCw, Settings as Gear, X } from 'lucide-react';
+import { Check, CircleDot, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, RefreshCw, Settings as Gear, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { folderName } from '../lib/analyzer';
 import { getBackend } from '../lib/backend';
@@ -38,6 +38,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
     { key: 'setup', label: 'Open Setup', icon: <Gear size={16} strokeWidth={1.8} />, cmd: cmd.open(o, 'setup'), disabled: expired || busy, run: () => act.openOrg(o, 'setup') },
     { key: 'private', label: 'Open in a private window', icon: <EyeOff size={16} strokeWidth={1.8} />, cmd: cmd.open(o, undefined, true), disabled: expired || busy, run: () => act.openOrg(o, undefined, true) },
     { key: 'link', label: 'Copy login link', icon: <Link size={16} strokeWidth={1.8} />, cmd: cmd.loginLink(o), disabled: expired || busy, run: () => act.copyLoginLink(o) },
+    { key: 'access', label: 'Share access…', icon: <KeyRound size={16} strokeWidth={1.8} />, cmd: 'Access token, SFDX auth URL or login file for sf', disabled: expired || busy, run: () => act.openAccess(o) },
     {
       key: 'active',
       label: isActive ? 'This is the active connection' : 'Make this the active connection',
