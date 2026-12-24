@@ -164,11 +164,11 @@ export function EditPanel({
         style={{ flex: '1 1 auto', minHeight: 0 }}
         toolbar={
           <>
-            <SecondaryButton onClick={() => void save()} disabled={saving || !dirty} title="Writes it to the file (⌘S)" style={{ height: 30 }}>
+            <SecondaryButton onClick={() => void save()} disabled={saving || !dirty} title="Writes it to the file (⌘S)" style={{ height: 28 }}>
               {saving && <Spinner size={12} />}
               Save
             </SecondaryButton>
-            <PrimaryButton onClick={() => void saveAndDeploy()} disabled={saving || !!canDeploy} title={canDeploy ?? `Saves it, then deploys this ${what} alone to ${org.name}`} style={{ height: 30 }}>
+            <PrimaryButton onClick={() => void saveAndDeploy()} disabled={saving || !!canDeploy} title={canDeploy ?? `Saves it, then deploys this ${what} alone to ${org.name}`} style={{ height: 28 }}>
               {dirty ? 'Save and deploy…' : 'Deploy…'}
             </PrimaryButton>
             <span className="od-bar-note od-bar-hide" style={{ fontSize: 12.5, color: t.text2 }}>

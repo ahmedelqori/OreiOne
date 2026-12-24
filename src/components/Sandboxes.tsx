@@ -3,7 +3,7 @@
 // activating and deleting them. When a copy mdivo-sf started is done, mdivo-sf
 // signs in to the sandbox so it shows up in Connections.
 
-import { ArrowDown, ArrowUp, Boxes, ChevronsUpDown, Ellipsis, ExternalLink, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, Ellipsis, ExternalLink, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend, type SandboxCreateInput } from '../lib/backend';
 import { cmd, useRequest, useStore } from '../state/store';
@@ -56,7 +56,7 @@ import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, useHeaderPad, useRemembered, type MenuItem } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, useRemembered, type MenuItem } from './Page';
 import { Badge, Meter, SearchField } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, srOnly } from './ui';
 
@@ -137,7 +137,6 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [pageRef, width] = useWidth();
-  const pad = useHeaderPad(12);
 
   const listsRef = useRef(lists);
   const orgsRef = useRef(s.orgs);
@@ -328,10 +327,11 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   }, [all]);
 
   const header = (
-    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: pad }}>
-      <div data-tauri-drag-region style={{ flex: '1 1 260px', minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: t.h1, lineHeight: 1.2, fontWeight: Number(t.h1w), letterSpacing: '-0.01em' }}>Sandboxes</h1>
-        <p style={{ margin: '3px 0 0', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2, minWidth: 0 }}>
+    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
+      <PageTitle
+        title="Sandboxes"
+        sub={
+          <>
           {!prod && lone && prods.length > 0 ? (
             <>
               <span>Production org</span>
@@ -353,7 +353,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
           ) : prod ? (
             <>
               <span>Production org</span>
-              <KindAvatar kind={prod.kind} size={16} letter radius="4px" />
+              <KindAvatar kind={prod.kind} size={16} />
               {prods.length > 1 ? (
                 <span className="od-hubpick" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 3, minWidth: 0, maxWidth: 260, height: 22, padding: '0 5px', margin: '0 -5px', borderRadius: 6, color: t.text }}>
                   <strong style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</strong>
@@ -373,19 +373,20 @@ export function SandboxesView({ visible }: { visible: boolean }) {
           ) : (
             'Create, refresh and clone your sandboxes, and follow each copy'
           )}
-        </p>
-      </div>
+          </>
+        }
+      />
       {prod && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the sandboxes' })} onClick={() => read(prod, false)} disabled={loading === prod.username} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+          <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the sandboxes' })} onClick={() => read(prod, false)} disabled={loading === prod.username} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
             {loading === prod.username ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
           </IconButton>
-          <SecondaryButton onClick={() => act.openOrg(prod, 'sandboxes')} title={`Open the sandbox list in ${prod.name}’s Setup`} style={{ height: 32 }}>
+          <SecondaryButton onClick={() => act.openOrg(prod, 'sandboxes')} title={`Open the sandbox list in ${prod.name}’s Setup`} style={{ height: 28 }}>
             <ExternalLink size={14} strokeWidth={2} aria-hidden />
             Setup
           </SecondaryButton>
           {!noSandboxes && (
-            <PrimaryButton onClick={() => setDialog({ kind: 'create', prod, source: null })} style={{ height: 32 }}>
+            <PrimaryButton onClick={() => setDialog({ kind: 'create', prod, source: null })} style={{ height: 28 }}>
               <Plus size={15} strokeWidth={2.4} aria-hidden />
               New sandbox
             </PrimaryButton>
@@ -472,7 +473,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       );
     } else if (!all.length) {
       list = (
-        <div style={{ padding: '36px 16px', textAlign: 'center', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+        <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
           {prod.name} has no sandboxes yet.
           <div style={{ marginTop: 12 }}>
             <PrimaryButton onClick={() => setDialog({ kind: 'create', prod, source: null })}>
@@ -483,7 +484,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
         </div>
       );
     } else if (!shown.length) {
-      list = <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>No sandboxes match.</div>;
+      list = <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No sandboxes match.</div>;
     } else {
       list = (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
@@ -502,7 +503,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
                       data-on={on || undefined}
                       onClick={() => savePrefs({ sort: next })}
                       title={on ? `Sorted ${c[sort.dir]}. Click for ${next ? c[next.dir] : 'the usual order'}` : `Sort by ${c.label.toLowerCase()}`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 30, padding: `0 10px 0 ${i === 0 ? 16 : 10}px`, border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 28, padding: `0 10px 0 ${i === 0 ? 16 : 10}px`, border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                     >
                       {c.label}
                       <Arrow className="od-sort-i" size={12} strokeWidth={2.4} aria-hidden />
@@ -626,10 +627,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
 function Empty({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '48px 16px', textAlign: 'center', borderTop: `1px solid ${t.divider}` }}>
-      <span aria-hidden style={{ width: 56, height: 56, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-        <Boxes size={28} strokeWidth={1.7} />
-      </span>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>{title}</strong>
       <div style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{children}</div>
     </div>
@@ -797,7 +795,7 @@ function ConnectionCell({ sb, linked, signing, onSignIn }: { sb: Sandbox; linked
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start', minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: 220 }}>
-          <KindAvatar kind={linked.org.kind} size={16} letter radius="4px" />
+          <KindAvatar kind={linked.org.kind} size={16} />
           <span title={linked.org.username} style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: linked.outdated ? t.text2 : t.text }}>
             {linked.org.name}
           </span>
@@ -837,7 +835,7 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}

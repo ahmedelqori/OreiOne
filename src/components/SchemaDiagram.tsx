@@ -693,7 +693,7 @@ export function SchemaDiagram({
           Tidy up
         </SecondaryButton>
         <MenuButton Icon={Download} label="Export" groups={exportGroups} />
-        <IconButton label="Clear the diagram" onClick={onClear} disabled={!names.length} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg, boxShadow: t.btnShadow, color: t.text, opacity: names.length ? 1 : 0.45 }}>
+        <IconButton label="Clear the diagram" onClick={onClear} disabled={!names.length} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg, color: t.text, opacity: names.length ? 1 : 0.45 }}>
           <Eraser size={14} strokeWidth={2} />
         </IconButton>
       </div>
@@ -774,7 +774,7 @@ export function SchemaDiagram({
         {names.length > 0 && (
           <>
             <Legend pal={pal} />
-            <div data-overlay style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur }}>
+            <div data-overlay style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow }}>
               <IconButton label="Zoom out (−)" onClick={() => zoomBy(1 / 1.2)} style={{ width: 28, height: 28 }}>
                 <Minus size={14} strokeWidth={2.2} />
               </IconButton>
@@ -1063,7 +1063,7 @@ function CardToolbar({
       data-overlay
       role="toolbar"
       aria-label={name}
-      style={{ position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur, whiteSpace: 'nowrap', zIndex: 2 }}
+      style={{ position: 'absolute', left: x, top: y, display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, whiteSpace: 'nowrap', zIndex: 2 }}
     >
       <SecondaryButton onClick={onOpen} title={`See all of ${name}’s fields (Enter)`} style={btn}>
         <FileText size={13} strokeWidth={2} aria-hidden />
@@ -1101,7 +1101,7 @@ function Legend({ pal }: { pal: Palette }) {
     </span>
   );
   return (
-    <div data-overlay style={{ position: 'absolute', left: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 14, height: 34, padding: '0 12px', boxSizing: 'border-box', borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur, fontSize: 12, color: t.text2, pointerEvents: 'auto' }}>
+    <div data-overlay style={{ position: 'absolute', left: 12, bottom: 12, display: 'flex', alignItems: 'center', gap: 14, height: 34, padding: '0 12px', boxSizing: 'border-box', borderRadius: t.glassRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, fontSize: 12, color: t.text2, pointerEvents: 'auto' }}>
       {item(false, 'Lookup', 'The field can be empty, and deleting the parent keeps the child')}
       {item(true, 'Master-detail', 'Every child has a parent, and deleting the parent deletes its children')}
       <span style={srOnly}>The forked end of a line is the child: many records can point to one parent.</span>
@@ -1112,20 +1112,17 @@ function Legend({ pal }: { pal: Palette }) {
 function Empty({ starters, onAdd }: { starters: Starter[]; onAdd: (names: string[]) => void }) {
   const { t } = useUi();
   return (
-    <div data-overlay style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '40px 16px', textAlign: 'center', pointerEvents: 'none' }}>
-      <span aria-hidden style={{ width: 52, height: 52, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-        <Workflow size={26} strokeWidth={1.7} />
-      </span>
+    <div data-overlay style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '16px 18px', pointerEvents: 'none' }}>
       <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Tick objects in the list to see how they connect. Each lookup becomes a line from the field to the object it points to.</span>
       {starters.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 560, pointerEvents: 'auto' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxWidth: 560, pointerEvents: 'auto' }}>
           {starters.map((s, i) =>
             i === 0 ? (
-              <PrimaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 30, padding: '0 14px', fontSize: 12.5 }}>
+              <PrimaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 12.5 }}>
                 {s.label}
               </PrimaryButton>
             ) : (
-              <SecondaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 30, padding: '0 14px', fontSize: 12.5 }}>
+              <SecondaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 12.5 }}>
                 {s.label}
               </SecondaryButton>
             ),

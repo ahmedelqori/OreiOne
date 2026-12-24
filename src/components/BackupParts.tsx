@@ -9,7 +9,7 @@ export function DialogTitle({ id, title, sub, onClose }: { id: string; title: st
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}

@@ -160,7 +160,7 @@ export function JobsView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Jobs" org={null}>
-        <NoConnection Icon={CalendarClock} what="see its jobs" />
+        <NoConnection what="see its jobs" />
       </PageShell>
     );
   }
@@ -180,12 +180,12 @@ export function JobsView({ visible }: { visible: boolean }) {
         aria-checked={prefs.auto}
         onClick={() => savePrefs({ auto: !prefs.auto })}
         title="Read the jobs again every 15 seconds while some are running or waiting, and every minute otherwise, while this page is open"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 30, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
       >
         <SwitchTrack on={prefs.auto} sw={switchStyle(prefs.auto)} />
         Auto refresh
       </button>
-      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the jobs' })} onClick={() => load()} disabled={loading} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the jobs' })} onClick={() => load()} disabled={loading} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
         {loading ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
       </IconButton>
     </div>
@@ -372,8 +372,7 @@ export function JobsView({ visible }: { visible: boolean }) {
             ) : tab === 'scheduled' && sched ? (
               <ScheduledDetail key={sched.id} row={sched} org={active} onUnschedule={() => setAsked({ kind: 'scheduled', ids: [sched.id] })} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, textAlign: 'center', color: t.text2 }}>
-                <CalendarClock size={30} strokeWidth={1.6} aria-hidden />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
                 <strong style={{ fontSize: 14, color: t.text }}>{tab === 'apex' ? 'Pick a job to see how it went' : 'Pick a scheduled job to see when it runs'}</strong>
                 <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>
                   {tab === 'apex'
@@ -415,7 +414,7 @@ export function JobsView({ visible }: { visible: boolean }) {
 function ListBar({ all, canCheck, onAll, allLabel, count, filtered, onClear, action, disabled, title, onAction }: { all: boolean; canCheck: boolean; onAll: () => void; allLabel: string; count: string; filtered: boolean; onClear: () => void; action: string; disabled: boolean; title?: string; onAction: () => void }) {
   const { t } = useUi();
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
       <input type="checkbox" aria-label={allLabel} checked={all} disabled={!canCheck} onChange={onAll} style={{ margin: 0, accentColor: t.accent }} />
       <span style={{ flex: 1 }}>{count}</span>
       {filtered && (
@@ -449,7 +448,7 @@ function JobIcon({ state, size = 14 }: { state: JobState; size?: number }) {
 function StatePill({ tone: key, children }: { tone: 'green' | 'amber' | 'red' | 'slate' | 'gray' | 'accent'; children: ReactNode }) {
   const { t, tone, selBg } = useUi();
   const [bg, fg] = key === 'accent' ? [selBg, t.accentText] : tone(key);
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: '0 0 auto', height: 22, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{children}</span>;
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: '0 0 auto', height: 22, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{children}</span>;
 }
 
 /** Arrow keys move through a list, and the picked row stays in view. */
@@ -566,7 +565,7 @@ function useOpenClass(org: Org) {
 function DetailHead({ title, pill, actions }: { title: string; pill: ReactNode; actions: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flexWrap: 'wrap' }}>
-      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, minWidth: 0, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, minWidth: 0, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
         {title}
       </h2>
       {pill}
@@ -879,7 +878,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
     return (
       <Modal onClose={onClose} labelledBy="od-jobs-abort">
         <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+          <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
             {report.aborted.length ? `${apex ? 'Aborted' : 'Unscheduled'} ${report.aborted.length.toLocaleString()} of ${n.toLocaleString()}` : `Couldn’t ${verb.toLowerCase()} ${n === 1 ? 'this job' : 'these jobs'}`}
           </h2>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{report.failed.length === 1 ? 'This one wasn’t' : `These ${report.failed.length.toLocaleString()} weren’t`} {apex ? 'aborted' : 'unscheduled'}:</p>
@@ -907,7 +906,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="od-jobs-abort" width={520}>
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {verb} {what}
           {onProd ? ' in production?' : '?'}
         </h2>
@@ -918,7 +917,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
           {apex && items.some((i) => i.running) && ' A queueable or future job that’s already running may finish anyway.'}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <KindAvatar kind={org.kind} size={18} letter radius="5px" />
+          <KindAvatar kind={org.kind} size={18} />
           <strong style={{ fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{org.name}</strong>
           <span style={{ color: t.text2, whiteSpace: 'nowrap' }}>· {KINDS[org.kind].label}</span>
         </div>

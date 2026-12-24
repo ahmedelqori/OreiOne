@@ -2,7 +2,7 @@
 // active connection with `sf data query`. The Tooling API switch changes the
 // object list, the field list and the query together.
 
-import { ChevronLeft, Copy, Download, History, Info, Search, Table2 } from 'lucide-react';
+import { ChevronLeft, Copy, Download, History, Info, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatSoql } from '../lib/format';
 import { plural, relTime } from '../lib/orgs';
@@ -373,7 +373,7 @@ export function QueryView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Query" org={null}>
-        <NoConnection Icon={Table2} what="query" />
+        <NoConnection what="query" />
       </PageShell>
     );
   }
@@ -513,7 +513,7 @@ export function QueryView({ visible }: { visible: boolean }) {
 function PaneSearch({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   const { t } = useUi();
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 30, margin: '0 12px 8px', padding: '0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, boxShadow: t.fieldUnderline, color: t.text2 }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, margin: '0 12px 8px', padding: '0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
       <Search size={13} strokeWidth={2} aria-hidden />
       <span style={srOnly}>{label}</span>
       <input
@@ -955,7 +955,7 @@ function Results({
           ) : !result.columns.length ? (
             result.totalSize > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: '100%', minHeight: 120 }}>
-                <strong style={{ fontSize: 28, fontWeight: 700 }}>{result.totalSize.toLocaleString()}</strong>
+                <strong style={{ fontSize: 28, fontWeight: 600 }}>{result.totalSize.toLocaleString()}</strong>
                 <span style={{ fontSize: 12.5, color: t.text2 }}>matching rows</span>
               </div>
             ) : (

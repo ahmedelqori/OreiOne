@@ -11,13 +11,13 @@ export interface Loaded<T> {
   loading: boolean;
 }
 
-/** A bordered block with a title, an optional note and an optional action. */
+/** A block under a rule, with a title, an optional note and an optional action. */
 export function Card({ title, aside, action, children, style }: { title: string; aside?: ReactNode; action?: ReactNode; children: ReactNode; style?: CSSProperties }) {
   const { t } = useUi();
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, padding: '14px 16px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, ...style }}>
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: '10px 0 20px', borderTop: `1px solid ${t.divider}`, ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 22 }}>
-        <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{title}</h2>
+        <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</h2>
         {aside && <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{aside}</span>}
         {!aside && <span style={{ flex: 1 }} />}
         {action}

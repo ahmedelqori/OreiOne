@@ -653,8 +653,6 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
             background: t.glassBgStrong,
             border: t.glassBorder,
             boxShadow: t.glassShadow,
-            backdropFilter: t.glassBlur,
-            WebkitBackdropFilter: t.glassBlur,
             color: t.text,
             overflow: 'hidden',
           }}

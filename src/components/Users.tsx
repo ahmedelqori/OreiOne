@@ -4,7 +4,7 @@
 // unfreeze or unlock them, and log in as them. Changes on production ask first,
 // once per session, as record saves do. The core is src-tauri/src/users.rs.
 
-import { ArrowLeft, Check, Copy, Ellipsis, KeyRound, LockOpen, LogIn, Pencil, Plus, RefreshCw, Snowflake, Sun, Users as UsersIcon, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Ellipsis, KeyRound, LockOpen, LogIn, Pencil, Plus, RefreshCw, Snowflake, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   STATE_LABEL,
@@ -16,7 +16,6 @@ import {
   filterAssignments,
   filterGrantable,
   friendlyError,
-  initials,
   isSelf,
   kindLabel,
   lastLoginText,
@@ -261,7 +260,7 @@ export function UsersView({ visible }: { visible: boolean }) {
   const shownCounts = counts && counts.org === who ? counts.data : null;
 
   const right = (
-    <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the users' })} onClick={refresh} disabled={listBusy !== null} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+    <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the users' })} onClick={refresh} disabled={listBusy !== null} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
       {listBusy !== null ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
     </IconButton>
   );
@@ -269,7 +268,7 @@ export function UsersView({ visible }: { visible: boolean }) {
   if (!org) {
     return (
       <PageShell visible={visible} title="Users" org={null}>
-        <NoConnection Icon={UsersIcon} what="manage its users" />
+        <NoConnection what="manage its users" />
       </PageShell>
     );
   }
@@ -291,7 +290,7 @@ export function UsersView({ visible }: { visible: boolean }) {
             {prefs.show === 'all' ? `Reading ${org.name}’s users…` : `Reading ${SHOW_LABEL[prefs.show].toLowerCase()} users…`}
           </span>
         ) : !users.length ? (
-          <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{search.trim() ? 'No users match.' : prefs.show === 'frozen' ? 'Nobody is frozen.' : prefs.show === 'inactive' ? 'No inactive users.' : 'No users here.'}</div>
+          <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{search.trim() ? 'No users match.' : prefs.show === 'frozen' ? 'Nobody is frozen.' : prefs.show === 'inactive' ? 'No inactive users.' : 'No users here.'}</div>
         ) : (
           users.map((u) => (
             <UserItem
@@ -377,15 +376,6 @@ export function UsersView({ visible }: { visible: boolean }) {
 // The list
 // ---------------------------------------------------------------------------
 
-function Avatar({ name, size, dim }: { name: string; size: number; dim?: boolean }) {
-  const { t } = useUi();
-  return (
-    <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: dim ? t.codeBg : t.chipBg, color: dim ? t.text2 : t.accentText, fontSize: Math.round(size * 0.38), fontWeight: 700, letterSpacing: '0.02em' }}>
-      {initials(name)}
-    </span>
-  );
-}
-
 /** Badges inside a one-line name, so rows with one are as tall as rows without. */
 const ROW_BADGE: CSSProperties = { height: 17, padding: '0 6px', fontSize: 11 };
 
@@ -432,9 +422,8 @@ function UserItem({ u, current, onClick }: { u: UserRow; current: boolean; onCli
       onClick={onClick}
       className="od-row"
       title={[u.profile, u.role].filter(Boolean).join(' · ') || undefined}
-      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', boxShadow: current ? `inset 2px 0 0 ${t.accent}` : undefined, color: t.text, textAlign: 'left' }}
+      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}
     >
-      <Avatar name={u.name} size={30} dim={!u.active} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 17 }}>
           <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: u.active ? t.text : t.text2 }}>{u.name}</strong>
@@ -506,10 +495,9 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
               <ArrowLeft size={15} strokeWidth={2} />
             </IconButton>
           )}
-          <Avatar name={u.name} size={40} dim={!u.active} />
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, overflowWrap: 'anywhere' }}>{u.name}</h2>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>{u.name}</h2>
               <StateBadge u={{ active: u.active, frozen, locked }} />
               <TypeBadge u={u} />
               {self && <Badge tone="green">You</Badge>}
@@ -521,25 +509,25 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <SecondaryButton onClick={onEdit} title="See and change every field of this user, as when you open a record in Query" style={{ height: 30 }}>
+            <SecondaryButton onClick={onEdit} title="See and change every field of this user, as when you open a record in Query" style={{ height: 28 }}>
               <Pencil size={14} strokeWidth={2} aria-hidden />
               Edit
             </SecondaryButton>
-            <SecondaryButton onClick={() => open('loginAs', false)} disabled={!!can.loginAs || opening} title={loginTitle} style={{ height: 30 }}>
+            <SecondaryButton onClick={() => open('loginAs', false)} disabled={!!can.loginAs || opening} title={loginTitle} style={{ height: 28 }}>
               {opening ? <Spinner size={13} /> : <LogIn size={14} strokeWidth={2} aria-hidden />}
               Log in as
             </SecondaryButton>
-            <SecondaryButton onClick={() => setDialog({ kind: 'reset' })} disabled={!!can.reset} title={can.reset ?? 'Email them a link to choose a new password'} style={{ height: 30 }}>
+            <SecondaryButton onClick={() => setDialog({ kind: 'reset' })} disabled={!!can.reset} title={can.reset ?? 'Email them a link to choose a new password'} style={{ height: 28 }}>
               <KeyRound size={14} strokeWidth={2} aria-hidden />
               Reset password
             </SecondaryButton>
             {locked && (
-              <SecondaryButton onClick={() => setDialog({ kind: 'login', change: 'unlock' })} disabled={self} title="They were locked out after too many failed logins" style={{ height: 30 }}>
+              <SecondaryButton onClick={() => setDialog({ kind: 'login', change: 'unlock' })} disabled={self} title="They were locked out after too many failed logins" style={{ height: 28 }}>
                 <LockOpen size={14} strokeWidth={2} aria-hidden />
                 Unlock
               </SecondaryButton>
             )}
-            <SecondaryButton onClick={() => setDialog({ kind: 'login', change: freezeOrUnfreeze })} disabled={!!can.freeze || !d.login} title={can.freeze ?? (!d.login ? 'mdivo-sf couldn’t read their login settings.' : frozen ? 'Let them log in again' : 'Stop them logging in, without deactivating them')} style={{ height: 30 }}>
+            <SecondaryButton onClick={() => setDialog({ kind: 'login', change: freezeOrUnfreeze })} disabled={!!can.freeze || !d.login} title={can.freeze ?? (!d.login ? 'mdivo-sf couldn’t read their login settings.' : frozen ? 'Let them log in again' : 'Stop them logging in, without deactivating them')} style={{ height: 28 }}>
               {frozen ? <Sun size={14} strokeWidth={2} aria-hidden /> : <Snowflake size={14} strokeWidth={2} aria-hidden />}
               {frozen ? 'Unfreeze' : 'Freeze'}
             </SecondaryButton>
@@ -581,13 +569,13 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
         <span style={{ flex: 1 }} />
         {tab === 'permsets' && assigned.length > 8 && <SearchField value={filter} onChange={setFilter} placeholder="Search permission sets" width={200} />}
         {tab === 'permsets' && (
-          <PrimaryButton onClick={() => setDialog({ kind: 'assign' })} disabled={!d.permsets} style={{ height: 30 }}>
+          <PrimaryButton onClick={() => setDialog({ kind: 'assign' })} disabled={!d.permsets} style={{ height: 28 }}>
             <Plus size={15} strokeWidth={2.4} aria-hidden />
             Assign
           </PrimaryButton>
         )}
         {tab === 'details' && (
-          <PrimaryButton onClick={onEdit} title="See and change every field of this user, as when you open a record in Query" style={{ height: 30 }}>
+          <PrimaryButton onClick={onEdit} title="See and change every field of this user, as when you open a record in Query" style={{ height: 28 }}>
             <Pencil size={14} strokeWidth={2.2} aria-hidden />
             Edit fields
           </PrimaryButton>
@@ -601,11 +589,11 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
               <ErrorAlert>{friendlyError(d.errors.permsets.message)}</ErrorAlert>
             </div>
           ) : !assigned.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+            <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
               No permission sets or groups. What they can do comes from their profile{u.profile ? `, ${u.profile}` : ''}.
             </div>
           ) : !shownSets.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>None match.</div>
+            <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>None match.</div>
           ) : (
             <PermsetTable items={shownSets} onRemove={(a) => setDialog({ kind: 'remove', a })} />
           ))}
@@ -615,7 +603,7 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
               <ErrorAlert>{friendlyError(d.errors.logins.message)}</ErrorAlert>
             </div>
           ) : !d.logins?.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>No logins in the last six months.</div>
+            <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No logins in the last six months.</div>
           ) : (
             <LoginTable items={d.logins} />
           ))}
@@ -678,7 +666,7 @@ function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: 
       <thead>
         <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
           {['Name', 'Assigned', ''].map((h, i) => (
-            <th key={i} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.04em', width: i === 0 ? undefined : i === 1 ? 120 : 44 }}>
+            <th key={i} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', width: i === 0 ? undefined : i === 1 ? 120 : 44 }}>
               {h}
             </th>
           ))}
@@ -724,7 +712,7 @@ function LoginTable({ items }: { items: NonNullable<UserDetail['logins']> }) {
       <thead>
         <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
           {['Time', 'Result', 'Application', 'Browser', 'IP address'].map((h, i) => (
-            <th key={h} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <th key={h} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' }}>
               {h}
             </th>
           ))}
@@ -803,7 +791,7 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
@@ -1093,7 +1081,7 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
               Reading {org.name}’s permission sets and groups…
             </span>
           ) : !shown.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', color: t.text2 }}>{open.length ? 'None match.' : `${u.name} has every permission set and group already.`}</div>
+            <div style={{ padding: '16px 18px', textAlign: 'left', color: t.text2 }}>{open.length ? 'None match.' : `${u.name} has every permission set and group already.`}</div>
           ) : (
             shown.map((x) => <GrantRow key={x.id} g={x} on={chosen.has(x.id)} onToggle={() => toggle(x.id)} />)
           )}

@@ -373,32 +373,16 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
         width: PANEL_WIDTH,
         maxWidth: '100%',
         boxSizing: 'border-box',
-        padding: t.insPad,
         display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
         outline: 'none',
-        background: overlay ? (mac ? 'transparent' : t.dlgBg) : t.insOuterBg,
-        borderLeft: t.insOuterBorder,
-        boxShadow: overlay && !mac ? '0 0 40px rgba(0,0,0,0.25)' : 'none',
+        background: t.contentBg,
+        borderLeft: `1px solid ${t.divider}`,
+        boxShadow: overlay ? t.glassShadow : 'none',
+        color: t.text,
       }}
     >
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          borderRadius: t.insRadius,
-          background: overlay && mac ? t.dlgBg : t.insBg,
-          border: t.insBorder,
-          boxShadow: overlay && mac ? t.glassShadow : t.insShadow,
-          backdropFilter: t.sideBlur,
-          WebkitBackdropFilter: t.sideBlur,
-          color: t.text,
-          animation: 'od-in 0.18s ease-out',
-        }}
-      >
         <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 6, padding: '14px 12px 0 16px' }}>
           {stack.length > 1 && (
             <IconButton label="Back" onClick={() => setStack((st) => st.slice(0, -1))} disabled={editing} style={{ width: 28, height: 28, margin: '-2px 0 0 -8px' }}>
@@ -406,7 +390,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
             </IconButton>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{title}</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{title}</h2>
             <p style={{ margin: '3px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px', fontSize: 12.5, color: t.text2 }}>
               {(objectLabel ?? objectName) && <span>{objectLabel ?? objectName}</span>}
               {objectLabel && objectName && <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{objectName}</span>}
@@ -511,7 +495,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
               {shownGroups.map((g) =>
                 g.fields.length ? (
                   <section key={g.key} aria-label={g.label}>
-                    <h3 style={{ margin: '6px 0 2px', fontSize: 13, fontWeight: 700 }}>{g.label}</h3>
+                    <h3 style={{ margin: '6px 0 2px', fontSize: 13, fontWeight: 600 }}>{g.label}</h3>
                     {g.fields.map((f) => {
                       const v = ready.record[f.name];
                       const kind = editing ? editKind(f) : null;
@@ -563,7 +547,6 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
             </PrimaryButton>
           </div>
         )}
-      </div>
 
       {review &&
         ready &&
@@ -789,13 +772,13 @@ function ReviewDialog({
     <Modal labelledBy="rv-review-title" onClose={onCancel} width={540}>
       <div style={{ padding: '22px 24px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <h2 id="rv-review-title" style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+          <h2 id="rv-review-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
             {n === 1 ? 'Save this change?' : `Save these ${n} changes?`}
           </h2>
           <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.6, color: t.text2, overflowWrap: 'anywhere' }}>
             {label} <strong style={{ color: t.text }}>{title}</strong> <span style={{ fontFamily: t.mono, fontSize: 12 }}>{id}</span> in{' '}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, verticalAlign: 'bottom' }}>
-              <KindAvatar kind={org.kind} size={16} letter radius="4px" />
+              <KindAvatar kind={org.kind} size={16} />
               <strong style={{ color: t.text }}>{org.name}</strong>
             </span>
             {org.name !== org.username && <> ({org.username})</>}

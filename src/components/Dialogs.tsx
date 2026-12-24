@@ -1,4 +1,4 @@
-import { Download, FileJson, Plus, TriangleAlert, X } from 'lucide-react';
+import { FileJson, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDay, isLiveScratch, KINDS, plural, scratchDeleteBlock, slug } from '../lib/orgs';
 import { buildDefinition, chosen, EDITIONS, FEATURES, settingsCount, type EditionKey, type ScratchFile } from '../lib/scratch';
@@ -39,8 +39,6 @@ export function Modal({ children, onClose, labelledBy, width = 520 }: { children
           background: t.dlgBg,
           border: t.dlgBorder,
           boxShadow: t.dlgShadow,
-          backdropFilter: t.glassBlur,
-          WebkitBackdropFilter: t.glassBlur,
           color: t.text,
           animation: 'od-in 0.2s ease-out',
         }}
@@ -100,7 +98,7 @@ export function AddDialog() {
       >
         <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               Add a connection
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>Your password goes only to Salesforce. mdivo-sf never sees or stores it.</p>
@@ -170,7 +168,7 @@ export function AddDialog() {
           )}
 
           {s.addPhase === 'waiting' && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '14px 0 6px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '14px 0 6px', textAlign: 'left' }}>
               <Spinner size={28} width={3} color={t.accent} />
               <strong style={{ fontSize: 15 }}>Finish signing in in your browser</strong>
               <span style={{ maxWidth: 380, fontSize: 13, color: t.text2 }}>We opened {host}. Sign in, then choose Allow. This window updates on its own.</span>
@@ -204,7 +202,7 @@ export function RemoveDialog() {
   return (
     <Modal onClose={close} labelledBy="od-dlg-title">
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {one ? `Remove ${list[0].name}?` : `Remove ${list.length} connections?`}
         </h2>
         <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>This signs you out on this computer only. The orgs themselves are not deleted, and you can add them again any time.</p>
@@ -275,7 +273,7 @@ export function DeleteScratchDialog() {
   return (
     <Modal onClose={close} labelledBy="od-dlg-title">
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {one ? `Delete ${list[0].name}?` : `Delete ${list.length} scratch orgs?`}
         </h2>
         <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>
@@ -389,7 +387,7 @@ export function ScratchDialog() {
       >
         <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               New scratch org
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>A fresh, temporary org made by your Dev Hub. Salesforce deletes it when it expires.</p>
@@ -462,7 +460,7 @@ export function ScratchDialog() {
           )}
 
           {creating && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '14px 0 6px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '14px 0 6px', textAlign: 'left' }}>
               <Spinner size={28} width={3} color={t.accent} />
               <strong style={{ fontSize: 15 }}>Creating your scratch org</strong>
               <span style={{ maxWidth: 420, fontSize: 13, color: t.text2 }}>
@@ -595,9 +593,9 @@ export function DefinitionFields({
         {f.features.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {f.features.map((n) => (
-              <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 4px 0 10px', borderRadius: 999, background: t.chipBg, color: t.accentText, fontSize: 12, fontWeight: 600 }}>
+              <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 4px 0 10px', borderRadius: 4, background: t.chipBg, color: t.accentText, fontSize: 12, fontWeight: 600 }}>
                 {n}
-                <button type="button" onClick={() => onToggle(n)} aria-label={`Remove ${n}`} style={{ width: 20, height: 20, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 999, background: 'transparent', color: 'inherit' }}>
+                <button type="button" onClick={() => onToggle(n)} aria-label={`Remove ${n}`} style={{ width: 20, height: 20, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 4, background: 'transparent', color: 'inherit' }}>
                   <X size={12} strokeWidth={2.4} aria-hidden />
                 </button>
               </span>
@@ -662,55 +660,56 @@ export function DefinitionFields({
 const UPSTREAM = 'https://github.com/iahmadezzat/sfdesk';
 const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 
-/** What mdivo-sf is, its version, and what it's based on. */
+/** What mdivo-sf is, who made it, its version, and the notices its licence asks for. */
 export function AboutDialog() {
   const { s, act } = useStore();
   const { t } = useUi();
   const close = () => act.closeDialog();
-  const open = (url: string) => act.openUrl(url);
-  const link = { border: 0, padding: 0, background: 'transparent', color: t.accentText, font: 'inherit', fontWeight: 600, cursor: 'pointer' } as const;
+  const link = { border: 0, padding: 0, background: 'transparent', color: t.accentText, font: 'inherit', cursor: 'pointer' } as const;
+  const fact = (label: string, value: string) => (
+    <>
+      <dt style={{ color: t.text2 }}>{label}</dt>
+      <dd style={{ margin: 0, userSelect: 'text' }}>{value}</dd>
+    </>
+  );
   return (
-    <Modal onClose={close} labelledBy="about-title" width={400}>
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '28px 24px 18px', textAlign: 'center' }}>
-        <span style={{ position: 'absolute', top: 12, right: 12 }}>
-          <CloseButton onClick={close} />
-        </span>
-        <AppIcon size={72} style={{ borderRadius: 16, boxShadow: '0 10px 24px rgba(0,0,0,0.18)', marginBottom: 10 }} />
-        <h2 id="about-title" style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.01em' }}>
-          mdivo-sf
-        </h2>
-        <span style={{ fontSize: 12.5, color: t.text2 }}>
-          Version {s.appVersion || '…'}
-          {s.cli?.version ? ` · Salesforce CLI ${s.cli.version}` : ''}
-        </span>
-        <span style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>A Mac desktop app for Salesforce work.</span>
+    <Modal onClose={close} labelledBy="about-title" width={420}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '20px 14px 16px 20px' }}>
+        <AppIcon size={48} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2 id="about-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+            mdivo-sf
+          </h2>
+          <p style={{ margin: '2px 0 0', fontSize: 13, color: t.text2 }}>Made by Ahmed EL Qori</p>
+        </div>
+        <CloseButton onClick={close} />
+      </div>
+      <dl style={{ margin: 0, padding: '0 20px 16px', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 16px', fontSize: 13 }}>
+        {fact('Version', s.appVersion || '…')}
+        {fact('Salesforce CLI', s.cli?.version || 'Not found')}
+      </dl>
+      <p style={{ margin: 0, padding: '12px 20px 0', borderTop: `1px solid ${t.divider}`, fontSize: 11.5, lineHeight: 1.5, color: t.text2 }}>
+        © 2026 Ahmed EL Qori. Contains code from{' '}
+        <button type="button" onClick={() => act.openUrl(UPSTREAM)} style={link}>
+          sfDesk
+        </button>
+        , © 2026 sfDesk contributors. Both under the{' '}
+        <button type="button" onClick={() => act.openUrl(LICENSE)} style={link}>
+          Apache License 2.0
+        </button>
+        . Not made by or affiliated with Salesforce. Salesforce and Salesforce CLI are trademarks of Salesforce, Inc.
+      </p>
+      <Footer>
         <SecondaryButton
           onClick={() => {
             close();
             act.checkUpdates();
           }}
-          style={{ marginTop: 10, height: 28, fontSize: 12.5 }}
         >
-          <Download size={13} strokeWidth={2} aria-hidden />
-          Check for Salesforce CLI updates
+          Check for CLI updates
         </SecondaryButton>
-        <span style={{ marginTop: 10, fontSize: 13 }}>
-          Based on{' '}
-          <button type="button" onClick={() => open(UPSTREAM)} style={link}>
-            sfDesk
-          </button>{' '}
-          by Ahmad Ezzat
-        </span>
-      </div>
-      <p style={{ margin: 0, padding: '14px 24px 22px', fontSize: 11.5, lineHeight: 1.5, color: t.text2, textAlign: 'center' }}>
-        Licensed under the{' '}
-        <button type="button" onClick={() => open(LICENSE)} style={{ ...link, fontWeight: 500 }}>
-          Apache License 2.0
-        </button>
-        . Built with Tauri, React and the official Salesforce CLI. Icons by Lucide.
-        <br />
-        Not made by or affiliated with Salesforce. Salesforce and Salesforce CLI are trademarks of Salesforce, Inc.
-      </p>
+        <PrimaryButton onClick={close}>Done</PrimaryButton>
+      </Footer>
     </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, CircleDot, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, RefreshCw, Settings as Gear, X } from 'lucide-react';
+import { CircleDot, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, RefreshCw, Settings as Gear, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { folderName } from '../lib/analyzer';
 import { getBackend } from '../lib/backend';
@@ -8,7 +8,7 @@ import { errorText, type Org } from '../lib/types';
 import { cmd, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { tilde } from './Analyzer';
-import { CloseButton, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, StatusPill, Switch, fieldStyle } from './ui';
+import { Chip, CloseButton, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle } from './ui';
 
 function Fact({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   const { t } = useUi();
@@ -22,7 +22,7 @@ function Fact({ label, children, mono }: { label: string; children: ReactNode; m
 
 export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
   const { s, act } = useStore();
-  const { t, mac } = useUi();
+  const { t } = useUi();
   const showCmds = s.settings.showCommands;
   const live = liveStatus(s, o);
   const busy = live.status === 'checking' || live.status === 'signing';
@@ -65,53 +65,30 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         width: 312,
         maxWidth: '100%',
         boxSizing: 'border-box',
-        padding: t.insPad,
-        display: 'flex',
-        background: t.insOuterBg,
-        borderLeft: t.insOuterBorder,
         minHeight: 0,
-        ...(overlay
-          ? { position: 'absolute', right: 0, top: 0, bottom: 0, zIndex: 4, background: mac ? 'transparent' : t.dlgBg, boxShadow: mac ? 'none' : '0 0 40px rgba(0,0,0,0.25)' }
-          : {}),
+        overflowY: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+        padding: '12px 16px 16px',
+        background: t.contentBg,
+        borderLeft: `1px solid ${t.divider}`,
+        color: t.text,
+        ...(overlay ? { position: 'absolute', right: 0, top: 0, bottom: 0, zIndex: 4, boxShadow: t.glassShadow } : {}),
       }}
     >
-      <div
-        style={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 0,
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-          padding: 16,
-          borderRadius: t.insRadius,
-          background: overlay && mac ? t.dlgBg : t.insBg,
-          border: t.insBorder,
-          boxShadow: overlay && mac ? t.glassShadow : t.insShadow,
-          backdropFilter: t.sideBlur,
-          WebkitBackdropFilter: t.sideBlur,
-          color: t.text,
-          animation: 'od-in 0.18s ease-out',
-        }}
-      >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <KindAvatar kind={o.kind} size={40} letter radius={t.avatarRadiusLg} />
+          <KindAvatar kind={o.kind} size={22} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, overflowWrap: 'anywhere' }}>{o.name}</h2>
+            <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</h2>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
           </div>
           <CloseButton label="Close details" onClick={() => act.set({ inspect: null })} />
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <StatusPill status={live.status} label={live.label} />
-          {isActive && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 9px', borderRadius: t.pillRadius, background: t.accent, color: '#ffffff', fontSize: 12, fontWeight: 600 }}>
-              <Check size={12} strokeWidth={3} aria-hidden />
-              Active connection
-            </span>
-          )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <StatusText status={live.status} label={live.label} />
+          {isActive && <Chip>Active connection</Chip>}
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -137,7 +114,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
               disabled={x.disabled}
               style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '7px 8px', border: 0, borderRadius: t.fieldRadius, background: 'transparent', color: t.text, textAlign: 'left' }}
             >
-              <span aria-hidden style={{ flex: '0 0 auto', display: 'inline-flex', marginTop: 1, color: t.accentText }}>
+              <span aria-hidden style={{ flex: '0 0 auto', display: 'inline-flex', marginTop: 1, color: t.text2 }}>
                 {x.icon}
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -180,9 +157,9 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
               placeholder="Give it a short name"
               spellCheck={false}
               onChange={(e) => act.set({ aliasDraft: e.target.value })}
-              style={{ ...fieldStyle(t), flex: 1, height: 30 }}
+              style={{ ...fieldStyle(t), flex: 1, height: 28 }}
             />
-            <SecondaryButton type="submit" disabled={aliasUnchanged} style={{ height: 30, padding: '0 12px', fontSize: 12.5 }}>
+            <SecondaryButton type="submit" disabled={aliasUnchanged} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
               {o.alias ? 'Rename' : 'Save'}
             </SecondaryButton>
           </form>
@@ -201,7 +178,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
             <label htmlFor="od-cat" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
               Category
             </label>
-            <select id="od-cat" value={o.kind} onChange={(e) => act.setCategory(o, e.target.value as 'prod' | 'dev')} style={{ ...fieldStyle(t), height: 30, padding: '0 8px' }}>
+            <select id="od-cat" value={o.kind} onChange={(e) => act.setCategory(o, e.target.value as 'prod' | 'dev')} style={{ ...fieldStyle(t), height: 28, padding: '0 8px' }}>
               <option value="prod">Production</option>
               <option value="dev">Developer org</option>
             </select>
@@ -232,18 +209,17 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
           {isLiveScratch(o) && (
             <>
-              <SecondaryButton danger onClick={() => act.askDeleteScratch([o.username])} style={{ alignSelf: 'flex-start', height: 30, padding: '0 12px' }}>
+              <SecondaryButton danger onClick={() => act.askDeleteScratch([o.username])} style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px' }}>
                 Delete scratch org…
               </SecondaryButton>
               <span style={{ marginBottom: 8, fontSize: 11.5, color: t.text2 }}>Deletes the org itself, with everything in it.</span>
             </>
           )}
-          <SecondaryButton danger onClick={() => act.askRemove([o.username])} style={{ alignSelf: 'flex-start', height: 30, padding: '0 12px' }}>
+          <SecondaryButton danger onClick={() => act.askRemove([o.username])} style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px' }}>
             Remove connection…
           </SecondaryButton>
           <span style={{ fontSize: 11.5, color: t.text2 }}>Signs you out on this computer only. The org itself is not deleted.</span>
         </div>
-      </div>
     </aside>
   );
 }
@@ -277,7 +253,7 @@ function FamilyPicker({ o }: { o: Org }) {
           const v = e.target.value;
           act.setFamily(o, v === 'auto' ? undefined : v === 'none' ? null : v.slice(2));
         }}
-        style={{ ...fieldStyle(t), height: 30, padding: '0 8px' }}
+        style={{ ...fieldStyle(t), height: 28, padding: '0 8px' }}
       >
         <option value="auto">Automatic: {autoName}</option>
         {options.map((x) => (
@@ -335,7 +311,7 @@ function ProjectFolder({ o }: { o: Org }) {
         Project folder
       </span>
       <div role="group" aria-labelledby="od-folder" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 30 }}>
-        {busy ? <Spinner size={14} /> : <FolderOpen size={15} strokeWidth={1.8} aria-hidden style={{ flex: '0 0 auto', color: path ? t.accentText : t.text2 }} />}
+        {busy ? <Spinner size={14} /> : <FolderOpen size={15} strokeWidth={1.8} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }} title={path ?? undefined}>
           <span style={{ fontSize: 13, fontWeight: path ? 600 : 400, color: path ? t.text : t.text2 }}>{path ? folderName(path) : 'None'}</span>
           {path && <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tilde(path, home)}</span>}
@@ -345,7 +321,7 @@ function ProjectFolder({ o }: { o: Org }) {
             <X size={14} strokeWidth={2} />
           </IconButton>
         )}
-        <SecondaryButton onClick={choose} disabled={busy} style={{ height: 30, padding: '0 12px', fontSize: 12.5 }}>
+        <SecondaryButton onClick={choose} disabled={busy} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
           {path ? 'Change…' : 'Choose…'}
         </SecondaryButton>
       </div>

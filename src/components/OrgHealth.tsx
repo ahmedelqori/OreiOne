@@ -6,7 +6,7 @@ import { ArrowDown, ArrowRight, ChevronDown, CircleAlert, CircleCheck, CircleSla
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CATEGORY_TEXT, PART_TEXT, STATUS_TEXT, partError, riskCounts, scoreBand, settingGroups, type Finding, type FindingGo, type FindingLevel, type Health, type HealthError, type HealthPart, type HealthSetting, type SettingStatus } from '../lib/orghealth';
 import type { Org } from '../lib/types';
-import type { ToneKey } from '../theme/tokens';
+import type { ToneKey } from '../lib/orgs';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Card, LinkButton, Loading, Muted, Toggle, solid, type Loaded } from './OrgInfoParts';
@@ -185,7 +185,7 @@ function FindingRow({ f, first, onGo }: { f: Finding; first: boolean; onGo: (to:
 
 function SmallTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
   const { t } = useUi();
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 30, padding: '0 10px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 10px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   return (
     <div style={{ maxHeight: 264, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
@@ -237,7 +237,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
   const { t } = useUi();
   const groups = settingGroups(settings, all);
   const meets = riskCounts(settings).meets;
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 2, height: 30, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 2, height: 28, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'top' };
   return (
     <>
@@ -269,7 +269,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
           {groups.map((g) => (
             <tbody key={g.category}>
               <tr>
-                <th scope="colgroup" colSpan={4} style={{ ...td, padding: '7px 12px', background: t.fieldBg, textAlign: 'left', fontSize: 12.5, fontWeight: 700 }}>
+                <th scope="colgroup" colSpan={4} style={{ ...td, padding: '7px 12px', background: t.fieldBg, textAlign: 'left', fontSize: 12.5, fontWeight: 600 }}>
                   {CATEGORY_TEXT[g.category]}
                   <span style={{ marginLeft: 8, fontWeight: 400, color: t.text2 }}>{g.short ? `${g.short.toLocaleString()} of ${g.total.toLocaleString()} fall short` : `All ${g.total.toLocaleString()} meet the standard`}</span>
                 </th>

@@ -1,7 +1,7 @@
 // Scratch org pools: the Pools button on Connections, the dialog that lists, fills,
 // hands out and edits pools, and the expiry reminder (banner and sidebar badge).
 
-import { ArrowLeft, BellRing, Check, Ellipsis, ExternalLink, Layers, Plus, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Ellipsis, ExternalLink, Layers, Plus, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { devHubs, useStore } from '../state/store';
 import { poolCmd, usePools } from '../state/pools';
@@ -73,7 +73,7 @@ function Title({ children, sub, onBack, backLabel = 'Back to pools' }: { childre
         </IconButton>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id="od-pools-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <h2 id="od-pools-title" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {children}
         </h2>
         {sub && <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>{sub}</p>}
@@ -103,10 +103,7 @@ function PoolList({ onView, onClose }: { onView: (v: View) => void; onClose: () 
         <Title sub="Keep a few scratch orgs ready, so one is there when you need it instead of minutes later.">Scratch org pools</Title>
         {!hubs.length && <Note>None of your connections is a Dev Hub. Add your Dev Hub org to make and fill pools.</Note>}
         {loaded && !pools.length && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '18px 16px 8px', textAlign: 'center' }}>
-            <span aria-hidden style={{ width: 52, height: 52, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-              <Layers size={26} strokeWidth={1.7} />
-            </span>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '18px 16px 8px', textAlign: 'left' }}>
             <strong style={{ fontSize: 15 }}>No pools yet</strong>
             <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
               Pick a Dev Hub, a definition and how many orgs to keep. mdivo-sf makes them only when you click Fill pool, since each one counts against your Dev Hub’s limits.
@@ -202,7 +199,7 @@ function PoolOrgRow({ r, action }: { r: PoolOrg; action: { label: string; run: (
   const { t } = useUi();
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, padding: '2px 12px 2px 14px' }}>
-      <KindAvatar kind="scratch" size={22} letter />
+      <KindAvatar kind="scratch" size={22} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{r.name}</span>
         {r.org && r.org.name !== r.username && <span style={{ minWidth: 0, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.username}</span>}
@@ -569,7 +566,7 @@ function TakeView({ id, onBack, onTaken }: { id: string; onBack: () => void; onT
       <Body>
         <Title onBack={onBack}>Take an org from {pool.name}</Title>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
-          <KindAvatar kind="scratch" size={32} letter />
+          <KindAvatar kind="scratch" size={32} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <span style={{ fontSize: 13.5, fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</span>
             <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{o.username}</span>
@@ -603,11 +600,8 @@ function TakenView({ id, username, onDone, onClose }: { id: string; username: st
   const left = pool ? poolState(pool, s.orgs, Date.now()) : null;
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 24px 8px', textAlign: 'center' }}>
-        <span aria-hidden style={{ width: 48, height: 48, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.okColor }}>
-          <Check size={26} strokeWidth={2.6} />
-        </span>
-        <h2 id="od-pools-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, overflowWrap: 'anywhere' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '28px 24px 8px', textAlign: 'left' }}>
+        <h2 id="od-pools-title" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {o?.name ?? username} is yours
         </h2>
         <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
@@ -738,13 +732,13 @@ export function ReminderBanner() {
   if (!reminders.length) return null;
   const showing = !!only && reminders.every((r) => only.includes(r.username));
   return (
-    <div role="status" style={{ margin: '0 18px 10px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', padding: '8px 8px 8px 12px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 13 }}>
+    <div role="status" style={{ margin: '0 18px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
         <BellRing size={16} strokeWidth={2} />
       </span>
       <span style={{ flex: '1 1 260px' }}>{reminderText(reminders)} Scratch orgs can’t be extended.</span>
       {!showing && (
-        <SecondaryButton onClick={() => act.showExpiring()} style={{ height: 28, padding: '0 12px', fontSize: 12.5, fontWeight: 600 }}>
+        <SecondaryButton onClick={() => act.showExpiring()} style={{ height: 24, padding: '0 10px', fontSize: 12.5 }}>
           Show
         </SecondaryButton>
       )}

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-    /// "system", "light", "dark" or "colorful".
+    /// "system", "light" or "dark".
     pub theme: String,
     /// "ocean", "grape", "sunset", "forest", "rose" or "graphite".
     pub accent: String,
@@ -160,7 +160,7 @@ impl Settings {
 
     /// Keeps only known values, so a hand-edited file can't break the app.
     pub fn sanitized(mut self) -> Settings {
-        if !["system", "light", "dark", "colorful"].contains(&self.theme.as_str()) {
+        if !["system", "light", "dark"].contains(&self.theme.as_str()) {
             self.theme = "system".into();
         }
         if !["ocean", "grape", "sunset", "forest", "rose", "graphite"]

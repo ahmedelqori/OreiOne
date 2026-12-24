@@ -5,7 +5,7 @@
 // URL switches for previews:
 //   ?firstrun=1  start with no Salesforce CLI installed
 //   ?empty=1     start with no connections
-//   ?theme=dark|light|colorful  &accent=grape  &platform=mac|windows
+//   ?theme=dark|light  &accent=grape  &platform=mac|windows
 //   ?group=org|type|none  how Connections groups the list
 //   ?rail=1      start with the sidebar folded to icons
 //   ?npm=blocked  an npm install of the CLI on a network that blocks npm

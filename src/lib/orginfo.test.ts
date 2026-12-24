@@ -159,7 +159,7 @@ describe('limits', () => {
   });
 
   it('rates how close a limit is', () => {
-    expect(usageTone(0.2)).toBe('green');
+    expect(usageTone(0.2)).toBe('slate');
     expect(usageTone(0.75)).toBe('amber');
     expect(usageTone(0.9)).toBe('red');
     expect(usageLevel(1.02)).toBe('over');

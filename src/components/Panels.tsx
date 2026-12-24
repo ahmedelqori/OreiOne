@@ -7,14 +7,14 @@ import type { ToneKey } from '../lib/orgs';
 import { useUi } from '../theme/theme';
 import { srOnly } from './ui';
 
-/** A card with a number people look for first. */
+/** A number people look for first, under its name. */
 export function StatCard({ label, value, sub, tone, children, title }: { label: string; value: ReactNode; sub?: ReactNode; tone?: ToneKey; children?: ReactNode; title?: string }) {
   const { t, tone: toneOf } = useUi();
   const fg = tone ? toneOf(tone)[1] : t.text;
   return (
-    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
-      <span style={{ fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-      <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.15, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
+    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 0 10px', borderTop: `1px solid ${t.divider}` }}>
+      <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+      <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.25, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
       {sub && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>}
       {children}
     </div>
@@ -22,19 +22,19 @@ export function StatCard({ label, value, sub, tone, children, title }: { label: 
 }
 
 /** A thin bar for a share, 0 to 1. */
-export function Meter({ value, tone, height = 6, label }: { value: number; tone: ToneKey | 'accent'; height?: number; label?: string }) {
+export function Meter({ value, tone, height = 4, label }: { value: number; tone: ToneKey | 'accent'; height?: number; label?: string }) {
   const { t, tone: toneOf } = useUi();
   const fill = tone === 'accent' ? t.accent : toneOf(tone)[2];
   const pct = Math.max(0, Math.min(1, value));
   return (
-    <span role={label ? 'meter' : undefined} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined} aria-valuenow={label ? Math.round(pct * 100) : undefined} style={{ display: 'block', position: 'relative', height, borderRadius: height, background: t.codeBg, overflow: 'hidden' }}>
-      <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, minWidth: pct > 0 ? 3 : 0, borderRadius: height, background: fill, transition: 'width 0.3s ease' }} />
+    <span role={label ? 'meter' : undefined} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined} aria-valuenow={label ? Math.round(pct * 100) : undefined} style={{ display: 'block', position: 'relative', height, borderRadius: 1, background: t.codeBg, overflow: 'hidden' }}>
+      <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, minWidth: pct > 0 ? 3 : 0, background: fill, transition: 'width 0.3s ease' }} />
     </span>
   );
 }
 
-/** Tone for a share of a limit used. */
-export const limitTone = (share: number): ToneKey => (share >= 0.8 ? 'red' : share >= 0.5 ? 'amber' : 'green');
+/** Tone for a share of a limit used: plain until it's worth a look. */
+export const limitTone = (share: number): ToneKey => (share >= 0.8 ? 'red' : share >= 0.5 ? 'amber' : 'slate');
 
 export interface TabItem<K extends string> {
   key: K;
@@ -78,7 +78,7 @@ export function Select<V extends string>({ label, value, options, onChange, widt
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as V)}
-        style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', height: 28, padding: '0 26px 0 10px', borderRadius: t.btnRadius, border: t.fieldBorder, background: on ? t.selBg || t.fieldBg : t.fieldBg, color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 400, fontFamily: 'inherit', textOverflow: 'ellipsis' }}
+        style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', height: 28, padding: '0 26px 0 10px', borderRadius: t.btnRadius, border: t.fieldBorder, background: on ? t.chipBg : t.fieldBg, color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 400, fontFamily: 'inherit', textOverflow: 'ellipsis' }}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -107,7 +107,7 @@ export function Badge({ tone, children, title, style }: { tone: ToneKey; childre
   const { tone: toneOf } = useUi();
   const [bg, fg] = toneOf(tone);
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 20, padding: '0 7px', boxSizing: 'border-box', borderRadius: 6, background: bg, color: fg, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 18, padding: '0 6px', boxSizing: 'border-box', borderRadius: 3, background: bg, color: fg, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
       {children}
     </span>
   );
@@ -119,7 +119,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>{title}</h3>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{title}</h3>
         {aside && <span style={{ fontSize: 12, color: t.text2 }}>{aside}</span>}
       </div>
       {children}

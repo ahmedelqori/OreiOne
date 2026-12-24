@@ -145,8 +145,6 @@ export function ConnectionMenu({ org, x, y, onClose, from = 'card' }: { org: Org
         background: t.glassBgStrong,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
-        backdropFilter: t.glassBlur,
-        WebkitBackdropFilter: t.glassBlur,
         color: t.text,
         animation: 'od-in 0.12s ease-out',
       }}

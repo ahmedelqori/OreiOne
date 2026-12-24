@@ -4,7 +4,7 @@
 
 A Mac desktop app for Salesforce work: orgs, data, Apex, logs, jobs, deployments, packages, sandboxes, users and backups, using buttons instead of commands. It runs the official Salesforce CLI (`sf`).
 
-mdivo-sf is based on [sfDesk](https://github.com/iahmadezzat/sfdesk) 1.4.0 by Ahmad Ezzat. It is not made by, endorsed by or affiliated with Salesforce.
+Made by Ahmed EL Qori. Not made by, endorsed by or affiliated with Salesforce.
 
 ## Roadmap
 
@@ -33,7 +33,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | --- | --- |
 | `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
-| `?theme=light`, `dark` or `colorful` | Start in that theme |
+| `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
 | `?code=dracula` | Start with those code colors |
 | `?firstrun=1` | Start as if the Salesforce CLI isn't installed |
@@ -63,27 +63,27 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 
 ## What it does
 
-mdivo-sf shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick at the top of the sidebar.
+mdivo-sf shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick in the bar at the top of the window.
 
 | Page | What you do there | Shortcut |
 | --- | --- | --- |
 | **Connections** | See, add and tidy up your orgs, and create scratch orgs | ⌘1 |
-| **Schema** | Browse objects, fields, relationships and record types, or draw a diagram of how objects connect | ⌘2 |
-| **Query** | Run SOQL, then sort, search, copy, save or delete the results | ⌘3 |
-| **GraphQL** | Run read-only GraphQL queries | ⌘4 |
-| **Import & Export** | Load CSV or Excel files into an object, export records, and copy records between production and its sandboxes | ⌘5 |
-| **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘6 |
-| **Apex Tests** | Run tests, follow them live and check code coverage | ⌘7 |
-| **Debug Logs** | Read and clean up logs, and turn logging on for a user | ⌘8 |
-| **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | ⌘9 |
-| **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | ⌘0 |
+| **Org Info** | Check security health, limits, storage, licenses and installed packages, or compare two orgs | ⌘2 |
+| **Users** | Find a user, edit their fields, reset their password, freeze them, log in as them and manage their permission sets | ⌘3 |
+| **Sandboxes** | Create, clone, refresh and delete sandboxes, and follow each copy | ⌘4 |
+| **Query** | Run SOQL, then sort, search, copy, save or delete the results | ⌘5 |
+| **Schema** | Browse objects, fields, relationships and record types, or draw a diagram of how objects connect | ⌘6 |
+| **GraphQL** | Run read-only GraphQL queries | ⌘7 |
+| **Import & Export** | Load CSV or Excel files into an object, export records, and copy records between production and its sandboxes | ⌘8 |
+| **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | ⌘9 |
+| **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘0 |
+| **Apex Tests** | Run tests, follow them live and check code coverage | |
+| **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
+| **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
+| **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
-| **Sandboxes** | Create, clone, refresh and delete sandboxes, and follow each copy | |
-| **Users** | Find a user, edit their fields, reset their password, freeze them, log in as them and manage their permission sets | |
-| **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | |
 | **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
-| **Org Info** | Check security health, limits, storage, licenses and installed packages, or compare two orgs | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
 
@@ -96,8 +96,8 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 - **Open an org**, its Setup or a private window with one click. Rename, sign out of several orgs at once, and clear out expired scratch orgs.
 - **Copy a login link** to open an org in another browser or profile: it's in the right-click menu, in the connection's details and in ⌘K. The link signs in as you and works once, so make a new one each time and share it with care. (Versions of the Salesforce CLI from before one-time links make one that works until its session ends.)
 - **Share access** to an org from its right-click menu, its details or ⌘K: copy a login link, the access token (for Postman and scripts) or the SFDX auth URL (for CI), or save a JSON login file someone can use with `sf org login sfdx-url --sfdx-url-file`. Each one signs in as you, so treat it like your password. For a production org, everything but the login link asks first.
-- **Choose the active connection** for mdivo-sf's pages from the top of the sidebar: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection's card has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
-- **Open the active connection in your browser** with the ↗ button on its card, or with ⇧⌘O from any page. Right-click its card, or its badge when the sidebar is folded, to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
+- **Choose the active connection** for mdivo-sf's pages from the bar at the top: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
+- **Open the active connection in your browser** with the ↗ button next to its name, or with ⇧⌘O from any page. Right-click its name to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
 - **A project folder for each connection.** Set it in the connection's details, and Deploy & Retrieve, Code Analyzer and Packages open that folder whenever the connection is active.
 - **Export and import.** A plain list of your connections is safe to share, since your team signs in with their own accounts. To move to another computer, include the sign-ins, locked with a password you choose.
 
@@ -254,10 +254,11 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: mdivo-sf, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.
 - **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so mdivo-sf takes them out before a query runs.
-- **Updates** for the Salesforce CLI show as a card in the sidebar, only when there is one.
+- **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
 - **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
-- **Looks at home** on macOS 26 (Liquid Glass), in light, dark or colorful themes with six accent colors and two app icons. Fold the sidebar to icons with ⌃⌘S.
+- **The active org is always in sight** in the bar at the top, which turns red for a production org.
+- **Light and dark themes** with six accent colors and two app icons. Fold the sidebar to icons with ⌃⌘S.
 
 ## How it works, and what it never does
 

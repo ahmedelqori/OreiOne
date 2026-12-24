@@ -8,7 +8,7 @@ const OTHER_WAYS = 'https://developer.salesforce.com/tools/salesforcecli';
 /** Shown when mdivo-sf can't find the Salesforce CLI: offers to install it, or to point at it. */
 export function FirstRun() {
   const { s, act } = useStore();
-  const { t, mac, tone } = useUi();
+  const { t, mac } = useUi();
   const fr = s.firstRun;
   const device = mac ? 'Mac' : 'PC';
   const installer = s.cli?.installer ?? (mac ? 'sf-arm64.pkg' : 'sf-x64.exe');
@@ -22,16 +22,16 @@ export function FirstRun() {
 
   return (
     <div data-tauri-drag-region style={{ flex: '1 1 auto', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '56px 20px', background: t.contentBg, color: t.text, overflow: 'auto' }}>
-      <div style={{ width: 480, maxWidth: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center', animation: 'od-in 0.25s ease-out' }}>
-        <AppIcon size={72} style={{ borderRadius: 16, boxShadow: '0 12px 28px rgba(0,0,0,0.2)' }} />
+      <div style={{ width: 480, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 16, animation: 'od-in 0.25s ease-out' }}>
+        <AppIcon size={44} />
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, fontWeight: 700, letterSpacing: '-0.01em' }}>Welcome to mdivo-sf</h1>
-          <p style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: t.text2 }}>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Welcome to mdivo-sf</h1>
+          <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
             Work with your Salesforce orgs, data, Apex, logs and packages using buttons instead of commands. Everything runs through the official Salesforce CLI on this {device}.
           </p>
         </div>
 
-        <div style={{ width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, padding: 18, borderRadius: t.cardRadius, background: t.codeBg, border: `1px solid ${t.divider}`, textAlign: 'left' }}>
+        <div style={{ width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 0', borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}` }}>
           {fr === 'checking' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5 }}>
               <Spinner size={14} color={t.accent} />
@@ -123,8 +123,8 @@ export function FirstRun() {
                   );
                 })}
               </div>
-              <div style={{ height: 6, borderRadius: 999, overflow: 'hidden', background: t.divider }}>
-                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: t.accent, transition: 'width 0.6s ease' }} />
+              <div style={{ height: 4, borderRadius: 2, overflow: 'hidden', background: t.divider }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 4, background: t.accent, transition: 'width 0.6s ease' }} />
               </div>
             </>
           )}
@@ -153,7 +153,7 @@ export function FirstRun() {
           {(fr === 'done' || fr === 'found') && (
             <>
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                <span aria-hidden style={{ flex: '0 0 auto', width: 28, height: 28, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: tone('green')[0], color: t.okColor }}>
+                <span aria-hidden style={{ flex: '0 0 auto', display: 'inline-flex', marginTop: 1, color: t.okColor }}>
                   <Check size={16} strokeWidth={2.6} />
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>

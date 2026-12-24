@@ -280,18 +280,6 @@ export function userState(u: { active: boolean; frozen: boolean | null; locked: 
 
 export const STATE_LABEL: Record<UserState, string> = { inactive: 'Inactive', frozen: 'Frozen', locked: 'Locked out', active: 'Active' };
 
-/** "MC" for Maya Chen; one letter for one name. */
-export function initials(name: string): string {
-  const parts = name
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  if (!parts.length) return '?';
-  const first = [...parts[0]][0] ?? '';
-  const last = parts.length > 1 ? ([...parts[parts.length - 1]][0] ?? '') : '';
-  return (first + last).toUpperCase();
-}
-
 /**
  * Users Salesforce makes and runs itself: Automated Process, Platform Integration,
  * Insights Integration, site guests and the like. Some have an ordinary user type,

@@ -3,7 +3,7 @@
 // category filters, download and delete, and trace flags on users, Apex classes
 // and triggers.
 
-import { Braces, CircleAlert, CircleCheck, Copy, Download, Radio, RefreshCw, ScrollText, Square, Trash2, TriangleAlert, Zap } from 'lucide-react';
+import { Braces, CircleAlert, CircleCheck, Copy, Download, Radio, RefreshCw, Square, Trash2, TriangleAlert, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { parseLog, type LogEntry } from '../lib/apex';
 import {
@@ -206,7 +206,7 @@ export function LogsView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Debug Logs" org={null}>
-        <NoConnection Icon={ScrollText} what="see its debug logs" />
+        <NoConnection what="see its debug logs" />
       </PageShell>
     );
   }
@@ -227,15 +227,15 @@ export function LogsView({ visible }: { visible: boolean }) {
         aria-checked={prefs.auto}
         onClick={() => savePrefs({ auto: !prefs.auto })}
         title="Check for new logs every 20 seconds while this page is open"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 30, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
       >
         <SwitchTrack on={prefs.auto} sw={switchStyle(prefs.auto)} />
         Auto refresh
       </button>
-      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the debug logs' })} onClick={() => load()} disabled={loading} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the debug logs' })} onClick={() => load()} disabled={loading} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
         {loading ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
       </IconButton>
-      <PrimaryButton onClick={() => setLogging({ preset: null })} style={{ height: 32 }}>
+      <PrimaryButton onClick={() => setLogging({ preset: null })} style={{ height: 28 }}>
         <Radio size={15} strokeWidth={2.2} aria-hidden />
         Turn on logging
       </PrimaryButton>
@@ -282,7 +282,7 @@ export function LogsView({ visible }: { visible: boolean }) {
                 />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
               <input
                 type="checkbox"
                 aria-label="Select all shown logs"
@@ -335,8 +335,7 @@ export function LogsView({ visible }: { visible: boolean }) {
             {row ? (
               <LogDetail key={row.id} row={row} body={body && body.id === row.id ? body : null} org={active} tab={prefs.tab} setTab={(tab) => savePrefs({ tab })} cats={prefs.cats} setCats={(cats) => savePrefs({ cats })} onDelete={() => setToDelete([row.id])} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, textAlign: 'center', color: t.text2 }}>
-                <ScrollText size={30} strokeWidth={1.6} aria-hidden />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
                 <strong style={{ fontSize: 14, color: t.text }}>Pick a log to see what happened</strong>
                 <span style={{ maxWidth: 360, fontSize: 12.5, lineHeight: 1.5 }}>You’ll get its queries, DML, limits and errors at a glance, and the full log with filters for debug lines, SOQL, DML and more.</span>
               </div>
@@ -545,10 +544,10 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderBottom: `1px solid ${t.divider}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.operation}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.operation}>
             {op.label}
           </h2>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 8px', borderRadius: 6, background: bad ? badBg : okBg, color: bad ? badFg : okFg, fontSize: 12, fontWeight: 700, flex: '0 0 auto' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 22, padding: '0 8px', borderRadius: 6, background: bad ? badBg : okBg, color: bad ? badFg : okFg, fontSize: 12, fontWeight: 600, flex: '0 0 auto' }}>
             {bad ? <CircleAlert size={13} strokeWidth={2.4} aria-hidden /> : <CircleCheck size={13} strokeWidth={2.4} aria-hidden />}
             {bad ? 'Failed' : 'Succeeded'}
           </span>
@@ -654,7 +653,7 @@ function Chip({ on, onClick, label, count, danger }: { on: boolean; onClick: () 
       aria-pressed={on}
       onClick={onClick}
       className={on ? undefined : 'od-act'}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: 999, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 500 }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: 4, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 500 }}
     >
       {label}
       <span style={{ fontSize: 11.5, color: danger && count ? red : on ? t.accentText : t.text2, fontWeight: danger && count ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{count.toLocaleString()}</span>
@@ -820,7 +819,7 @@ function DeleteDialog({ org, ids, onClose, onDeleted }: { org: Org; ids: string[
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="od-logs-del">
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 id="od-logs-del" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+        <h2 id="od-logs-del" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {one ? 'Delete this debug log?' : `Delete ${ids.length.toLocaleString()} debug logs?`}
         </h2>
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>They’re removed from {org.name} for everyone who can see them, and can’t be brought back. Download any you want to keep first.</p>
@@ -837,15 +836,6 @@ function DeleteDialog({ org, ids, onClose, onDeleted }: { org: Org; ids: string[
       </Footer>
     </Modal>
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
 }
 
 interface Picked {
@@ -918,7 +908,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
     <Modal onClose={() => !busy && onClose()} labelledBy="od-logging-title" width={600}>
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h2 id="od-logging-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+          <h2 id="od-logging-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
             Turn on debug logs
           </h2>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2, minHeight: 39 }}>{KIND_INTRO[kind]}</p>
@@ -960,7 +950,6 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
               </>
             ) : found ? (
               <>
-                <Avatar name={found.name} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: t.text }}>
                     {found.name}
@@ -1023,15 +1012,6 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         </PrimaryButton>
       </Footer>
     </Modal>
-  );
-}
-
-function Avatar({ name }: { name: string }) {
-  const { t } = useUi();
-  return (
-    <span aria-hidden style={{ flex: '0 0 auto', width: 28, height: 28, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText, fontSize: 11.5, fontWeight: 700 }}>
-      {initials(name) || '?'}
-    </span>
   );
 }
 
@@ -1133,7 +1113,7 @@ function UserPicker({ org, flags, pick, onPick, onProblem }: { org: Org; flags: 
             id: u.id,
             name: u.name,
             sub: u.username + (u.profile ? ` · ${u.profile}` : ''),
-            lead: <Avatar name={u.name} />,
+            lead: null,
             badges: (
               <>
                 {me?.id === u.id && <Badge tone="slate">You</Badge>}

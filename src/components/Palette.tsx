@@ -2,7 +2,7 @@
 // connection, an action or a saved query, then press Return. Everything it does
 // is something the app already does elsewhere, through the same store actions.
 
-import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, Palette as PaletteIcon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KINDS } from '../lib/orgs';
 import { commandsShortcut, groupEntries, highlightParts, openOrgShortcut, pushRecent, rankEntries, type PaletteEntry } from '../lib/palette';
@@ -100,7 +100,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
         subtitle: orgLine(o),
         boost: 6,
         keywords: `${o.username} ${KINDS[o.kind].label} active connection org change use`,
-        icon: <KindAvatar kind={o.kind} size={22} letter radius="6px" />,
+        icon: <KindAvatar kind={o.kind} size={22} />,
         run: () => act.setActive(o.username),
       });
     }
@@ -178,7 +178,6 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       { key: 'system', label: 'Match system', Icon: Monitor },
       { key: 'light', label: 'Light', Icon: Sun },
       { key: 'dark', label: 'Dark', Icon: Moon },
-      { key: 'colorful', label: 'Colorful', Icon: PaletteIcon },
     ];
     for (const th of themes) {
       const on = s.settings.theme === th.key;
@@ -260,8 +259,6 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
           background: t.dlgBg,
           border: t.dlgBorder,
           boxShadow: t.dlgShadow,
-          backdropFilter: t.glassBlur,
-          WebkitBackdropFilter: t.glassBlur,
           color: t.text,
           animation: 'od-in 0.16s ease-out',
         }}
@@ -348,7 +345,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
                       <span style={{ fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {highlightParts(e.title, r.hits).map((p, k) =>
                           p.hit ? (
-                            <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 700 }}>
+                            <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 600 }}>
                               {p.text}
                             </mark>
                           ) : (
@@ -364,7 +361,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
               })}
             </div>
           ))}
-          {!flat.length && <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>Nothing matches “{typed}”.</div>}
+          {!flat.length && <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>Nothing matches “{typed}”.</div>}
         </div>
 
         <div aria-hidden style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', borderTop: `1px solid ${t.divider}`, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden' }}>

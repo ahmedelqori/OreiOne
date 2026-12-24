@@ -136,7 +136,7 @@ export function BulkBar() {
   const fixable = s.orgs.filter((o) => s.selected[o.username] && canSignInAgain(o)).map((o) => o.username);
   // Only when every one of them is a scratch org, so nothing else seems to be deleted.
   const allScratch = s.orgs.every((o) => !s.selected[o.username] || isLiveScratch(o));
-  const btn = { height: 32, padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.btnRadius, background: 'transparent', fontSize: 13 } as const;
+  const btn = { height: 28, padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.btnRadius, background: 'transparent', fontSize: 13 } as const;
   return (
     <div
       role="group"
@@ -158,8 +158,6 @@ export function BulkBar() {
         background: t.glassBg,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
-        backdropFilter: t.glassBlur,
-        WebkitBackdropFilter: t.glassBlur,
         animation: 'od-in 0.18s ease-out',
         zIndex: 3,
       }}
@@ -217,8 +215,6 @@ export function Toast() {
         background: t.glassBg,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
-        backdropFilter: t.glassBlur,
-        WebkitBackdropFilter: t.glassBlur,
         fontSize: 13,
         animation: 'od-in 0.18s ease-out',
         zIndex: 7,
@@ -306,7 +302,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
     list.current?.querySelector(`[data-i="${cursor}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [cursor, shown]);
 
-  // The focus goes back to the connection card when the picker closes.
+  // The focus goes back to the org bar when the picker closes.
   useEffect(
     () => () => {
       const now = document.activeElement;
@@ -375,12 +371,12 @@ function PickerList({ top, left }: { top: number; left: number }) {
         className="od-pickrow"
         style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', scrollMarginTop: first ? 30 : 0, borderRadius: t.fieldRadius, background: tint, color: t.text, opacity: off ? 0.5 : 1, cursor: off ? 'default' : 'pointer' }}
       >
-        <KindAvatar kind={o.kind} size={26} letter />
+        <KindAvatar kind={o.kind} size={26} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {highlightParts(o.name, hits).map((p, k) =>
               p.hit ? (
-                <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 700 }}>
+                <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 600 }}>
                   {p.text}
                 </mark>
               ) : (
@@ -417,7 +413,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
     <Popover label="Choose the active connection" style={{ left, top, width: 320, maxHeight: `calc(100% - ${top + 24}px)`, overflow: 'hidden', gap: 10, padding: 14 }}>
       <PopHeader title="Active connection" onClose={() => act.set({ pop: null })} />
       <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>Queries and the other tools run against this org. It's separate from the sf CLI default.</span>
-      <label style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 9px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
+      <label style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
         <Search size={13} strokeWidth={2} aria-hidden />
         <span style={srOnly}>Search connections</span>
         <input
@@ -457,7 +453,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
               e.preventDefault();
               edge(e.key === 'End');
             } else if (e.key === 'Enter' && e.repeat) {
-              // Return held down on the connection card opens the picker, then repeats here: it mustn't pick.
+              // Return held down on the org bar opens the picker, then repeats here: it mustn't pick.
               e.preventDefault();
             } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.altKey && !e.shiftKey && (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) {
               e.preventDefault();
@@ -497,7 +493,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
           ),
         )}
         {!shown.length && (
-          <div style={{ padding: '18px 12px', textAlign: 'center', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>
+          <div style={{ padding: '18px 12px', textAlign: 'left', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>
             {s.orgs.length ? `No connections match “${typedText}”.` : 'No connections yet.'}
           </div>
         )}
@@ -511,7 +507,7 @@ const rgbaOf = (rgb: string, alpha: number) => `rgba(${rgb},${alpha})`;
 
 export function UpdatesPopover() {
   const { s, act } = useStore();
-  const { t, mac } = useUi();
+  const { t } = useUi();
   if (s.pop !== 'upd') return null;
   const showCmds = s.settings.showCommands;
   const cli = s.cliUpd;
@@ -526,13 +522,13 @@ export function UpdatesPopover() {
   else Object.assign(cliRow, { detail: `Up to date · version ${s.cli?.version ?? '?'}`, ok: true });
 
   return (
-    <Popover label="Updates" style={{ left: sidebarPopLeft(mac, s.settings.sidebarCollapsed, s.buttons), bottom: 16, gap: 10 }}>
+    <Popover label="Updates" style={{ left: sidebarPopLeft(s.settings.sidebarCollapsed), bottom: 16, gap: 10 }}>
       <PopHeader title="Updates" onClose={() => act.set({ pop: null })} />
       {[cliRow].map((r) => (
         <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: t.cardRadius, background: t.codeBg }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {r.iconBg ? (
-              <span aria-hidden style={{ flex: '0 0 auto', width: 30, height: 30, borderRadius: t.avatarRadius, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: r.iconBg, color: '#ffffff' }}>
+              <span aria-hidden style={{ flex: '0 0 auto', display: 'inline-flex', color: t.text2 }}>
                 {r.icon}
               </span>
             ) : (
@@ -549,18 +545,18 @@ export function UpdatesPopover() {
               <button
                 type="button"
                 onClick={r.act}
-                style={{ flex: '0 0 auto', height: 28, padding: '0 14px', border: 0, borderRadius: t.btnRadius, background: t.accent, boxShadow: t.primaryShadow, color: '#ffffff', fontSize: 12.5, fontWeight: 600 }}
+                style={{ flex: '0 0 auto', height: 28, padding: '0 14px', border: 0, borderRadius: t.btnRadius, background: t.accent, color: '#ffffff', fontSize: 12.5, fontWeight: 600 }}
               >
                 {r.btn}
               </button>
             )}
           </div>
           {r.bar !== undefined && (
-            <div style={{ height: 5, borderRadius: 999, overflow: 'hidden', background: t.divider }}>
+            <div style={{ height: 5, borderRadius: 4, overflow: 'hidden', background: t.divider }}>
               {r.bar === 'indet' || r.bar === null ? (
-                <div style={{ width: '40%', height: '100%', borderRadius: 999, background: t.accent, animation: 'od-indet 1.2s ease-in-out infinite' }} />
+                <div style={{ width: '40%', height: '100%', borderRadius: 4, background: t.accent, animation: 'od-indet 1.2s ease-in-out infinite' }} />
               ) : (
-                <div style={{ width: `${r.bar}%`, height: '100%', borderRadius: 999, background: t.accent, transition: 'width 0.3s ease' }} />
+                <div style={{ width: `${r.bar}%`, height: '100%', borderRadius: 4, background: t.accent, transition: 'width 0.3s ease' }} />
               )}
             </div>
           )}
@@ -697,7 +693,6 @@ export function SettingsPopover() {
     { key: 'system', label: 'Match system' },
     { key: 'light', label: 'Light' },
     { key: 'dark', label: 'Dark' },
-    { key: 'colorful', label: 'Colorful' },
   ] as const;
   const segGroup: CSSProperties = { alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack };
   const segItem: CSSProperties = { height: 28, padding: '0 10px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5 };
@@ -773,7 +768,7 @@ export function SettingsPopover() {
                   onClick={() => act.updateSettings({ appIcon: i.key })}
                   aria-pressed={on}
                   aria-label={`${i.label} icon`}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 72, padding: '8px 0 6px', borderRadius: 12, border: `2px solid ${on ? t.accent : 'transparent'}`, background: on ? t.selBg : 'transparent', color: t.text }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 72, padding: '8px 0 6px', borderRadius: 6, border: `2px solid ${on ? t.accent : 'transparent'}`, background: on ? t.chipBg : 'transparent', color: t.text }}
                 >
                   <img src={i.src} width={40} height={40} alt="" draggable={false} />
                   <span style={{ fontSize: 12, fontWeight: on ? 600 : 400 }}>{i.label}</span>
@@ -811,7 +806,7 @@ export function SettingsPopover() {
     ),
   };
   return (
-    <Popover label="Settings" style={{ width: 384, left: sidebarPopLeft(mac, s.settings.sidebarCollapsed, s.buttons), bottom: 16, gap: 12, maxHeight: 'calc(100% - 32px)', overflow: 'hidden' }}>
+    <Popover label="Settings" style={{ width: 384, left: sidebarPopLeft(s.settings.sidebarCollapsed), bottom: 16, gap: 12, maxHeight: 'calc(100% - 32px)', overflow: 'hidden' }}>
       <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
       <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'flex-start' }} />
       {/* Every tab sits in the same grid cell, so the popover keeps the tallest

@@ -3,7 +3,7 @@
 // it is shown, and kept for the session; Refresh reads it again. The Diagram view
 // draws objects picked in the list as cards, with their lookups as lines.
 
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Copy, List, Network, RefreshCw, Search, Table2, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Copy, List, RefreshCw, Search, Table2, Workflow, X } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { plural } from '../lib/orgs';
 import {
@@ -301,7 +301,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
           </button>
         ))}
       </div>
-      <IconButton label={tooling ? 'Refresh this object' : 'Refresh objects and fields'} {...refreshProps(mac, tooling ? 'Refresh this object' : 'Refresh objects and fields')} onClick={refresh} disabled={busy} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+      <IconButton label={tooling ? 'Refresh this object' : 'Refresh objects and fields'} {...refreshProps(mac, tooling ? 'Refresh this object' : 'Refresh objects and fields')} onClick={refresh} disabled={busy} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
         {busy ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
       </IconButton>
     </div>
@@ -323,7 +323,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Schema" org={null}>
-        <NoConnection Icon={Network} what="browse its objects" />
+        <NoConnection what="browse its objects" />
       </PageShell>
     );
   }
@@ -421,13 +421,10 @@ function Start({ tooling, names, onPick }: { tooling: boolean; names: string[]; 
   const have = new Set(names.map(lower));
   const common = (tooling ? COMMON.tooling : COMMON.data).filter((n) => have.has(lower(n)));
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '40px 16px', textAlign: 'center' }}>
-      <span aria-hidden style={{ width: 52, height: 52, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-        <Network size={26} strokeWidth={1.7} />
-      </span>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '14px 16px', textAlign: 'left' }}>
       <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Pick an object to see its fields, how it relates to other objects and what you can do with its records.</span>
       {common.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 560 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 560 }}>
           {common.map((n) => (
             <SecondaryButton key={n} onClick={() => onPick(n)} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
               {n}
@@ -442,7 +439,7 @@ function Start({ tooling, names, onPick }: { tooling: boolean; names: string[]; 
 function ListSearch({ value, onChange, placeholder, label, inputRef, onKeyDown, style }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; inputRef?: RefObject<HTMLInputElement | null>; onKeyDown?: (e: ReactKeyboardEvent<HTMLInputElement>) => void; style?: CSSProperties }) {
   const { t } = useUi();
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 6px 0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, boxShadow: t.fieldUnderline, color: t.text2, minWidth: 0, ...style }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 6px 0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2, minWidth: 0, ...style }}>
       <Search size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
       <span style={srOnly}>{label}</span>
       <input
@@ -467,7 +464,7 @@ function ListSearch({ value, onChange, placeholder, label, inputRef, onKeyDown, 
         style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }}
       />
       {value && (
-        <button type="button" className="od-act" aria-label="Clear search" title="Clear search (Esc)" onClick={() => onChange('')} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, padding: 0, border: 0, borderRadius: 999, background: 'transparent', color: t.text2 }}>
+        <button type="button" className="od-act" aria-label="Clear search" title="Clear search (Esc)" onClick={() => onChange('')} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, padding: 0, border: 0, borderRadius: 4, background: 'transparent', color: t.text2 }}>
           <X size={13} strokeWidth={2.4} aria-hidden />
         </button>
       )}
@@ -766,7 +763,7 @@ function ObjectPanel({
               <ArrowLeft size={15} strokeWidth={2} />
             </IconButton>
           )}
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
             {title}
           </h2>
           <ApiName name={info?.name ?? name} what="the object’s API name" />
@@ -774,7 +771,7 @@ function ObjectPanel({
           <SecondaryButton
             onClick={onDiagram}
             title={inDiagram ? 'Shows the diagram, where this object already is' : 'Adds this object to the diagram and shows it'}
-            style={{ flex: '0 0 auto', height: 30, padding: '0 12px 0 10px', fontSize: 12.5 }}
+            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}
           >
             <Workflow size={14} strokeWidth={2} aria-hidden />
             {inDiagram ? 'Show in diagram' : 'Add to diagram'}
@@ -783,7 +780,7 @@ function ObjectPanel({
             onClick={query}
             disabled={!info || info.queryable === false}
             title={info?.queryable === false ? 'Salesforce doesn’t let you query this object' : 'Opens the Query page with a SELECT of these fields. It runs when you press Run.'}
-            style={{ flex: '0 0 auto', height: 30, padding: '0 12px 0 10px', fontSize: 12.5 }}
+            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}
           >
             <Table2 size={14} strokeWidth={2} aria-hidden />
             {queryLabel}
@@ -1116,7 +1113,7 @@ function FieldsTab({
                         data-on={on || undefined}
                         onClick={() => setSort({ key: c.key, dir: on && sort.dir === 'asc' ? 'desc' : 'asc' })}
                         title={on ? (sort.dir === 'asc' ? 'Sorted A to Z. Click for Z to A' : 'Sorted Z to A. Click for A to Z') : `Sort by ${c.label.toLowerCase()}`}
-                        style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 30, padding: '0 10px', border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 12, fontWeight: on ? 600 : 500 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 28, padding: '0 10px', border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 12, fontWeight: on ? 600 : 500 }}
                       >
                         {c.label}
                         <Arrow className="od-sort-i" size={12} strokeWidth={2.4} aria-hidden />
@@ -1282,7 +1279,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
   const children = useMemo(() => childRelationships(info), [info]);
   const ls = lookups.filter((f) => relationMatches(search, f.label, f.name, f.relationshipName, ...(f.referenceTo ?? [])));
   const cs = children.filter((c) => relationMatches(search, c.childSObject, c.field, c.relationshipName));
-  const th: CSSProperties = { padding: '0 10px', height: 30, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
   const table: CSSProperties = { borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 12.5, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' };
@@ -1296,7 +1293,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: '14px 18px 18px' }}>
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Lookups to other objects</h3>
+            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Lookups to other objects</h3>
             <span style={{ fontSize: 12, color: t.text2 }}>{searching ? `${ls.length} of ${lookups.length}` : lookups.length}</span>
           </div>
           <span style={{ fontSize: 12, color: t.text2 }}>Fields on {info.name} that point to a parent record. Read the parent’s fields in SOQL with dot notation.</span>
@@ -1362,7 +1359,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Child relationships</h3>
+            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Child relationships</h3>
             <span style={{ fontSize: 12, color: t.text2 }}>{searching ? `${cs.length} of ${children.length}` : children.length}</span>
           </div>
           <span style={{ fontSize: 12, color: t.text2 }}>Objects with a lookup to {info.name}. Read them in SOQL with a subquery on the relationship name.</span>
@@ -1425,7 +1422,7 @@ function RecordTypesTab({ info }: { info: ObjectInfo }) {
   const { t } = useUi();
   const copy = useCopy();
   const types = info.recordTypeInfos ?? [];
-  const th: CSSProperties = { padding: '0 10px', height: 30, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
   return (
