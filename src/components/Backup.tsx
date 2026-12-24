@@ -98,7 +98,7 @@ export function BackupView({ visible }: { visible: boolean }) {
         <OrgBackup key={active.username} visible={visible} org={active} prefs={prefs} savePrefs={savePrefs} status={status} refreshStatus={refreshStatus} />
       ) : (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
-          <NoConnection Icon={DatabaseBackup} what="back up an org" />
+          <NoConnection what="back up an org" />
         </div>
       )}
     </PageShell>
@@ -357,7 +357,7 @@ function BackupPanel({
         {plan.folder ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <FolderBox path={plan.folder} />
-            <SecondaryButton onClick={pickFolder} style={{ height: 30 }}>
+            <SecondaryButton onClick={pickFolder} style={{ height: 28 }}>
               Change…
             </SecondaryButton>
           </div>
@@ -439,7 +439,7 @@ function BackupPanel({
 function FolderBox({ path }: { path: string }) {
   const { t } = useUi();
   return (
-    <span title={path} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, maxWidth: '100%', height: 30, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, fontFamily: t.mono, fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
+    <span title={path} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, maxWidth: '100%', height: 28, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, fontFamily: t.mono, fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
       <FolderOpen size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
       <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left' }}>{`\u200e${path}\u200e`}</span>
     </span>
@@ -610,7 +610,7 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
           </strong>
           <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{phaseText(run)}</span>
         </span>
-        <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
+        <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
         <SecondaryButton onClick={onStop} disabled={run.state === 'stopping'} style={{ height: 28, fontSize: 12.5 }}>
           <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
           {run.state === 'stopping' ? 'Stopping…' : 'Stop'}
@@ -763,7 +763,6 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
   if (!plan.folder) {
     return (
       <Placeholder>
-        <HistoryIcon size={28} strokeWidth={1.6} aria-hidden style={{ color: t.text2 }} />
         <br />
         Choose where backups go on the Back up tab, and they’ll be listed here.
       </Placeholder>
@@ -877,7 +876,7 @@ function HistoryRow({ header, past, onOpen, menu }: { header?: boolean; past?: P
   const cell = { minWidth: 0, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' };
   if (header || !past) {
     return (
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: `1px solid ${t.divider}` }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
         <span role="columnheader">Started</span>
         <span role="columnheader">Type</span>
         <span role="columnheader">Status</span>
@@ -1006,7 +1005,7 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
         )}
         {mine && (tab === 'objects' || past.kind !== 'full') && (
           <div style={{ maxHeight: 360, overflowY: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-            <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
+            <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
               <span>Object</span>
               <span style={{ textAlign: 'right' }}>{past.kind === 'full' ? 'Records' : 'Changed'}</span>
               <span style={{ textAlign: 'right' }}>Size</span>
@@ -1036,7 +1035,7 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
               <>
                 <Hint>Records in each object compared with the full backup of {new Date(base.started).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}.</Hint>
                 <div style={{ maxHeight: 330, overflowY: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-                  <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
+                  <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
                     <span>Object</span>
                     <span style={{ textAlign: 'right' }}>Before</span>
                     <span style={{ textAlign: 'right' }}>This one</span>
@@ -1047,7 +1046,7 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
                       <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{c.name}</span>
                       <span style={{ textAlign: 'right', color: t.text2 }}>{c.before === null ? 'not in it' : c.before.toLocaleString()}</span>
                       <span style={{ textAlign: 'right' }}>{c.after === null ? 'not in it' : c.after.toLocaleString()}</span>
-                      <span style={{ textAlign: 'right', fontWeight: 700, color: c.change < 0 ? t.danger : c.change > 0 ? tone('green')[1] : t.text2 }}>{changeText(c.change)}</span>
+                      <span style={{ textAlign: 'right', fontWeight: 600, color: c.change < 0 ? t.danger : c.change > 0 ? tone('green')[1] : t.text2 }}>{changeText(c.change)}</span>
                     </div>
                   ))}
                   {!changes.length && <Placeholder>Every object has the same number of records.</Placeholder>}

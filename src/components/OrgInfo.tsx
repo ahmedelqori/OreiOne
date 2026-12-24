@@ -2,7 +2,7 @@
 // is to its limits, who uses its licenses, which packages are installed, and its
 // Digital Wallet consumption. Everything here only reads.
 
-import { ArrowDown, ArrowUp, BellRing, ChevronDown, Copy, ExternalLink, Gauge, PackageOpen, RefreshCw, TriangleAlert, UserX, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronDown, Copy, ExternalLink, RefreshCw, TriangleAlert, UserX } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Backend } from '../lib/backend';
 import { healthFindings, normalizeHealth } from '../lib/orghealth';
@@ -209,7 +209,7 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Org Info" org={null}>
-        <NoConnection Icon={Gauge} what="see its limits and licenses" />
+        <NoConnection what="see its limits and licenses" />
       </PageShell>
     );
   }
@@ -246,7 +246,7 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
         {...refreshProps(mac, 'Refresh', { what: 'Refresh the org info', note: Number.isFinite(updated) ? `Updated ${ago(new Date(updated).toISOString())}` : undefined })}
         onClick={() => parts.forEach((p) => p.load())}
         disabled={loading}
-        style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}
+        style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}
       >
         {loading ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
       </IconButton>
@@ -306,7 +306,7 @@ function Pct({ share, width = 46 }: { share: number; width?: number }) {
   const level = usageLevel(share);
   const fg = level === 'ok' ? undefined : tone(usageTone(share))[1];
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minWidth: width, fontSize: 12.5, fontWeight: 700, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minWidth: width, fontSize: 12.5, fontWeight: 600, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
       {(level === 'critical' || level === 'over') && <TriangleAlert size={12} strokeWidth={2.4} aria-label={level === 'over' ? 'Over the limit' : 'Nearly used up'} />}
       {pctText(share)}
     </span>
@@ -709,7 +709,7 @@ function ProfileBars({ profiles, max }: { profiles: ProfileCount[]; max?: number
           <div key={p.name} role="listitem" title={`${p.name}: ${p.users.toLocaleString()} ${p.users === 1 ? 'user' : 'users'} (${pctText(p.users / total)} of active users)`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.9fr) minmax(0, 1fr)', alignItems: 'center', gap: 12 }}>
             <span style={{ fontSize: 12.5, color: p.other ? t.text2 : t.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-              <span aria-hidden style={{ flex: '0 0 auto', width: `calc((100% - 52px) * ${share})`, minWidth: 2, height: 10, borderRadius: '0 4px 4px 0', background: p.other ? t.text2 : t.accent, opacity: p.other ? 0.45 : 1 }} />
+              <span aria-hidden style={{ flex: '0 0 auto', width: `calc((100% - 52px) * ${share})`, minWidth: 2, height: 4, borderRadius: 2, background: t.text2, opacity: p.other ? 0.4 : 0.8 }} />
               <span style={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{p.users.toLocaleString()}</span>
             </span>
           </div>
@@ -826,14 +826,14 @@ function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitS
                     data-on={on || undefined}
                     onClick={() => onSort(on ? { key: c.key as LimitSortKey, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key as LimitSortKey, dir: c.key === 'label' || c.key === 'category' ? 'asc' : 'desc' })}
                     title={`Sort by ${c.label.toLowerCase()}`}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: c.align === 'right' ? 'flex-end' : 'flex-start', gap: 4, width: '100%', height: 32, padding: '0 12px', border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 12, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: c.align === 'right' ? 'flex-end' : 'flex-start', gap: 4, width: '100%', height: 28, padding: '0 12px', border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 12, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap' }}
                   >
                     {c.align === 'right' && <Arrow className="od-sort-i" size={12} strokeWidth={2.4} aria-hidden />}
                     {c.label}
                     {c.align === 'left' && <Arrow className="od-sort-i" size={12} strokeWidth={2.4} aria-hidden />}
                   </button>
                 ) : (
-                  <span style={{ display: 'flex', alignItems: 'center', height: 32, padding: '0 12px', color: t.text2, fontSize: 12 }}>{c.label}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', height: 28, padding: '0 12px', color: t.text2, fontSize: 12 }}>{c.label}</span>
                 )}
               </th>
             );
@@ -990,14 +990,13 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
   }
   if (!list.length) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '48px 16px', textAlign: 'center', color: t.text2 }}>
-        <PackageOpen size={30} strokeWidth={1.6} aria-hidden />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>No packages are installed in this org</strong>
         <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>Managed and unlocked packages show here once they’re installed, with their namespace and version.</span>
       </div>
     );
   }
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 32, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   return (
     <>
@@ -1063,8 +1062,7 @@ function WalletTab({ org, state }: { org: Org; state: Loaded<Wallet> }) {
   const w = state.data;
   if (!w.available || !w.cards.length) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '48px 16px', textAlign: 'center', color: t.text2 }}>
-        <WalletIcon size={30} strokeWidth={1.6} aria-hidden />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>{w.available ? 'No consumption cards yet' : 'Digital Wallet isn’t available in this org'}</strong>
         <span style={{ maxWidth: 460, fontSize: 12.5, lineHeight: 1.5 }}>
           Digital Wallet tracks usage-based products such as Data 360 and Agentforce credits. Salesforce offers it in Enterprise and Unlimited Edition orgs with Data 360 turned on, to admins and users with the View Consumption permission.
@@ -1100,7 +1098,7 @@ function WalletCardView({ card: c }: { card: WalletCard }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: '14px 16px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-        <h2 title={c.developerName} style={{ margin: 0, fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <h2 title={c.developerName} style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {c.name}
         </h2>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1109,7 +1107,7 @@ function WalletCardView({ card: c }: { card: WalletCard }) {
         </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <span title={c.used.toLocaleString()} style={{ fontSize: 22, fontWeight: 700, color: fg, fontVariantNumeric: 'tabular-nums' }}>
+        <span title={c.used.toLocaleString()} style={{ fontSize: 22, fontWeight: 600, color: fg, fontVariantNumeric: 'tabular-nums' }}>
           {units(c.used)}
         </span>
         <span style={{ fontSize: 12.5, color: t.text2 }}>{c.total > 0 ? `of ${units(c.total)} units used` : 'units used'}</span>

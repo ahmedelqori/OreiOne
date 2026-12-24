@@ -27,10 +27,10 @@ export const STATUS: Record<StatusKey, { label: string; tone: ToneKey; attention
 };
 
 export const KINDS: Record<Kind, { label: string; color: string; initial: string }> = {
-  prod: { label: 'Production', color: '#2b5fd9', initial: 'P' },
-  dev: { label: 'Developer org', color: '#7a3fd6', initial: 'D' },
-  sandbox: { label: 'Sandbox', color: '#b45309', initial: 'S' },
-  scratch: { label: 'Scratch org', color: '#0f766e', initial: 'X' },
+  prod: { label: 'Production', color: '#a1211a', initial: 'P' },
+  dev: { label: 'Developer org', color: '#5a5c94', initial: 'D' },
+  sandbox: { label: 'Sandbox', color: '#9a5b00', initial: 'S' },
+  scratch: { label: 'Scratch org', color: '#1f6f68', initial: 'X' },
 };
 
 export const CATS: { key: Kind; title: string }[] = [
@@ -86,19 +86,6 @@ export function removableAlias(o: Pick<Org, 'alias'>): string | null {
  */
 export function noticeName(name: string, username: string): string {
   return targetFits(name) && !/[:/]/.test(name) ? name : username;
-}
-
-/**
- * Splits a connection name where it can break nicely across lines: after a dash,
- * dot or underscore, before a capital that follows a small letter, and before a
- * number that follows a letter. "MountainView3" gives Mountain, View, 3.
- */
-export function nameBreaks(name: string): string[] {
-  return name
-    .replace(/([-._])(?=.)/g, '$1\u0000')
-    .replace(/([a-z])(?=[A-Z])/g, '$1\u0000')
-    .replace(/([A-Za-z])(?=\d)/g, '$1\u0000')
-    .split('\u0000');
 }
 
 export function plural(n: number, one: string, many: string): string {

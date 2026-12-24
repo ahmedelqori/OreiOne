@@ -2,7 +2,7 @@
 // file, match its columns to fields, then check the rows and load them with the
 // Bulk API, following the job until Salesforce is done and showing what failed.
 
-import { ChevronDown, Download, FileSpreadsheet, FileText, Info, RotateCw, Upload } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, FileText, Info, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import {
@@ -476,7 +476,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
                 </Note>
               ))}
               <div role="table" aria-label="Columns and fields" style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg }}>
-                <div role="row" style={{ ...GRID, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <div role="row" style={{ ...GRID, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
                   <span role="columnheader">Column in the file</span>
                   <span role="columnheader">Example values</span>
                   <span role="columnheader">Goes to</span>
@@ -670,7 +670,7 @@ function NativeSelect({ value, options, onChange, label, on, disabled, small }: 
 }
 
 function DropZone({ dragging, opening, native, onChoose }: { dragging: boolean; opening: boolean; native: boolean; onChoose: () => void }) {
-  const { t, a, selBg } = useUi();
+  const { t, selBg } = useUi();
   return (
     <div
       style={{
@@ -685,9 +685,7 @@ function DropZone({ dragging, opening, native, onChoose }: { dragging: boolean; 
         transition: 'background 0.12s, border-color 0.12s',
       }}
     >
-      <span aria-hidden style={{ width: 40, height: 40, flex: '0 0 auto', borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `rgba(${a.rgb}, 0.12)`, color: t.accentText }}>
-        {opening ? <Spinner size={16} /> : <Upload size={19} strokeWidth={2} />}
-      </span>
+      {opening && <Spinner size={16} />}
       <span style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <strong style={{ fontSize: 13.5 }}>{opening ? 'Reading the file…' : native ? 'Drop a CSV or Excel file here' : 'Choose a CSV or Excel file'}</strong>
         <span style={{ fontSize: 12.5, color: t.text2 }}>The first row names the columns. Excel files can have several sheets.</span>
@@ -701,13 +699,13 @@ function DropZone({ dragging, opening, native, onChoose }: { dragging: boolean; 
 
 /** `reloadKey`: ⌘R reads the file again too, but not over an import that runs or shows its results. */
 function FileCard({ file, opening, onSheet, onReload, reloadKey, onChoose, onForget, preview, onPreview }: { file: FileInfo; opening: boolean; onSheet: (s: string) => void; onReload: () => void; reloadKey: boolean; onChoose: () => void; onForget: () => void; preview: boolean; onPreview: () => void }) {
-  const { t, a, mac } = useUi();
+  const { t, mac } = useUi();
   const [sort, setSort] = useState<TableSort>(null);
   const Icon = file.excel ? FileSpreadsheet : FileText;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
-        <span aria-hidden style={{ width: 36, height: 36, flex: '0 0 auto', borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: file.excel ? 'rgba(33,115,70,0.14)' : `rgba(${a.rgb}, 0.12)`, color: file.excel ? '#1d7a46' : t.accentText }}>
+        <span aria-hidden style={{ flex: '0 0 auto', display: 'inline-flex', color: t.text2 }}>
           {opening ? <Spinner size={15} /> : <Icon size={18} strokeWidth={2} />}
         </span>
         <span style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>

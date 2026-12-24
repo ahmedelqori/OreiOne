@@ -370,7 +370,7 @@ export const available = (l: Pick<OrgLimit, 'max'>) => l.max > 0;
 export function usageTone(share: number): ToneKey {
   if (share >= 0.9) return 'red';
   if (share >= 0.75) return 'amber';
-  return 'green';
+  return 'slate';
 }
 
 export type UsageLevel = 'over' | 'critical' | 'high' | 'ok';

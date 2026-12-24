@@ -248,7 +248,7 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
     <div role="listbox" aria-label="Compared files" style={{ display: 'flex', flexDirection: 'column' }}>
       {groups.map((g) => (
         <div key={g.s} role="group" aria-label={stateLabel(g.s, dir)}>
-          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 700, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em' }} title={stateHint(g.s, dir)}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
             {stateLabel(g.s, dir)}
             <span style={{ fontWeight: 400 }}>{g.list.length}</span>
           </div>
@@ -517,7 +517,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
               </div>
             ))}
             {info.successes.length > 12 && !showAll && (
-              <button type="button" className="od-act" onClick={() => setShowAll(true)} style={{ height: 30, border: 0, borderTop: `1px solid ${t.divider}`, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
+              <button type="button" className="od-act" onClick={() => setShowAll(true)} style={{ height: 28, border: 0, borderTop: `1px solid ${t.divider}`, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
                 Show all {info.successes.length.toLocaleString()}
               </button>
             )}
@@ -639,7 +639,7 @@ function ProgressRing({ label, total, ok, errors, okWord, errorWord, none, notYe
           {errLen > 0 && arc(red, errLen, okLen)}
         </svg>
         <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.15 }}>
-          <strong style={{ fontSize: counted && done >= 10_000 ? 16 : 20, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{counted ? done.toLocaleString() : '–'}</strong>
+          <strong style={{ fontSize: counted && done >= 10_000 ? 16 : 20, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{counted ? done.toLocaleString() : '–'}</strong>
           {counted && <span style={{ fontSize: 11.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>of {total.toLocaleString()}</span>}
         </span>
       </span>

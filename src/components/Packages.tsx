@@ -4,7 +4,7 @@
 // releasing a version, creating a package, and installing a version in the
 // active connection.
 
-import { ArrowLeft, ChevronsUpDown, Copy, Download, Ellipsis, ExternalLink, FolderOpen, Hammer, Package, Plus, RefreshCw, Rocket, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronsUpDown, Copy, Download, Ellipsis, ExternalLink, FolderOpen, Hammer, Plus, RefreshCw, Rocket, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cleanFolder, folderName, rememberProject, type PackageDir, type Project } from '../lib/analyzer';
 import { getBackend, type BuildInput, type CreateInput, type InstallInput } from '../lib/backend';
@@ -49,7 +49,7 @@ import { useWidth } from './AnalyzerResults';
 import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, useHeaderPad, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, useRemembered } from './Page';
 import { Badge, SearchField, Tabs, ago } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
@@ -133,7 +133,6 @@ export function PackagesView({ visible }: { visible: boolean }) {
   const [dialog, setDialog] = useState<{ kind: 'build'; pkg: PackageInfo } | { kind: 'promote'; pkg: PackageInfo; v: VersionInfo } | { kind: 'install'; pkg: PackageInfo | null; v: VersionInfo | null } | { kind: 'create' } | null>(null);
   const [detailOnly, setDetailOnly] = useState(false);
   const [pageRef, width] = useWidth();
-  const pad = useHeaderPad(12);
   const hubName = hub?.username ?? null;
   const hubRef = useRef(hubName);
   hubRef.current = hubName;
@@ -353,14 +352,15 @@ export function PackagesView({ visible }: { visible: boolean }) {
   const wide = width >= 900;
 
   const header = (
-    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: pad }}>
-      <div data-tauri-drag-region style={{ flex: '1 1 260px', minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: t.h1, lineHeight: 1.2, fontWeight: Number(t.h1w), letterSpacing: '-0.01em' }}>Packages</h1>
-        <p style={{ margin: '3px 0 0', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2, minWidth: 0 }}>
+    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
+      <PageTitle
+        title="Packages"
+        sub={
+          <>
           {hub ? (
             <>
               <span>Dev Hub</span>
-              <KindAvatar kind={hub.kind} size={16} letter radius="4px" />
+              <KindAvatar kind={hub.kind} size={16} />
               {hubs.length > 1 ? (
                 // The name shows as text with a chevron, so the menu is as wide as the name
                 // and not the longest one; the native menu sits invisibly on top of it.
@@ -387,8 +387,9 @@ export function PackagesView({ visible }: { visible: boolean }) {
           ) : (
             'Unlocked and managed packages, their versions and installs'
           )}
-        </p>
-      </div>
+          </>
+        }
+      />
       {hub && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <IconButton
@@ -398,15 +399,15 @@ export function PackagesView({ visible }: { visible: boolean }) {
               load();
               readBuilds(hub);
             }}
-            disabled={loading} style={{ width: 32, height: 32, border: t.btnBorder, background: t.btnBg }}>
+            disabled={loading} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
             {loading ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
           </IconButton>
-          <SecondaryButton onClick={() => setDialog({ kind: 'install', pkg: null, v: null })} title="Install any package version by its ID (04t…)" style={{ height: 32 }}>
+          <SecondaryButton onClick={() => setDialog({ kind: 'install', pkg: null, v: null })} title="Install any package version by its ID (04t…)" style={{ height: 28 }}>
             <Download size={15} strokeWidth={2} aria-hidden />
             Install by ID
           </SecondaryButton>
           {!(error !== null && packagingOff(errorText(error))) && (
-            <PrimaryButton onClick={() => setDialog({ kind: 'create' })} style={{ height: 32 }}>
+            <PrimaryButton onClick={() => setDialog({ kind: 'create' })} style={{ height: 28 }}>
               <Plus size={15} strokeWidth={2.4} aria-hidden />
               New package
             </PrimaryButton>
@@ -419,7 +420,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   let body: ReactNode;
   if (!hub) {
     body = (
-      <Empty Icon={Package} title={s.orgs.length ? 'Connect a Dev Hub to see its packages' : 'Add a Dev Hub to see its packages'}>
+      <Empty title={s.orgs.length ? 'Connect a Dev Hub to see its packages' : 'Add a Dev Hub to see its packages'}>
         Packages live in a Dev Hub: a production or Developer Edition org with Dev Hub turned on in Setup. Add it as a connection, and mdivo-sf lists its packages here.
         <div style={{ marginTop: 14 }}>
           <PrimaryButton
@@ -435,7 +436,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
     );
   } else if (error !== null && packagingOff(errorText(error))) {
     body = (
-      <Empty Icon={Package} title={`Packaging isn’t turned on in ${hub.name}`}>
+      <Empty title={`Packaging isn’t turned on in ${hub.name}`}>
         {hub.name} has Dev Hub on, but Salesforce doesn’t let it hold packages yet. In its Setup, open Dev Hub and turn on <strong>Unlocked Packages and Second-Generation Managed Packages</strong>. Your user also needs the <strong>Create and Update Second-Generation Packages</strong> permission.
         {hubs.length > 1 && ' Or pick another Dev Hub at the top.'}
         <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center', gap: 8 }}>
@@ -464,13 +465,13 @@ export function PackagesView({ visible }: { visible: boolean }) {
               Reading {hub.name}’s packages…
             </span>
           ) : !packages.list.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+            <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
               No packages in {hub.name} yet.
               <br />
               Create one from a folder of your project.
             </div>
           ) : !list.length ? (
-            <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>No packages match.</div>
+            <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No packages match.</div>
           ) : (
             list.map((p) => (
               <PackageRow
@@ -568,13 +569,10 @@ export function PackagesView({ visible }: { visible: boolean }) {
   );
 }
 
-function Empty({ Icon, title, children }: { Icon: typeof Package; title: string; children: ReactNode }) {
+function Empty({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '48px 16px', textAlign: 'center', borderTop: `1px solid ${t.divider}` }}>
-      <span aria-hidden style={{ width: 56, height: 56, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-        <Icon size={28} strokeWidth={1.7} />
-      </span>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>{title}</strong>
       <div style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{children}</div>
     </div>
@@ -584,7 +582,7 @@ function Empty({ Icon, title, children }: { Icon: typeof Package; title: string;
 function TypeBadge({ type }: { type: PackageInfo['type'] }) {
   if (!type) return null;
   return (
-    <Badge tone={type === 'Managed' ? 'orange' : 'slate'} title={type === 'Managed' ? 'Managed: for AppExchange. Its code is hidden from subscribers.' : 'Unlocked: for your own orgs. Admins can see and change its metadata.'}>
+    <Badge tone="slate" title={type === 'Managed' ? 'Managed: for AppExchange. Its code is hidden from subscribers.' : 'Unlocked: for your own orgs. Admins can see and change its metadata.'}>
       {type}
     </Badge>
   );
@@ -593,10 +591,7 @@ function TypeBadge({ type }: { type: PackageInfo['type'] }) {
 function PackageRow({ p, current, building, onClick }: { p: PackageInfo; current: boolean; building: boolean; onClick: () => void }) {
   const { t, selBg } = useUi();
   return (
-    <button type="button" role="option" aria-selected={current} onClick={onClick} className="od-row" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', boxShadow: current ? `inset 2px 0 0 ${t.accent}` : undefined, color: t.text, textAlign: 'left' }}>
-      <span aria-hidden style={{ flex: '0 0 auto', width: 30, height: 30, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
-        <Package size={16} strokeWidth={1.8} />
-      </span>
+    <button type="button" role="option" aria-selected={current} onClick={onClick} className="od-row" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</strong>
@@ -685,7 +680,7 @@ function PackageDetail({
         <thead>
           <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
             {['Version', 'Status', 'Coverage', 'Built', ...(showId ? ['Version ID'] : []), ''].map((h, i) => (
-              <th key={i} scope="col" style={{ padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.04em', paddingLeft: i === 0 ? 16 : 10 }}>
+              <th key={i} scope="col" style={{ padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', paddingLeft: i === 0 ? 16 : 10 }}>
                 {h}
               </th>
             ))}
@@ -713,7 +708,7 @@ function PackageDetail({
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{pkg.name}</h2>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{pkg.name}</h2>
               <TypeBadge type={pkg.type} />
               {pkg.namespace && <Badge tone="slate">{pkg.namespace}</Badge>}
               {pkg.orgDependent && (
@@ -724,7 +719,7 @@ function PackageDetail({
             </div>
             {pkg.description && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{pkg.description}</p>}
           </div>
-          <PrimaryButton onClick={onBuild} style={{ flex: '0 0 auto', height: 30 }}>
+          <PrimaryButton onClick={onBuild} style={{ flex: '0 0 auto', height: 28 }}>
             <Hammer size={14} strokeWidth={2.2} aria-hidden />
             New version
           </PrimaryButton>
@@ -750,7 +745,7 @@ function PackageDetail({
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px' }}>
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Versions</h3>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Versions</h3>
         <Tabs
           label="Show versions"
           value={show}
@@ -790,7 +785,7 @@ function PackageDetail({
             </span>
           </>
         ) : !shown.length && !live.length ? (
-          <div style={{ padding: '28px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>{all.length ? 'No versions here.' : 'No versions yet. Build the first one from your project.'}</div>
+          <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>{all.length ? 'No versions here.' : 'No versions yet. Build the first one from your project.'}</div>
         ) : (
           table(true)
         )}
@@ -1124,7 +1119,7 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
@@ -1395,7 +1390,7 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
     <Modal onClose={onClose} labelledBy="od-install-title" width={560}>
       <DialogTitle id="od-install-title" title={pkg && v ? `Install ${what}` : 'Install a package version'} sub={org ? <>In {org.name}, the active connection ({org.username}).</> : 'Choose a connection first: the package installs in the active connection.'} onClose={onClose} />
       {run ? (
-        <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '12px 24px 8px', textAlign: 'center' }}>
+        <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '12px 24px 8px', textAlign: 'left' }}>
           {run.status === 'SUCCESS' ? <ShieldCheck size={34} strokeWidth={1.7} style={{ color: tone('green')[1] }} /> : run.status === 'ERROR' ? <TriangleAlert size={34} strokeWidth={1.7} style={{ color: tone('red')[1] }} /> : <Spinner size={28} width={3} />}
           <strong style={{ fontSize: 15 }}>{run.status === 'SUCCESS' ? `Installed in ${org?.name}` : run.status === 'ERROR' ? 'The install failed' : `Installing in ${org?.name}…`}</strong>
           {!installDone(run) && (

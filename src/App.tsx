@@ -26,34 +26,16 @@ import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopo
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
 import { isRefreshShortcut, refreshButton, refreshWhat } from './lib/refresh';
-import { Sidebar, SidebarToggle, isSidebarShortcut, pageForShortcut, sidebarWidth } from './components/Sidebar';
+import { OrgBar } from './components/OrgBar';
+import { Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
 import { AppIcon } from './components/ui';
 import { getBackend } from './lib/backend';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { PoolsProvider } from './state/pools';
-import { detectPlatform, type Platform } from './theme/tokens';
+import { detectPlatform } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
-
-/**
- * Whether the OS paints a translucent backdrop behind the window. macOS always
- * can (Liquid Glass on 26, the sidebar material before that). Windows needs 11
- * for Mica; on Windows 10 mdivo-sf paints its own background instead.
- */
-function useNativeBackdrop(native: boolean, platform: Platform): boolean {
-  const [win11, setWin11] = useState(false);
-  useEffect(() => {
-    if (!native || platform !== 'windows') return;
-    const uad = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ platformVersion?: string }> } }).userAgentData;
-    uad
-      ?.getHighEntropyValues(['platformVersion'])
-      .then((v) => setWin11(parseInt(v.platformVersion ?? '0', 10) >= 13))
-      .catch(() => setWin11(false));
-  }, [native, platform]);
-  if (!native) return false;
-  return platform === 'mac' ? true : win11;
-}
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -70,15 +52,14 @@ function Shell() {
   const platform = useMemo(detectPlatform, []);
   const theme = useResolvedTheme(s.settings.theme);
   const ui = useMemo(() => makeUi(platform, theme, s.settings.accent), [platform, theme, s.settings.accent]);
-  const backdrop = useNativeBackdrop(native, platform);
   const wide = useWide(native ? 1180 : 1240);
   const { t, mac, dark } = ui;
 
   // Native window chrome (title bar buttons, scrollbars) follows the theme.
   useEffect(() => {
     if (!native) return;
-    getBackend().then((b) => b.setWindowTheme(s.settings.theme === 'system' || theme === 'colorful' ? null : dark ? 'dark' : 'light').catch(() => {}));
-  }, [native, s.settings.theme, theme, dark]);
+    getBackend().then((b) => b.setWindowTheme(s.settings.theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}));
+  }, [native, s.settings.theme, dark]);
 
   useEffect(() => {
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
@@ -142,6 +123,21 @@ function Shell() {
   const [palette, setPalette] = useState<{ refresh: { what: string; run: () => void } | null } | null>(null);
   const closePalette = useCallback(() => setPalette(null), []);
   const showCommands = s.settings.showCommands;
+  const openPalette = useCallback(() => {
+    act.set({ pop: null });
+    // The page's refresh button, found before the palette covers it.
+    const b = refreshButton();
+    setPalette({
+      refresh: b
+        ? {
+            what: refreshWhat(b),
+            run: () => {
+              if (b.isConnected && !b.disabled) b.click();
+            },
+          }
+        : null,
+    });
+  }, [act]);
   useEffect(() => {
     if (s.firstRun) return;
     const onKey = (e: KeyboardEvent) => {
@@ -149,21 +145,7 @@ function Shell() {
         e.preventDefault();
         if (palette) setPalette(null);
         // Not over another dialog: that one finishes first.
-        else if (!s.dialog && !document.querySelector('[aria-modal="true"]')) {
-          act.set({ pop: null });
-          // The page's refresh button, found before the palette covers it.
-          const b = refreshButton();
-          setPalette({
-            refresh: b
-              ? {
-                  what: refreshWhat(b),
-                  run: () => {
-                    if (b.isConnected && !b.disabled) b.click();
-                  },
-                }
-              : null,
-          });
-        }
+        else if (!s.dialog && !document.querySelector('[aria-modal="true"]')) openPalette();
         return;
       }
       if (isCommandsShortcut(e, mac)) {
@@ -174,7 +156,7 @@ function Shell() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [s.firstRun, s.dialog, mac, palette, showCommands, act]);
+  }, [s.firstRun, s.dialog, mac, palette, openPalette, showCommands, act]);
 
   // Command-R (Ctrl+R or F5 on Windows) presses the refresh button on screen, as a
   // browser reloads the page, also from a code editor or a field. The webview never
@@ -207,7 +189,7 @@ function Shell() {
     };
   }, [s.pop, act]);
 
-  // The connection picker opens under the sidebar's connection card, or beside it in the rail.
+  // The connection picker opens under the connection's name in the org bar.
   const winRef = useRef<HTMLDivElement | null>(null);
   const [pickerAt, setPickerAt] = useState({ top: 120, left: 16 });
   useLayoutEffect(() => {
@@ -218,13 +200,12 @@ function Shell() {
     const w = box.getBoundingClientRect();
     const x = w.left + box.clientLeft;
     const y = w.top + box.clientTop;
-    if (!anchor) setPickerAt({ top: 76, left: 16 });
-    else if (collapsed) setPickerAt({ top: Math.round(anchor.top - y), left: Math.round(anchor.right - x + 8) });
+    if (!anchor) setPickerAt({ top: 48, left: 16 });
     else setPickerAt({ top: Math.round(anchor.bottom - y + 6), left: Math.round(anchor.left - x) });
-  }, [s.pop, collapsed]);
+  }, [s.pop]);
 
   if (!s.booted) {
-    return <div style={{ minHeight: '100vh', background: native ? 'transparent' : t.wall }} />;
+    return <div style={{ minHeight: '100vh', background: t.winBg }} />;
   }
 
   const preview = !native;
@@ -233,21 +214,8 @@ function Shell() {
   const inspected = onConnections && s.inspect ? s.orgs.find((o) => o.username === s.inspect) ?? null : null;
   const hasSelection = onConnections && Object.values(s.selected).some(Boolean);
 
-  // In the app the window is the viewport. In a browser preview mdivo-sf draws a
-  // window on a wallpaper, so the design can be checked without building.
-  const solidWin = dark ? '#202126' : '#eef2f8';
-  const windowBg = preview
-    ? t.winBg
-    : theme === 'colorful'
-      ? `${t.winBg.startsWith('linear') ? t.winBg : `linear-gradient(${t.winBg}, ${t.winBg})`}, ${t.wall}`
-      : backdrop
-        ? mac
-          ? 'transparent'
-          : dark
-            ? 'rgba(32,33,38,0.35)'
-            : 'rgba(238,242,248,0.35)'
-        : solidWin;
-
+  // In the app the window is the viewport. In a browser preview mdivo-sf draws a window on a
+  // plain desk, so the design can be checked without building.
   const win = (
     <div
       ref={winRef}
@@ -257,7 +225,7 @@ function Shell() {
         flexDirection: 'column',
         overflow: 'hidden',
         boxSizing: 'border-box',
-        background: windowBg,
+        background: t.winBg,
         color: t.text,
         fontFamily: t.font,
         ...(preview
@@ -266,11 +234,8 @@ function Shell() {
               maxWidth: 1360,
               height: 'min(860px, calc(100vh - 40px))',
               minHeight: 600,
-              borderRadius: t.winRadius,
-              border: t.winBorder,
-              boxShadow: t.winShadow,
-              backdropFilter: t.winBlur,
-              WebkitBackdropFilter: t.winBlur,
+              borderRadius: 10,
+              boxShadow: '0 0 0 1px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.25)',
             }
           : { width: '100vw', height: '100vh' }),
       }}
@@ -293,15 +258,12 @@ function Shell() {
       )}
 
       {mac && preview && <FakeLights />}
-      {mac && collapsed && !s.firstRun && (
-        // With the sidebar collapsed to a rail, its button sits just past the rail, level with the window buttons.
-        <SidebarToggle style={{ position: 'absolute', zIndex: 5, left: sidebarWidth(true, true, s.buttons) + 8, top: Math.round(s.buttons.centerY - 14) }} />
-      )}
-
       {s.firstRun ? (
         <FirstRun />
       ) : (
-        <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
+        <>
+          <OrgBar onSearch={openPalette} />
+          <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
           <Sidebar />
           <div
             style={{
@@ -310,10 +272,6 @@ function Shell() {
               display: 'flex',
               flexDirection: 'column',
               background: t.contentBg,
-              border: t.contentBorder,
-              borderRight: 0,
-              borderBottom: 0,
-              borderRadius: t.contentRadius,
             }}
           >
             {/* The Connections toolbar spans the details panel too, so its buttons stay put when the panel opens. */}
@@ -354,7 +312,8 @@ function Shell() {
               {inspected && <Inspector o={inspected} overlay={!wide} />}
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       <ActivePicker top={pickerAt.top} left={pickerAt.left} />
@@ -377,7 +336,7 @@ function Shell() {
   return (
     <UiProvider value={ui}>
       {preview ? (
-        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.wall, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
+        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: dark ? '#0c0c0d' : '#b9bbc0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
       ) : (
         win
       )}

@@ -2,7 +2,7 @@
 // configuration file, and reading the results. The Rust core (analyzer.rs)
 // checks every value again before sf sees it.
 
-import type { ToneKey } from '../theme/tokens';
+import type { ToneKey } from './orgs';
 import { shellArg } from './shell';
 
 export type EngineKey = 'pmd' | 'cpd' | 'eslint' | 'retire-js' | 'regex' | 'flow' | 'sfge' | 'apexguru' | 'uibundle';

@@ -238,7 +238,7 @@ export function DeleteRecordsDialog({
           They’re deleted in {org.name} for everyone. Salesforce moves deleted records to the org’s Recycle Bin, where they can be restored for 15 days, if the object supports it. Records that depend on them may be deleted too.
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <KindAvatar kind={org.kind} size={18} letter radius="5px" />
+          <KindAvatar kind={org.kind} size={18} />
           <strong style={{ fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{org.name}</strong>
           <span style={{ color: t.text2, whiteSpace: 'nowrap' }}>· {KINDS[org.kind].label}</span>
         </div>
@@ -307,7 +307,7 @@ export function DeleteRecordsDialog({
   return (
     <Modal onClose={close} labelledBy="od-records-del" width={540}>
       <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 id="od-records-del" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+        <h2 id="od-records-del" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {title}
         </h2>
         {body}

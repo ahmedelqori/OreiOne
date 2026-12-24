@@ -124,7 +124,7 @@ export function RestorePanel({ org, past, status, refresh, onBack }: { org: Org;
         </SecondaryButton>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
         <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
           {source ? `Records as they were then, read from ${chainText(source)}.` : sourceError === null ? 'Reading the backup…' : ''}
           {past.zipBytes !== null ? ' It’s zipped; mdivo-sf reads it without unzipping.' : ''}
@@ -134,7 +134,7 @@ export function RestorePanel({ org, past, status, refresh, onBack }: { org: Org;
       {other && (
         <Note tone="amber">
           A restore from {other.backupName} into {other.targetName || other.target} is running; one runs at a time.{' '}
-          <button type="button" onClick={stop} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+          <button type="button" onClick={stop} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>
             Stop it
           </button>
         </Note>
@@ -281,7 +281,7 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
           <strong style={{ fontSize: 14 }}>{comparing ? `Comparing the backup with ${into}` : `Restoring into ${into}`}</strong>
           <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{restorePhaseText(s)}</span>
         </span>
-        <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
+        <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
         <SecondaryButton
           onClick={() => {
             setStopping(true);
@@ -372,7 +372,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
           />
           <SearchField value={search} onChange={setSearch} placeholder="Search objects" width={200} />
         </div>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             In backup
@@ -615,7 +615,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
       <div role="table" aria-label="What was restored" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             Undeleted

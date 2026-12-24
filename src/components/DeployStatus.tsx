@@ -109,7 +109,7 @@ export function QuickDeploy({ org, id, onStarted, compact }: { org: Org; id: str
       {ask && (
         <Modal onClose={() => setAsk(null)} labelledBy="od-quick-title" width={480}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
-            <h2 id="od-quick-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 700 }}>
+            <h2 id="od-quick-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 600 }}>
               Quick deploy to production?
             </h2>
             <CloseButton onClick={() => setAsk(null)} />
@@ -413,16 +413,16 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
           {missed !== null ? '…' : ''}
         </span>
       )}
-      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the deployments', note: freshness || undefined })} onClick={() => load()} disabled={loading} style={{ width: 30, height: 30, border: t.btnBorder, background: t.btnBg }}>
+      <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh the deployments', note: freshness || undefined })} onClick={() => load()} disabled={loading} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
         {loading ? <Spinner size={14} /> : <RefreshCw size={14} strokeWidth={2} />}
       </IconButton>
       {width >= 760 ? (
-        <SecondaryButton onClick={() => act.openOrg(org, 'deploys')} title={`Open Deployment Status in ${org.name}’s Setup`} style={{ height: 30, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+        <SecondaryButton onClick={() => act.openOrg(org, 'deploys')} title={`Open Deployment Status in ${org.name}’s Setup`} style={{ height: 28, fontSize: 12.5, whiteSpace: 'nowrap' }}>
           <ExternalLink size={13} strokeWidth={2} aria-hidden />
           Open in Setup
         </SecondaryButton>
       ) : (
-        <IconButton label={`Open Deployment Status in ${org.name}’s Setup`} onClick={() => act.openOrg(org, 'deploys')} style={{ width: 30, height: 30, border: t.btnBorder, background: t.btnBg }}>
+        <IconButton label={`Open Deployment Status in ${org.name}’s Setup`} onClick={() => act.openOrg(org, 'deploys')} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
           <ExternalLink size={14} strokeWidth={2} />
         </IconButton>
       )}
@@ -449,7 +449,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         ) : groups ? (
           groups.map((g) => (
             <div key={g.stage} role="group" aria-label={STAGE_LABEL[g.stage]}>
-              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 700, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em' }} title={STAGE_HINT[g.stage]}>
+              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
                 {STAGE_LABEL[g.stage]}
                 <span style={{ fontWeight: 400 }}>{g.rows.length}</span>
               </div>
@@ -533,7 +533,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
       {askCancel && (
         <Modal onClose={() => setAskCancel(null)} labelledBy="od-cancel-title" width={460}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
-            <h2 id="od-cancel-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 700 }}>
+            <h2 id="od-cancel-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 600 }}>
               Cancel this {cancelRow?.checkOnly ? 'validation' : 'deploy'}?
             </h2>
             <CloseButton onClick={() => setAskCancel(null)} />

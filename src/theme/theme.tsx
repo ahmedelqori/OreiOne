@@ -11,7 +11,7 @@ export interface Ui {
   theme: Theme;
   tone(key: ToneKey): [string, string, string];
   /** Segmented control item colours. */
-  seg(on: boolean): { background: string; color: string; boxShadow: string; fontWeight: number };
+  seg(on: boolean): { background: string; color: string; fontWeight: number };
   /** Choice cards (radio-like). */
   choice(on: boolean): { border: string; background: string; radioBorder: string; radioDot: string };
   selBg: string;
@@ -33,30 +33,20 @@ export function makeUi(platform: Platform, theme: Theme, accentKey: AccentKey): 
     dark,
     theme,
     tone: (key) => TONES[key][dark ? 'dark' : 'light'],
-    seg(on) {
-      if (mac) {
-        return {
-          background: on ? (dark ? 'rgba(255,255,255,0.16)' : '#ffffff') : 'transparent',
-          color: on ? t.text : t.text2,
-          boxShadow: on ? '0 1px 2px rgba(0,0,0,0.14)' : 'none',
-          fontWeight: on ? 600 : 500,
-        };
-      }
-      return { background: on ? rgba(a.rgb, dark ? 0.26 : 0.12) : 'transparent', color: on ? t.accentText : t.text2, boxShadow: 'none', fontWeight: on ? 600 : 500 };
-    },
+    seg: (on) => ({ background: on ? t.navActiveBg : 'transparent', color: on ? t.text : t.text2, fontWeight: on ? 600 : 400 }),
     choice(on) {
       return {
-        border: on ? `2px solid ${t.accent}` : `1px solid ${t.divider}`,
+        border: `1px solid ${on ? t.accent : t.divider}`,
         background: on ? rgba(a.rgb, dark ? 0.14 : 0.06) : 'transparent',
         radioBorder: on ? `5px solid ${t.accent}` : `1.5px solid ${dark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}`,
         radioDot: on ? '#ffffff' : 'transparent',
       };
     },
     selBg: rgba(a.rgb, dark ? 0.24 : 0.1),
-    inspBg: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.035)',
+    inspBg: rgba(a.rgb, dark ? 0.18 : 0.08),
     // A whole pixel, so all four edges draw the same on any screen.
     inspRing: `inset 0 0 0 1px ${rgba(a.rgb, dark ? 0.8 : 0.6)}`,
-    switchStyle: (on) => switchStyle(t, mac, dark, on),
+    switchStyle: (on) => switchStyle(t, dark, on),
   };
 }
 
@@ -82,8 +72,8 @@ export function useResolvedTheme(choice: ThemeChoice): Theme {
     query.addEventListener('change', on);
     return () => query.removeEventListener('change', on);
   }, []);
-  if (choice === 'system') return systemDark ? 'dark' : 'light';
-  return choice;
+  if (choice === 'light' || choice === 'dark') return choice;
+  return systemDark ? 'dark' : 'light';
 }
 
 function darkQuery(): MediaQueryList | null {

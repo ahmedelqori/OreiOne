@@ -4,7 +4,7 @@
 // rules, the files and the report files, change each engine's options, and read
 // the violations with the code around them.
 
-import { AlertTriangle, FileCode2, FolderOpen, FolderSearch, History, Plug, SlidersHorizontal, X } from 'lucide-react';
+import { AlertTriangle, FileCode2, FolderOpen, History, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   CATEGORIES,
@@ -45,8 +45,8 @@ import { errorText, isSfError } from '../lib/types';
 import { useLinkedProject, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { EngineOptionsDialog, RulesDialog } from './AnalyzerDialogs';
-import { EmptyIcon, ResultsPanel, useWidth, type Finished, type LeftOut } from './AnalyzerResults';
-import { ErrorAlert, RunButton, useHeaderPad, useRemembered } from './Page';
+import { ResultsPanel, useWidth, type Finished, type LeftOut } from './AnalyzerResults';
+import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, useRemembered } from './Page';
 import { Badge, Tabs } from './Panels';
 import { IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
@@ -87,7 +87,6 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [rules, setRules] = useState<{ key: string; list: RuleInfo[] } | null>(null);
   const [pageRef, width] = useWidth();
-  const pad = useHeaderPad(12);
   const started = useRef(false);
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const running = run.state === 'running';
@@ -293,10 +292,11 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   // ---------------------------------------------------------------------------
 
   const header = (
-    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: pad }}>
-      <div data-tauri-drag-region style={{ flex: '1 1 260px', minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: t.h1, lineHeight: 1.2, fontWeight: Number(t.h1w), letterSpacing: '-0.01em' }}>Code Analyzer</h1>
-        <p style={{ margin: '3px 0 0', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2, minWidth: 0 }}>
+    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
+      <PageTitle
+        title="Code Analyzer"
+        sub={
+          <>
           {project && !choosing ? (
             <>
               <span>Scans</span>
@@ -309,8 +309,9 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
           ) : (
             'Security, performance and quality checks for the code in a Salesforce project'
           )}
-        </p>
-      </div>
+          </>
+        }
+      />
       {project && !choosing && tools?.plugin && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <RunButton running={running} onRun={start} onStop={stop} disabled={!!problem} label="Scan" title={problem ?? undefined} />
@@ -453,8 +454,7 @@ function Centered({ children }: { children: ReactNode }) {
 function DropOverlay() {
   const { t } = useUi();
   return (
-    <div aria-hidden style={{ position: 'absolute', inset: 10, zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: t.cardRadius, border: `2px dashed ${t.accent}`, background: t.glassBgStrong, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur, color: t.accentText, pointerEvents: 'none' }}>
-      <FolderSearch size={36} strokeWidth={1.6} />
+    <div aria-hidden style={{ position: 'absolute', inset: 10, zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: t.cardRadius, border: `2px dashed ${t.accent}`, background: t.glassBgStrong, color: t.accentText, pointerEvents: 'none' }}>
       <strong style={{ fontSize: 15 }}>Drop to scan this folder</strong>
     </div>
   );
@@ -467,15 +467,12 @@ function DropOverlay() {
 function InstallCard({ installing, error, onInstall }: { installing: boolean; error: unknown; onInstall: () => void }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '40px 18px', textAlign: 'center', borderTop: `1px solid ${t.divider}` }}>
-      <EmptyIcon>
-        <Plug size={28} strokeWidth={1.7} />
-      </EmptyIcon>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>Install Code Analyzer</strong>
       <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
         Code Analyzer is Salesforce’s plugin for the sf CLI that checks your code with PMD, ESLint, RetireJS, Flow Scanner and more. mdivo-sf installs it for you, and uses it from then on.
       </span>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 460 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 460 }}>
         {ENGINES.map((e) => (
           <Badge key={e.key} tone="slate">
             {e.label}
@@ -513,8 +510,8 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
   };
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: 'auto', borderTop: `1px solid ${t.divider}` }}>
-      <div style={{ maxWidth: 560, margin: '0 auto', padding: '36px 18px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
+      <div style={{ maxWidth: 560, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
           {onCancel && (
             <div style={{ alignSelf: 'stretch', display: 'flex' }}>
               <SecondaryButton onClick={onCancel} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
@@ -522,14 +519,11 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
               </SecondaryButton>
             </div>
           )}
-          <EmptyIcon>
-            <FolderSearch size={28} strokeWidth={1.7} />
-          </EmptyIcon>
           <strong style={{ fontSize: 16 }}>Choose a project to scan</strong>
           <span style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Code Analyzer reads a Salesforce DX project on this computer: Apex, triggers, Lightning web components, Aura, Visualforce, flows and JavaScript.</span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '22px 16px', borderRadius: t.cardRadius, border: `1.5px dashed ${t.divider}`, background: t.fieldBg }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: t.cardRadius, border: `1px dashed ${t.dashed}` }}>
           <PrimaryButton onClick={choose} disabled={picking || !!opening}>
             {picking || opening ? <Spinner size={13} color="#ffffff" /> : <FolderOpen size={15} strokeWidth={2} aria-hidden />}
             {opening ? 'Opening…' : 'Choose folder…'}
@@ -595,7 +589,7 @@ function SetupSection({ title, aside, action, children, first }: { title: string
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 14px 16px', borderTop: first ? undefined : `1px solid ${t.divider}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 20 }}>
-        <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>{title}</h2>
+        <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{title}</h2>
         {aside && <span style={{ fontSize: 12, color: t.text2 }}>{aside}</span>}
         <span style={{ flex: 1 }} />
         {action}
@@ -630,7 +624,7 @@ function ChipToggle({ on, onClick, children, title, dot }: { on: boolean; onClic
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
-        borderRadius: 999,
+        borderRadius: 4,
         border: `1px solid ${on ? t.accent : t.divider}`,
         background: on ? selBg : t.fieldBg,
         color: on ? t.accentText : t.text,
@@ -703,7 +697,7 @@ function SetupPanel({
         }
       >
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <span aria-hidden style={{ flex: '0 0 auto', width: 36, height: 36, borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
+          <span aria-hidden style={{ flex: '0 0 auto', width: 36, height: 36, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
             <FileCode2 size={19} strokeWidth={1.8} />
           </span>
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -873,7 +867,7 @@ function EngineRow({ e, on, onToggle, missing, versionText, changed, onOptions, 
   const id = `od-an-eng-${e.key}`;
   const [, warnFg] = tone('amber');
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4, padding: '7px 6px', borderRadius: 8 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4, padding: '7px 6px', borderRadius: 6 }}>
       <input id={id} type="checkbox" checked={on} onChange={onToggle} style={{ flex: '0 0 auto', margin: '2px 8px 0 2px', width: 15, height: 15, accentColor: t.accent }} />
       <label htmlFor={id} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, cursor: 'default' }}>
         <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -918,7 +912,7 @@ function ReportRow({ kind, label, hint, on, onToggle }: { kind: ReportKind; labe
   const { t } = useUi();
   const id = `od-an-rep-${kind}`;
   return (
-    <label htmlFor={id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8 }}>
+    <label htmlFor={id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 6 }}>
       <input id={id} type="checkbox" checked={on} onChange={onToggle} style={{ flex: '0 0 auto', margin: 0, width: 15, height: 15, accentColor: t.accent }} />
       <span style={{ flex: '0 0 44px', fontSize: 12.5, fontWeight: 600 }}>{label}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: t.text2 }}>{hint}</span>

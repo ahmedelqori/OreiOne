@@ -5,7 +5,7 @@
 // with the ones they belong to, from one org to another of the same family. The core
 // reads the files and runs sf (src-tauri/src/dataio.rs and orgcopy.rs).
 
-import { AlertTriangle, ArrowDownUp, Check, CheckCircle2, ChevronsUpDown, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ChevronsUpDown, Search, XCircle } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { DateOrder, ExportFormat, Operation } from '../lib/dataio';
 import { companions, filterObjects, objectKind } from '../lib/schema';
@@ -85,7 +85,7 @@ export function DataIOView({ visible }: { visible: boolean }) {
           <CopyPanel visible={visible && prefs.tab === 'copy'} org={active} prefs={prefs} save={save} />
         </div>
       ) : (
-        <NoConnection Icon={ArrowDownUp} what="import or export records" />
+        <NoConnection what="import or export records" />
       )}
     </PageShell>
   );
@@ -102,29 +102,15 @@ export function Steps({ visible, children }: { visible: boolean; children: React
 
 /** One numbered step. A step that can't be used yet is dimmed; `done` puts a check in its number. */
 export function Step({ n, title, done, off, aside, children }: { n: number; title: string; done?: boolean; off?: boolean; aside?: ReactNode; children?: ReactNode }) {
-  const { t, a, dark } = useUi();
+  const { t } = useUi();
   return (
-    <section aria-label={title} style={{ display: 'grid', gridTemplateColumns: '24px minmax(0, 1fr)', columnGap: 12, opacity: off ? 0.5 : 1 }}>
-      <span
-        aria-hidden
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: '50%',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: done ? t.accent : rgba(a.rgb, dark ? 0.22 : 0.12),
-          color: done ? '#fff' : t.accentText,
-          fontSize: 12,
-          fontWeight: 700,
-        }}
-      >
-        {done ? <Check size={13} strokeWidth={3} /> : n}
+    <section aria-label={title} style={{ display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr)', columnGap: 8, opacity: off ? 0.5 : 1 }}>
+      <span aria-hidden style={{ height: 24, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 600, color: done ? t.okColor : t.text2 }}>
+        {done ? <Check size={14} strokeWidth={2.6} /> : n}
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10, pointerEvents: off ? 'none' : undefined }} inert={off || undefined}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, minHeight: 24 }}>
-          <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{title}</h2>
+          <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{title}</h2>
           {aside}
         </div>
         {children}
@@ -228,7 +214,7 @@ export function ObjectPicker({ org, value, onPick, label, allow }: { org: Org; v
         aria-expanded={open}
         aria-labelledby={`${label}-label`}
         onClick={() => (open ? setOpen(false) : show())}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: 260, maxWidth: '100%', height: 32, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, boxShadow: t.fieldUnderline, background: t.fieldBg, color: value ? t.text : t.text2, fontSize: 13, fontWeight: value ? 600 : 400, textAlign: 'left' }}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: 260, maxWidth: '100%', height: 28, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, color: value ? t.text : t.text2, fontSize: 13, fontWeight: value ? 600 : 400, textAlign: 'left' }}
       >
         <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value ?? 'Choose an object'}</span>
         <ChevronsUpDown size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
@@ -237,9 +223,9 @@ export function ObjectPicker({ org, value, onPick, label, allow }: { org: Org; v
         <div
           role="dialog"
           aria-label={label}
-          style={{ position: 'absolute', zIndex: 8, top: 62, left: 0, width: 320, maxWidth: 'calc(100vw - 32px)', display: 'flex', flexDirection: 'column', gap: 8, padding: 10, boxSizing: 'border-box', borderRadius: t.popRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur, animation: 'od-in 0.15s ease-out' }}
+          style={{ position: 'absolute', zIndex: 8, top: 62, left: 0, width: 320, maxWidth: 'calc(100vw - 32px)', display: 'flex', flexDirection: 'column', gap: 8, padding: 10, boxSizing: 'border-box', borderRadius: t.popRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, animation: 'od-in 0.15s ease-out' }}
         >
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 9px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
             <Search size={13} strokeWidth={2} aria-hidden />
             <span style={srOnly}>Search objects</span>
             <input

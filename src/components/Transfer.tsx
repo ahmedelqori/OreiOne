@@ -36,7 +36,7 @@ function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   const { t } = useUi();
   return (
     <div>
-      <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+      <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
         {children}
       </h2>
       {sub && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>{sub}</p>}
@@ -46,7 +46,7 @@ function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
 
 export function ExportDialog() {
   const { s, act } = useStore();
-  const { t, choice, tone } = useUi();
+  const { t, choice } = useUi();
   const f = s.xp;
   const close = () => act.closeDialog();
   const flex = t.dlgBtnFlex;
@@ -63,9 +63,6 @@ export function ExportDialog() {
       <Modal onClose={close} labelledBy="od-dlg-title">
         <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span aria-hidden style={{ flex: '0 0 auto', width: 36, height: 36, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: tone('green')[0], color: tone('green')[1] }}>
-              <Check size={19} strokeWidth={2.6} />
-            </span>
             <Title>Connections saved</Title>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', fontSize: 13 }}>

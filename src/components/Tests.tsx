@@ -3,7 +3,7 @@
 // tests and the code coverage of the run. A second view shows the org's coverage
 // class by class, with covered and missed lines in the source.
 
-import { ArrowLeft, Circle, CircleCheck, CircleSlash, CircleX, Copy, ListChecks, Play, RefreshCw, RotateCcw, Square, TestTubes } from 'lucide-react';
+import { ArrowLeft, Circle, CircleCheck, CircleSlash, CircleX, Copy, Play, RefreshCw, RotateCcw, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { formatSeconds } from '../lib/logs';
 import type { ToneKey } from '../lib/orgs';
@@ -250,7 +250,7 @@ export function TestsView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Apex Tests" org={null}>
-        <NoConnection Icon={TestTubes} what="run its Apex tests" />
+        <NoConnection what="run its Apex tests" />
       </PageShell>
     );
   }
@@ -274,7 +274,7 @@ export function TestsView({ visible }: { visible: boolean }) {
           { key: 'coverage', label: 'Code coverage' },
         ]}
       />
-      <PrimaryButton onClick={() => start(null)} disabled={busy} title="Runs every test in the org except those from installed packages" style={{ height: 32 }}>
+      <PrimaryButton onClick={() => start(null)} disabled={busy} title="Runs every test in the org except those from installed packages" style={{ height: 28 }}>
         <Play size={13} strokeWidth={2.4} fill="currentColor" aria-hidden />
         Run all tests
       </PrimaryButton>
@@ -411,8 +411,7 @@ function RunPanel({ org, run, past, prefs, savePrefs, onAbort, onRunAgain, onOpe
   if (!run) {
     return (
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: 18 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '26px 16px 8px', textAlign: 'center', color: t.text2 }}>
-          <TestTubes size={30} strokeWidth={1.6} aria-hidden />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '26px 16px 8px', textAlign: 'left', color: t.text2 }}>
           <strong style={{ fontSize: 14, color: t.text }}>Pick test classes and press Run, or run all tests</strong>
           <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.5 }}>Tests run in {org.name} and don’t change its data. You’ll see each class as it finishes, then failures with their stack traces, the slowest tests and the code coverage of the run.</span>
         </div>
@@ -995,8 +994,7 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
           {row ? (
             <SourceView src={src} name={row.name} pct={row.pct} lines={null} org={org} />
           ) : (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, textAlign: 'center', color: t.text2 }}>
-              <ListChecks size={30} strokeWidth={1.6} aria-hidden />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
               <strong style={{ fontSize: 14, color: t.text }}>Pick a class to see which lines tests miss</strong>
               <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>Covered lines are green and missed ones red. Coverage comes from the tests that have run in this org, so run all tests for an up-to-date picture.</span>
             </div>

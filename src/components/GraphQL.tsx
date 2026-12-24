@@ -14,7 +14,6 @@ import type { Snippet } from '../lib/snippets';
 import { useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { CodeEditor } from './CodeEditor';
-import { GraphqlIcon } from './icons';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
 import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, RunError, ShowSaved, ToolButton, Working, copyItems, matchText, rowsText, saveItems, seconds, useCopy, useFindShortcut, useRemembered, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableSort } from './Page';
@@ -128,7 +127,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="GraphQL" org={null}>
-        <NoConnection Icon={GraphqlIcon} what="run GraphQL queries" />
+        <NoConnection what="run GraphQL queries" />
       </PageShell>
     );
   }

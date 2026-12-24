@@ -295,7 +295,7 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
                     autoComplete="off"
                     autoCorrect="off"
                     autoCapitalize="off"
-                    style={{ ...fieldStyle(t), height: 32, padding: '0 10px', fontSize: 13, fontFamily: t.mono }}
+                    style={{ ...fieldStyle(t), height: 28, padding: '0 10px', fontSize: 13, fontFamily: t.mono }}
                   />
                   <Hint>A SOQL condition. Leave it empty to export every record.</Hint>
                 </Labeled>

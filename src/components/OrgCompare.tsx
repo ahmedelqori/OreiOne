@@ -2,7 +2,6 @@
 // details, Apex coverage, limits, licenses and installed packages matched up so
 // the differences stand out. It only reads, from both orgs.
 
-import { ArrowLeftRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { KINDS, type ToneKey } from '../lib/orgs';
 import { amount, pctText, usageTone, type InstalledPackage, type License, type Licenses, type OrgLimit, type Overview } from '../lib/orginfo';
@@ -60,7 +59,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
   const head = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-        <KindAvatar kind={a.kind} size={18} letter radius="5px" />
+        <KindAvatar kind={a.kind} size={18} />
         <strong>{a.name}</strong>
       </span>
       <span style={{ fontSize: 13, color: t.text2 }}>compared with</span>
@@ -74,8 +73,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
 
   if (!b || !sideB) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, flex: '1 1 auto', padding: '48px 24px', textAlign: 'center' }}>
-        <ArrowLeftRight size={26} strokeWidth={1.6} color={t.text2} aria-hidden />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, flex: '1 1 auto', padding: '48px 24px', textAlign: 'left' }}>
         <strong style={{ fontSize: 15 }}>Compare {a.name} with another org</strong>
         <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>See what each org is, its Apex coverage, limits, licenses and installed packages side by side. Useful before a deploy, or to check that a sandbox still matches production. It only reads.</span>
         {picker}
@@ -240,11 +238,11 @@ function Section<P extends { key: string; state: string }>({
 function Grid({ a, b, head, note = true, children }: { a: Org; b: Org; head: string; note?: boolean; children: ReactNode }) {
   const { t } = useUi();
   const cols = note ? 'minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(96px, 0.75fr)' : 'minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr)';
-  const th = { fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase' as const, letterSpacing: '0.04em', whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 20, padding: '0 14px 6px 0' };
+  const th = { fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 20, padding: '0 14px 6px 0' };
   const org = (o: Org) => (
     <span role="columnheader" style={{ ...th, paddingRight: note ? 14 : 16 }} title={`${o.name} · ${KINDS[o.kind].label}`}>
-      <KindAvatar kind={o.kind} size={14} letter radius="4px" />
-      <span style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
+      <KindAvatar kind={o.kind} size={14} />
+      <span style={{ fontSize: 12, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
     </span>
   );
   return (
@@ -323,7 +321,7 @@ function CoverageCell({ c }: { c: CoverageRow | null }) {
   if (!c) return <Missing />;
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-      <span style={{ fontSize: 13, fontWeight: 700, color: tone(coverageTone(c.pct))[1], fontVariantNumeric: 'tabular-nums' }}>{c.pct}%</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: tone(coverageTone(c.pct))[1], fontVariantNumeric: 'tabular-nums' }}>{c.pct}%</span>
       <span style={{ fontSize: 11.5, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
         {c.covered.toLocaleString()} of {c.total.toLocaleString()} lines
       </span>

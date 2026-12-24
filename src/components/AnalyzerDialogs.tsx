@@ -41,7 +41,7 @@ function DialogHead({ id, title, sub, onClose }: { id: string; title: string; su
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 12px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
@@ -192,7 +192,7 @@ export function RulesDialog({
       </div>
       <div style={{ margin: '0 24px', height: 'min(52vh, 460px)', overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
         {!rules ? (
-          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20, textAlign: 'center', fontSize: 13, color: t.text2 }}>
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 20, textAlign: 'left', fontSize: 13, color: t.text2 }}>
             {error ? (
               <div style={{ width: '100%', maxWidth: 520, textAlign: 'left' }}>
                 <ErrorAlert
@@ -213,7 +213,7 @@ export function RulesDialog({
             )}
           </div>
         ) : !shown.length ? (
-          <div style={{ padding: '32px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>No rules match.</div>
+          <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No rules match.</div>
         ) : (
           <>
             {shown.slice(0, limit).map((r) => {
@@ -223,7 +223,7 @@ export function RulesDialog({
               return <RuleRow key={key} r={r} runs={runs} locked={lockedOn} lockedWhy={configFile ? `Turn it off in ${configFile}` : ''} changed={changed(r)} severity={ov[r.engine]?.[r.name]?.severity ?? r.severity} canRate={!useYml} onToggle={() => toggle(r)} onSeverity={(n) => setOverride(r, { severity: n })} />;
             })}
             {shown.length > limit && (
-              <div style={{ padding: 10, textAlign: 'center' }}>
+              <div style={{ padding: 10, textAlign: 'left' }}>
                 <SecondaryButton onClick={() => setLimit((n) => n + SHOW_RULES)} style={{ height: 28, fontSize: 12.5 }}>
                   Show {Math.min(SHOW_RULES, shown.length - limit).toLocaleString()} more
                 </SecondaryButton>
@@ -365,7 +365,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 14, borderTop: `1px solid ${t.divider}` }}>
       <div>
-        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>{title}</h3>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{title}</h3>
         {hint && <span style={{ fontSize: 12, color: t.text2 }}>{hint}</span>}
       </div>
       {children}
@@ -558,7 +558,7 @@ function RegexRules({ rules, onChange }: { rules: RegexRuleForm[]; onChange: (r:
                   ))}
                 </select>
               </Field>
-              <IconButton label={`Remove ${r.name || 'this rule'}`} onClick={() => onChange(rules.filter((_, j) => j !== i))} style={{ flex: '0 0 auto', width: 32, height: 32 }}>
+              <IconButton label={`Remove ${r.name || 'this rule'}`} onClick={() => onChange(rules.filter((_, j) => j !== i))} style={{ flex: '0 0 auto', width: 28, height: 28 }}>
                 <Trash2 size={14} strokeWidth={2} />
               </IconButton>
             </div>

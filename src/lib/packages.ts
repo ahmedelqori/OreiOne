@@ -1,7 +1,7 @@
 // Packages: a Dev Hub's packages and versions, version builds and installs, as
 // the core returns them (see packages.rs), and what the page works out from them.
 
-import type { ToneKey } from '../theme/tokens';
+import type { ToneKey } from './orgs';
 import type { PackageDir } from './analyzer';
 
 export type PackageType = 'Managed' | 'Unlocked';

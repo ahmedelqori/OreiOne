@@ -1,7 +1,7 @@
 // Small shared building blocks, styled from the design tokens.
 
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { Building2, Code, Copy, Hourglass, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useUi } from '../theme/theme';
 import { useStore } from '../state/store';
 import { KINDS, STATUS, type ToneKey } from '../lib/orgs';
@@ -18,8 +18,8 @@ export function PrimaryButton({ style, children, danger, ...rest }: BtnProps & {
       type="button"
       {...rest}
       style={{
-        height: 32,
-        padding: '0 16px',
+        height: 28,
+        padding: '0 12px',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -27,7 +27,6 @@ export function PrimaryButton({ style, children, danger, ...rest }: BtnProps & {
         border: 0,
         borderRadius: t.btnRadius,
         background: danger ? t.dangerFill : t.accent,
-        boxShadow: t.primaryShadow,
         color: '#ffffff',
         fontSize: 13,
         fontWeight: 600,
@@ -47,8 +46,8 @@ export function SecondaryButton({ style, children, danger, ...rest }: BtnProps &
       type="button"
       {...rest}
       style={{
-        height: 32,
-        padding: '0 14px',
+        height: 28,
+        padding: '0 12px',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -56,7 +55,6 @@ export function SecondaryButton({ style, children, danger, ...rest }: BtnProps &
         borderRadius: t.btnRadius,
         border: t.btnBorder,
         background: t.btnBg,
-        boxShadow: t.btnShadow,
         color: danger ? t.danger : t.text,
         fontSize: 13,
         fontWeight: danger ? 600 : 500,
@@ -78,8 +76,8 @@ export function IconButton({ style, children, label, ...rest }: BtnProps & { lab
       title={label}
       {...rest}
       style={{
-        width: 30,
-        height: 30,
+        width: 28,
+        height: 28,
         padding: 0,
         display: 'inline-flex',
         alignItems: 'center',
@@ -147,18 +145,20 @@ export function Switch({ on, onClick, title, hint, disabled }: { on: boolean; on
 
 export function SwitchTrack({ sw }: { on: boolean; sw: ReturnType<ReturnType<typeof useUi>['switchStyle']> }) {
   return (
-    <span aria-hidden style={{ position: 'relative', flex: '0 0 auto', boxSizing: 'border-box', width: sw.w, height: sw.h, borderRadius: 999, background: sw.bg, border: sw.border }}>
+    <span aria-hidden style={{ position: 'relative', flex: '0 0 auto', boxSizing: 'border-box', width: sw.w, height: sw.h, borderRadius: 4, background: sw.bg, border: sw.border }}>
       <span style={{ position: 'absolute', top: sw.top, left: sw.left, width: sw.k, height: sw.k, borderRadius: '50%', background: sw.kbg, boxShadow: sw.ksh, transition: 'left 0.15s' }} />
     </span>
   );
 }
 
-export function StatusPill({ status, label }: { status: StatusKey; label: string }) {
+/** What state a connection is in: a dot and words, coloured only when it needs attention. */
+export function StatusText({ status, label }: { status: StatusKey; label: string }) {
   const { t, tone } = useUi();
   const meta = STATUS[status];
-  const [bg, fg, dot] = tone(meta.tone);
+  const [, fg, dot] = tone(meta.tone);
+  const calm = meta.busy || meta.tone === 'green' || meta.tone === 'gray' || meta.tone === 'slate';
   return (
-    <span title={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, maxWidth: '100%', boxSizing: 'border-box', padding: '0 9px', borderRadius: t.pillRadius, background: bg, color: fg, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+    <span title={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', color: calm ? t.text2 : fg, fontSize: 12.5, whiteSpace: 'nowrap' }}>
       {meta.busy ? <Spinner size={9} /> : <span aria-hidden style={{ flex: '0 0 auto', width: 7, height: 7, borderRadius: '50%', background: dot }} />}
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
     </span>
@@ -170,44 +170,24 @@ export function StatusDot({ status, size = 7 }: { status: StatusKey; size?: numb
   return <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: '50%', background: tone(STATUS[status].tone as ToneKey)[2] }} />;
 }
 
-export function Chip({ children, solid }: { children: ReactNode; solid?: boolean }) {
+/** A short fact beside a name: "Dev Hub", "In pool". */
+export function Chip({ children }: { children: ReactNode }) {
   const { t } = useUi();
-  return (
-    <span style={{ flex: '0 0 auto', fontSize: 10.5, fontWeight: 600, padding: solid ? '1px 7px' : '1px 6px', borderRadius: t.pillRadius, background: solid ? t.accent : t.chipBg, color: solid ? '#ffffff' : t.accentText }}>
-      {children}
-    </span>
-  );
+  return <span style={{ flex: '0 0 auto', padding: '0 5px', border: `1px solid ${t.divider}`, borderRadius: t.pillRadius, color: t.text2, fontSize: 11, lineHeight: '16px', whiteSpace: 'nowrap' }}>{children}</span>;
 }
 
-export function KindIcon({ kind, size = 16 }: { kind: Kind; size?: number }) {
-  const p = { size, strokeWidth: 1.9, 'aria-hidden': true } as const;
-  if (kind === 'prod') return <Building2 {...p} />;
-  if (kind === 'dev') return <Code {...p} />;
-  if (kind === 'sandbox') return <Copy {...p} />;
-  return <Hourglass {...p} />;
-}
-
-export function KindAvatar({ kind, size = 30, letter, radius }: { kind: Kind; size?: number; letter?: boolean; radius?: string }) {
+/** The kind of org as a lettered square, the way Xcode marks symbols. */
+export function KindAvatar({ kind, size = 18 }: { kind: Kind; size?: number }) {
   const { t } = useUi();
+  const px = Math.min(size, 22);
   return (
     <span
       aria-hidden
-      style={{
-        flex: '0 0 auto',
-        width: size,
-        height: size,
-        borderRadius: radius ?? t.avatarRadius,
-        background: KINDS[kind].color,
-        color: '#ffffff',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: size >= 36 ? 15 : size >= 28 ? 13 : size >= 20 ? 11.5 : 10,
-        fontWeight: 700,
-      }}
+      title={KINDS[kind].label}
+      style={{ flex: '0 0 auto', width: px, height: px, borderRadius: t.avatarRadius, background: KINDS[kind].color, color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(px * 0.62), fontWeight: 600 }}
     >
       {/* The letter's box is trimmed to its capital height, so it sits in the exact middle. */}
-      {letter ? <span className="od-letter">{KINDS[kind].initial}</span> : <KindIcon kind={kind} size={Math.round(size * 0.53)} />}
+      <span className="od-letter">{KINDS[kind].initial}</span>
     </span>
   );
 }
@@ -250,12 +230,11 @@ export const srOnly: CSSProperties = { position: 'absolute', width: 1, height: 1
 
 export function fieldStyle(t: ReturnType<typeof useUi>['t']): CSSProperties {
   return {
-    height: 32,
+    height: 28,
     boxSizing: 'border-box',
     padding: '0 10px',
     borderRadius: t.fieldRadius,
     border: t.fieldBorder,
-    boxShadow: t.fieldUnderline,
     background: t.fieldBg,
     color: t.text,
     fontSize: 13,
@@ -283,10 +262,8 @@ export function Popover({ label, children, style }: { label: string; children: R
         background: t.glassBgStrong,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
-        backdropFilter: t.glassBlur,
-        WebkitBackdropFilter: t.glassBlur,
         color: t.text,
-        animation: 'od-in 0.18s ease-out',
+        animation: 'od-in 0.1s ease-out',
         ...style,
       }}
     >

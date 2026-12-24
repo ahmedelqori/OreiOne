@@ -3,7 +3,7 @@
 // It checks both orgs first (only reading), then creates what's new and updates what
 // differs and is ticked, one asset at a time, after asking. The core does the work (src-tauri/src/tableau.rs).
 
-import { ArrowLeft, ChartNoAxesCombined, RefreshCw, Square } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { KINDS } from '../lib/orgs';
@@ -49,7 +49,7 @@ export function TableauView({ visible }: { visible: boolean }) {
           {plan && <Checked visible={visible} plan={plan} onBack={() => setPlan(null)} />}
         </div>
       ) : (
-        <NoConnection Icon={ChartNoAxesCombined} what="move Tableau Next assets" />
+        <NoConnection what="move Tableau Next assets" />
       )}
     </PageShell>
   );

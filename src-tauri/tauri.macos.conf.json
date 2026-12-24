@@ -9,15 +9,10 @@
         "height": 820,
         "minWidth": 900,
         "minHeight": 600,
-        "transparent": true,
         "center": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 20, "y": 32 },
-        "windowEffects": {
-          "effects": ["liquidGlassRegular", "sidebar"],
-          "state": "followsWindowActiveState"
-        }
+        "trafficLightPosition": { "x": 20, "y": 25 }
       }
     ]
   }

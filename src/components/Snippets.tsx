@@ -240,7 +240,7 @@ function SavedPopover({
       )}
 
       {mine.length > 0 && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, boxShadow: t.fieldUnderline, color: t.text2 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
           <Search size={13} strokeWidth={2} aria-hidden />
           <span style={srOnly}>Search {k.title.toLowerCase()}</span>
           <input
@@ -276,8 +276,8 @@ function SavedPopover({
         {shown.map((sn) => (
           <SnippetRow key={sn.id} sn={sn} current={match?.id === sn.id} onLoad={() => onLoad(sn)} onDeleted={() => onDeleted(sn.id)} />
         ))}
-        {!mine.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, lineHeight: 1.45, color: t.text2, textAlign: 'center' }}>Nothing saved yet. Saved {k.one === 'script' ? 'scripts' : 'queries'} show here, ready to open on any connection.</div>}
-        {mine.length > 0 && !shown.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, color: t.text2, textAlign: 'center', overflowWrap: 'anywhere' }}>Nothing saved matches “{search.trim()}”.</div>}
+        {!mine.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, lineHeight: 1.45, color: t.text2, textAlign: 'left' }}>Nothing saved yet. Saved {k.one === 'script' ? 'scripts' : 'queries'} show here, ready to open on any connection.</div>}
+        {mine.length > 0 && !shown.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, color: t.text2, textAlign: 'left', overflowWrap: 'anywhere' }}>Nothing saved matches “{search.trim()}”.</div>}
       </div>
     </Popover>
   );
@@ -348,12 +348,12 @@ function SaveForm({ kind, text, tooling, name, setName, onDone }: { kind: Snippe
           autoComplete="off"
           aria-invalid={!!error}
           aria-describedby="od-snip-hint"
-          style={{ ...fieldStyle(t), flex: '1 1 auto', height: 30, fontSize: 13 }}
+          style={{ ...fieldStyle(t), flex: '1 1 auto', height: 28, fontSize: 13 }}
         />
-        <SecondaryButton onClick={() => onDone(null)} style={{ flex: '0 0 auto', height: 30, fontSize: 12.5 }}>
+        <SecondaryButton onClick={() => onDone(null)} style={{ flex: '0 0 auto', height: 28, fontSize: 12.5 }}>
           Cancel
         </SecondaryButton>
-        <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 30, padding: '0 14px', fontSize: 12.5 }}>
+        <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 28, padding: '0 14px', fontSize: 12.5 }}>
           {busy && <Spinner size={11} />}
           {existing ? 'Update' : 'Save'}
         </PrimaryButton>

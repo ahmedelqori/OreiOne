@@ -3,7 +3,7 @@
 // lines), and the debug log of the last run, with a switch to show only
 // System.debug lines.
 
-import { CircleCheck, Copy, Download, Pin, PinOff, Plus, Search, SquareCode, TriangleAlert, X } from 'lucide-react';
+import { CircleCheck, Copy, Download, Pin, PinOff, Plus, Search, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { completeApex, opensApexSuggestions } from '../lib/apex-complete';
 import { formatApex } from '../lib/format';
@@ -143,7 +143,7 @@ export function ApexView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Anonymous Apex" org={null}>
-        <NoConnection Icon={SquareCode} what="run Apex" />
+        <NoConnection what="run Apex" />
       </PageShell>
     );
   }
@@ -254,7 +254,7 @@ export function ApexView({ visible }: { visible: boolean }) {
     alignItems: 'center',
     gap: 6,
     maxWidth: 200,
-    height: 30,
+    height: 28,
     padding: '0 6px 0 10px',
     borderRadius: t.btnRadius,
     background: on ? t.contentBg : 'transparent',
@@ -341,7 +341,7 @@ export function ApexView({ visible }: { visible: boolean }) {
               );
             })}
           </div>
-          <button type="button" className="od-act" onClick={() => addTab()} aria-label="New script tab" title="New tab" style={{ flex: '0 0 auto', width: 30, height: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text2 }}>
+          <button type="button" className="od-act" onClick={() => addTab()} aria-label="New script tab" title="New tab" style={{ flex: '0 0 auto', width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text2 }}>
             <Plus size={16} strokeWidth={2} aria-hidden />
           </button>
 
@@ -556,7 +556,7 @@ function TabMenu({ x, y, tab, others, onClose, onPin, onRename, onDuplicate, onC
         if (e.key === 'ArrowDown') list[(i + 1) % list.length]?.focus();
         if (e.key === 'ArrowUp') list[(i - 1 + list.length) % list.length]?.focus();
       }}
-      style={{ position: 'absolute', zIndex: 9, left: x, top: y, width: 200, padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, backdropFilter: t.glassBlur, WebkitBackdropFilter: t.glassBlur }}
+      style={{ position: 'absolute', zIndex: 9, left: x, top: y, width: 200, padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow }}
     >
       {item(tab.pinned ? 'Unpin tab' : 'Pin tab', () => onPin(!tab.pinned), false, first)}
       {item('Rename…', onRename)}
@@ -673,7 +673,7 @@ export function DebugLines({ entries, onGoTo }: { entries: LogEntry[]; onGoTo?: 
             ) : (
               <span style={{ flex: '0 0 auto', width: 52 }} />
             )}
-            <span style={{ flex: '0 0 auto', minWidth: 50, height: 18, marginTop: 1, padding: '0 6px', boxSizing: 'border-box', borderRadius: 4, background: bg, color: fg, fontSize: 10.5, fontWeight: 700, lineHeight: '18px', textAlign: 'center', letterSpacing: '0.02em' }}>{e.level}</span>
+            <span style={{ flex: '0 0 auto', minWidth: 50, height: 18, marginTop: 1, padding: '0 6px', boxSizing: 'border-box', borderRadius: 4, background: bg, color: fg, fontSize: 10.5, fontWeight: 600, lineHeight: '18px', textAlign: 'center' }}>{e.level}</span>
             <span style={{ flex: '1 1 auto', minWidth: 0, fontFamily: t.mono, fontSize: 12.5, lineHeight: '20px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: t.text }}>{e.text}</span>
           </li>
         );
@@ -702,7 +702,7 @@ export function FullLog({ entries, focus }: { entries: LogEntry[]; focus?: numbe
   return (
     <pre ref={box} style={{ margin: 0, padding: '8px 12px', fontFamily: t.mono, fontSize: 12, lineHeight: 1.55, color: t.text, userSelect: 'text', WebkitUserSelect: 'text', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
       {entries.map((e) => (
-        <div key={e.n} data-n={e.n} style={{ background: e.n === focus ? t.selBg : e.event === 'FATAL_ERROR' || e.event === 'EXCEPTION_THROWN' ? (dark ? 'rgba(255,69,58,0.12)' : 'rgba(224,68,58,0.07)') : undefined, borderRadius: e.n === focus ? 4 : undefined }}>
+        <div key={e.n} data-n={e.n} style={{ background: e.n === focus ? t.chipBg : e.event === 'FATAL_ERROR' || e.event === 'EXCEPTION_THROWN' ? (dark ? 'rgba(255,69,58,0.12)' : 'rgba(224,68,58,0.07)') : undefined, borderRadius: e.n === focus ? 4 : undefined }}>
           {e.time && <span style={{ color: t.text2 }}>{e.time} </span>}
           {e.event && <span style={{ color: color(e.event), fontWeight: e.event === 'USER_DEBUG' || e.event === 'FATAL_ERROR' ? 700 : 500 }}>{e.event}</span>}
           {e.event ? (e.text ? ` ${e.event === 'USER_DEBUG' ? `[${e.line ?? ''}] ${e.level} ${e.text}` : e.text}` : '') : <span style={{ color: t.text2 }}>{e.text}</span>}

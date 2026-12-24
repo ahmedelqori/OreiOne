@@ -129,7 +129,7 @@ export function CopyPanel({ visible, org, prefs, save }: { visible: boolean; org
 function Between({ from, to, toOrg }: { from: string; to: string; toOrg?: Org }) {
   const { t } = useUi();
   return (
-    <h2 style={{ margin: '0 0 -10px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 17, fontWeight: 700 }}>
+    <h2 style={{ margin: '0 0 -10px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 17, fontWeight: 600 }}>
       <span>{from}</span>
       <ArrowRight size={16} strokeWidth={2.2} role="img" aria-label="to" style={{ color: t.text2 }} />
       <span>{to}</span>
@@ -271,10 +271,10 @@ function Setup({
                   autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="off"
-                  style={{ ...fieldStyle(t), height: 32, padding: '0 10px', fontSize: 13, fontFamily: t.mono }}
+                  style={{ ...fieldStyle(t), height: 28, padding: '0 10px', fontSize: 13, fontFamily: t.mono }}
                 />
               </Labeled>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, fontSize: 13 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, fontSize: 13 }}>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                   <input type="checkbox" checked={draft.newestOnly} onChange={() => change({ newestOnly: !draft.newestOnly })} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
                   Only the newest
@@ -486,7 +486,7 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
           <strong style={{ fontSize: 14 }}>{checking ? 'Checking what would be copied' : `Copying to ${s.toName}`}</strong>
           <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{copyPhaseText(s)}</span>
         </span>
-        {!checking && <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>}
+        {!checking && <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>}
         <SecondaryButton
           onClick={() => {
             setStopping(true);
@@ -568,7 +568,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
         </Note>
       )}
       <div role="table" aria-label="What would be copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: CHECKED_COLUMNS, gap: 18, alignItems: 'center', padding: '8px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: CHECKED_COLUMNS, gap: 18, alignItems: 'center', padding: '8px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader">Add new</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
@@ -773,7 +773,7 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
       <div role="table" aria-label="What was copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={right}>
             Added

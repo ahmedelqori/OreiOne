@@ -463,7 +463,7 @@ export function DeployView({ visible }: { visible: boolean }) {
   if (!active) {
     return (
       <PageShell visible={visible} title="Deploy & Retrieve" org={null}>
-        <NoConnection Icon={CloudUpload} what="deploy to it or retrieve from it" />
+        <NoConnection what="deploy to it or retrieve from it" />
       </PageShell>
     );
   }
@@ -590,10 +590,9 @@ export function DeployView({ visible }: { visible: boolean }) {
     else if (!compared || compared.org !== org)
       panelBody = (
         <Centered>
-          <ArrowLeftRight size={28} strokeWidth={1.6} color={t.text2} aria-hidden />
           <strong style={{ fontSize: 14 }}>{dir === 'deploy' ? `See what the deploy changes in ${active.name}` : `See what the retrieve changes in your project`}</strong>
           <span style={{ maxWidth: 440, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Compare gets the org’s copy of each picked item and shows every file that differs, line by line. Nothing changes in the org or in your project.</span>
-          <PrimaryButton onClick={compare} disabled={!count || !projectPath} title={!count ? 'Pick something first' : undefined} style={{ height: 30 }}>
+          <PrimaryButton onClick={compare} disabled={!count || !projectPath} title={!count ? 'Pick something first' : undefined} style={{ height: 28 }}>
             <ArrowLeftRight size={14} strokeWidth={2.2} aria-hidden />
             Compare {count ? `${count.toLocaleString()} ${count === 1 ? 'item' : 'items'}` : ''}
           </PrimaryButton>
@@ -675,22 +674,22 @@ export function DeployView({ visible }: { visible: boolean }) {
       />
       <span style={{ flex: 1 }} />
       {count > 0 && (
-        <SecondaryButton onClick={() => setPicked({})} title="Unpick everything" style={{ height: 30, fontSize: 12.5 }}>
+        <SecondaryButton onClick={() => setPicked({})} title="Unpick everything" style={{ height: 28, fontSize: 12.5 }}>
           <Eraser size={13} strokeWidth={2} aria-hidden />
           Clear
         </SecondaryButton>
       )}
-      <SecondaryButton onClick={compare} disabled={!count || !projectPath || comparing} title={!count ? 'Pick something first' : `Compare with ${active.name}`} style={{ height: 30 }}>
+      <SecondaryButton onClick={compare} disabled={!count || !projectPath || comparing} title={!count ? 'Pick something first' : `Compare with ${active.name}`} style={{ height: 28 }}>
         <ArrowLeftRight size={14} strokeWidth={2.2} aria-hidden />
         Compare
       </SecondaryButton>
       {dir === 'deploy' ? (
-        <PrimaryButton onClick={() => setDialog('deploy')} disabled={!count || !projectPath || !!busy} title={!count ? 'Pick something first' : undefined} style={{ height: 30 }}>
+        <PrimaryButton onClick={() => setDialog('deploy')} disabled={!count || !projectPath || !!busy} title={!count ? 'Pick something first' : undefined} style={{ height: 28 }}>
           <CloudUpload size={14} strokeWidth={2.2} aria-hidden />
           Deploy…
         </PrimaryButton>
       ) : (
-        <PrimaryButton onClick={() => setDialog('retrieve')} disabled={!count || !projectPath || !!busy} title={!count ? 'Pick something first' : undefined} style={{ height: 30 }}>
+        <PrimaryButton onClick={() => setDialog('retrieve')} disabled={!count || !projectPath || !!busy} title={!count ? 'Pick something first' : undefined} style={{ height: 28 }}>
           <CloudDownload size={14} strokeWidth={2.2} aria-hidden />
           Retrieve…
         </PrimaryButton>
@@ -703,7 +702,6 @@ export function DeployView({ visible }: { visible: boolean }) {
   else if (!project && !opening)
     body = (
       <Centered>
-        <FolderOpen size={30} strokeWidth={1.6} color={t.text2} aria-hidden />
         <strong style={{ fontSize: 15 }}>Choose your project folder</strong>
         <span style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Deploys send components from your Salesforce DX project to {active.name}, and retrieves bring them back into it. Pick the folder with sfdx-project.json.</span>
         <ProjectChip project={null} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />
@@ -763,7 +761,7 @@ export function DeployView({ visible }: { visible: boolean }) {
       {askDiscard && editing && (
         <Modal onClose={() => setAskDiscard(null)} labelledBy="od-discard" width={420}>
           <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 id="od-discard" style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+            <h2 id="od-discard" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
               Discard your edits to {fileName(editing)}?
             </h2>
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>They aren’t saved to the file yet.</p>
@@ -805,7 +803,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 }
 
 function Centered({ children }: { children: ReactNode }) {
-  return <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '28px 18px', textAlign: 'center' }}>{children}</div>;
+  return <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left' }}>{children}</div>;
 }
 
 function ProjectChip({ project, opening, error, recent, onOpen }: { project: Project | null; opening: boolean; error: string | null; recent: string[]; onOpen: (p: string) => void }) {
@@ -825,7 +823,7 @@ function ProjectChip({ project, opening, error, recent, onOpen }: { project: Pro
   const others = recent.filter((r) => r !== project?.path);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 30, padding: '0 4px 0 10px', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, minWidth: 0, maxWidth: 420 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 28, padding: '0 4px 0 10px', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, minWidth: 0, maxWidth: 420 }}>
         {opening ? <Spinner size={13} /> : <FolderOpen size={15} strokeWidth={1.8} aria-hidden style={{ color: t.accentText, flex: '0 0 auto' }} />}
         <span title={project?.path} style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6, whiteSpace: 'nowrap', overflow: 'hidden' }}>
           <strong style={{ fontSize: 13, fontWeight: 600 }}>{project ? project.name : 'No project'}</strong>
@@ -848,7 +846,6 @@ function PickedPanel({ picked, onChange, version, dir }: { picked: Picked; onCha
   if (!items.length) {
     return (
       <Centered>
-        <FileCode2 size={28} strokeWidth={1.6} color={t.text2} aria-hidden />
         <strong style={{ fontSize: 14 }}>{dir === 'deploy' ? 'Pick what to deploy' : 'Pick what to retrieve'}</strong>
         <ol style={{ maxWidth: 440, margin: 0, paddingLeft: 20, textAlign: 'left', fontSize: 12.5, lineHeight: 1.6, color: t.text2 }}>
           <li>Tick components on the left, from the project or the org, or open a package.xml.</li>
@@ -901,7 +898,7 @@ function PickedPanel({ picked, onChange, version, dir }: { picked: Picked; onCha
         <button type="button" className="od-act" onClick={() => setShowXml((v) => !v)} style={{ alignSelf: 'flex-start', height: 24, padding: '0 6px', margin: '0 -6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
           {showXml ? 'Hide the package.xml' : 'Show as package.xml'}
         </button>
-        {showXml && <pre style={{ margin: 0, padding: '10px 12px', borderRadius: 8, background: t.codeBg, fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{manifestXml(items, version)}</pre>}
+        {showXml && <pre style={{ margin: 0, padding: '10px 12px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{manifestXml(items, version)}</pre>}
       </div>
     </div>
   );
@@ -1023,7 +1020,7 @@ function DialogHead({ id, title, sub, onClose }: { id: string; title: string; su
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
         {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
@@ -1079,7 +1076,7 @@ function DeployDialog({ org, project, items, count, version, prefs, savePrefs, c
           <label htmlFor="od-d-level" style={{ fontSize: 12.5, fontWeight: 600 }}>
             Apex tests
           </label>
-          <select id="od-d-level" value={level} onChange={(e) => savePrefs({ testLevel: e.target.value as TestLevel })} style={{ ...fieldStyle(t), height: 32 }}>
+          <select id="od-d-level" value={level} onChange={(e) => savePrefs({ testLevel: e.target.value as TestLevel })} style={{ ...fieldStyle(t), height: 28 }}>
             {TEST_LEVELS.map((l) => (
               <option key={l.value} value={l.value}>
                 {l.label}

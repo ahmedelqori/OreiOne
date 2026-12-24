@@ -1,7 +1,7 @@
 // The results side of the Code Analyzer page: ready to scan, scanning, and the
 // violations, grouped, filtered and each with the code around it.
 
-import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, Copy, ExternalLink, FileCode2, FileText, FolderOpen, Info, Lightbulb, ScanSearch, SlidersHorizontal, TriangleAlert, Wrench } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Copy, ExternalLink, FileCode2, FileText, FolderOpen, Info, Lightbulb, ScanSearch, SlidersHorizontal, TriangleAlert, Wrench } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ENGINES,
@@ -68,16 +68,6 @@ export function useWidth(initial = 1200): [(el: HTMLDivElement | null) => void, 
   return [ref, width];
 }
 
-export function EmptyIcon({ children, tone: toneKey }: { children: ReactNode; tone?: 'green' }) {
-  const { t, tone } = useUi();
-  const [bg, fg] = toneKey ? tone(toneKey) : [t.chipBg, t.accentText];
-  return (
-    <span aria-hidden style={{ width: 56, height: 56, borderRadius: t.avatarRadiusLg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: bg, color: fg }}>
-      {children}
-    </span>
-  );
-}
-
 const names = (keys: EngineKey[]) => {
   const l = keys.map(engineLabel);
   return l.length <= 1 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
@@ -136,13 +126,10 @@ export function ResultsPanel({
       {done ? (
         <Done key={done.at} done={done} group={group} onGroup={onGroup} onOptions={onOptions} />
       ) : (
-        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '32px 20px', textAlign: 'center', overflow: 'auto' }}>
-          <EmptyIcon>
-            <ScanSearch size={28} strokeWidth={1.7} />
-          </EmptyIcon>
+        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '16px 18px', textAlign: 'left', overflow: 'auto' }}>
           <strong style={{ fontSize: 16 }}>Ready to scan {project.name}</strong>
           {input && <span style={{ fontSize: 13, color: t.text2 }}>{planText(input, engines, ruleSet)}</span>}
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 480 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 480 }}>
             {engines.map((k) => (
               <Badge key={k} tone="slate">
                 {engineLabel(k)}
@@ -185,7 +172,7 @@ function Running({ run, onStop }: { run: Extract<RunState, { state: 'running' }>
       <div style={{ padding: '6px 0 0' }}>
         <Working />
       </div>
-      <div role="status" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '32px 20px', textAlign: 'center' }}>
+      <div role="status" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left' }}>
         <Spinner size={30} width={3} />
         <strong style={{ fontSize: 16 }}>Scanning {run.project}…</strong>
         <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
@@ -274,10 +261,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
       ))}
 
       {!r.total ? (
-        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '32px 20px', textAlign: 'center' }}>
-          <EmptyIcon tone="green">
-            <CircleCheck size={28} strokeWidth={1.8} />
-          </EmptyIcon>
+        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '16px 18px', textAlign: 'left' }}>
           <strong style={{ fontSize: 16 }}>No violations found</strong>
           <span style={{ maxWidth: 420, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
             {r.problems.length ? `The engines that ran found nothing in ${done.project}. Fix what stopped the others, then scan again.` : `${names(done.engines)} found nothing to fix in ${done.project}.`}
@@ -325,7 +309,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
             {(side || !detailOnly || !picked) && (
               <div role="tree" aria-label="Violations" style={{ flex: side ? '0 0 42%' : '1 1 auto', minWidth: side ? 250 : 0, maxWidth: side ? 460 : undefined, overflow: 'auto', borderRight: side ? `1px solid ${t.divider}` : undefined }}>
                 {!shown.length ? (
-                  <div style={{ padding: '32px 16px', textAlign: 'center', fontSize: 13, color: t.text2 }}>No violations match these filters.</div>
+                  <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No violations match these filters.</div>
                 ) : (
                   groups.map((g) => {
                     if (rows >= limit) return null;
@@ -367,7 +351,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
                   })
                 )}
                 {rows >= limit && shown.length > limit && (
-                  <div style={{ padding: 10, textAlign: 'center' }}>
+                  <div style={{ padding: 10, textAlign: 'left' }}>
                     <SecondaryButton onClick={() => setLimit((n) => n + SHOW_ROWS)} style={{ height: 28, fontSize: 12.5 }}>
                       Show more
                     </SecondaryButton>
@@ -415,11 +399,11 @@ function SeverityTile({ n, count, on, onClick }: { n: Severity; count: number; o
         textAlign: 'left',
       }}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: t.text2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: dot }} />
         {severityLabel(n)}
       </span>
-      <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', color: count ? fg : t.text2 }}>{count.toLocaleString()}</span>
+      <span style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', color: count ? fg : t.text2 }}>{count.toLocaleString()}</span>
     </button>
   );
 }
@@ -544,7 +528,7 @@ function ViolationRow({ v, group, current, onClick }: { v: Violation; group: Gro
       aria-selected={current}
       onClick={onClick}
       className="od-row"
-      style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 9, padding: '7px 10px 7px 28px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', boxShadow: current ? `inset 2px 0 0 ${t.accent}` : undefined, color: t.text, textAlign: 'left' }}
+      style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: 9, padding: '7px 10px 7px 28px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}
     >
       <span aria-label={severityLabel(v.severity)} title={severityLabel(v.severity)} style={{ flex: '0 0 auto', width: 8, height: 8, marginTop: 5, borderRadius: '50%', background: dot }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -612,7 +596,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
         )}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 11.5, fontWeight: 700 }}>{severityLabel(v.severity)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 11.5, fontWeight: 600 }}>{severityLabel(v.severity)}</span>
             <span style={{ fontSize: 12, color: t.text2 }}>{engineLabel(v.engine)}</span>
             {v.tags
               .filter((x) => x !== 'Recommended')
@@ -623,14 +607,14 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
                 </span>
               ))}
           </div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{v.rule}</h2>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{v.rule}</h2>
         </div>
       </header>
 
       <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, userSelect: 'text', WebkitUserSelect: 'text', overflowWrap: 'anywhere' }}>{v.message || 'No message.'}</p>
 
       {file && (
-        <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 8, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 6, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
             <FileCode2 size={14} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
             <span title={file} style={{ flex: '1 1 120px', minWidth: 0, fontFamily: t.mono, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left', userSelect: 'text', WebkitUserSelect: 'text' }}>
@@ -679,7 +663,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
           }
         >
           {f.fixedCode ? (
-            <pre style={{ margin: 0, padding: '8px 10px', borderRadius: 8, background: tone('green')[0], fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre', overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{f.fixedCode}</pre>
+            <pre style={{ margin: 0, padding: '8px 10px', borderRadius: 6, background: tone('green')[0], fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre', overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{f.fixedCode}</pre>
           ) : (
             <span style={{ fontSize: 12.5, color: t.text2 }}>Remove {lineText(f.location).toLowerCase() || 'this code'}.</span>
           )}
@@ -721,7 +705,7 @@ function DetailSection({ title, aside, action, Icon, children }: { title: string
     <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {Icon && <Icon size={13} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />}
-        <h3 style={{ margin: 0, fontSize: 12.5, fontWeight: 700 }}>{title}</h3>
+        <h3 style={{ margin: 0, fontSize: 12.5, fontWeight: 600 }}>{title}</h3>
         {aside && <span style={{ fontSize: 12, color: t.text2 }}>{aside}</span>}
         <span style={{ flex: 1 }} />
         {action}

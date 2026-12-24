@@ -7,7 +7,6 @@ import {
   filterAssignments,
   filterGrantable,
   friendlyError,
-  initials,
   isSelf,
   isSystemUser,
   kindLabel,
@@ -227,14 +226,6 @@ describe('labels', () => {
     expect(userTypeLabel('CspLitePortal')).toBe('Customer');
     expect(userTypeLabel('AutomatedProcess')).toBe('System');
     expect(userTypeLabel('Something')).toBe('Something');
-  });
-
-  it('makes initials from names in any script', () => {
-    expect(initials('Maya Chen')).toBe('MC');
-    expect(initials('Ahmad')).toBe('A');
-    expect(initials('Jean-Luc  Picard')).toBe('JP');
-    expect(initials('Élodie Dubois')).toBe('ÉD');
-    expect(initials('   ')).toBe('?');
   });
 
   it('says how long ago someone last logged in', () => {
