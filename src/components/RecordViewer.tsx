@@ -7,7 +7,7 @@
 import { ArrowLeft, ArrowRight, Copy, ExternalLink, Pencil, RefreshCw, TriangleAlert } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { changesOf, copyText, draftOf, editKind, fieldMatches, groupFields, isEmpty, keyPrefix, placeErrors, prefixMap, recordTitle, saveOutcome, saveRequest, shownValue, type Change, type Draft } from '../lib/record-view';
+import { changesOf, copyText, draftOf, editKind, fieldMatches, groupFields, isEmpty, keyPrefix, linkNames, linkNamesQuery, nameFieldOf, placeErrors, prefixMap, recordTitle, saveOutcome, saveRequest, shownValue, type Change, type Draft } from '../lib/record-view';
 import type { FieldInfo, ObjectInfo } from '../lib/soql';
 import { errorText, isSfError, type Org, type ProductionOrg, type SfError } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
@@ -16,12 +16,11 @@ import { useUi } from '../theme/theme';
 import { Footer, Modal, Note } from './Dialogs';
 import { RunError, useCopy, useRemembered } from './Page';
 import { SearchField } from './Panels';
+import { GAP } from './Sidebar';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, fieldStyle } from './ui';
 
 /** The panel's width. A page leaves this much room on its right when the panel fits beside it. */
 export const PANEL_WIDTH = 440;
-/** Its gap to the window's edges, inside that width. */
-const EDGE = 8;
 
 export interface RecordRef {
   id: string;
@@ -141,6 +140,8 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
   /** A record asked for while there are unsaved changes, or 'close'. */
   const [pending, setPending] = useState<Viewing | 'close' | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
+  /** Names of the records this one links to, by field. */
+  const [names, setNames] = useState<{ of: Loaded; by: Record<string, string> } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [reloads, setReloads] = useState(0);
@@ -228,6 +229,23 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cur, reloads, org.username]);
+  // The linked records' names come after the fields. Without them the ids still show.
+  useEffect(() => {
+    const q = data && !data.tooling ? linkNamesQuery(data.object.name, String(data.record.Id ?? data.ref.id), data.object.fields, data.record) : null;
+    if (!data || !q) return;
+    let live = true;
+    act.tool(org, cmd.query(org.target, q, false, false), (b, target) => b.loyaltyRead(target, [q]), true).then(
+      (r) => {
+        const row = (r.result as { records?: unknown[] }[] | null)?.[0]?.records?.[0];
+        if (live) setNames({ of: data, by: linkNames(data.object.fields, data.record, row) });
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [cur]);
@@ -340,12 +358,17 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
 
   // Which fields show: those matching the filter, and empty ones only when asked, or when they can be filled in.
   const q = filter.trim();
+  const linkName = (f: FieldInfo) => (names && names.of === data ? names.by[f.name] : undefined);
+  // The heading already says the name and the id.
+  const nameField = info ? nameFieldOf(info.fields) : null;
+  const inHeading = (f: FieldInfo) => !q && !editing && (f.name === 'Id' || f === nameField);
   let hiddenEmpty = 0;
   const shownGroups = groups.map((g) => ({
     ...g,
     fields: g.fields.filter((f) => {
       const v = record?.[f.name];
-      if (!fieldMatches(f, shownValue(f, v).text, q)) return false;
+      if (inHeading(f)) return false;
+      if (!fieldMatches(f, `${shownValue(f, v).text} ${linkName(f) ?? ''}`, q)) return false;
       if (!prefs.empty && isEmpty(v) && !(editing && (editKind(f) || f.name in drafts))) {
         hiddenEmpty++;
         return false;
@@ -368,11 +391,11 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
       onKeyDown={onKeyDown}
       style={{
         position: 'absolute',
-        top: EDGE,
-        right: EDGE,
-        bottom: EDGE,
+        top: 0,
+        right: GAP,
+        bottom: GAP,
         zIndex: 4,
-        width: PANEL_WIDTH - EDGE,
+        width: PANEL_WIDTH - GAP,
         maxWidth: '100%',
         boxSizing: 'border-box',
         display: 'flex',
@@ -498,29 +521,33 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
               {shownGroups.map((g) =>
                 g.fields.length ? (
                   <section key={g.key} aria-label={g.label}>
-                    <h3 style={{ margin: '6px 0 2px', fontSize: 13, fontWeight: 600 }}>{g.label}</h3>
-                    {g.fields.map((f) => {
-                      const v = ready.record[f.name];
-                      const kind = editing ? editKind(f) : null;
-                      const errs = [...(kind && touched.has(f.name) && problems[f.name] ? [problems[f.name]] : []), ...(server?.byField[f.name] ?? [])];
-                      return (
-                        <FieldRow
-                          key={f.name}
-                          f={f}
-                          value={v}
-                          kind={kind}
-                          draft={kind ? (f.name in drafts ? drafts[f.name] : draftOf(f, v)) : ''}
-                          errors={errs.length ? errs.join(' ') : null}
-                          changed={changed.has(f.name)}
-                          links={!editing}
-                          tooling={ready.tooling}
-                          onDraft={onDraft}
-                          onBlur={onBlur}
-                          onOpen={onOpen}
-                          onCopy={onCopy}
-                        />
-                      );
-                    })}
+                    <h3 style={{ margin: '8px 0 6px', fontSize: 13, fontWeight: 600 }}>{g.label}</h3>
+                    <div style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
+                      {g.fields.map((f, i) => {
+                        const v = ready.record[f.name];
+                        const kind = editing ? editKind(f) : null;
+                        const errs = [...(kind && touched.has(f.name) && problems[f.name] ? [problems[f.name]] : []), ...(server?.byField[f.name] ?? [])];
+                        return (
+                          <FieldRow
+                            key={f.name}
+                            f={f}
+                            first={i === 0}
+                            value={v}
+                            name={linkName(f)}
+                            kind={kind}
+                            draft={kind ? (f.name in drafts ? drafts[f.name] : draftOf(f, v)) : ''}
+                            errors={errs.length ? errs.join(' ') : null}
+                            changed={changed.has(f.name)}
+                            links={!editing}
+                            tooling={ready.tooling}
+                            onDraft={onDraft}
+                            onBlur={onBlur}
+                            onOpen={onOpen}
+                            onCopy={onCopy}
+                          />
+                        );
+                      })}
+                    </div>
                   </section>
                 ) : null,
               )}
@@ -579,7 +606,9 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
 /** One field: its label and API name, and its value or, in Edit, a box to change it. */
 const FieldRow = memo(function FieldRow({
   f,
+  first,
   value,
+  name,
   kind,
   draft,
   errors,
@@ -592,7 +621,10 @@ const FieldRow = memo(function FieldRow({
   onCopy,
 }: {
   f: FieldInfo;
+  first: boolean;
   value: unknown;
+  /** What the linked record is called, for a lookup. */
+  name: string | undefined;
   kind: ReturnType<typeof editKind>;
   draft: Draft;
   errors: string | null;
@@ -610,13 +642,15 @@ const FieldRow = memo(function FieldRow({
   const shown = shownValue(f, value);
   const target = f.referenceTo?.length === 1 ? f.referenceTo[0] : null;
   return (
-    <div className="od-frow" style={{ display: 'grid', gridTemplateColumns: '132px minmax(0, 1fr)', gap: 12, padding: '7px 0', borderBottom: `1px solid ${t.divider}` }}>
+    <div className="od-frow" style={{ display: 'grid', gridTemplateColumns: '156px minmax(0, 1fr)', gap: 12, padding: '7px 10px 7px 12px', borderTop: first ? 0 : `1px solid ${t.divider}` }}>
       <div style={{ minWidth: 0 }}>
         <label htmlFor={kind ? inputId : undefined} style={{ display: 'block', fontSize: 12.5, lineHeight: 1.35, color: changed ? t.accentText : t.text2, fontWeight: changed ? 600 : 400, overflowWrap: 'anywhere' }}>
           {f.label || f.name}
           {kind && !f.nillable && kind !== 'checkbox' && <span aria-hidden> *</span>}
         </label>
-        <div style={{ marginTop: 1, fontFamily: t.mono, fontSize: 10.5, color: t.text2, opacity: 0.8, overflowWrap: 'anywhere', userSelect: 'text' }}>{f.name}</div>
+        <div title={f.name} style={{ marginTop: 1, fontFamily: t.mono, fontSize: 10.5, color: t.text2, opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text' }}>
+          {f.name}
+        </div>
       </div>
       <div style={{ minWidth: 0 }}>
         {kind ? (
@@ -636,13 +670,13 @@ const FieldRow = memo(function FieldRow({
               ) : f.type === 'reference' && typeof value === 'string' ? (
                 <>
                   {links ? (
-                    <button type="button" className="od-idlink" onClick={() => onOpen({ id: value, object: tooling ? null : target, tooling })} title="Show this record" style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontFamily: t.mono, fontSize: 12, textAlign: 'left' }}>
-                      {value}
+                    <button type="button" className="od-idlink" onClick={() => onOpen({ id: value, object: tooling ? null : target, tooling })} title="Show this record" style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, ...(name ? { fontSize: 13, lineHeight: 1.4 } : { fontFamily: t.mono, fontSize: 12 }), textAlign: 'left', overflowWrap: 'anywhere' }}>
+                      {name ?? value}
                     </button>
                   ) : (
-                    <span style={{ fontFamily: t.mono, fontSize: 12 }}>{value}</span>
+                    <span style={name ? undefined : { fontFamily: t.mono, fontSize: 12 }}>{name ?? value}</span>
                   )}
-                  {target && <span style={{ color: t.text2, fontSize: 12 }}> · {target}</span>}
+                  {name && <span style={{ display: 'block', fontFamily: t.mono, fontSize: 11, color: t.text2 }}>{value}</span>}
                 </>
               ) : f.type === 'id' ? (
                 <span style={{ fontFamily: t.mono, fontSize: 12 }}>{shown.text}</span>

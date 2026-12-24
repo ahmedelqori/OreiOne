@@ -11,6 +11,8 @@ import {
   idColumns,
   idSuffix,
   isCheckedId,
+  linkNames,
+  linkNamesQuery,
   objectAt,
   parseDraft,
   placeErrors,
@@ -243,5 +245,33 @@ describe('the preview org', () => {
     expect(data['006']).toBe('Opportunity');
     expect(mockPrefixes(true)['01p']).toBe('ApexClass');
     expect(mockDescribe('Account', false).keyPrefix).toBe('001');
+  });
+});
+
+describe('linked records', () => {
+  const fields = [field('Id', 'id'), field('OwnerId', 'reference', { relationshipName: 'Owner', referenceTo: ['User', 'Group'] }), field('Case__c', 'reference', { relationshipName: 'Case__r', referenceTo: ['Case'] }), field('Parent__c', 'reference', { relationshipName: 'Parent__r', referenceTo: ['Account'] })];
+  const record = { OwnerId: '005000000000001AAA', Case__c: '500000000000001AAA', Parent__c: null };
+
+  it('asks for the names of the lookups that are filled in', () => {
+    expect(linkNamesQuery('Thing__c', '001000000000000AAA', fields, record)).toBe("SELECT Owner.Name, Case__r.CaseNumber FROM Thing__c WHERE Id = '001000000000000AAA' LIMIT 1");
+    expect(linkNamesQuery('Thing__c', '001000000000000AAA', fields, {})).toBeNull();
+  });
+
+  it('puts each name with its field, and leaves out what it could not read', () => {
+    expect(linkNames(fields, record, { Owner: { Name: 'Sam' }, Case__r: { CaseNumber: '00001' } })).toEqual({ OwnerId: 'Sam', Case__c: '00001' });
+    expect(linkNames(fields, record, { Owner: null })).toEqual({});
+    expect(linkNames(fields, record, undefined)).toEqual({});
+  });
+
+  it('groups fields by kind', () => {
+    const groups = groupFields([field('Name', 'string'), field('Total__c', 'currency'), field('Due__c', 'date'), field('Paid__c', 'boolean'), field('Note__c', 'string'), ...fields]);
+    expect(groups.map((g) => [g.key, g.fields.map((f) => f.name)])).toEqual([
+      ['key', ['Name', 'Id', 'OwnerId']],
+      ['fields', ['Note__c']],
+      ['links', ['Case__c', 'Parent__c']],
+      ['numbers', ['Total__c']],
+      ['dates', ['Due__c']],
+      ['checks', ['Paid__c']],
+    ]);
   });
 });

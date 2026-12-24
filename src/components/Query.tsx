@@ -396,7 +396,7 @@ export function QueryView({ visible }: { visible: boolean }) {
   };
 
   return (
-    <PageShell visible={visible} title="Query" org={active} right={apiSwitch} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0}>
+    <PageShell visible={visible} title="Query" org={active} right={apiSwitch} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
       <div ref={body} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', borderTop: `1px solid ${t.divider}` }}>
         <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ flex: '0 0 248px', width: 248, minHeight: 0, display: 'flex', flexDirection: 'column', borderRight: `1px solid ${t.divider}` }}>
           {picked ? (
@@ -505,7 +505,6 @@ export function QueryView({ visible }: { visible: boolean }) {
           />
         </div>
       </div>
-      {viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}
     </PageShell>
   );
 }

@@ -1,6 +1,7 @@
 // A small loyalty program for the browser preview and its tests, answering the
 // Loyalty page's queries. Nothing here ships in the app's behaviour.
 
+import { mockQuery } from './mock-query';
 import type { Answer, Row } from './loyalty';
 
 const sid = (prefix: string, n: number) => `${prefix}5j0000${String(n).padStart(6, '0')}AAA`;
@@ -86,6 +87,8 @@ function answer(q: string): Row[] {
     case 'Promotion':
       return ([['Double points weekend', true, '2026-01-10', null], ['Welcome bonus', true, '2025-06-01', null], ['Summer travel', true, '2026-06-01', '2026-08-31'], ['Refer a friend', false, '2025-01-01', null]] as const).map(([Name, IsActive, StartDate, EndDate], i) => ({ Id: sid('0c8', i), Name, Status: null, IsActive, LoyaltyPromotionType: 'Standard', StartDate, EndDate, LoyaltyProgram: { Name: 'Acme Rewards' } }));
     default:
+      // The names of a record's lookups, which the record viewer reads for any object.
+      if (/ WHERE Id = '\w+' LIMIT 1$/.test(q)) return mockQuery(q, false).records;
       throw { kind: 'command', name: 'INVALID_TYPE', message: `sObject type '${from}' is not supported.` };
   }
 }

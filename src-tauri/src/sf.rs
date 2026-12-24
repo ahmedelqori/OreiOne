@@ -280,6 +280,30 @@ impl Sf {
         timeout: Duration,
         output: Output,
     ) -> Result<Ran, SfError> {
+        let r = self.run_json_once(args, stdin, cwd, timeout, output).await;
+        if !(only_reads(args) && matches!(&r, Err(e) if dropped(e))) {
+            return r;
+        }
+        // The connection dropped; reading again is harmless.
+        self.run_json_once(args, stdin, cwd, timeout, output)
+            .await
+            .map_err(|e| match e {
+                SfError::Command { name, .. } if dropped(&e) => SfError::Command {
+                    message: "The connection to Salesforce dropped twice. Check your internet or VPN, then try again.".into(),
+                    name,
+                },
+                e => e,
+            })
+    }
+
+    async fn run_json_once(
+        &self,
+        args: &[String],
+        stdin: Option<&str>,
+        cwd: Option<&Path>,
+        timeout: Duration,
+        output: Output,
+    ) -> Result<Ran, SfError> {
         let out = exec_in(
             &self.path,
             args,
@@ -308,6 +332,20 @@ impl Sf {
             result: result_of(parsed, output),
         })
     }
+}
+
+/// Commands that never change an org, so running one again is safe.
+fn only_reads(args: &[String]) -> bool {
+    let word = |i: usize| args.get(i).map_or("", String::as_str);
+    matches!(
+        (word(0), word(1)),
+        ("data", "query" | "get") | ("sobject", "describe" | "list")
+    )
+}
+
+/// Node's words for a request that got no answer.
+fn dropped(e: &SfError) -> bool {
+    matches!(e, SfError::Command { message, .. } if message.contains("fetch failed"))
 }
 
 /// What a command returns: sf's own org and sign-in details, which may hold
@@ -1279,6 +1317,45 @@ mod tests {
 
     use super::*;
     use serde_json::json;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_dropped_connection_is_read_again_but_never_written_again() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("mdivo-dropped-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("sf");
+        // Fails with a dropped connection until it has run as often as the last argument says.
+        std::fs::write(
+            &path,
+            r#"#!/bin/sh
+for last; do :; done
+echo x >> "$0.runs"
+if [ "$(grep -c x "$0.runs")" -lt "$last" ]; then echo '{"status":1,"name":"TypeError","message":"fetch failed"}'; exit 1; fi
+echo '{"status":0,"result":{"ok":true}}'
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let sf = Sf {
+            path,
+            env_path: None,
+        };
+        let runs = dir.join("sf.runs");
+        let try_it = async |a: &[&str]| {
+            let _ = std::fs::remove_file(&runs);
+            let a: Vec<String> = a.iter().map(|s| s.to_string()).collect();
+            let r = sf.run_data(&a, Duration::from_secs(10)).await;
+            (r, std::fs::read_to_string(&runs).unwrap().lines().count())
+        };
+        let (r, n) = try_it(&["data", "query", "2"]).await;
+        assert!(r.is_ok() && n == 2);
+        let (r, n) = try_it(&["data", "query", "9"]).await;
+        assert!(r.unwrap_err().to_string().contains("dropped twice") && n == 2);
+        let (r, n) = try_it(&["data", "update", "2"]).await;
+        assert!(r.is_err() && n == 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn aliases() {

@@ -240,7 +240,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
   ) : null;
 
   return (
-    <PageShell visible={visible} title="GraphQL" org={active} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0}>
+    <PageShell visible={visible} title="GraphQL" org={active} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
       <div ref={body} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
         <div style={{ padding: '14px 18px 0' }}>
           <CodeEditor
@@ -389,7 +389,6 @@ export function GraphqlView({ visible }: { visible: boolean }) {
           )}
         </section>
       </div>
-      {viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}
     </PageShell>
   );
 }

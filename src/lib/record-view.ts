@@ -3,6 +3,7 @@
 // in Edit into values to save. No network here; everything is pure.
 
 import { isRecordId } from './records';
+import { parentPath } from './schema';
 import { isApiName, type Cell, type FieldInfo } from './soql';
 
 const SUFFIX = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345';
@@ -84,7 +85,7 @@ const KEY_FIELDS: readonly string[] = ['Id', 'RecordTypeId', 'OwnerId'];
 const NAME_FIELDS: readonly string[] = ['Name', 'Subject', 'CaseNumber', 'DeveloperName', 'MasterLabel', 'Title', 'FullName'];
 
 export interface FieldGroup {
-  key: 'key' | 'fields' | 'system';
+  key: 'key' | 'fields' | 'links' | 'numbers' | 'dates' | 'checks' | 'system';
   label: string;
   fields: FieldInfo[];
 }
@@ -94,7 +95,9 @@ export function nameFieldOf(fields: readonly FieldInfo[]): FieldInfo | null {
   return fields.find((f) => f.nameField) ?? NAME_FIELDS.map((n) => fields.find((f) => f.name === n)).find((f): f is FieldInfo => !!f) ?? null;
 }
 
-/** Fields in the order the viewer shows them: the name and key fields, the rest by label, then system fields. */
+const GROUP_OF: Record<string, FieldGroup['key']> = { reference: 'links', currency: 'numbers', double: 'numbers', int: 'numbers', long: 'numbers', percent: 'numbers', date: 'dates', datetime: 'dates', time: 'dates', boolean: 'checks' };
+
+/** Fields in the order the viewer shows them: the name and key fields, the rest by kind and label, then system fields. */
 export function groupFields(fields: readonly FieldInfo[]): FieldGroup[] {
   const name = nameFieldOf(fields);
   const key = [name, ...KEY_FIELDS.map((n) => fields.find((f) => f.name === n))].filter((f, i, all): f is FieldInfo => !!f && all.indexOf(f) === i);
@@ -102,11 +105,40 @@ export function groupFields(fields: readonly FieldInfo[]): FieldGroup[] {
   const taken = new Set([...key, ...system]);
   const order = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
   const rest = fields.filter((f) => !taken.has(f)).sort((a, b) => order.compare(a.label || a.name, b.label || b.name) || order.compare(a.name, b.name));
+  const of = (k: FieldGroup['key']) => rest.filter((f) => (GROUP_OF[f.type] ?? 'fields') === k);
   return [
     { key: 'key' as const, label: 'Key fields', fields: key },
-    { key: 'fields' as const, label: 'Fields', fields: rest },
+    { key: 'fields' as const, label: 'Details', fields: of('fields') },
+    { key: 'links' as const, label: 'Linked records', fields: of('links') },
+    { key: 'numbers' as const, label: 'Numbers', fields: of('numbers') },
+    { key: 'dates' as const, label: 'Dates', fields: of('dates') },
+    { key: 'checks' as const, label: 'Yes or no', fields: of('checks') },
     { key: 'system' as const, label: 'System', fields: system },
   ].filter((g) => g.fields.length > 0);
+}
+
+/**
+ * The query that reads the names of the records this one links to, or null when it links to none.
+ * shortcut: one object without a name field fails the whole query and the ids stay, so ask per lookup if that turns out common.
+ */
+export function linkNamesQuery(object: string, id: string, fields: readonly FieldInfo[], record: Record<string, unknown>): string | null {
+  // SOQL reaches at most 55 parents in one query.
+  const paths = linked(fields, record).slice(0, 55).map((f) => parentPath(f.relationshipName!, f.referenceTo ?? []));
+  return paths.length && isRecordId(id) ? `SELECT ${paths.join(', ')} FROM ${object} WHERE Id = '${id}' LIMIT 1` : null;
+}
+
+const linked = (fields: readonly FieldInfo[], record: Record<string, unknown>) => fields.filter((f) => f.type === 'reference' && f.relationshipName && !isEmpty(record[f.name]));
+
+/** Each lookup's record name, by field, from the row `linkNamesQuery` found. */
+export function linkNames(fields: readonly FieldInfo[], record: Record<string, unknown>, row: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of linked(fields, record)) {
+    const [rel, name] = parentPath(f.relationshipName!, f.referenceTo ?? []).split('.');
+    const parent = isObj(row) ? row[rel] : null;
+    const v = isObj(parent) ? parent[name] : null;
+    if (typeof v === 'string' && v.trim()) out[f.name] = v.trim();
+  }
+  return out;
 }
 
 /** What to call a record: its name, or its id. */
