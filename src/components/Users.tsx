@@ -348,26 +348,34 @@ export function UsersView({ visible }: { visible: boolean }) {
   );
 
   return (
-    <PageShell visible={visible} title="Users" org={org} right={right} inset={viewing && viewBeside ? PANEL_WIDTH : 0}>
+    <PageShell
+      visible={visible}
+      title="Users"
+      org={org}
+      right={right}
+      inset={viewing && viewBeside ? PANEL_WIDTH : 0}
+      side={
+        viewing && (
+          <RecordViewer
+            org={org}
+            start={viewing}
+            overlay={!viewBeside}
+            onClose={() => setViewing(null)}
+            onSaved={() => {
+              forgetOtherLists();
+              loadList(true);
+              if (pickedId) loadDetail(pickedId, true);
+              loadCounts();
+            }}
+          />
+        )
+      }
+    >
       <span ref={shell} hidden />
       <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
         {(wide || !detailOnly || !pickedId) && listPane}
         {(wide || (detailOnly && pickedId)) && <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{detailPane}</div>}
       </div>
-      {viewing && (
-        <RecordViewer
-          org={org}
-          start={viewing}
-          overlay={!viewBeside}
-          onClose={() => setViewing(null)}
-          onSaved={() => {
-            forgetOtherLists();
-            loadList(true);
-            if (pickedId) loadDetail(pickedId, true);
-            loadCounts();
-          }}
-        />
-      )}
     </PageShell>
   );
 }

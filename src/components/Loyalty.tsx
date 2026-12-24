@@ -58,6 +58,7 @@ interface Ctx {
   on: boolean;
   tick: number;
   busy: (on: boolean) => void;
+  again: () => void;
   view: (id: string, object: string) => void;
   member: (id: string, number: string) => void;
   journal: (name: string) => void;
@@ -138,6 +139,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
     on: visible && prefs.tab === tab,
     tick,
     busy,
+    again: () => setTick((n) => n + 1),
     view: (id, object) => setViewing({ id, object, tooling: false, username: org.username, seq: ++seq.current }),
     member: (id, title) => {
       setPicked({ id, title });
@@ -161,6 +163,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       title="Loyalty"
       org={org}
       inset={viewing && beside ? PANEL_WIDTH : 0}
+      side={viewing && <RecordViewer org={org} start={viewing} overlay={!beside} onClose={() => setViewing(null)} />}
       right={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Tabs items={[...TABS]} value={prefs.tab} onChange={(tab) => savePrefs({ tab })} label="Loyalty" />
@@ -176,7 +179,6 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       {panel('transactions', (c) => <Transactions c={c} filter={filter} onFilter={setFilter} />)}
       {panel('promotions', (c) => <Promotions c={c} />)}
       {panel('checks', (c) => <Checks c={c} />)}
-      {viewing && <RecordViewer org={org} start={viewing} overlay={!beside} onClose={() => setViewing(null)} />}
     </PageShell>
   );
 }
@@ -415,17 +417,26 @@ function MemberDetail({ c, id, title, row }: { c: Ctx; id: string; title: string
   const spend = (balances?.records ?? []).filter((r) => str(r, 'LoyaltyProgramCurrency.CurrencyType') !== 'Qualifying');
   const check = sums && balances?.records ? compareBalances(spend, [sums], id) : null;
   const facts = [row && str(row, 'MembershipNumber'), row && str(row, 'Contact.Email'), row && str(row, 'Program.Name'), row && str(row, 'EnrollmentDate') && `joined ${formatDay(str(row, 'EnrollmentDate').slice(0, 10))}`].filter(Boolean).join(' · ');
+  const head = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <DetailHead title={title} status={row ? str(row, 'MemberStatus') : ''}>
+        <ToolButton Icon={FileText} onClick={() => c.view(id, 'LoyaltyProgramMember')}>
+          All fields
+        </ToolButton>
+      </DetailHead>
+      {facts && <span style={{ fontSize: 12.5, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>{facts}</span>}
+    </div>
+  );
+  if (error)
+    return (
+      <div style={scroll}>
+        {head}
+        <RunError error={error} org={c.org} onRetry={c.again} />
+      </div>
+    );
   return (
     <div style={scroll}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <DetailHead title={title} status={row ? str(row, 'MemberStatus') : ''}>
-          <ToolButton Icon={FileText} onClick={() => c.view(id, 'LoyaltyProgramMember')}>
-            All fields
-          </ToolButton>
-        </DetailHead>
-        {facts && <span style={{ fontSize: 12.5, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>{facts}</span>}
-      </div>
-      {error ? <RunError error={error} org={c.org} /> : null}
+      {head}
       {check?.off.map((b) => (
         <ErrorAlert key={b.id}>
           {b.currency}: the balance is {points(b.balance)}, but the ledger adds up to {points(b.ledger)}. That’s {points(Math.abs(b.balance - b.ledger))} {b.balance > b.ledger ? 'too many' : 'too few'} in the balance.
@@ -560,23 +571,33 @@ function JournalDetail({ c, row }: { c: Ctx; row: Row }) {
   const [related, ledger] = answers ?? [];
   const amount = get(row, 'TransactionAmount');
   const facts = [[str(row, 'JournalType.Name'), str(row, 'JournalSubType.Name')].filter(Boolean).join(' · '), when(str(row, 'ActivityDate')), amount !== null && `amount ${points(Number(amount))}`, str(row, 'Partner.Name')].filter(Boolean).join(' · ');
+  const head = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <DetailHead title={str(row, 'Name')} status={str(row, 'Status')}>
+        {str(row, 'MemberId') && (
+          <ToolButton Icon={UserRound} onClick={() => c.member(str(row, 'MemberId'), str(row, 'Member.Name'))}>
+            Member
+          </ToolButton>
+        )}
+        <ToolButton Icon={FileText} onClick={() => c.view(id, 'TransactionJournal')}>
+          All fields
+        </ToolButton>
+      </DetailHead>
+      <span style={{ fontSize: 12.5, color: t.text2 }}>{facts}</span>
+    </div>
+  );
+  if (error)
+    return (
+      <div style={scroll}>
+        {head}
+        {str(row, 'ErrorDescription') && <ErrorAlert>{str(row, 'ErrorDescription')}</ErrorAlert>}
+        <RunError error={error} org={c.org} onRetry={c.again} />
+      </div>
+    );
   return (
     <div style={scroll}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <DetailHead title={str(row, 'Name')} status={str(row, 'Status')}>
-          {str(row, 'MemberId') && (
-            <ToolButton Icon={UserRound} onClick={() => c.member(str(row, 'MemberId'), str(row, 'Member.Name'))}>
-              Member
-            </ToolButton>
-          )}
-          <ToolButton Icon={FileText} onClick={() => c.view(id, 'TransactionJournal')}>
-            All fields
-          </ToolButton>
-        </DetailHead>
-        <span style={{ fontSize: 12.5, color: t.text2 }}>{facts}</span>
-      </div>
+      {head}
       {str(row, 'ErrorDescription') && <ErrorAlert>{str(row, 'ErrorDescription')}</ErrorAlert>}
-      {error ? <RunError error={error} org={c.org} /> : null}
       <Part title="Belongs together" aside="Parent, accruals, redemptions, bonuses and reversals" answer={related} empty="Nothing else.">
         {(rows) => <Journals c={c} rows={family(rows)} current={id} />}
       </Part>

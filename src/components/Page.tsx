@@ -97,15 +97,19 @@ export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: num
   );
 }
 
-/** `inset` keeps the page clear of a panel on its right, like the record viewer. `foot` is a pane of its own under the page's. */
-export function PageShell({ visible, title, org, right, children, inset = 0, sub, foot }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
+/** `side` is a panel on the right, like the record viewer, and `inset` keeps the page clear of it. `foot` is a pane of its own under the page's. */
+export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
-      <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD, marginRight: inset }}>
+      <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
         <PageTitle title={title} org={org} sub={org ? sub : 'No active connection'} />
         {org && right}
       </div>
-      <Pane inset={inset}>{children}</Pane>
+      {/* The panel sits beside the pane, not in it: the pane is already narrower to make room. */}
+      <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <Pane inset={inset}>{children}</Pane>
+        {side}
+      </div>
       {foot}
     </div>
   );
@@ -198,8 +202,13 @@ export function SignInAgain({ org }: { org: Org }) {
 }
 
 /** An sf error, with a sign-in button when signing in again would fix it. */
-export function RunError({ error, org }: { error: unknown; org: Org }) {
-  return <ErrorAlert action={needsSignIn(error) && org.kind !== 'scratch' ? <SignInAgain org={org} /> : undefined}>{errorText(error)}</ErrorAlert>;
+export function RunError({ error, org, onRetry }: { error: unknown; org: Org; onRetry?: () => void }) {
+  const retry = onRetry && (
+    <SecondaryButton onClick={onRetry} style={{ height: 26, fontSize: 12.5 }}>
+      Try again
+    </SecondaryButton>
+  );
+  return <ErrorAlert action={needsSignIn(error) && org.kind !== 'scratch' ? <SignInAgain org={org} /> : retry}>{errorText(error)}</ErrorAlert>;
 }
 
 export function Placeholder({ children }: { children: ReactNode }) {
