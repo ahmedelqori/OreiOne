@@ -100,7 +100,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
         subtitle: orgLine(o),
         boost: 6,
         keywords: `${o.username} ${KINDS[o.kind].label} active connection org change use`,
-        icon: <OrgTile org={o} size={24} />,
+        icon: <OrgTile org={o} size={26} />,
         run: () => act.setActive(o.username),
       });
     }

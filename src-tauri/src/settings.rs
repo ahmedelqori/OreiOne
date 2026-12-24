@@ -43,6 +43,8 @@ pub struct Settings {
     /// Org families picked by hand, by username: the username of the production or
     /// Developer Edition org it belongs with, or "" to keep it on its own.
     pub org_families: BTreeMap<String, String>,
+    /// Each org's environment and picture, where chosen by hand, by username.
+    pub org_looks: BTreeMap<String, OrgLook>,
     /// The icon shown in the Dock or taskbar: "mdivo" or "sf".
     pub app_icon: String,
     /// Show the sidebar as a slim column of icons.
@@ -65,6 +67,29 @@ pub struct Settings {
     pub projects: BTreeMap<String, String>,
     /// The code editors' colors, one of CODE_THEMES.
     pub code_theme: String,
+}
+
+/// How an org's tile looks (src/lib/org-look.ts).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct OrgLook {
+    /// One of ENVS. None: found from the org's name.
+    pub env: Option<String>,
+    /// A small PNG as a data URL.
+    pub image: Option<String>,
+    /// Which drawing to show when there's no picture.
+    pub seed: u32,
+}
+
+const ENVS: [&str; 5] = ["dev", "sit", "uat", "preprod", "prod"];
+
+/// The window makes 128 by 128 PNGs, which stay under this even when they don't compress.
+fn image_ok(url: &str) -> bool {
+    url.len() <= 100_000
+        && url.strip_prefix("data:image/png;base64,").is_some_and(|b| {
+            b.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"+/=".contains(&c))
+        })
 }
 
 /// The window backgrounds (src/theme/tokens.ts).
@@ -111,6 +136,7 @@ impl Default for Settings {
             group_by: None,
             group_by_type: true,
             org_families: BTreeMap::new(),
+            org_looks: BTreeMap::new(),
             app_icon: crate::icon::DEFAULT.into(),
             sidebar_collapsed: false,
             expiry_reminder_days: 3,
@@ -229,6 +255,15 @@ impl Settings {
         if self.org_families.len() > 500 {
             self.org_families = self.org_families.into_iter().take(500).collect();
         }
+        for look in self.org_looks.values_mut() {
+            look.env.take_if(|e| !ENVS.contains(&e.as_str()));
+            look.image.take_if(|i| !image_ok(i));
+        }
+        self.org_looks
+            .retain(|u, l| *l != OrgLook::default() && crate::sf::check_target(u).is_ok());
+        if self.org_looks.len() > 500 {
+            self.org_looks = self.org_looks.into_iter().take(500).collect();
+        }
         self.recent_connections
             .retain(|u| crate::sf::check_target(u).is_ok());
         self.recent_connections.truncate(50);
@@ -287,6 +322,25 @@ mod tests {
         assert_eq!(back.projects.len(), 1);
         assert_eq!(back.projects["a@b.c"], home);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn keeps_only_valid_org_looks() {
+        let s: Settings = serde_json::from_str(
+            r#"{"orgLooks":{
+                "a@b.c":{"env":"uat","image":"data:image/png;base64,iVBO+/=","seed":2},
+                "d@e.f":{"env":"moon","image":"data:image/svg+xml;base64,AAAA","seed":1},
+                "g@h.i":{"env":null},
+                "-x":{"env":"dev"}}}"#,
+        )
+        .unwrap();
+        let looks = s.sanitized().org_looks;
+        assert_eq!(looks.keys().collect::<Vec<_>>(), ["a@b.c", "d@e.f"]);
+        assert_eq!(looks["a@b.c"].env.as_deref(), Some("uat"));
+        assert!(looks["a@b.c"].image.is_some());
+        assert_eq!((&looks["d@e.f"].env, &looks["d@e.f"].image), (&None, &None));
+        let big = format!("data:image/png;base64,{}", "A".repeat(100_000));
+        assert!(!image_ok(&big));
     }
 
     #[test]

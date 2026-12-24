@@ -5,12 +5,13 @@ import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
 import { pageDigit, pageKeys, pageShortcut } from '../lib/page-keys';
 import { paletteShortcut } from '../lib/palette';
+import { envOf } from '../lib/org-look';
 import { KINDS, STATUS } from '../lib/orgs';
 import type { Settings } from '../lib/types';
 import { ConnectionMenu } from './ConnectionMenu';
 import { useRemembered } from './Page';
 import { ReminderDot } from './Pools';
-import { OrgTile, StatusDot } from './ui';
+import { EnvTag, OrgTile, StatusDot } from './ui';
 
 /** Every page, in sidebar order, under its heading. Command-1 to Command-9, then Command-0 (Ctrl on Windows), open the ones shown. */
 export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps'; Icon: typeof Table2; keywords?: string }[] = [
@@ -225,6 +226,7 @@ function OrgCard() {
     if (refocus) document.getElementById('active-picker')?.focus();
   }, []);
   useEffect(() => setMenu(null), [org?.username]);
+  const env = org && envOf(org, s.settings.orgLooks);
   const menuUnder = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     if (!org) return;
@@ -247,15 +249,16 @@ function OrgCard() {
         disabled={!s.orgs.length}
         style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 9, padding: 8, border: 0, borderRadius: t.cardRadius, background: 'transparent', color: 'inherit', textAlign: 'left', opacity: 1 }}
       >
-        {org && <OrgTile org={org} size={34} />}
+        {org && <OrgTile org={org} size={38} />}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{org?.name ?? (s.orgs.length ? 'Choose an org' : 'No orgs yet')}</span>
           {org && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.sideText2, whiteSpace: 'nowrap' }}>
               <StatusDot status={org.status} size={7} />
+              <EnvTag org={org} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {KINDS[org.kind].label}
-                {STATUS[org.status].attention && `, ${org.statusLabel.toLowerCase()}`}
+                {/* The tag says enough, unless a production org was given another one. */}
+                {[(!env || (org.kind === 'prod' && env !== 'prod')) && KINDS[org.kind].label, STATUS[org.status].attention && org.statusLabel].filter(Boolean).join(', ')}
               </span>
             </span>
           )}

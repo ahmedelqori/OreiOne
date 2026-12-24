@@ -4,7 +4,8 @@ import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useUi } from '../theme/theme';
 import { useStore } from '../state/store';
-import { KINDS, STATUS, orgInitials, type ToneKey } from '../lib/orgs';
+import { KINDS, STATUS, type ToneKey } from '../lib/orgs';
+import { ENVS, envOf, orgArt } from '../lib/org-look';
 import type { Kind, Org, Settings, StatusKey } from '../lib/types';
 import iconMdivo from '../assets/icon-mdivo.svg';
 import iconSf from '../assets/icon-sf.svg';
@@ -192,14 +193,44 @@ export function KindAvatar({ kind, size = 18 }: { kind: Kind; size?: number }) {
   );
 }
 
-/** An org as a tile: its initials, on the colour of its kind. */
-export function OrgTile({ org, size }: { org: Pick<Org, 'name' | 'kind'>; size: number }) {
-  const { color } = KINDS[org.kind];
+/** An org's picture, its own or one drawn from its username, outlined in its environment's colour. */
+export function OrgTile({ org, size }: { org: Org; size: number }) {
+  const { s } = useStore();
+  const { t, dark } = useUi();
+  const look = s.settings.orgLooks[org.username];
+  const env = envOf(org, s.settings.orgLooks);
+  const line = size >= 48 ? 3 : 2;
+  const radius = Math.round(size * 0.29);
+  const inner: CSSProperties = { display: 'block', width: '100%', height: '100%', borderRadius: radius - line - 1.5 };
   return (
-    <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: Math.round(size * 0.27), background: color, color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.39), fontWeight: 700 }}>
-      {orgInitials(org.name)}
+    <span
+      aria-hidden
+      style={{ flex: '0 0 auto', boxSizing: 'border-box', width: size, height: size, padding: line === 3 ? 2.5 : 1.5, borderRadius: radius, border: `${line}px solid ${env ? ENVS[env][dark ? 'light' : 'color'] : t.dashed}` }}
+    >
+      {look?.image ? (
+        <img src={look.image} alt="" draggable={false} style={{ ...inner, background: '#ffffff' }} />
+      ) : (
+        <svg viewBox="0 0 2 2" style={{ ...inner, overflow: 'hidden' }}>
+          {orgArt(org.username, look?.seed).map((c, i) => (
+            <g key={i} transform={`translate(${i % 2} ${i >> 1})`}>
+              {/* A hair wider than its cell, so no seam shows between two. */}
+              <rect width={1.01} height={1.01} fill={c.back} />
+              <path d={c.path} fill={c.fill} transform={`rotate(${c.turn} .5 .5)`} />
+            </g>
+          ))}
+        </svg>
+      )}
     </span>
   );
+}
+
+/** The org's environment in words, in the colour of its outline. */
+export function EnvTag({ org }: { org: Org }) {
+  const { s } = useStore();
+  const { t } = useUi();
+  const env = envOf(org, s.settings.orgLooks);
+  if (!env) return null;
+  return <span style={{ flex: '0 0 auto', padding: '0 5px', borderRadius: t.pillRadius, background: ENVS[env].color, color: '#ffffff', fontSize: 10, fontWeight: 700, lineHeight: '15px', whiteSpace: 'nowrap' }}>{ENVS[env].label}</span>;
 }
 
 /** The app icons a person can pick in Settings. The installed app uses the first one. */

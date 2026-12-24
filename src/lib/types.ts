@@ -1,6 +1,7 @@
 // Shapes shared by the UI and the backend wrappers.
 
 import type { CodeThemeKey } from './code-themes';
+import type { EnvKey } from './org-look';
 
 export type Kind = 'prod' | 'dev' | 'sandbox' | 'scratch';
 
@@ -108,6 +109,15 @@ export interface WindowButtons {
  */
 export const DEFAULT_BUTTONS: WindowButtons = { left: 20, right: 80, centerY: 22 };
 
+/** What a person chose for an org's tile (lib/org-look.ts). */
+export interface OrgLook {
+  env?: EnvKey | null;
+  /** A small square PNG, as a data URL. */
+  image?: string | null;
+  /** Another drawing than the first one. */
+  seed?: number;
+}
+
 export type GroupBy = 'type' | 'org' | 'none';
 
 export interface Settings {
@@ -134,6 +144,8 @@ export interface Settings {
   groupBy: GroupBy;
   /** Org families picked by hand, by username: the production or Developer Edition org it belongs with, or '' for on its own (see lib/families.ts). */
   orgFamilies: Record<string, string>;
+  /** Each org's environment and picture, where chosen by hand, by username. */
+  orgLooks: Record<string, OrgLook>;
   appIcon: 'mdivo' | 'sf';
   sidebarCollapsed: boolean;
   /** Days before a scratch org expires to remind about it: 0 (off), 1, 3 or 7. */
@@ -169,6 +181,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recentConnections: [],
   groupBy: 'type',
   orgFamilies: {},
+  orgLooks: {},
   appIcon: 'mdivo',
   sidebarCollapsed: false,
   expiryReminderDays: 3,

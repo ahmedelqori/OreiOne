@@ -7,7 +7,7 @@ import type { GroupBy, Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { devHubs, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Chip, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
+import { Chip, EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Select } from './Panels';
 import { MenuButton, HEADER_PAD, PageTitle, useTypeToSearch } from './Page';
@@ -234,7 +234,7 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
       </label>
       <button type="button" data-row-name onClick={inspect} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
         {child && <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 12, margin: '-10px 0 0 8px', borderLeft: `1px solid ${t.dashed}`, borderBottom: `1px solid ${t.dashed}` }} />}
-        <OrgTile org={o} size={32} />
+        <OrgTile org={o} size={36} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
@@ -243,8 +243,11 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
             {o.isDevHubDefault && <Chip>Dev Hub</Chip>}
             {s.settings.showPools && members.has(o.username) && <Chip>In pool</Chip>}
           </span>
-          <span title={o.username} style={{ ...cell, fontSize: 12 }}>
-            {o.username}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <EnvTag org={o} />
+            <span title={o.username} style={{ ...cell, fontSize: 12 }}>
+              {o.username}
+            </span>
           </span>
         </span>
       </button>

@@ -33,13 +33,6 @@ export const KINDS: Record<Kind, { label: string; color: string; initial: string
   scratch: { label: 'Scratch org', color: '#9a5f0a', initial: 'X' },
 };
 
-/** Two letters for an org's tile: "AU" for acme-uat, "DE" for devhub. */
-export function orgInitials(name: string): string {
-  const parts = name.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const word = [...(parts[0] ?? '?')];
-  return (parts.length > 1 ? word[0] + [...parts[parts.length - 1]][0] : word.slice(0, 2).join('')).toUpperCase();
-}
-
 export const CATS: { key: Kind; title: string }[] = [
   { key: 'prod', title: 'Production' },
   { key: 'dev', title: 'Developer orgs' },

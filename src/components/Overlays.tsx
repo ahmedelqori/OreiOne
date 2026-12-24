@@ -13,7 +13,7 @@ import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/p
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
 import { GAP, PAGES, shownPageKeys, shownPages } from './Sidebar';
-import { APP_ICONS, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
+import { APP_ICONS, EnvTag, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
 import { REMINDER_CHOICES } from '../lib/reminders';
 
 /** Re-renders every 30 seconds so "2 min ago" style text stays true. */
@@ -375,7 +375,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
         className="od-pickrow"
         style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', scrollMarginTop: first ? 30 : 0, borderRadius: t.fieldRadius, background: tint, color: t.text, opacity: off ? 0.5 : 1, cursor: off ? 'default' : 'pointer' }}
       >
-        <OrgTile org={o} size={28} />
+        <OrgTile org={o} size={32} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {highlightParts(o.name, hits).map((p, k) =>
@@ -390,6 +390,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <StatusDot status={o.status} size={6} />
+            <EnvTag org={o} />
             {KINDS[o.kind].label} · {o.statusLabel}
           </span>
         </span>

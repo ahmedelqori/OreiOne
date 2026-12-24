@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, normalizeOrgs, openCommand, orgInitials, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
+import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, normalizeOrgs, openCommand, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
 import type { Org } from './types';
 
 const NOW = new Date(2026, 10, 30, 12, 0, 0).getTime(); // Nov 30, 2026, local time
 const settings = { categories: {}, lastUsed: {} };
 const iso = (daysAgo: number) => new Date(NOW - daysAgo * DAY).toISOString();
-
-describe('orgInitials', () => {
-  it('takes two letters from any name', () => {
-    expect(['acme-uat', 'devhub', 'admin@acme.example', 'x', 'élan_dev', '--'].map(orgInitials)).toEqual(['AU', 'DE', 'AE', 'X', 'ÉD', '?']);
-  });
-});
 
 describe('connectionStatus', () => {
   it('maps the strings sf uses', () => {
