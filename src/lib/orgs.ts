@@ -278,7 +278,7 @@ export function normalizeOne(r: RawOrg, isScratch: boolean, settings: Pick<Setti
  * The list mdivo-sf shows. Uses nonScratchOrgs + scratchOrgs only: the other
  * buckets (sandboxes, devHubs, other) repeat the same orgs.
  */
-export function normalizeOrgs(result: unknown, settings: Pick<Settings, 'categories' | 'lastUsed'>, nowMs: number): Org[] {
+export function normalizeOrgs(result: unknown, settings: Pick<Settings, 'categories' | 'lastUsed'> & Partial<Pick<Settings, 'connectionOrder'>>, nowMs: number): Org[] {
   const r = (result ?? {}) as RawOrgList;
   const out: Org[] = [];
   const seen = new Set<string>();
@@ -295,10 +295,11 @@ export function normalizeOrgs(result: unknown, settings: Pick<Settings, 'categor
   add(r.scratchOrgs, true);
   // Older CLI versions put some orgs only in "other".
   add(r.other, false);
-  return out;
+  return orderOrgs(out, settings.connectionOrder ?? []);
 }
 
-export type SortKey = 'name' | 'type' | 'status' | 'used';
+/** 'mine': the order the person dragged them into, which `s.orgs` already has. */
+export type SortKey = 'mine' | 'name' | 'type' | 'status' | 'used';
 export type SortDir = 'asc' | 'desc';
 export interface Sort {
   key: SortKey;
@@ -306,23 +307,41 @@ export interface Sort {
 }
 export const DEFAULT_SORT: Sort = { key: 'name', dir: 'asc' };
 /** The direction a column sorts in when first clicked: newest first for dates, A to Z otherwise. */
-export const FIRST_DIR: Record<SortKey, SortDir> = { name: 'asc', type: 'asc', status: 'asc', used: 'desc' };
+export const FIRST_DIR: Record<SortKey, SortDir> = { mine: 'asc', name: 'asc', type: 'asc', status: 'asc', used: 'desc' };
 
 const KIND_RANK: Record<Kind, number> = { prod: 0, dev: 1, sandbox: 2, scratch: 3 };
 /** Ascending status order puts the orgs that need attention first. */
 const STATUS_RANK: Record<StatusKey, number> = { relogin: 0, expired: 1, down: 2, expiring: 3, stale: 4, unknown: 5, checking: 5, signing: 5, connected: 6 };
 const byName = (a: Org, b: Org) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
 
+/** The orgs in the person's own order (settings.connectionOrder). Ones it doesn't name come last, as they were. */
+export function orderOrgs(orgs: Org[], order: readonly string[]): Org[] {
+  const at = new Map(order.map((u, i) => [u, i]));
+  const rank = (o: Org) => at.get(o.username) ?? order.length;
+  return [...orgs].sort((a, b) => rank(a) - rank(b));
+}
+
+/** `names` with one of them moved right before or after `target`. */
+export function moveName(names: readonly string[], name: string, target: string, after: boolean): string[] {
+  const rest = names.filter((n) => n !== name);
+  const i = rest.indexOf(target);
+  if (i < 0) return [...names];
+  rest.splice(after ? i + 1 : i, 0, name);
+  return rest;
+}
+
 /** A sorted copy. Ties fall back to the name, A to Z, so the order never jumps around. */
 export function sortOrgs(orgs: Org[], sort: Sort): Org[] {
+  const { key } = sort;
+  if (key === 'mine') return [...orgs];
   const flip = sort.dir === 'asc' ? 1 : -1;
-  const cmp: Record<SortKey, (a: Org, b: Org) => number> = {
+  const cmp: Record<Exclude<SortKey, 'mine'>, (a: Org, b: Org) => number> = {
     name: byName,
     type: (a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.sub.localeCompare(b.sub),
     status: (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
     used: (a, b) => (a.lastUsedMs ?? 0) - (b.lastUsedMs ?? 0),
   };
-  return [...orgs].sort((a, b) => flip * cmp[sort.key](a, b) || byName(a, b));
+  return [...orgs].sort((a, b) => flip * cmp[key](a, b) || byName(a, b));
 }
 
 /** "a", "a and b", "a, b and c", or "a, b, c and 2 more" for messages. */

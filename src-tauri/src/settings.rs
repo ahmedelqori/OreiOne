@@ -34,6 +34,8 @@ pub struct Settings {
     pub last_used: BTreeMap<String, i64>,
     /// Connections made active or opened in the browser, newest first, by username.
     pub recent_connections: Vec<String>,
+    /// The person's own order for connections, by username. Empty: as sf lists them.
+    pub connection_order: Vec<String>,
     /// How Connections groups the list: "type", "org" (each production org with its
     /// sandboxes and scratch orgs) or "none". Files from before it hold `groupByType`.
     pub group_by: Option<String>,
@@ -133,6 +135,7 @@ impl Default for Settings {
             sf_path: None,
             last_used: BTreeMap::new(),
             recent_connections: Vec::new(),
+            connection_order: Vec::new(),
             group_by: None,
             group_by_type: true,
             org_families: BTreeMap::new(),
@@ -267,6 +270,9 @@ impl Settings {
         self.recent_connections
             .retain(|u| crate::sf::check_target(u).is_ok());
         self.recent_connections.truncate(50);
+        self.connection_order
+            .retain(|u| crate::sf::check_target(u).is_ok());
+        self.connection_order.truncate(500);
         if !REMINDER_DAYS.contains(&self.expiry_reminder_days) {
             self.expiry_reminder_days = 3;
         }
@@ -331,10 +337,13 @@ mod tests {
                 "a@b.c":{"env":"uat","image":"data:image/png;base64,iVBO+/=","seed":2},
                 "d@e.f":{"env":"moon","image":"data:image/svg+xml;base64,AAAA","seed":1},
                 "g@h.i":{"env":null},
-                "-x":{"env":"dev"}}}"#,
+                "-x":{"env":"dev"}},
+                "connectionOrder":["d@e.f","-x","a@b.c"]}"#,
         )
         .unwrap();
-        let looks = s.sanitized().org_looks;
+        let s = s.sanitized();
+        assert_eq!(s.connection_order, ["d@e.f", "a@b.c"]);
+        let looks = s.org_looks;
         assert_eq!(looks.keys().collect::<Vec<_>>(), ["a@b.c", "d@e.f"]);
         assert_eq!(looks["a@b.c"].env.as_deref(), Some("uat"));
         assert!(looks["a@b.c"].image.is_some());

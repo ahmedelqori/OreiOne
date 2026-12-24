@@ -116,6 +116,10 @@ describe('groupFamilies', () => {
     const groups = groupFamilies(all, all, {}, { '00D7a00000FullQ': 'admin@acme.com' });
     expect(groups[0].rows.map((o) => o.name)).toEqual(['acme-prod', 'acme-uat', 'acme-full', 'acme-qa', 'cart']);
   });
+  it('puts families in my own order by the org that heads them', () => {
+    const order = [...all.filter((o) => o !== prod), prod];
+    expect(groupFamilies(order, order, {}, {}, true).map((g) => g.key)).toEqual(['domain:globex', 'hub:gone@hub.example', 'admin@acme.com', OTHERS_KEY]);
+  });
   it('keeps families from every connection when only some are shown', () => {
     const groups = groupFamilies(all, [uat, dev], {}, {});
     expect(groups.map((g) => g.key)).toEqual(['admin@acme.com', OTHERS_KEY]);
