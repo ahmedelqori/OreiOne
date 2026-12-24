@@ -311,13 +311,31 @@ input[type='search']::-webkit-search-cancel-button {
   }
 }
 
-/* A narrow connections table drops the username, so the status and actions stay in view. */
-@container (max-width: 899px) {
-  .od-orgs {
-    --org-min: 600px;
-    --org-grid: 20px minmax(150px, 1.6fr) minmax(110px, 1.2fr) minmax(130px, 1fr) 84px 60px;
+/* On the window's coloured frame, hover and focus are white. */
+.od-frame .od-act:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13) !important;
+}
+.od-frame button:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -2px;
+}
+.od-stop-tile {
+  transition: transform 0.12s ease-out;
+}
+.od-stop:hover .od-stop-tile {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-stop-tile {
+    transition: none;
   }
-  .od-org-user {
-    display: none;
+}
+/* A narrow list of orgs drops when each was last used, so the status and buttons stay in view. */
+@container (max-width: 640px) {
+  .od-orgs {
+    --org-grid: 16px minmax(160px, 2fr) minmax(90px, 1fr) minmax(128px, 1fr) 60px;
+  }
+  .od-org-used {
+    display: none !important;
   }
 }

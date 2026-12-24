@@ -63,7 +63,7 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 
 ## What it does
 
-mdivo-sf shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick in the bar at the top of the window.
+mdivo-sf shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick in the strip of orgs on the left.
 
 | Page | What you do there | Shortcut |
 | --- | --- | --- |
@@ -96,8 +96,8 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 - **Open an org**, its Setup or a private window with one click. Rename, sign out of several orgs at once, and clear out expired scratch orgs.
 - **Copy a login link** to open an org in another browser or profile: it's in the right-click menu, in the connection's details and in ⌘K. The link signs in as you and works once, so make a new one each time and share it with care. (Versions of the Salesforce CLI from before one-time links make one that works until its session ends.)
 - **Share access** to an org from its right-click menu, its details or ⌘K: copy a login link, the access token (for Postman and scripts) or the SFDX auth URL (for CI), or save a JSON login file someone can use with `sf org login sfdx-url --sfdx-url-file`. Each one signs in as you, so treat it like your password. For a production org, everything but the login link asks first.
-- **Choose the active connection** for mdivo-sf's pages from the bar at the top: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
-- **Open the active connection in your browser** with the ↗ button next to its name, or with ⇧⌘O from any page. Right-click its name to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
+- **Choose the active connection** for mdivo-sf's pages with a click on its tile in the strip on the left, or click its name to search: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
+- **Open the active connection in your browser** with **Open org** at the top, or with ⇧⌘O from any page. Right-click its tile, or press **…** next to its name, to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
 - **A project folder for each connection.** Set it in the connection's details, and Deploy & Retrieve, Code Analyzer and Packages open that folder whenever the connection is active.
 - **Export and import.** A plain list of your connections is safe to share, since your team signs in with their own accounts. To move to another computer, include the sign-ins, locked with a password you choose.
 
@@ -257,7 +257,7 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
 - **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
-- **The active org is always in sight** in the bar at the top, which turns red for a production org.
+- **You always see which org you're in**: the whole window frame takes its colour, red for production, green for a sandbox, blue for a developer org and brown for a scratch org.
 - **Light and dark themes** with six accent colors and two app icons. Fold the sidebar to icons with ⌃⌘S.
 
 ## How it works, and what it never does

@@ -27,11 +27,18 @@ export const STATUS: Record<StatusKey, { label: string; tone: ToneKey; attention
 };
 
 export const KINDS: Record<Kind, { label: string; color: string; initial: string }> = {
-  prod: { label: 'Production', color: '#a1211a', initial: 'P' },
-  dev: { label: 'Developer org', color: '#5a5c94', initial: 'D' },
-  sandbox: { label: 'Sandbox', color: '#9a5b00', initial: 'S' },
-  scratch: { label: 'Scratch org', color: '#1f6f68', initial: 'X' },
+  prod: { label: 'Production', color: '#c4372c', initial: 'P' },
+  dev: { label: 'Developer org', color: '#5566b5', initial: 'D' },
+  sandbox: { label: 'Sandbox', color: '#1c7a70', initial: 'S' },
+  scratch: { label: 'Scratch org', color: '#9a5f0a', initial: 'X' },
 };
+
+/** Two letters for an org's tile: "AU" for acme-uat, "DE" for devhub. */
+export function orgInitials(name: string): string {
+  const parts = name.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const word = [...(parts[0] ?? '?')];
+  return (parts.length > 1 ? word[0] + [...parts[parts.length - 1]][0] : word.slice(0, 2).join('')).toUpperCase();
+}
 
 export const CATS: { key: Kind; title: string }[] = [
   { key: 'prod', title: 'Production' },

@@ -15,7 +15,7 @@ import { useUi } from '../theme/theme';
 import { useCopy, useRemembered } from './Page';
 import { pageShortcut } from '../lib/page-keys';
 import { PAGES, shownPageKeys, shownPages, sidebarShortcut } from './Sidebar';
-import { KindAvatar, srOnly } from './ui';
+import { OrgTile, srOnly } from './ui';
 
 interface Entry extends PaletteEntry {
   icon: ReactNode;
@@ -100,7 +100,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
         subtitle: orgLine(o),
         boost: 6,
         keywords: `${o.username} ${KINDS[o.kind].label} active connection org change use`,
-        icon: <KindAvatar kind={o.kind} size={22} />,
+        icon: <OrgTile org={o} size={24} />,
         run: () => act.setActive(o.username),
       });
     }

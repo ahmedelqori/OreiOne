@@ -1,13 +1,13 @@
 import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FlaskConical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, nameList, relTime, sortOrgs, type Sort, type SortKey } from '../lib/orgs';
+import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, nameList, relTime, sortOrgs, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
 import { groupFamilies, OTHERS_KEY } from '../lib/families';
 import { menuOrigin } from '../lib/menu';
 import type { GroupBy, Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { devHubs, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Chip, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
+import { Chip, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Select } from './Panels';
 import { MenuButton, HEADER_PAD, PageTitle, useTypeToSearch } from './Page';
@@ -15,7 +15,7 @@ import { useImportPicker } from './Transfer';
 import { PoolsButton } from './Pools';
 import { usePools } from '../state/pools';
 
-const GRID = '20px minmax(170px, 1.5fr) minmax(170px, 1.6fr) minmax(150px, 1.5fr) minmax(150px, 1fr) 92px 60px';
+const GRID = '16px minmax(180px, 2fr) minmax(110px, 1.3fr) minmax(128px, 1fr) 88px 60px';
 
 export function useVisibleOrgs(): Org[] {
   const { s } = useStore();
@@ -32,13 +32,14 @@ export function Header() {
   const { s, act } = useStore();
   const { t, mac } = useUi();
   const [picker, pickFile] = useImportPicker();
+  const shown = useFilters().find((f) => f.on);
   const searchBox = useRef<HTMLInputElement | null>(null);
   // Also while the list loads: the search applies once it's there.
   useTypeToSearch(!s.loaded || s.orgs.length > 0, searchBox);
   return (
     // One line across the details panel too, so its buttons stay put when panels open and close.
     <div data-tauri-drag-region className="od-toolbar" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-      <PageTitle title="Connections" sub={s.loaded ? undefined : 'Loading…'} />
+      <PageTitle title={shown && shown.key !== 'all' ? shown.label : 'All orgs'} sub={s.loaded ? undefined : 'Loading…'} />
       <label
         style={{
           position: 'relative',
@@ -103,9 +104,9 @@ export function Header() {
   );
 }
 
-export function Filters() {
+/** The ways to narrow the list, with how many orgs each shows. Shown in the sidebar, or over the list when it's folded. */
+export function useFilters(): { key: FilterKey | 'soon'; label: string; count: number; on: boolean; pick: () => void }[] {
   const { s, act } = useStore();
-  const { t, seg } = useUi();
   const pools = usePools();
   const only = pools.only;
   // Tabs with nothing in them are hidden; if the open one empties (say after a clean up), go back to All.
@@ -114,36 +115,34 @@ export function Filters() {
   useEffect(() => {
     if (emptyOpen) act.set({ filter: 'all' });
   }, [emptyOpen, act]);
-  if (!s.orgs.length) return null;
+  if (!s.orgs.length) return [];
+  const rows = FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => ({
+    ...f,
+    count: counts[f.key],
+    on: !only && s.filter === f.key,
+    pick: () => {
+      if (only) pools.act.showAll();
+      act.set({ filter: f.key });
+    },
+  }));
+  // From the expiry reminder's Show. Any other choice shows everything again.
+  return only ? [{ key: 'soon', label: 'Expiring soon', count: s.orgs.filter((o) => only.includes(o.username)).length, on: true, pick: () => {} }, ...rows] : rows;
+}
+
+export function Filters() {
+  const { s, act } = useStore();
+  const { t, seg } = useUi();
+  const filters = useFilters();
+  if (!filters.length) return null;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', padding: '0 18px 8px 10px' }}>
-      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack }}>
-        {only && (
-          // From the expiry reminder's Show. Any other choice shows everything again.
-          <button type="button" aria-pressed style={{ height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(true) }}>
-            Expiring soon
-            <span style={{ fontSize: 11.5, opacity: 0.8 }}>{s.orgs.filter((o) => only.includes(o.username)).length}</span>
+      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+        {filters.map((f) => (
+          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(f.on) }}>
+            {f.label}
+            <span style={{ fontSize: 11.5, opacity: 0.8 }}>{f.count}</span>
           </button>
-        )}
-        {FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => {
-          const on = !only && s.filter === f.key;
-          const count = counts[f.key];
-          return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => {
-                if (only) pools.act.showAll();
-                act.set({ filter: f.key });
-              }}
-              aria-pressed={on}
-              style={{ height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(on) }}
-            >
-              {f.label}
-              <span style={{ fontSize: 11.5, opacity: 0.8 }}>{count}</span>
-            </button>
-          );
-        })}
+        ))}
       </div>
       <span style={{ flex: 1 }} />
       <Select<GroupBy>
@@ -204,7 +203,7 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
     // The whole row opens the details. The name stays a button for the keyboard,
     // and the checkbox and the row's own buttons keep their clicks.
     <div
-      className="od-row"
+      className="od-row od-orgs"
       // While a row's menu is open, the pointer lights no other row.
       data-state={sel ? 'selected' : insp ? 'open' : menuOn === o.username ? 'menu' : menuOn ? 'idle' : undefined}
       onContextMenu={(e) => onMenu(o, e)}
@@ -223,7 +222,7 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
         gridTemplateColumns: `var(--org-grid, ${GRID})`,
         alignItems: 'center',
         columnGap: 12,
-        minHeight: 32,
+        minHeight: 50,
         padding: '0 8px',
         borderRadius: t.rowRadius,
         background: sel ? selBg : insp ? inspBg : undefined,
@@ -233,25 +232,29 @@ function Row({ o, child, menuOn, onMenu }: { o: Org; child?: boolean; menuOn?: s
       <label style={{ display: 'flex', alignItems: 'center', alignSelf: 'stretch', cursor: 'pointer' }}>
         <input type="checkbox" checked={sel} onChange={() => act.toggleSelect(o.username)} aria-label={`Select ${o.name}`} style={{ width: 13, height: 13, margin: 0, accentColor: t.accent }} />
       </label>
-      <button type="button" data-row-name onClick={inspect} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, height: 28, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+      <button type="button" data-row-name onClick={inspect} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
         {child && <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 12, margin: '-10px 0 0 8px', borderLeft: `1px solid ${t.dashed}`, borderBottom: `1px solid ${t.dashed}` }} />}
-        <KindAvatar kind={o.kind} />
-        <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
-        {s.settings.activeUsername === o.username && <Chip>Active</Chip>}
-        {o.isDefault && s.settings.showCommands && <Chip>CLI default</Chip>}
-        {o.isDevHubDefault && <Chip>Dev Hub</Chip>}
-        {s.settings.showPools && members.has(o.username) && <Chip>In pool</Chip>}
+        <OrgTile org={o} size={32} />
+        <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
+            {s.settings.activeUsername === o.username && <Chip>Active</Chip>}
+            {o.isDefault && s.settings.showCommands && <Chip>CLI default</Chip>}
+            {o.isDevHubDefault && <Chip>Dev Hub</Chip>}
+            {s.settings.showPools && members.has(o.username) && <Chip>In pool</Chip>}
+          </span>
+          <span title={o.username} style={{ ...cell, fontSize: 12 }}>
+            {o.username}
+          </span>
+        </span>
       </button>
-      <span className="od-org-user" title={o.username} style={cell}>
-        {o.username}
-      </span>
       <span title={`${KINDS[o.kind].label}${o.sub ? ` · ${o.sub}` : ''}`} style={{ ...cell, color: t.text }}>
         {/* Under a heading that names the kind, only what's particular to this org. */}
         {s.settings.groupBy === 'type' && o.sub ? o.sub : KINDS[o.kind].label}
         {s.settings.groupBy !== 'type' && o.sub && <span style={{ color: t.text2 }}> {o.sub}</span>}
       </span>
       <StatusText status={live.status} label={live.label} />
-      <span style={cell}>{relTime(o.lastUsedMs, Date.now())}</span>
+      <span className="od-org-used" style={cell}>{relTime(o.lastUsedMs, Date.now())}</span>
       <span style={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
         <IconButton label={`Open ${o.name} in browser`} title="Open in browser" onClick={() => act.openOrg(o)} disabled={o.status === 'expired'}>
           <ExternalLink size={15} strokeWidth={1.9} aria-hidden />
@@ -412,8 +415,7 @@ export function OrgTable() {
 
   return (
     <div style={{ containerType: 'inline-size' }}>
-     <div className="od-orgs" style={{ minWidth: 'var(--org-min, 900px)' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: `var(--org-grid, ${GRID})`, alignItems: 'center', columnGap: 12, height: 28, padding: '0 8px', fontSize: 12, fontWeight: 500, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+      <div className="od-orgs" style={{ display: 'grid', gridTemplateColumns: `var(--org-grid, ${GRID})`, alignItems: 'center', columnGap: 12, height: 28, padding: '0 8px', fontSize: 12, fontWeight: 500, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
         <span style={{ display: 'flex' }}>
           <input
             type="checkbox"
@@ -424,10 +426,11 @@ export function OrgTable() {
           />
         </span>
         <SortHead k="name" sort={sort} onSort={onSort} />
-        <span className="od-org-user">Username</span>
         <SortHead k="type" sort={sort} onSort={onSort} />
         <SortHead k="status" sort={sort} onSort={onSort} />
-        <SortHead k="used" sort={sort} onSort={onSort} />
+        <span className="od-org-used">
+          <SortHead k="used" sort={sort} onSort={onSort} />
+        </span>
         <span />
       </div>
       {groups.map((g) => (
@@ -450,7 +453,6 @@ export function OrgTable() {
         </div>
       )}
       {menu && menuOrg && <ConnectionMenu org={menuOrg} x={menu.x} y={menu.y} from="page" onClose={closeMenu} />}
-     </div>
     </div>
   );
 }

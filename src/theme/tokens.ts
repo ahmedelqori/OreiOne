@@ -2,6 +2,7 @@
 // colour only means something (what kind of org, what needs attention, what to press).
 
 import type { ToneKey } from '../lib/orgs';
+import type { Kind } from '../lib/types';
 
 export type Platform = 'mac' | 'windows';
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -35,6 +36,35 @@ export const TONES: Record<ToneKey, { light: [string, string, string]; dark: [st
   gray: { light: ['#ececee', '#55575e', '#9a9ca3'], dark: ['#303033', '#b9bbc1', '#85878e'] },
 };
 
+export type FrameColors = ReturnType<typeof frameColors>;
+
+const FRAMES: Record<Kind | 'none', Record<Theme, string>> = {
+  prod: { light: '#7c1b16', dark: '#4c1310' },
+  sandbox: { light: '#12433f', dark: '#0d2b29' },
+  dev: { light: '#28336a', dark: '#1a2145' },
+  scratch: { light: '#5a3a0c', dark: '#38260b' },
+  none: { light: '#2d3036', dark: '#202226' },
+};
+
+/** The window's frame around the page, in the colour of the kind of org it runs on. */
+export function frameColors(kind: Kind | null, theme: Theme) {
+  const bar = FRAMES[kind ?? 'none'][theme];
+  const dark = theme === 'dark';
+  return {
+    bar,
+    /** The sidebar, a step lighter than the frame it sits in. */
+    side: `color-mix(in srgb, ${bar}, #ffffff 7%)`,
+    text: '#ffffff',
+    text2: 'rgba(255,255,255,0.78)',
+    line: 'rgba(255,255,255,0.18)',
+    field: 'rgba(255,255,255,0.16)',
+    /** The frame's own colour, for marks on a white tile. */
+    ink: FRAMES[kind ?? 'none'].light,
+    activeBg: dark ? 'rgba(255,255,255,0.2)' : '#ffffff',
+    activeFg: dark ? '#ffffff' : FRAMES[kind ?? 'none'].light,
+  };
+}
+
 export function rgba(rgb: string, a: number): string {
   return `rgba(${rgb},${a})`;
 }
@@ -61,16 +91,16 @@ export function tokens(platform: Platform, theme: Theme, a: Accent) {
     divider: line,
     dashed: dark ? '#5c5c61' : '#b4b4ba',
     codeBg: dark ? '#2b2b2e' : '#efeff1',
-    h1: '15px',
-    h1w: '600',
+    h1: '18px',
+    h1w: '700',
 
     winBg: content,
     contentBg: content,
     sideBg: chrome,
     sideText: text,
     sideText2: text2,
-    navH: '26px',
-    navRadius: '5px',
+    navH: '28px',
+    navRadius: '6px',
     navActiveBg: dark ? '#3a3a3e' : '#dededf',
     navActiveFg: text,
 
@@ -81,13 +111,13 @@ export function tokens(platform: Platform, theme: Theme, a: Accent) {
     danger: dark ? '#f2a199' : '#a8261c',
     dangerFill: '#b3261e',
 
-    btnRadius: '5px',
-    fieldRadius: '5px',
-    searchRadius: '5px',
-    pillRadius: '3px',
-    rowRadius: '4px',
-    cardRadius: '5px',
-    avatarRadius: '3px',
+    btnRadius: '7px',
+    fieldRadius: '7px',
+    searchRadius: '7px',
+    pillRadius: '5px',
+    rowRadius: '8px',
+    cardRadius: '10px',
+    avatarRadius: '5px',
 
     btnBg: raised,
     btnBorder: `1px solid ${fieldLine}`,
@@ -96,23 +126,23 @@ export function tokens(platform: Platform, theme: Theme, a: Accent) {
     segTrack: 'transparent',
     segPad: '0',
     segRadius: '0',
-    segItemRadius: '5px',
+    segItemRadius: '7px',
 
     // Menus, popovers and the bars that float over a page.
     glassBg: raised,
     glassBgStrong: raised,
     glassBorder: `1px solid ${dark ? '#4a4a4e' : '#c9c9ce'}`,
     glassShadow: dark ? '0 6px 20px rgba(0,0,0,0.45)' : '0 6px 20px rgba(0,0,0,0.14)',
-    glassRadius: '7px',
-    popRadius: '7px',
+    glassRadius: '10px',
+    popRadius: '12px',
 
-    bannerRadius: '5px',
+    bannerRadius: '9px',
     bannerBg: dark ? '#332c1a' : '#fbf5e3',
     bannerBorder: `1px solid ${dark ? '#554827' : '#e6d6a8'}`,
     bannerIcon: dark ? '#e6c56a' : '#8a5f00',
 
     scrim: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.28)',
-    dlgRadius: '9px',
+    dlgRadius: '14px',
     dlgBg: dark ? '#262628' : '#ffffff',
     dlgBorder: `1px solid ${dark ? '#4a4a4e' : '#c9c9ce'}`,
     dlgShadow: '0 16px 48px rgba(0,0,0,0.28)',

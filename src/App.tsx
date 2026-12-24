@@ -26,15 +26,15 @@ import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopo
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
 import { isRefreshShortcut, refreshButton, refreshWhat } from './lib/refresh';
-import { OrgBar } from './components/OrgBar';
-import { Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
+import { OrgRail, TitleBar } from './components/Frame';
+import { POP_LEFT, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
 import { AppIcon } from './components/ui';
 import { getBackend } from './lib/backend';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { PoolsProvider } from './state/pools';
-import { detectPlatform } from './theme/tokens';
+import { detectPlatform, frameColors } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 function useWide(min: number): boolean {
@@ -52,8 +52,10 @@ function Shell() {
   const platform = useMemo(detectPlatform, []);
   const theme = useResolvedTheme(s.settings.theme);
   const ui = useMemo(() => makeUi(platform, theme, s.settings.accent), [platform, theme, s.settings.accent]);
-  const wide = useWide(native ? 1180 : 1240);
+  const wide = useWide(native ? 1220 : 1280);
   const { t, mac, dark } = ui;
+  const activeKind = s.view === 'connections' ? null : (s.orgs.find((o) => o.username === s.settings.activeUsername)?.kind ?? null);
+  const frame = frameColors(activeKind, theme).bar;
 
   // Native window chrome (title bar buttons, scrollbars) follows the theme.
   useEffect(() => {
@@ -189,7 +191,7 @@ function Shell() {
     };
   }, [s.pop, act]);
 
-  // The connection picker opens under the connection's name in the org bar.
+  // The connection picker opens under the org's name in the sidebar.
   const winRef = useRef<HTMLDivElement | null>(null);
   const [pickerAt, setPickerAt] = useState({ top: 120, left: 16 });
   useLayoutEffect(() => {
@@ -200,7 +202,7 @@ function Shell() {
     const w = box.getBoundingClientRect();
     const x = w.left + box.clientLeft;
     const y = w.top + box.clientTop;
-    if (!anchor) setPickerAt({ top: 48, left: 16 });
+    if (!anchor) setPickerAt({ top: 52, left: POP_LEFT });
     else setPickerAt({ top: Math.round(anchor.bottom - y + 6), left: Math.round(anchor.left - x) });
   }, [s.pop]);
 
@@ -225,7 +227,7 @@ function Shell() {
         flexDirection: 'column',
         overflow: 'hidden',
         boxSizing: 'border-box',
-        background: t.winBg,
+        background: s.firstRun ? t.winBg : frame,
         color: t.text,
         fontFamily: t.font,
         ...(preview
@@ -262,8 +264,10 @@ function Shell() {
         <FirstRun />
       ) : (
         <>
-          <OrgBar onSearch={openPalette} />
+          <TitleBar onSearch={openPalette} />
           <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
+          <OrgRail />
+          <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', margin: '0 6px 6px 0', borderRadius: 10, overflow: 'hidden' }}>
           <Sidebar />
           <div
             style={{
@@ -280,7 +284,7 @@ function Shell() {
               <main style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
                 {onConnections && (
                   <>
-                    <Filters />
+                    {collapsed && <Filters />}
                     <ExpiredBanner />
                     <ReminderBanner />
                     {/* Room at the bottom only while the floating selection bar is showing. */}
@@ -311,6 +315,7 @@ function Shell() {
               </main>
               {inspected && <Inspector o={inspected} overlay={!wide} />}
             </div>
+          </div>
           </div>
           </div>
         </>

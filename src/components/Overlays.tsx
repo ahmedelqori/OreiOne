@@ -12,8 +12,8 @@ import { useUi } from '../theme/theme';
 import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/page-keys';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
-import { PAGES, shownPageKeys, shownPages, sidebarPopLeft } from './Sidebar';
-import { APP_ICONS, ErrorDetails, KindAvatar, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
+import { PAGES, shownPageKeys, shownPages, POP_LEFT } from './Sidebar';
+import { APP_ICONS, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
 import { REMINDER_CHOICES } from '../lib/reminders';
 
 /** Re-renders every 30 seconds so "2 min ago" style text stays true. */
@@ -302,7 +302,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
     list.current?.querySelector(`[data-i="${cursor}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [cursor, shown]);
 
-  // The focus goes back to the org bar when the picker closes.
+  // The focus goes back to the org's name when the picker closes.
   useEffect(
     () => () => {
       const now = document.activeElement;
@@ -371,7 +371,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
         className="od-pickrow"
         style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', scrollMarginTop: first ? 30 : 0, borderRadius: t.fieldRadius, background: tint, color: t.text, opacity: off ? 0.5 : 1, cursor: off ? 'default' : 'pointer' }}
       >
-        <KindAvatar kind={o.kind} size={26} />
+        <OrgTile org={o} size={28} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {highlightParts(o.name, hits).map((p, k) =>
@@ -453,7 +453,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
               e.preventDefault();
               edge(e.key === 'End');
             } else if (e.key === 'Enter' && e.repeat) {
-              // Return held down on the org bar opens the picker, then repeats here: it mustn't pick.
+              // Return held down on the org's name opens the picker, then repeats here: it mustn't pick.
               e.preventDefault();
             } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.altKey && !e.shiftKey && (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) {
               e.preventDefault();
@@ -522,7 +522,7 @@ export function UpdatesPopover() {
   else Object.assign(cliRow, { detail: `Up to date · version ${s.cli?.version ?? '?'}`, ok: true });
 
   return (
-    <Popover label="Updates" style={{ left: sidebarPopLeft(s.settings.sidebarCollapsed), bottom: 16, gap: 10 }}>
+    <Popover label="Updates" style={{ left: POP_LEFT, bottom: 16, gap: 10 }}>
       <PopHeader title="Updates" onClose={() => act.set({ pop: null })} />
       {[cliRow].map((r) => (
         <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: t.cardRadius, background: t.codeBg }}>
@@ -806,7 +806,7 @@ export function SettingsPopover() {
     ),
   };
   return (
-    <Popover label="Settings" style={{ width: 384, left: sidebarPopLeft(s.settings.sidebarCollapsed), bottom: 16, gap: 12, maxHeight: 'calc(100% - 32px)', overflow: 'hidden' }}>
+    <Popover label="Settings" style={{ width: 384, left: POP_LEFT, bottom: 16, gap: 12, maxHeight: 'calc(100% - 32px)', overflow: 'hidden' }}>
       <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
       <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'flex-start' }} />
       {/* Every tab sits in the same grid cell, so the popover keeps the tallest
