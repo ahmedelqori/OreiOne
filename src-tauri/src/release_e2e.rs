@@ -5,6 +5,10 @@
 //! ```text
 //! MDIVO_SF_E2E_FROM=<sandbox> MDIVO_SF_E2E_TO=<sandbox> cargo test --lib release_e2e -- --ignored --nocapture
 //! ```
+//!
+//! `checks_between_two_real_orgs` also sends a check (`--dry-run`) of
+//! `MDIVO_SF_E2E_PICKS=ApexClass:Name,…`, which changes nothing but shows in the
+//! target's deployment history. Without picks it only lists what differs.
 
 use crate::commands::AppState;
 use crate::deploy::{Item, WorkDir};
@@ -292,4 +296,65 @@ async fn reads_two_real_orgs() {
         c["skipped"],
         c["notes"]
     );
+}
+
+#[tokio::test]
+#[ignore]
+async fn checks_between_two_real_orgs() {
+    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+    let (from, to) = (var("MDIVO_SF_E2E_FROM"), var("MDIVO_SF_E2E_TO"));
+    let picks = std::env::var("MDIVO_SF_E2E_PICKS").unwrap_or_default();
+    let types = std::env::var("MDIVO_SF_E2E_TYPES").unwrap_or_else(|_| "ApexClass".into());
+    let dir = WorkDir::new("release-check").unwrap();
+    let state = AppState::new(dir.path().to_path_buf(), Settings::default());
+    let again = || {
+        compare(
+            &state,
+            CompareInput {
+                source: from.clone(),
+                target: to.clone(),
+                types: types.split(',').map(str::to_owned).collect(),
+            },
+        )
+    };
+    let c = again().await.unwrap();
+    assert_eq!(c["production"], false, "only between sandboxes");
+    let items: Vec<Item> = picks
+        .split(',')
+        .filter_map(|p| p.split_once(':'))
+        .map(|(kind, name)| Item {
+            kind: kind.into(),
+            members: vec![name.into()],
+        })
+        .collect();
+    if items.is_empty() {
+        for i in c["items"].as_array().unwrap() {
+            if i["state"] == "new" || i["state"] == "changed" {
+                println!("{} {}:{}", i["state"], i["type"], i["name"]);
+            }
+        }
+        return;
+    }
+    let mut input = release(&c, &[], &[]);
+    input.items = items;
+    input.options.check_only = true;
+    let r = start(&state, input).await.unwrap();
+    println!("sent {r}");
+    let cli = crate::commands::get_sf(&state).await.unwrap();
+    let id = r["deployId"].as_str().unwrap();
+    let mut info = Value::Null;
+    for _ in 0..60 {
+        info = crate::deploy::status_of(&cli, &to, id, true)
+            .await
+            .unwrap()
+            .result;
+        if FINISHED.contains(&info["status"].as_str().unwrap_or("")) {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    }
+    println!("{info:#}");
+    assert!(list(&state.dir).is_empty(), "a check keeps no release");
+    let after = again().await.unwrap();
+    assert_eq!(after["items"], c["items"], "the target didn't change");
 }
