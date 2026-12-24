@@ -31,7 +31,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 
 | Option | Effect |
 | --- | --- |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau` or `org`) |
+| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -81,6 +81,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
+| **Release** | Compare two orgs, tick what to move, release it and undo it | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
 | **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
@@ -155,6 +156,17 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **See why a job failed**: Salesforce's error for the job, the class behind it one click away, and a shortcut to its debug logs.
 - **Abort jobs** that are waiting or running, or unschedule scheduled jobs, one or many at a time. A job that finished in the meantime is left as it was, and if Salesforce refuses one, mdivo-sf says which and why. Production orgs ask first.
 - **Auto refresh** checks again every 15 seconds while jobs run or wait. The page also shows how much of the org's daily async Apex allowance is used.
+
+### Release
+
+- **Compare two orgs** and see what's new, changed, the same or only in the target, with the difference line by line. Pick from nine areas, such as Apex, flows, fields or reports. Comparing only reads.
+- **Tick what to move** by hand, from a `package.xml`, from the last release or from a list you saved. Filter by type, by who changed it and by when. You can also tick what only the target has, to delete it.
+- **Review** warns about missing dependencies, things still in use, changes that are newer in the target, and fields that get shorter, change type or become required. It also suggests the Apex tests to run.
+- **Check** tries the release without changing anything. If the check ran tests and passed, releasing the same picks can skip them.
+- **Release** first reads the picked components from the target again. It stops if someone changed one since you compared, and saves a copy for undo. Production asks you to confirm.
+- **Undo** puts back what changed or was deleted, and deletes what the release added. It shows you what it will do first, and an undo can be undone.
+- **What undo can't do:** new flows and record types stay in the org, files that hold many entries (such as custom labels) go back only in part, and a deleted field comes back without its data.
+- **Left out:** profiles and translations, because Salesforce only sends part of them, and components from installed packages.
 
 ### Deploy and retrieve
 
@@ -291,6 +303,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/jobs.rs` | Apex jobs and scheduled jobs, and aborting them |
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
+| `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |
+| `src/lib/release.ts` | The Release page's rules: filters, warnings, missing dependencies, suggested tests and `package.xml` |
 | `src/lib/diff.ts` | The line-by-line diff shown when comparing files |
 | `src/lib/orgcompare.ts` | Matches two orgs' details, coverage, limits, licenses and packages for Compare |
 | `src-tauri/src/packages.rs` | Packages, versions, builds, releases and installs from a Dev Hub |

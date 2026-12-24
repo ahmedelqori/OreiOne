@@ -27,6 +27,9 @@ mod orginfo;
 mod packages;
 mod pools;
 mod records;
+mod release;
+#[cfg(test)]
+mod release_e2e;
 mod restore;
 #[cfg(test)]
 mod restore_e2e;
@@ -233,6 +236,19 @@ pub fn run() {
             deploy::deploy_history,
             deploy::retrieve_start,
             deploy::retrieve_cancel,
+            release::release_compare,
+            release::release_progress,
+            release::release_cancel,
+            release::release_close,
+            release::release_scan,
+            release::release_file,
+            release::release_start,
+            release::release_list,
+            release::release_settle,
+            release::release_look,
+            release::release_undo,
+            release::release_reveal,
+            release::release_delete,
             users::users_search,
             users::users_counts,
             users::user_detail,

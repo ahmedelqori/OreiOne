@@ -309,15 +309,15 @@ function Marked({ text, marks, color }: { text: string; marks?: [number, number]
  * One file's change, old above new: for a deploy the org's version is the old
  * one, for a retrieve the project's.
  */
-export function DiffView({ file, sides, dir, loading, error, org }: { file: CompareFile; sides: FileSides | null; dir: Direction; loading: boolean; error: unknown; org: Org }) {
+export function DiffView({ file, sides, dir, loading, error, org, names }: { file: CompareFile; sides: FileSides | null; dir: Direction; loading: boolean; error: unknown; org: Org; /** Other names for the two sides, when they aren’t a project and an org. */ names?: { old: string; new: string; legend: string } }) {
   const { t, tone } = useUi();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [whole, setWhole] = useState(false);
   useEffect(() => {
     setOpen(new Set());
   }, [file.path]);
-  const oldName = dir === 'deploy' ? 'Org' : 'Project';
-  const newName = dir === 'deploy' ? 'Project' : 'Org';
+  const oldName = names?.old ?? (dir === 'deploy' ? 'Org' : 'Project');
+  const newName = names?.new ?? (dir === 'deploy' ? 'Project' : 'Org');
   const diff = useMemo(() => {
     if (!sides || sides.binary || sides.tooLarge) return null;
     const oldText = dir === 'deploy' ? sides.org : sides.project;
@@ -337,8 +337,7 @@ export function DiffView({ file, sides, dir, loading, error, org }: { file: Comp
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <strong style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>{file.path}</strong>
         <span style={{ fontSize: 11.5, color: t.text2 }}>
-          {stateHint(file.state, dir)}
-          {file.type && file.name ? ` · ${file.type} ${file.name}` : ''}
+          {names ? `${file.type} ${file.name}` : `${stateHint(file.state, dir)}${file.type && file.name ? ` · ${file.type} ${file.name}` : ''}`}
         </span>
       </span>
       {diff && !diff.sameText && (
@@ -377,7 +376,7 @@ export function DiffView({ file, sides, dir, loading, error, org }: { file: Comp
             <th style={{ ...numStyle, fontWeight: 600, fontFamily: 'inherit', fontSize: 11 }}>{oldName}</th>
             <th style={{ ...numStyle, fontWeight: 600, fontFamily: 'inherit', fontSize: 11 }}>{newName}</th>
             <th style={{ width: 14 }} />
-            <th style={{ textAlign: 'left', fontWeight: 400, fontSize: 11, color: t.text2, fontFamily: 'inherit', padding: '2px 0' }}>{dir === 'deploy' ? 'Red is the org’s version now, green is what the deploy puts there.' : 'Red is the project’s file now, green is what the retrieve writes.'}</th>
+            <th style={{ textAlign: 'left', fontWeight: 400, fontSize: 11, color: t.text2, fontFamily: 'inherit', padding: '2px 0' }}>{names ? names.legend : dir === 'deploy' ? 'Red is the org’s version now, green is what the deploy puts there.' : 'Red is the project’s file now, green is what the retrieve writes.'}</th>
           </tr>
         </thead>
         <tbody>

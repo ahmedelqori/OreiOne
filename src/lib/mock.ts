@@ -26,6 +26,7 @@ import { mockSandboxes } from './mock-sandboxes';
 import { mockUsersCalls } from './mock-users';
 import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
+import { mockReleaseCalls } from './mock-release';
 import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
 import { shareCommand } from './access';
@@ -278,6 +279,14 @@ export function mockBackend(): Backend {
     fail,
   });
   const orgCopyCalls = mockOrgCopyCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
+    productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
+    fail,
+  });
+  const releaseCalls = mockReleaseCalls({
     signedIn: (target) => {
       needCli();
       return signedIn(target);
@@ -940,6 +949,7 @@ export function mockBackend(): Backend {
     ...userCalls,
     ...backupCalls,
     ...orgCopyCalls,
+    ...releaseCalls,
     ...tableauCalls,
 
     homeDir: async () => MOCK_HOME,

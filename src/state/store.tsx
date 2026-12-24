@@ -19,8 +19,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'org';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'org'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'release' | 'org';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'release', 'org'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -319,6 +319,7 @@ export const cmd = {
   metadataTypes: (target: string) => `sf org list metadata-types --target-org ${shellArg(target)} --json`,
   metadataMembers: (target: string, type: string) => `sf org list metadata --metadata-type ${type} --target-org ${shellArg(target)} --json`,
   deployCompare: (target: string, project: string) => `cd ${project} && sf project retrieve start --manifest package.xml --target-metadata-dir org-copy --unzip --target-org ${shellArg(target)} --json && sf project convert mdapi --root-dir org-copy --output-dir org-source --json`,
+  releaseCompare: (source: string, target: string) => [source, target].map((o) => `sf project retrieve start --manifest package.xml --target-metadata-dir copy --unzip --target-org ${shellArg(o)} --json`).join('\n'),
   deployStart: (target: string, project: string, flags: string) => `cd ${project} && sf project deploy start --manifest package.xml --target-org ${shellArg(target)}${flags} --async --json`,
   deployStatus: (target: string, id: string, details: boolean) => `sf api request rest ${data(target)}/metadata/deployRequest/${id}${details ? '?includeDetails=true' : ''} --target-org ${shellArg(target)} --json`,
   deployTestFailures: (target: string) =>
