@@ -113,7 +113,7 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
             {looking ? 'Reading the org…' : 'Check the org now'}
           </SecondaryButton>
         )}
-        {!r.undoes && (
+        {!r.undoes && s.orgs.some((o) => o.username === r.source) && (
           <SecondaryButton style={small} onClick={() => onReuse(r)} title="Compares again and ticks the same components, for this org or the next one">
             <Repeat2 size={14} strokeWidth={2} aria-hidden />
             Release again…

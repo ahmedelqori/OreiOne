@@ -4,6 +4,7 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import type { Asset, LabeledAsset, LogLine, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { Board, Repo, Saved } from './pipeline';
 import type { Look, Release, ReleaseStart, Scan, Started } from './release';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
@@ -329,7 +330,7 @@ export interface Backend {
   releaseProgress(): Promise<{ source?: string; target?: string }>;
   /** Stops a comparison, or reading an org for `releaseLook`. */
   releaseCancel(): Promise<void>;
-  releaseClose(): Promise<void>;
+  releaseClose(id: number): Promise<void>;
   /** What the picks need, the tests that name them, and what to know first. */
   releaseScan(id: number, items: Item[], deletes: Item[]): Promise<Scan>;
   /** Both sides of a file, of a comparison or of a past release. */
@@ -342,6 +343,18 @@ export interface Backend {
   releaseUndo(input: { id: string; overwrite: boolean; confirmed: string | null }): Promise<Started>;
   releaseReveal(id: string): Promise<void>;
   releaseDelete(id: string): Promise<void>;
+
+  /** Opens the pipeline's repository, after fetching it when `fresh`. */
+  pipelineOpen(url: string, fresh: boolean): Promise<Repo>;
+  /** The repository a project folder pushes to, if it has one. */
+  pipelineRemote(project: string): Promise<string | null>;
+  pipelineBranch(url: string, name: string, from: string): Promise<void>;
+  /** How the branches differ. Reads what was fetched, no org. */
+  pipelineBoard(url: string, branches: string[]): Promise<Board>;
+  /** An org against its branch, for `releaseFile`, `releaseScan`, `releaseStart` and `pipelineSave`. */
+  pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean }): Promise<Ran>;
+  /** Commits what's picked and pushes it: to the org's branch, or to a new one (`to`). */
+  pipelineSave(input: { id: number; items: Item[]; deletes: Item[]; message: string; to: string | null }): Promise<Saved>;
   tableauWorkspaces(target: string): Promise<Workspace[]>;
   /** A workspace's assets; `listed` also counts the data objects it lists. */
   tableauAssets(target: string, workspace: string): Promise<{ assets: LabeledAsset[]; listed: number }>;
@@ -721,7 +734,7 @@ async function tauriBackend(): Promise<Backend> {
     releaseCompare: (input) => invoke('release_compare', { input }),
     releaseProgress: () => invoke('release_progress'),
     releaseCancel: () => invoke('release_cancel'),
-    releaseClose: () => invoke('release_close'),
+    releaseClose: (id) => invoke('release_close', { id }),
     releaseScan: (id, items, deletes) => invoke('release_scan', { id, items, deletes }),
     releaseFile: (from, path) => invoke('release_file', { ...from, path }),
     releaseStart: (input) => invoke('release_start', { input }),
@@ -731,6 +744,12 @@ async function tauriBackend(): Promise<Backend> {
     releaseUndo: (input) => invoke('release_undo', { input }),
     releaseReveal: (id) => invoke('release_reveal', { id }),
     releaseDelete: (id) => invoke('release_delete', { id }),
+    pipelineOpen: (url, fresh) => invoke('pipeline_open', { url, fresh }),
+    pipelineRemote: (project) => invoke('pipeline_remote', { project }),
+    pipelineBranch: (url, name, from) => invoke('pipeline_branch', { url, name, from }),
+    pipelineBoard: (url, branches) => invoke('pipeline_board', { url, branches }),
+    pipelineCompare: (input) => invoke('pipeline_compare', { input }),
+    pipelineSave: (input) => invoke('pipeline_save', { input }),
     tableauWorkspaces: (target) => invoke('tableau_workspaces', { target }),
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
     tableauCheck: (input) => invoke('tableau_check', { input }),

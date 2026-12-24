@@ -18,6 +18,7 @@ import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { LoyaltyView } from './components/Loyalty';
+import { PipelineView } from './components/Pipeline';
 import { ReleaseView } from './components/Release';
 import { TableauView } from './components/Tableau';
 import { QueryView } from './components/Query';
@@ -300,6 +301,7 @@ function Shell() {
                 {opened.current.has('users') && <UsersView visible={s.view === 'users'} />}
                 {opened.current.has('backup') && <BackupView visible={s.view === 'backup'} />}
                 {opened.current.has('release') && <ReleaseView visible={s.view === 'release'} />}
+                {opened.current.has('pipeline') && <PipelineView visible={s.view === 'pipeline'} />}
                 {opened.current.has('tableau') && <TableauView visible={s.view === 'tableau'} />}
                 {opened.current.has('loyalty') && <LoyaltyView visible={s.view === 'loyalty'} />}
                 {opened.current.has('org') && <OrgInfoView visible={s.view === 'org'} />}

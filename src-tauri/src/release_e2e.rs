@@ -18,13 +18,13 @@ use crate::sf::{Sf, SfError};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-struct Fake {
-    dir: WorkDir,
-    state: AppState,
+pub(crate) struct Fake {
+    pub(crate) dir: WorkDir,
+    pub(crate) state: AppState,
 }
 
 impl Fake {
-    async fn new(orgs: &[(&str, &[(&str, &str)])]) -> Self {
+    pub(crate) async fn new(orgs: &[(&str, &[(&str, &str)])]) -> Self {
         let dir = WorkDir::new("release-e2e").unwrap();
         let sf = dir
             .write("sf", include_str!("testdata/fake-sf.py"))
@@ -52,10 +52,10 @@ impl Fake {
             .join(org)
             .join(format!("{name}.cls"))
     }
-    fn put(&self, org: &str, name: &str, text: &str) {
+    pub(crate) fn put(&self, org: &str, name: &str, text: &str) {
         std::fs::write(self.class(org, name), text).unwrap();
     }
-    fn get(&self, org: &str, name: &str) -> Option<String> {
+    pub(crate) fn get(&self, org: &str, name: &str) -> Option<String> {
         std::fs::read_to_string(self.class(org, name)).ok()
     }
     async fn compare(&self, to: &str) -> Value {
@@ -81,14 +81,14 @@ impl Fake {
     }
 }
 
-fn classes(names: &[&str]) -> Vec<Item> {
+pub(crate) fn classes(names: &[&str]) -> Vec<Item> {
     vec![Item {
         kind: "ApexClass".into(),
         members: names.iter().map(|n| n.to_string()).collect(),
     }]
 }
 
-fn release(id: &Value, items: &[&str], deletes: &[&str]) -> StartInput {
+pub(crate) fn release(id: &Value, items: &[&str], deletes: &[&str]) -> StartInput {
     StartInput {
         id: id["id"].as_u64().unwrap() as u32,
         items: classes(items),

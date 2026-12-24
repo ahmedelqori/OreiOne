@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronsUpDown, ChevronRight, CircleHelp, DatabaseBackup, Cloud, CloudUpload, Ellipsis, Gauge, Gift, Network, Package, PanelLeft, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, Table2, TestTubes, UserCog } from 'lucide-react';
+import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, Table2, TestTubes, UserCog } from 'lucide-react';
 import { GraphqlIcon } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -29,6 +29,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'logs', label: 'Debug Logs', group: 'Code', Icon: ScrollText },
   { view: 'jobs', label: 'Jobs', group: 'Code', Icon: CalendarClock, keywords: 'apex scheduled schedule cron batch queueable future async flex queue abort' },
   { view: 'analyzer', label: 'Code Analyzer', group: 'Code', Icon: ScanSearch },
+  { view: 'pipeline', label: 'Pipeline', group: 'Release', Icon: GitBranch, keywords: 'pipeline git github gitlab branch branches commit push merge pull request stages dev sit uat preprod prod promote' },
   { view: 'release', label: 'Release', group: 'Release', Icon: Rocket, keywords: 'release compare two orgs move changes undo roll back rollback promote difference history' },
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },

@@ -26,6 +26,7 @@ import { mockSandboxes } from './mock-sandboxes';
 import { mockUsersCalls } from './mock-users';
 import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
+import { mockPipelineCalls } from './mock-pipeline';
 import { mockReleaseCalls } from './mock-release';
 import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
@@ -950,6 +951,7 @@ export function mockBackend(): Backend {
     ...backupCalls,
     ...orgCopyCalls,
     ...releaseCalls,
+    ...mockPipelineCalls(releaseCalls, (m) => fail(m)),
     ...tableauCalls,
 
     homeDir: async () => MOCK_HOME,

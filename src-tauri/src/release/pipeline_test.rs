@@ -1,0 +1,393 @@
+//! The pipeline against a real git repository in a temporary folder and the
+//! pretend orgs of release_e2e.rs.
+
+use super::*;
+use crate::release_e2e::{classes, release, Fake};
+
+fn sh(dir: &Path, a: &[&str]) -> String {
+    let o = std::process::Command::new("git")
+        .args(["-c", "user.name=Dana", "-c", "user.email=dana@example.com"])
+        .args(a)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    assert!(
+        o.status.success(),
+        "{a:?}: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    String::from_utf8(o.stdout).unwrap()
+}
+
+struct Repo {
+    f: Fake,
+    url: String,
+    clone: PathBuf,
+}
+
+const CLASSES: &str = "src/app/main/core/classes";
+
+impl Repo {
+    /// Branches dev, uat and main, all with the same project.
+    async fn new() -> Repo {
+        let f = Fake::new(&[
+            (
+                "dev@x.com",
+                &[("Same", "s"), ("Changed", "new"), ("Added", "a")],
+            ),
+            (
+                "uat@x.com",
+                &[("Same", "s"), ("Changed", "old"), ("Gone", "g")],
+            ),
+        ])
+        .await;
+        let root = f.dir.path().to_owned();
+        sh(&root, &["init", "--bare", "-q", "-b", "main", "remote.git"]);
+        sh(&root, &["clone", "-q", "remote.git", "clone"]);
+        let clone = root.join("clone");
+        let r = Repo {
+            url: root.join("remote.git").display().to_string(),
+            f,
+            clone,
+        };
+        r.write(
+            "sfdx-project.json",
+            r#"{"packageDirectories":[{"path":"src/app","default":true}]}"#,
+        );
+        r.write("README.md", "hello");
+        r.write(&format!("{CLASSES}/util/Changed.cls"), "old");
+        r.write(&format!("{CLASSES}/Same.cls"), "s");
+        r.write(&format!("{CLASSES}/Gone.cls"), "g");
+        r.push("main", "Start");
+        for b in ["dev", "uat"] {
+            sh(&r.clone, &["push", "-q", "origin", &format!("main:{b}")]);
+        }
+        r
+    }
+    fn write(&self, path: &str, text: &str) {
+        let p = self.clone.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+    fn push(&self, to: &str, message: &str) {
+        sh(&self.clone, &["add", "-A"]);
+        sh(&self.clone, &["commit", "-q", "-m", message]);
+        sh(
+            &self.clone,
+            &["push", "-q", "origin", &format!("HEAD:{to}")],
+        );
+    }
+    fn remote(&self, a: &[&str]) -> String {
+        sh(Path::new(&self.url), a)
+    }
+    fn files(&self, branch: &str) -> Vec<String> {
+        let out = self.remote(&["ls-tree", "-r", "--name-only", branch]);
+        out.lines().map(str::to_owned).collect()
+    }
+    async fn compare(&self, branch: &str, org: &str, save: bool) -> R<Value> {
+        let input = BranchInput {
+            url: self.url.clone(),
+            branch: branch.into(),
+            org: org.into(),
+            types: vec!["ApexClass".into()],
+            save,
+        };
+        compare_branch(&self.f.state, input).await
+    }
+    async fn save(
+        &self,
+        c: &Value,
+        items: &[&str],
+        deletes: &[&str],
+        to: Option<&str>,
+    ) -> R<Value> {
+        // commit-tree needs a name, whatever this computer's git settings are.
+        let dir = repo(&self.f.state, &self.url).await?.0;
+        plain(&dir, &["config", "user.name", "Dana"]).await?;
+        plain(&dir, &["config", "user.email", "dana@example.com"]).await?;
+        let input = SaveInput {
+            id: c["id"].as_u64().unwrap() as u32,
+            items: classes(items),
+            deletes: classes(deletes),
+            message: "Sprint 9\n\nFrom DEV".into(),
+            to: to.map(Into::into),
+        };
+        save(&self.f.state, input).await
+    }
+}
+
+fn states(c: &Value) -> Vec<String> {
+    c["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            format!(
+                "{}={}",
+                i["name"].as_str().unwrap(),
+                i["state"].as_str().unwrap()
+            )
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn saves_only_the_picks_where_the_project_keeps_them() {
+    let r = Repo::new().await;
+    let c = r.compare("dev", "dev@x.com", true).await.unwrap();
+    assert_eq!(
+        states(&c),
+        [
+            "Added=new",
+            "Changed=changed",
+            "Gone=targetOnly",
+            "Same=same"
+        ]
+    );
+    // It can't be sent to an org by mistake.
+    assert!(start(&r.f.state, release(&c, &["Changed"], &[]))
+        .await
+        .is_err());
+    let s = r
+        .save(&c, &["Added", "Changed"], &["Gone"], None)
+        .await
+        .unwrap();
+    assert_eq!(
+        (s["branch"].as_str(), s["files"].as_u64()),
+        (Some("dev"), Some(3))
+    );
+    assert_eq!(
+        r.files("dev"),
+        [
+            "README.md",
+            "sfdx-project.json",
+            &format!("{CLASSES}/Added.cls"),
+            &format!("{CLASSES}/Same.cls"),
+            &format!("{CLASSES}/util/Changed.cls"),
+        ]
+    );
+    assert_eq!(
+        r.remote(&["show", &format!("dev:{CLASSES}/util/Changed.cls")]),
+        "new"
+    );
+    assert_eq!(
+        r.remote(&["log", "-1", "--format=%s|%an|%b", "dev"]).trim(),
+        "Sprint 9|Dana|From DEV"
+    );
+    // One new commit on top of what was there; the other branches didn't move.
+    assert_eq!(r.remote(&["rev-list", "--count", "main..dev"]).trim(), "1");
+    assert_eq!(r.files("uat").len(), 5);
+    let again = r.compare("dev", "dev@x.com", true).await.unwrap();
+    assert_eq!(states(&again), ["Added=same", "Changed=same", "Same=same"]);
+}
+
+#[tokio::test]
+async fn never_overwrites_a_push_it_did_not_see() {
+    let r = Repo::new().await;
+    let c = r.compare("dev", "dev@x.com", true).await.unwrap();
+    r.write(&format!("{CLASSES}/Same.cls"), "theirs");
+    r.push("dev", "Their change");
+    let e = r.save(&c, &["Added"], &[], None).await.unwrap_err();
+    assert!(e.to_string().contains("Someone pushed"), "{e}");
+    assert_eq!(
+        r.remote(&["log", "-1", "--format=%s", "dev"]).trim(),
+        "Their change"
+    );
+}
+
+#[tokio::test]
+async fn dates_merged_work_by_its_merge() {
+    let r = Repo::new().await;
+    // An old commit that reaches uat only with a later merge.
+    sh(&r.clone, &["checkout", "-q", "-b", "work"]);
+    r.write(&format!("{CLASSES}/util/Changed.cls"), "merged");
+    sh(&r.clone, &["add", "-A"]);
+    let old = "2020-01-01T00:00:00Z";
+    let at = |date: &str, a: &[&str]| {
+        let o = std::process::Command::new("git")
+            .args(["-c", "user.name=Sam", "-c", "user.email=sam@example.com"])
+            .args(a)
+            .env("GIT_COMMITTER_DATE", date)
+            .current_dir(&r.clone)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{o:?}");
+    };
+    at(old, &["commit", "-q", "-m", "Work"]);
+    sh(&r.clone, &["checkout", "-q", "main"]);
+    let merged = "2030-01-02T03:04:05Z";
+    at(merged, &["merge", "-q", "--no-ff", "-m", "Merge", "work"]);
+    sh(&r.clone, &["push", "-q", "origin", "HEAD:uat"]);
+    let c = r.compare("uat", "dev@x.com", true).await.unwrap();
+    let find = |n: &str| {
+        let all = c["items"].as_array().unwrap();
+        all.iter().find(|i| i["name"] == n).unwrap().clone()
+    };
+    let i = find("Changed");
+    assert!(i["targetModified"]
+        .as_str()
+        .unwrap()
+        .starts_with("2030-01-02T03:04:05"));
+    assert_eq!(i["targetModifiedBy"], "Sam");
+    assert_eq!(find("Same")["targetModifiedBy"], "Dana");
+}
+
+#[tokio::test]
+async fn a_protected_branch_takes_a_new_branch_instead() {
+    let r = Repo::new().await;
+    let hook = Path::new(&r.url).join("hooks/pre-receive");
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\nwhile read a b ref; do [ $ref = refs/heads/main ] && exit 1; done; exit 0\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    std::fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    let c = r.compare("main", "dev@x.com", true).await.unwrap();
+    let e = r.save(&c, &["Added"], &[], None).await.unwrap_err();
+    assert!(e.to_string().contains("new branch"), "{e}");
+    assert!(r
+        .save(&c, &["Added"], &[], Some("uat"))
+        .await
+        .unwrap_err()
+        .to_string()
+        .contains("already"));
+    r.save(&c, &["Added"], &[], Some("save/main-1"))
+        .await
+        .unwrap();
+    assert_eq!(
+        r.remote(&["rev-list", "--count", "main..save/main-1"])
+            .trim(),
+        "1"
+    );
+}
+
+#[tokio::test]
+async fn deploys_a_branch_and_shows_the_board() {
+    let r = Repo::new().await;
+    let c = r.compare("dev", "dev@x.com", true).await.unwrap();
+    r.save(&c, &["Added", "Changed"], &[], None).await.unwrap();
+    let names = ["dev", "uat", "main", "nope"].map(String::from);
+    let b = board(&r.f.state, &r.url, &names).await.unwrap();
+    assert_eq!(b["steps"][0], json!({ "ahead": 1, "behind": 0 }));
+    assert_eq!(b["steps"][2], json!({ "ahead": null, "behind": null }));
+    assert_eq!(b["rows"][0]["name"], "Added");
+    assert_eq!(b["rows"][0]["versions"], json!([0, null, null, null]));
+    assert_eq!(b["rows"][1]["versions"], json!([0, 1, 1, null]));
+
+    let c = r.compare("dev", "uat@x.com", false).await.unwrap();
+    assert_eq!(
+        states(&c),
+        ["Added=new", "Changed=changed", "Gone=same", "Same=same"]
+    );
+    assert!(r.save(&c, &["Added"], &[], None).await.is_err());
+    let x = start(&r.f.state, release(&c, &["Added", "Changed"], &[]))
+        .await
+        .unwrap();
+    assert_eq!(x["release"]["source"], "dev branch");
+    assert_eq!(r.f.get("uat@x.com", "Changed").as_deref(), Some("new"));
+}
+
+#[tokio::test]
+async fn starts_an_empty_repository_and_makes_branches() {
+    let mut r = Repo::new().await;
+    sh(
+        r.f.dir.path(),
+        &["init", "--bare", "-q", "-b", "main", "empty.git"],
+    );
+    r.url = r.f.dir.path().join("empty.git").display().to_string();
+    let c = r.compare("dev", "dev@x.com", true).await.unwrap();
+    r.save(&c, &["Added"], &[], None).await.unwrap();
+    assert_eq!(
+        r.files("dev"),
+        [
+            "force-app/main/default/classes/Added.cls",
+            "sfdx-project.json"
+        ]
+    );
+    branch(&r.f.state, &r.url, "uat", "dev").await.unwrap();
+    assert!(branch(&r.f.state, &r.url, "uat", "dev").await.is_err());
+    let o = open(&r.f.state, &r.url, true).await.unwrap();
+    assert_eq!(o["branches"].as_array().unwrap().len(), 2);
+    // A branch that isn't there is a mistake once the repository has others.
+    assert!(r.compare("sit", "dev@x.com", true).await.is_err());
+}
+
+#[test]
+fn takes_only_addresses_without_secrets() {
+    let web = |u: &str| check_url(u).map(|x| x.1).ok();
+    assert_eq!(
+        web("https://gitlab.com/a/b/c.git").as_deref(),
+        Some("https://gitlab.com/a/b/c")
+    );
+    assert_eq!(
+        web("git@github.com:team/app.git").as_deref(),
+        Some("https://github.com/team/app")
+    );
+    assert_eq!(
+        web("ssh://git@git.bank.ae:2222/a/b.git").as_deref(),
+        Some("https://git.bank.ae/a/b")
+    );
+    for bad in [
+        "https://me:glpat-secret@gitlab.com/a/b",
+        "https://ghp_0123456789abcdefghijkl@github.com/a/b",
+        "ext::sh -c id",
+        "http://gitlab.com/a/b",
+        "--upload-pack=x",
+        "git@-oProxyCommand=x:a/b",
+        "https://gitlab.com/a/../b",
+        "",
+    ] {
+        assert_eq!(web(bad), None, "{bad}");
+    }
+    assert!(check_branch("feature/LS-12").is_ok());
+    for bad in ["", "-x", "a..b", "a b", "a/.b", "x.lock", "HEAD", "a//b"] {
+        assert!(check_branch(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn knows_whose_file_it_is() {
+    let is = |p: &str| component_of(p).map(|((k, n), t)| format!("{k}|{n}|{t}"));
+    for (p, want) in [
+        ("a/classes/util/A.cls-meta.xml", "ApexClass|A|cls-meta.xml"),
+        ("a/lwc/box/box.js", "LightningComponentBundle|box|box.js"),
+        (
+            "a/objects/T__c/fields/X__c.field-meta.xml",
+            "CustomField|T__c.X__c|field-meta.xml",
+        ),
+        (
+            "a/objects/T__c/T__c.object-meta.xml",
+            "CustomObject|T__c|object-meta.xml",
+        ),
+        (
+            "a/layouts/T__c-My %28x%29.layout-meta.xml",
+            "Layout|T__c-My (x)|layout-meta.xml",
+        ),
+        (
+            "a/customMetadata/T.R.md-meta.xml",
+            "CustomMetadata|T.R|md-meta.xml",
+        ),
+        (
+            "a/reports/F/R.report-meta.xml",
+            "Report|F/R|report-meta.xml",
+        ),
+        ("a/staticresources/x/js/a.js", "StaticResource|x|/js/a.js"),
+        (
+            "a/staticresources/x.resource-meta.xml",
+            "StaticResource|x|.resource-meta.xml",
+        ),
+        // A package folder called pages.
+        ("pages/main/classes/A.cls", "ApexClass|A|cls"),
+    ] {
+        assert_eq!(is(p).as_deref(), Some(want));
+    }
+    assert_eq!(is("a/classes/README.md"), None);
+    let own = |k: &str, n: &str| ours(&(k.into(), n.into()));
+    assert!(own("CustomField", "Account.Tier__c") && own("CustomObject", "Tier__c"));
+    assert!(
+        !own("CustomObject", "Account")
+            && !own("CustomField", "Account.pkg__Tier__c")
+            && !own("ApexClass", "pkg__A")
+    );
+}
