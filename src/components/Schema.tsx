@@ -1033,7 +1033,7 @@ function FieldsTab({
     setOpen(shown[i].name);
   };
 
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontWeight: 500, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontWeight: 500, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' };
 
   return (
@@ -1279,7 +1279,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
   const children = useMemo(() => childRelationships(info), [info]);
   const ls = lookups.filter((f) => relationMatches(search, f.label, f.name, f.relationshipName, ...(f.referenceTo ?? [])));
   const cs = children.filter((c) => relationMatches(search, c.childSObject, c.field, c.relationshipName));
-  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
   const table: CSSProperties = { borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 12.5, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' };
@@ -1422,7 +1422,7 @@ function RecordTypesTab({ info }: { info: ObjectInfo }) {
   const { t } = useUi();
   const copy = useCopy();
   const types = info.recordTypeInfos ?? [];
-  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
   return (

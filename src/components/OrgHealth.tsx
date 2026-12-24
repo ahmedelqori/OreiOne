@@ -185,7 +185,7 @@ function FindingRow({ f, first, onGo }: { f: Finding; first: boolean; onGo: (to:
 
 function SmallTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
   const { t } = useUi();
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 10px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 10px', background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   return (
     <div style={{ maxHeight: 264, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
@@ -237,7 +237,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
   const { t } = useUi();
   const groups = settingGroups(settings, all);
   const meets = riskCounts(settings).meets;
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 2, height: 28, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 2, height: 28, padding: '0 12px', background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'top' };
   return (
     <>

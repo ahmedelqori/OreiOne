@@ -271,7 +271,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
       ) : (
         <div ref={bodyRef} style={{ ...panel(t), flex: '1 1 auto' }}>
           {/* Toolbar */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
             <SearchField value={search} onChange={setSearch} placeholder="Search rules, files, messages" width={side ? 240 : '100%'} />
             <Select
               label="Group by"
@@ -504,7 +504,7 @@ function GroupHeader({ title, sub, count, worst, closed, mono, onClick }: { titl
       aria-expanded={!closed}
       onClick={onClick}
       className="od-row"
-      style={{ position: 'sticky', top: 0, zIndex: 1, width: '100%', display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px 7px 8px', border: 0, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky, color: t.text, textAlign: 'left' }}
+      style={{ position: 'sticky', top: 0, zIndex: 1, width: '100%', display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px 7px 8px', border: 0, borderBottom: `1px solid ${t.divider}`, background: t.headBg, color: t.text, textAlign: 'left' }}
     >
       <Chevron size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -615,7 +615,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
 
       {file && (
         <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 6, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
             <FileCode2 size={14} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
             <span title={file} style={{ flex: '1 1 120px', minWidth: 0, fontFamily: t.mono, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left', userSelect: 'text', WebkitUserSelect: 'text' }}>
               <bdi>{file}</bdi>

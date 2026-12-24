@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../lib/types';
 import { contrast, isDark, mix, readable } from './color';
-import { accentOf, DESKTOP, GLASS, lookOf, PALETTES, tokens, type PaletteKey } from './tokens';
+import { accentOf, AURORA, AURORA_GLASS, DESKTOP, GLASS, lookOf, PALETTES, tokens, type PaletteKey } from './tokens';
 
 describe('colours', () => {
   it('mixes and measures', () => {
@@ -41,16 +41,19 @@ describe('colours', () => {
     for (const palette of Object.keys(PALETTES) as PaletteKey[])
       for (const theme of ['light', 'dark'] as const) {
         const t = tokens('mac', lookOf({ ...DEFAULT_SETTINGS, palette, glass: true }, theme), accentOf(DEFAULT_SETTINGS));
-        const behind = (color: string, share: number) => mix(DESKTOP[theme], color, share);
+        const clear = palette === 'aurora' ? AURORA_GLASS[theme] : GLASS;
+        for (const back of palette === 'aurora' ? AURORA : [DESKTOP[theme]]) {
+        const behind = (color: string, share: number) => mix(back, color, share);
         const pairs: [string, string][] = [
-          [t.text2, behind(t.winBg, GLASS.win)],
-          [t.text2, behind(t.contentBg, GLASS.pane)],
-          [t.accentText, behind(t.contentBg, GLASS.pane)],
-          [t.sideText2, behind(t.sideBg, GLASS.side)],
+          [t.text2, behind(t.winBg, clear.win)],
+          [t.text2, behind(t.contentBg, clear.pane)],
+          [t.accentText, behind(t.contentBg, clear.pane)],
+          [t.sideText2, behind(t.sideBg, clear.side)],
         ];
         for (const [fg, on] of pairs) expect(contrast(fg, on), `${fg} on ${on} (${palette}, ${theme})`).toBeGreaterThanOrEqual(4.5);
+        }
         expect(t.paneFill).toContain('rgba(');
       }
-    expect(tokens('mac', lookOf({ ...DEFAULT_SETTINGS, glass: false }, 'light'), accentOf(DEFAULT_SETTINGS)).winFill).toMatch(/^#/);
+    expect(tokens('mac', lookOf({ ...DEFAULT_SETTINGS, palette: 'system', glass: false }, 'light'), accentOf(DEFAULT_SETTINGS)).winFill).toMatch(/^#/);
   });
 });

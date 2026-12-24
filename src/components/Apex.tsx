@@ -603,7 +603,7 @@ function LogPanel({
   const q = search.trim();
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '6px 8px 6px 12px', borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '6px 8px 6px 12px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <strong style={{ fontSize: 12.5 }}>Debug log</strong>
         {hasRun && (
           <span style={{ fontSize: 12, color: t.text2 }}>

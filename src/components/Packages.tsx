@@ -451,7 +451,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   } else {
     const listPane = (
       <div style={{ flex: wide ? '0 0 320px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+        <div style={{ padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search packages" width="100%" />
         </div>
         <div role="listbox" aria-label="Packages" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
@@ -678,7 +678,7 @@ function PackageDetail({
     !withVersions && !live.length ? null : (
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
         <thead>
-          <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
+          <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
             {['Version', 'Status', 'Coverage', 'Built', ...(showId ? ['Version ID'] : []), ''].map((h, i) => (
               <th key={i} scope="col" style={{ padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', paddingLeft: i === 0 ? 16 : 10 }}>
                 {h}

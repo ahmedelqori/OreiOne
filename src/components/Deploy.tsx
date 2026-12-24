@@ -523,7 +523,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const pickerPane = (
     <div style={{ flex: wide ? '0 1 340px' : '1 1 auto', minWidth: wide ? 280 : 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         {sourceTabs}
         <span style={{ flex: 1 }} />
         <IconButton label={source === 'project' ? 'List the project’s components again' : 'Read the org’s types again'} {...refreshProps(mac, source === 'project' ? 'List the project’s components again' : 'Read the org’s types again')} onClick={() => (source === 'project' ? loadInventory() : (setMembers({ org: '', map: {} }), loadTypes()))} disabled={source === 'project' ? loadingInventory : loadingTypes} style={{ width: 28, height: 28 }}>
@@ -645,7 +645,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const rightPane = (
     <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <IconButton label={showPicker ? 'Hide the components list' : 'Show the components list'} onClick={() => setPickerHidden((h) => (wide ? !h : !showPicker ? false : true))} style={{ width: 28, height: 28 }}>
           {showPicker ? <PanelLeftClose size={15} strokeWidth={2} /> : <PanelLeftOpen size={15} strokeWidth={2} />}
         </IconButton>

@@ -35,11 +35,8 @@ import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { PoolsProvider } from './state/pools';
-import { accentOf, detectPlatform, lookOf } from './theme/tokens';
+import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
-
-/** A desktop for the browser preview, so glass has something to show. */
-const WALLPAPER = 'radial-gradient(circle at 15% 20%, #ff9d6c, transparent 45%), radial-gradient(circle at 85% 15%, #6a8dff, transparent 50%), radial-gradient(circle at 70% 90%, #27c9a5, transparent 50%), #7a4fc9';
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -335,7 +332,7 @@ function Shell() {
   return (
     <UiProvider value={ui}>
       {preview ? (
-        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' ? (dark ? '#0c0c0d' : '#b9bbc0') : WALLPAPER, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
+        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' || s.settings.palette === 'aurora' ? (dark ? '#0c0c0d' : '#b9bbc0') : AURORA_PICTURE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
       ) : (
         win
       )}

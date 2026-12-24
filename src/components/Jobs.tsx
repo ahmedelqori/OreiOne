@@ -262,7 +262,7 @@ export function JobsView({ visible }: { visible: boolean }) {
           <div style={{ flex: '0 1 420px', minWidth: 260, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
             {tab === 'apex' ? (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
                   <SearchField value={search} onChange={setSearch} placeholder="Search class, user or error" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={type} onChange={(v) => setType(v as JobType | 'all')} options={[{ value: 'all', label: 'All types' }, ...JOB_TYPES.map((k) => ({ value: k.key, label: k.label }))]} />
@@ -314,7 +314,7 @@ export function JobsView({ visible }: { visible: boolean }) {
               </>
             ) : (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
                   <SearchField value={sSearch} onChange={setSSearch} placeholder="Search name, class or schedule" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={group} onChange={(v) => setGroup(v as ScheduledGroup | 'all')} options={[{ value: 'all', label: 'All types' }, ...SCHEDULED_GROUPS.map((g) => ({ value: g.key, label: g.label }))]} />

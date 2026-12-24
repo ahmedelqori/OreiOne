@@ -263,7 +263,7 @@ export function LogsView({ visible }: { visible: boolean }) {
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
           {/* The list */}
           <div style={{ flex: '0 1 400px', minWidth: 300, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
               <SearchField value={search} onChange={setSearch} placeholder="Search operation, user or error" width="100%" />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                 <Select label="User" value={user} onChange={setUser} options={[{ value: 'all', label: 'All users' }, ...users.map(([id, name]) => ({ value: id, label: name }))]} />
@@ -590,7 +590,7 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
         </dl>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <Tabs
           label="Show"
           value={tab}
