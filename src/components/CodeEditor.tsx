@@ -651,6 +651,8 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
             flexDirection: 'column',
             borderRadius: t.fieldRadius,
             background: t.glassBgStrong,
+            backdropFilter: t.popFilter,
+            WebkitBackdropFilter: t.popFilter,
             border: t.glassBorder,
             boxShadow: t.glassShadow,
             color: t.text,

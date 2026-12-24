@@ -210,7 +210,7 @@ export function JobsView({ visible }: { visible: boolean }) {
 
   return (
     <PageShell visible={visible} title="Jobs" org={active} right={right}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
           <StatCard label="Running" value={data?.jobs ? stats.running.toLocaleString() : '–'} tone={stats.running ? 'green' : undefined} sub={data?.jobs ? stats.runningTypes || 'Nothing running now' : loadingText || ' '} />
           <StatCard
@@ -452,7 +452,7 @@ function StatePill({ tone: key, children }: { tone: 'green' | 'amber' | 'red' | 
 }
 
 /** Arrow keys move through a list, and the picked row stays in view. */
-function useListKeys<R extends { id: string }>(rows: R[], picked: string | null, onPick: (id: string) => void) {
+export function useListKeys<R extends { id: string }>(rows: R[], picked: string | null, onPick: (id: string) => void) {
   const box = useRef<HTMLDivElement | null>(null);
   const [count, setCount] = useState(150);
   useEffect(() => setCount(150), [rows]);

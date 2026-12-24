@@ -257,8 +257,7 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
 
   return (
     <PageShell visible={visible} title="Org Info" org={active} right={right}>
-      {/* The top padding keeps focus rings on the first row inside the scroll area. */}
-      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 14, padding: '4px 18px 18px', marginTop: -4 }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 14, padding: '14px 18px 18px' }}>
         {prefs.tab === 'overview' && <OverviewTab org={active} overview={overview} limits={limits} licenses={licenses} goTo={goTo} />}
         {prefs.tab === 'health' && <HealthTab org={active} state={health} findings={findings} goTo={goTo} />}
         {prefs.tab === 'limits' && <LimitsTab org={active} state={limits} prefs={prefs} savePrefs={savePrefs} />}

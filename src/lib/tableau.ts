@@ -81,3 +81,38 @@ export function lostNeed(item: PlannedAsset, items: readonly PlannedAsset[], res
   const lost = item.needs.find((n) => ['failed', 'skipped'].includes(results[assetKey(n)]?.state ?? ''));
   return lost ? (items.find((i) => assetKey(i) === assetKey(lost))?.label ?? lost.name) : null;
 }
+
+/** One line of the log: a request the core made, or (without a method) a step of the page. */
+export interface LogLine {
+  /** The same for a request's start and end; steps have none. */
+  id?: number;
+  at: number;
+  org?: string;
+  method?: string;
+  path?: string;
+  text?: string;
+  /** none: what was looked for isn't there. */
+  state: 'running' | 'ok' | 'none' | 'failed' | 'stopped' | 'step';
+  ms?: number;
+  error?: string | null;
+}
+
+const MAX_LOG = 2000;
+
+/** The log with a new line, or with a request's end put on the line of its start. */
+export function addLine(log: readonly LogLine[], line: LogLine): LogLine[] {
+  const i = line.id === undefined ? -1 : log.findIndex((l) => l.id === line.id);
+  if (i >= 0) return log.map((l, n) => (n === i ? { ...line, at: l.at } : l));
+  return [...log, line].slice(-MAX_LOG);
+}
+
+/** The log as text, to copy into a message or a ticket. */
+export function logText(log: readonly LogLine[]): string {
+  return log
+    .map((l) => {
+      const time = new Date(l.at).toLocaleTimeString('en-GB');
+      if (!l.method) return `${time}  ${l.text}${l.error ? `\n          ${l.error}` : ''}`;
+      return `${time}  ${l.state.padEnd(7)}  ${l.method.padEnd(5)}  ${l.path}  ${l.org}  ${l.ms ?? 0} ms${l.error ? `\n          ${l.error}` : ''}`;
+    })
+    .join('\n');
+}

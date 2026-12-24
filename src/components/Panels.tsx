@@ -12,7 +12,7 @@ export function StatCard({ label, value, sub, tone, children, title }: { label: 
   const { t, tone: toneOf } = useUi();
   const fg = tone ? toneOf(tone)[1] : t.text;
   return (
-    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 0 10px', borderTop: `1px solid ${t.divider}` }}>
+    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 14px 12px', borderRadius: t.cardRadius, background: t.codeBg }}>
       <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.25, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
       {sub && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>}
@@ -27,8 +27,8 @@ export function Meter({ value, tone, height = 4, label }: { value: number; tone:
   const fill = tone === 'accent' ? t.accent : toneOf(tone)[2];
   const pct = Math.max(0, Math.min(1, value));
   return (
-    <span role={label ? 'meter' : undefined} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined} aria-valuenow={label ? Math.round(pct * 100) : undefined} style={{ display: 'block', position: 'relative', height, borderRadius: 1, background: t.codeBg, overflow: 'hidden' }}>
-      <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, minWidth: pct > 0 ? 3 : 0, background: fill, transition: 'width 0.3s ease' }} />
+    <span role={label ? 'meter' : undefined} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined} aria-valuenow={label ? Math.round(pct * 100) : undefined} style={{ display: 'block', position: 'relative', height, borderRadius: height / 2, background: t.divider, overflow: 'hidden' }}>
+      <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, minWidth: pct > 0 ? 3 : 0, borderRadius: height / 2, background: fill, transition: 'width 0.3s ease' }} />
     </span>
   );
 }
@@ -57,7 +57,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, style }:
             role="tab"
             aria-selected={on}
             onClick={() => onChange(it.key)}
-            style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, whiteSpace: 'nowrap', ...seg(on) }}
+            style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, whiteSpace: 'nowrap', ...seg(on) }}
           >
             {it.label}
             {it.count !== undefined && <span style={{ fontSize: 11.5, opacity: it.tone ? 1 : 0.8, color: it.tone && it.count ? tone(it.tone)[1] : undefined, fontWeight: it.tone && it.count ? 700 : undefined }}>{it.count.toLocaleString()}</span>}
@@ -107,7 +107,7 @@ export function Badge({ tone, children, title, style }: { tone: ToneKey; childre
   const { tone: toneOf } = useUi();
   const [bg, fg] = toneOf(tone);
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 18, padding: '0 6px', boxSizing: 'border-box', borderRadius: 3, background: bg, color: fg, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 19, padding: '0 8px', boxSizing: 'border-box', borderRadius: 10, background: bg, color: fg, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
       {children}
     </span>
   );

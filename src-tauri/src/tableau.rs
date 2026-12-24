@@ -23,8 +23,10 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::future::Future;
 use std::path::Path;
-use std::time::Duration;
-use tauri::{AppHandle, Manager, State};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::task::JoinSet;
 
 const READ: Duration = Duration::from_secs(90);
@@ -75,6 +77,58 @@ fn check_name(n: &str) -> R<String> {
 }
 
 // ---------------------------------------------------------------------------
+// The log at the bottom of the page
+// ---------------------------------------------------------------------------
+
+/// Where log lines go: the window, once the app has started.
+static LOG: OnceLock<Box<dyn Fn(Value) + Send + Sync>> = OnceLock::new();
+
+pub fn log_to(app: AppHandle) {
+    let _ = LOG.set(Box::new(move |line| {
+        let _ = app.emit("tableau-log", line);
+    }));
+}
+
+/// One request in the log: `running`, then the same id again with how it ended. It
+/// holds the method, path and error, never what was sent or a credential.
+struct Logged {
+    line: Value,
+    started: Instant,
+}
+
+impl Logged {
+    fn start(org: &str, method: &str, path: &str) -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let line = json!({ "id": id, "org": org, "method": method, "path": path });
+        let mut it = Logged {
+            line,
+            started: Instant::now(),
+        };
+        it.say("running", None);
+        it
+    }
+
+    fn say(&mut self, state: &str, error: Option<String>) {
+        self.line["state"] = json!(state);
+        self.line["error"] = json!(error);
+        self.line["ms"] = json!(self.started.elapsed().as_millis() as u64);
+        if let Some(log) = LOG.get() {
+            log(self.line.clone());
+        }
+    }
+}
+
+/// Dropped before it ended: the person pressed Stop.
+impl Drop for Logged {
+    fn drop(&mut self) {
+        if self.line["state"] == "running" {
+            self.say("stopped", None);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Requests
 // ---------------------------------------------------------------------------
 
@@ -97,8 +151,20 @@ impl Side {
         })
     }
 
-    /// A GET, or `write` with its method and body.
+    /// A GET, or `write` with its method and body, shown in the log.
     async fn send(&self, path: &str, write: Option<(&str, &Value)>) -> R<Value> {
+        let mut logged = Logged::start(&self.target, write.map_or("GET", |w| w.0), path);
+        let r = self.request(path, write).await;
+        match &r {
+            Ok(_) => logged.say("ok", None),
+            // Looking for something that isn't there is an answer, not a problem.
+            Err(e) if write.is_none() && not_there(e) => logged.say("none", None),
+            Err(e) => logged.say("failed", Some(e.to_string())),
+        }
+        r
+    }
+
+    async fn request(&self, path: &str, write: Option<(&str, &Value)>) -> R<Value> {
         let path = format!("{}/{path}", self.api);
         let file = write
             .map(|(_, b)| TempFile::write("tableau", "json", &b.to_string()))
@@ -1299,6 +1365,9 @@ mod tests {
 
     #[tokio::test]
     async fn an_update_replaces_what_changed_and_keeps_the_old_version() {
+        // The other tests log here too, so this looks only for lines of its own.
+        static LINES: std::sync::Mutex<Vec<Value>> = std::sync::Mutex::new(Vec::new());
+        let _ = LOG.set(Box::new(|line| LINES.lock().unwrap().push(line)));
         let p = Pretend::new("updates", |_| {});
         p.create(DEV, sales(), None).await.unwrap();
         for i in p.check(DEV).await.unwrap().items {
@@ -1342,6 +1411,18 @@ mod tests {
             assert_eq!(made.state, "updated");
             assert!(made.problems.is_empty(), "{made:?}");
         }
+        // Each request logged that it started, then how it ended, under one id.
+        let lines = LINES.lock().unwrap().clone();
+        let put = lines
+            .iter()
+            .find(|l| l["method"] == "PUT" && l["path"] == m && l["org"] == DEV)
+            .expect("the update is in the log");
+        let states: Vec<_> = lines
+            .iter()
+            .filter(|l| l["id"] == put["id"])
+            .map(|l| l["state"].as_str().unwrap())
+            .collect();
+        assert_eq!(states, ["running", "ok"]);
         let has = p.has(DEV);
         assert_eq!(has[m]["id"], model_id);
         assert!(has[m].get("semanticParameters").is_none());

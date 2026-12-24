@@ -56,7 +56,7 @@ import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, useRemembered, type MenuItem } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, type MenuItem } from './Page';
 import { Badge, Meter, SearchField } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, srOnly } from './ui';
 
@@ -540,7 +540,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       );
     }
     body = (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '0 18px 14px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '14px 18px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search sandboxes" width={240} disabled={!all?.length} />
           {all && all.length > 0 && (
@@ -564,7 +564,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   return (
     <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {header}
-      {body}
+      <Pane>{body}</Pane>
       {dialog?.kind === 'create' && (
         <CreateDialog
           prod={dialog.prod}

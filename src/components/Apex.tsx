@@ -556,7 +556,7 @@ function TabMenu({ x, y, tab, others, onClose, onPin, onRename, onDuplicate, onC
         if (e.key === 'ArrowDown') list[(i + 1) % list.length]?.focus();
         if (e.key === 'ArrowUp') list[(i - 1 + list.length) % list.length]?.focus();
       }}
-      style={{ position: 'absolute', zIndex: 9, left: x, top: y, width: 200, padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow }}
+      style={{ position: 'absolute', zIndex: 9, left: x, top: y, width: 200, padding: 4, borderRadius: t.fieldRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow }}
     >
       {item(tab.pinned ? 'Unpin tab' : 'Pin tab', () => onPin(!tab.pinned), false, first)}
       {item('Rename…', onRename)}

@@ -112,7 +112,16 @@ export type GroupBy = 'type' | 'org' | 'none';
 
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
-  accent: 'ocean' | 'grape' | 'sunset' | 'forest' | 'rose' | 'graphite';
+  /** 'custom': the colour in customAccent. */
+  accent: 'ocean' | 'grape' | 'sunset' | 'forest' | 'rose' | 'graphite' | 'custom';
+  customAccent: string;
+  /** The window's background: a ready-made one (theme/tokens.ts), or 'custom' for the two colours below, which also decide light or dark. */
+  palette: 'system' | 'graphite' | 'sky' | 'lavender' | 'blush' | 'mint' | 'sand' | 'custom';
+  /** The desktop shows through the window, as macOS glass. */
+  glass: boolean;
+  /** Like "#1c2b3a", as is every custom colour. */
+  customBackground: string;
+  customSidebar: string;
   showCommands: boolean;
   autoUpdateCheck: boolean;
   activeUsername: string | null;
@@ -146,6 +155,11 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   accent: 'ocean',
+  customAccent: '#0a6ae6',
+  palette: 'system',
+  glass: true,
+  customBackground: '#1b2333',
+  customSidebar: '#26314a',
   showCommands: false,
   autoUpdateCheck: true,
   activeUsername: null,

@@ -1,30 +1,70 @@
-// Design tokens. One flat, opaque look in light and dark: hairlines separate things,
-// colour only means something (what kind of org, what needs attention, what to press).
+// Design tokens, after macOS 26: a tinted window with rounded panes on it, capsule
+// controls, and the person's accent. Every colour follows from the window's look:
+// its background, its sidebar and whether it's light or dark.
 
 import type { ToneKey } from '../lib/orgs';
-import type { Kind } from '../lib/types';
+import type { Settings } from '../lib/types';
+import { isDark, isHex, mix, readable, rgbOf } from './color';
 
 export type Platform = 'mac' | 'windows';
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 export type AccentKey = 'ocean' | 'grape' | 'sunset' | 'forest' | 'rose' | 'graphite';
+export type PaletteKey = 'system' | 'graphite' | 'sky' | 'lavender' | 'blush' | 'mint' | 'sand' | 'custom';
 
 export interface Accent {
   name: string;
   fill: string;
   rgb: string;
-  text: string;
-  textDark: string;
 }
 
 export const ACCENTS: Record<AccentKey, Accent> = {
-  ocean: { name: 'Ocean', fill: '#0a62d0', rgb: '10,98,208', text: '#0a58bd', textDark: '#86b9ff' },
-  grape: { name: 'Grape', fill: '#7338e0', rgb: '115,56,224', text: '#6a2fd6', textDark: '#c6aaff' },
-  sunset: { name: 'Sunset', fill: '#c2410c', rgb: '194,65,12', text: '#b23c0b', textDark: '#ffae84' },
-  forest: { name: 'Forest', fill: '#047857', rgb: '4,120,87', text: '#05704f', textDark: '#72dbb0' },
-  rose: { name: 'Rose', fill: '#be185d', rgb: '190,24,93', text: '#b0175a', textDark: '#ff97c4' },
-  graphite: { name: 'Graphite', fill: '#4b5563', rgb: '75,85,99', text: '#3f4753', textDark: '#c9ced6' },
+  ocean: { name: 'Blue', ...accent('#0a6ae6') },
+  grape: { name: 'Purple', ...accent('#8944ab') },
+  rose: { name: 'Pink', ...accent('#d6246e') },
+  sunset: { name: 'Orange', ...accent('#c2500a') },
+  forest: { name: 'Green', ...accent('#1f7f3b') },
+  graphite: { name: 'Graphite', ...accent('#5f6068') },
 };
+
+/** White has to read on the fill, so a light pick is darkened. */
+function accent(hex: string) {
+  const fill = readable(hex, ['#ffffff']);
+  return { fill, rgb: rgbOf(fill) };
+}
+
+/** The accent picked in Settings: one of macOS's, or any colour. */
+export function accentOf(s: Pick<Settings, 'accent' | 'customAccent'>): Accent {
+  if (s.accent === 'custom') return { name: 'Custom', ...accent(isHex(s.customAccent) ? s.customAccent : ACCENTS.ocean.fill) };
+  return ACCENTS[s.accent] ?? ACCENTS.ocean;
+}
+
+/** What the whole window is coloured from. */
+export interface Look {
+  theme: Theme;
+  bg: string;
+  side: string;
+  /** The desktop shows through the window, its panes and its popovers. */
+  glass: boolean;
+}
+
+/** Ready-made backgrounds: [window, sidebar] in light and dark. */
+export const PALETTES: Record<Exclude<PaletteKey, 'custom'>, { name: string; light: [string, string]; dark: [string, string] }> = {
+  system: { name: 'macOS', light: ['#f2f2f4', '#fafafb'], dark: ['#1d1d1f', '#2a2a2d'] },
+  graphite: { name: 'Graphite', light: ['#dcdee2', '#e9eaed'], dark: ['#121315', '#1f2124'] },
+  sky: { name: 'Sky', light: ['#d6e6f6', '#e8f1fa'], dark: ['#0e1b29', '#182a3d'] },
+  lavender: { name: 'Lavender', light: ['#e3dcf6', '#f0ecfb'], dark: ['#19142b', '#262040'] },
+  blush: { name: 'Blush', light: ['#f6dce4', '#fbecf0'], dark: ['#26131a', '#391f29'] },
+  mint: { name: 'Mint', light: ['#d5ebdd', '#e8f5ec'], dark: ['#0f2018', '#1a3125'] },
+  sand: { name: 'Sand', light: ['#ece2cd', '#f6f0e3'], dark: ['#1f1a11', '#302819'] },
+};
+
+export function lookOf(s: Pick<Settings, 'palette' | 'glass' | 'customBackground' | 'customSidebar'>, theme: Theme): Look {
+  if (s.palette === 'custom' && isHex(s.customBackground) && isHex(s.customSidebar))
+    return { theme: isDark(s.customBackground) ? 'dark' : 'light', bg: s.customBackground, side: s.customSidebar, glass: s.glass };
+  const [bg, side] = (PALETTES[s.palette as keyof typeof PALETTES] ?? PALETTES.system)[theme];
+  return { theme, bg, side, glass: s.glass };
+}
 
 /** [background, text, dot] for light and dark. */
 export const TONES: Record<ToneKey, { light: [string, string, string]; dark: [string, string, string] }> = {
@@ -36,52 +76,33 @@ export const TONES: Record<ToneKey, { light: [string, string, string]; dark: [st
   gray: { light: ['#ececee', '#55575e', '#9a9ca3'], dark: ['#303033', '#b9bbc1', '#85878e'] },
 };
 
-export type FrameColors = ReturnType<typeof frameColors>;
-
-const FRAMES: Record<Kind | 'none', Record<Theme, string>> = {
-  prod: { light: '#7c1b16', dark: '#4c1310' },
-  sandbox: { light: '#12433f', dark: '#0d2b29' },
-  dev: { light: '#28336a', dark: '#1a2145' },
-  scratch: { light: '#5a3a0c', dark: '#38260b' },
-  none: { light: '#2d3036', dark: '#202226' },
-};
-
-/** The window's frame around the page, in the colour of the kind of org it runs on. */
-export function frameColors(kind: Kind | null, theme: Theme) {
-  const bar = FRAMES[kind ?? 'none'][theme];
-  const dark = theme === 'dark';
-  return {
-    bar,
-    /** The sidebar, a step lighter than the frame it sits in. */
-    side: `color-mix(in srgb, ${bar}, #ffffff 7%)`,
-    text: '#ffffff',
-    text2: 'rgba(255,255,255,0.78)',
-    line: 'rgba(255,255,255,0.18)',
-    field: 'rgba(255,255,255,0.16)',
-    /** The frame's own colour, for marks on a white tile. */
-    ink: FRAMES[kind ?? 'none'].light,
-    activeBg: dark ? 'rgba(255,255,255,0.2)' : '#ffffff',
-    activeFg: dark ? '#ffffff' : FRAMES[kind ?? 'none'].light,
-  };
-}
-
 export function rgba(rgb: string, a: number): string {
   return `rgba(${rgb},${a})`;
 }
 
+/** How much of its own colour each glass surface keeps; the rest is the desktop, blurred by macOS. */
+export const GLASS = { win: 0.42, side: 0.5, pane: 0.76, pop: 0.8 };
+/** The farthest from the window's look the blurred desktop gets behind it. */
+export const DESKTOP = { light: '#8a8a8a', dark: '#7a7a7a' };
+
 export type Tokens = ReturnType<typeof tokens>;
 
-export function tokens(platform: Platform, theme: Theme, a: Accent) {
+export function tokens(platform: Platform, look: Look, a: Accent) {
   const mac = platform === 'mac';
+  const { theme, bg, side, glass } = look;
   const dark = theme === 'dark';
-  const line = dark ? '#38383b' : '#dfdfe2';
-  const text = dark ? '#ececee' : '#1c1c1f';
-  const text2 = dark ? '#a3a4ab' : '#61626a';
-  const content = dark ? '#1c1c1e' : '#ffffff';
-  const chrome = dark ? '#262628' : '#f2f2f3';
-  const raised = dark ? '#2a2a2d' : '#ffffff';
-  const field = dark ? '#262629' : '#ffffff';
-  const fieldLine = dark ? '#47474b' : '#cbcbd0';
+  // The panes: nearly white, or a step up from a dark window, with a hint of its colour.
+  const content = dark ? mix(mix(bg, '#17171a', 0.35), '#ffffff', 0.035) : mix(bg, '#ffffff', 0.9);
+  const raised = dark ? mix(content, '#ffffff', 0.07) : '#ffffff';
+  // On glass, text has to read whatever the desktop behind it is.
+  const over = (color: string, share: number) => (glass ? [color, mix(DESKTOP[theme], color, share)] : [color]);
+  const fill = (color: string, share: number) => (glass ? rgba(rgbOf(color), share) : color);
+  const ground = [...over(bg, GLASS.win), ...over(content, GLASS.pane)];
+  const text = readable(dark ? '#f2f2f4' : '#1d1d1f', ground);
+  const text2 = readable(dark ? '#a5a5ac' : '#6a6a70', ground);
+  const line = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.12 : 0.1);
+  const fieldLine = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.2 : 0.18);
+  const sideDark = isDark(side);
   return {
     font: mac ? "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif" : "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
     mono: mac ? "ui-monospace, 'SF Mono', Menlo, monospace" : "'Cascadia Mono', Consolas, ui-monospace, monospace",
@@ -89,65 +110,77 @@ export function tokens(platform: Platform, theme: Theme, a: Accent) {
     text,
     text2,
     divider: line,
-    dashed: dark ? '#5c5c61' : '#b4b4ba',
-    codeBg: dark ? '#2b2b2e' : '#efeff1',
-    h1: '18px',
+    dashed: fieldLine,
+    codeBg: mix(content, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.045),
+    h1: '15px',
     h1w: '700',
 
-    winBg: content,
+    winBg: bg,
     contentBg: content,
-    sideBg: chrome,
-    sideText: text,
-    sideText2: text2,
+    /** The same surfaces as drawn: see-through on glass. */
+    winFill: fill(bg, GLASS.win),
+    paneFill: fill(content, GLASS.pane),
+    sideFill: fill(side, GLASS.side),
+    popFilter: glass ? 'blur(28px) saturate(180%)' : 'none',
+    /** Around a pane: the page's, the sidebar, the log. */
+    paneBorder: glass ? `1px solid ${dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.75)'}` : `1px solid ${mix(bg, dark ? '#ffffff' : '#000000', dark ? 0.14 : 0.1)}`,
+    // Glass catches the light along its top edge.
+    paneShadow: `${dark ? '0 1px 3px rgba(0,0,0,0.35)' : '0 1px 3px rgba(0,0,0,0.07)'}${glass ? `, 0 6px 22px rgba(0,0,0,${dark ? 0.22 : 0.08}), inset 0 1px 0 rgba(255,255,255,${dark ? 0.12 : 0.8})` : ''}`,
+    paneRadius: '16px',
+
+    sideBg: side,
+    sideText: readable(sideDark ? '#f2f2f4' : '#1d1d1f', over(side, GLASS.side)),
+    sideText2: readable(sideDark ? '#a5a5ac' : '#6a6a70', over(side, GLASS.side)),
+    sideField: sideDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.055)',
     navH: '28px',
-    navRadius: '6px',
-    navActiveBg: dark ? '#3a3a3e' : '#dededf',
-    navActiveFg: text,
+    navRadius: '8px',
 
     accent: a.fill,
-    accentText: dark ? a.textDark : a.text,
+    accentText: readable(dark ? mix(a.fill, '#ffffff', 0.35) : a.fill, ground),
     chipBg: rgba(a.rgb, dark ? 0.28 : 0.1),
     okColor: TONES.green[theme][1],
-    danger: dark ? '#f2a199' : '#a8261c',
-    dangerFill: '#b3261e',
+    danger: dark ? '#ff8f86' : '#b3261e',
+    dangerFill: '#c4271e',
 
-    btnRadius: '7px',
-    fieldRadius: '7px',
-    searchRadius: '7px',
-    pillRadius: '5px',
-    rowRadius: '8px',
-    cardRadius: '10px',
-    avatarRadius: '5px',
+    btnRadius: '14px',
+    fieldRadius: '8px',
+    searchRadius: '14px',
+    pillRadius: '7px',
+    rowRadius: '10px',
+    cardRadius: '12px',
+    avatarRadius: '6px',
 
     btnBg: raised,
     btnBorder: `1px solid ${fieldLine}`,
-    fieldBg: field,
+    fieldBg: raised,
     fieldBorder: `1px solid ${fieldLine}`,
-    segTrack: 'transparent',
-    segPad: '0',
-    segRadius: '0',
-    segItemRadius: '7px',
+    segTrack: dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+    segThumb: dark ? mix(content, '#ffffff', 0.24) : '#ffffff',
+    segShadow: '0 1px 2px rgba(0,0,0,0.18)',
+    segPad: '2px',
+    segRadius: '15px',
+    segItemRadius: '13px',
 
     // Menus, popovers and the bars that float over a page.
-    glassBg: raised,
-    glassBgStrong: raised,
-    glassBorder: `1px solid ${dark ? '#4a4a4e' : '#c9c9ce'}`,
-    glassShadow: dark ? '0 6px 20px rgba(0,0,0,0.45)' : '0 6px 20px rgba(0,0,0,0.14)',
-    glassRadius: '10px',
-    popRadius: '12px',
+    glassBg: fill(raised, GLASS.pop),
+    glassBgStrong: fill(raised, GLASS.pop),
+    glassBorder: `1px solid ${fieldLine}`,
+    glassShadow: dark ? '0 10px 34px rgba(0,0,0,0.5)' : '0 10px 34px rgba(0,0,0,0.18)',
+    glassRadius: '16px',
+    popRadius: '18px',
 
-    bannerRadius: '9px',
+    bannerRadius: '12px',
     bannerBg: dark ? '#332c1a' : '#fbf5e3',
     bannerBorder: `1px solid ${dark ? '#554827' : '#e6d6a8'}`,
     bannerIcon: dark ? '#e6c56a' : '#8a5f00',
 
     scrim: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.28)',
-    dlgRadius: '14px',
-    dlgBg: dark ? '#262628' : '#ffffff',
-    dlgBorder: `1px solid ${dark ? '#4a4a4e' : '#c9c9ce'}`,
+    dlgRadius: '24px',
+    dlgBg: raised,
+    dlgBorder: `1px solid ${fieldLine}`,
     dlgShadow: '0 16px 48px rgba(0,0,0,0.28)',
     dlgFootBorder: `1px solid ${line}`,
-    dlgFootSticky: dark ? '#262628' : '#ffffff',
+    dlgFootSticky: raised,
     dlgBtnFlex: '0 0 auto',
   };
 }
@@ -165,7 +198,7 @@ export interface SwitchStyle {
 }
 
 export function switchStyle(t: Tokens, dark: boolean, on: boolean): SwitchStyle {
-  return { w: '30px', h: '18px', bg: on ? t.accent : dark ? '#5a5a5f' : '#b9b9bf', border: '0', k: '14px', top: '2px', left: on ? '14px' : '2px', kbg: '#ffffff', ksh: 'none' };
+  return { w: '38px', h: '22px', bg: on ? t.accent : dark ? '#5a5a5f' : '#b9b9bf', border: '0', k: '18px', top: '2px', left: on ? '18px' : '2px', kbg: '#ffffff', ksh: '0 1px 2px rgba(0,0,0,0.25)' };
 }
 
 export function detectPlatform(): Platform {

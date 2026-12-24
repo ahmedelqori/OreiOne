@@ -21,7 +21,7 @@ export function FirstRun() {
   const pct = Math.min(100, s.installStep * 25 + (s.installStep < 4 ? 8 : 0));
 
   return (
-    <div data-tauri-drag-region style={{ flex: '1 1 auto', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '56px 20px', background: t.contentBg, color: t.text, overflow: 'auto' }}>
+    <div data-tauri-drag-region style={{ flex: '1 1 auto', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '56px 20px', background: t.paneFill, color: t.text, overflow: 'auto' }}>
       <div style={{ width: 480, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 16, animation: 'od-in 0.25s ease-out' }}>
         <AppIcon size={44} />
         <div>

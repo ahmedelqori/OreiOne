@@ -732,7 +732,7 @@ export function ReminderBanner() {
   if (!reminders.length) return null;
   const showing = !!only && reminders.every((r) => only.includes(r.username));
   return (
-    <div role="status" style={{ margin: '0 18px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
+    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
         <BellRing size={16} strokeWidth={2} />
       </span>

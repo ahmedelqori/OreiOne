@@ -244,7 +244,7 @@ export function LogsView({ visible }: { visible: boolean }) {
 
   return (
     <PageShell visible={visible} title="Debug Logs" org={active} right={right}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
         <LoggingStrip flags={live} loaded={!!traces && traces.org === org} onStop={(f) => stopTrace(f)} onExtend={(f) => setLogging({ preset: f })} onStart={() => setLogging({ preset: null })} />
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

@@ -20,6 +20,8 @@ import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryB
 
 /** The panel's width. A page leaves this much room on its right when the panel fits beside it. */
 export const PANEL_WIDTH = 440;
+/** Its gap to the window's edges, inside that width. */
+const EDGE = 8;
 
 export interface RecordRef {
   id: string;
@@ -366,20 +368,21 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
       onKeyDown={onKeyDown}
       style={{
         position: 'absolute',
-        top: 0,
-        right: 0,
-        bottom: 0,
+        top: EDGE,
+        right: EDGE,
+        bottom: EDGE,
         zIndex: 4,
-        width: PANEL_WIDTH,
+        width: PANEL_WIDTH - EDGE,
         maxWidth: '100%',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         outline: 'none',
-        background: t.contentBg,
-        borderLeft: `1px solid ${t.divider}`,
-        boxShadow: overlay ? t.glassShadow : 'none',
+        background: overlay ? t.contentBg : t.paneFill,
+        border: t.paneBorder,
+        borderRadius: t.paneRadius,
+        boxShadow: overlay ? t.glassShadow : t.paneShadow,
         color: t.text,
       }}
     >

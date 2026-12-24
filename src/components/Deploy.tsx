@@ -656,7 +656,7 @@ export function DeployView({ visible }: { visible: boolean }) {
   );
 
   const actionsBar = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0 18px 10px' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '14px 18px 10px' }}>
       <ProjectChip project={project} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />
       <MenuButton
         Icon={FileCode2}

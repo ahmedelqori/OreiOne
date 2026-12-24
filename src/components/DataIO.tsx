@@ -223,7 +223,7 @@ export function ObjectPicker({ org, value, onPick, label, allow }: { org: Org; v
         <div
           role="dialog"
           aria-label={label}
-          style={{ position: 'absolute', zIndex: 8, top: 62, left: 0, width: 320, maxWidth: 'calc(100vw - 32px)', display: 'flex', flexDirection: 'column', gap: 8, padding: 10, boxSizing: 'border-box', borderRadius: t.popRadius, background: t.glassBgStrong, border: t.glassBorder, boxShadow: t.glassShadow, animation: 'od-in 0.15s ease-out' }}
+          style={{ position: 'absolute', zIndex: 8, top: 62, left: 0, width: 320, maxWidth: 'calc(100vw - 32px)', display: 'flex', flexDirection: 'column', gap: 8, padding: 10, boxSizing: 'border-box', borderRadius: t.popRadius, background: t.glassBgStrong, backdropFilter: t.popFilter, WebkitBackdropFilter: t.popFilter, border: t.glassBorder, boxShadow: t.glassShadow, animation: 'od-in 0.15s ease-out' }}
         >
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
             <Search size={13} strokeWidth={2} aria-hidden />

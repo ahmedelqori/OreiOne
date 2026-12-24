@@ -145,7 +145,7 @@ export function Switch({ on, onClick, title, hint, disabled }: { on: boolean; on
 
 export function SwitchTrack({ sw }: { on: boolean; sw: ReturnType<ReturnType<typeof useUi>['switchStyle']> }) {
   return (
-    <span aria-hidden style={{ position: 'relative', flex: '0 0 auto', boxSizing: 'border-box', width: sw.w, height: sw.h, borderRadius: 4, background: sw.bg, border: sw.border }}>
+    <span aria-hidden style={{ position: 'relative', flex: '0 0 auto', boxSizing: 'border-box', width: sw.w, height: sw.h, borderRadius: 11, background: sw.bg, border: sw.border }}>
       <span style={{ position: 'absolute', top: sw.top, left: sw.left, width: sw.k, height: sw.k, borderRadius: '50%', background: sw.kbg, boxShadow: sw.ksh, transition: 'left 0.15s' }} />
     </span>
   );
@@ -192,11 +192,11 @@ export function KindAvatar({ kind, size = 18 }: { kind: Kind; size?: number }) {
   );
 }
 
-/** An org as a tile: its initials, on the colour of its kind. `on`: the org the pages run on, in the strip of orgs. */
-export function OrgTile({ org, size, on }: { org: Pick<Org, 'name' | 'kind'>; size: number; on?: boolean }) {
+/** An org as a tile: its initials, on the colour of its kind. */
+export function OrgTile({ org, size }: { org: Pick<Org, 'name' | 'kind'>; size: number }) {
   const { color } = KINDS[org.kind];
   return (
-    <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: Math.round(size * 0.27), background: on ? '#ffffff' : color, color: on ? color : '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.39), fontWeight: 700 }}>
+    <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: Math.round(size * 0.27), background: color, color: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.39), fontWeight: 700 }}>
       {orgInitials(org.name)}
     </span>
   );
@@ -270,6 +270,8 @@ export function Popover({ label, children, style }: { label: string; children: R
         padding: 16,
         borderRadius: t.popRadius,
         background: t.glassBgStrong,
+        backdropFilter: t.popFilter,
+        WebkitBackdropFilter: t.popFilter,
         border: t.glassBorder,
         boxShadow: t.glassShadow,
         color: t.text,

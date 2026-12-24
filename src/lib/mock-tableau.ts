@@ -4,7 +4,7 @@
 // one visualization is refused.
 
 import type { Backend } from './backend';
-import { assetKey, type Asset, type LabeledAsset, type PlannedAsset } from './tableau';
+import { assetKey, type Asset, type LabeledAsset, type LogLine, type PlannedAsset } from './tableau';
 
 interface Host {
   signedIn(target: string): { username: string };
@@ -12,7 +12,7 @@ interface Host {
   fail(message: string, name?: string): never;
 }
 
-type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCreate'>;
+type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCreate' | 'onTableauLog'>;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const model = (name: string): Asset => ({ kind: 'model', name });
@@ -39,22 +39,35 @@ export function mockTableauCalls(host: Host): Calls {
   const updated = new Set<string>();
   const has = (target: string, a: Asset) => moved.get(host.signedIn(target).username)?.has(assetKey(a)) ?? false;
   let stop: (() => void) | null = null;
+  const listeners = new Set<(l: Omit<LogLine, 'at'>) => void>();
+  let id = 0;
+  const PATHS = { workspace: 'tableau/workspaces', model: 'ssot/semantic/models', visualization: 'tableau/visualizations', dashboard: 'tableau/dashboards' };
+  /** Logs a request that takes `ms`, as the core does. */
+  const request = async (org: string, method: string, path: string, ms: number, error?: string) => {
+    const line = { id: ++id, org, method, path };
+    listeners.forEach((f) => f({ ...line, state: 'running' }));
+    await wait(ms);
+    listeners.forEach((f) => f({ ...line, state: error ? 'failed' : 'ok', ms, error }));
+  };
   return {
+    async onTableauLog(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
     async tableauWorkspaces(target) {
-      host.signedIn(target);
-      await wait(500);
+      await request(host.signedIn(target).username, 'GET', 'tableau/workspaces?pageSize=200', 500);
       return [
         { name: 'Sales_Analytics', label: 'Sales Analytics', assets: 9 },
         { name: 'Sandbox_Trials', label: 'Sandbox Trials', assets: 0 },
       ];
     },
     async tableauAssets(target, workspace) {
-      host.signedIn(target);
-      await wait(400);
+      await request(host.signedIn(target).username, 'GET', `tableau/workspaces/${workspace}/assets`, 400);
       const assets = ASSETS[workspace] ?? [];
       return { assets: assets.map(({ kind, name, label }) => ({ kind, name, label })), listed: assets.length };
     },
     async tableauCheck({ to, workspace, items }) {
+      items.forEach((a, i) => void request(host.signedIn(to).username, 'GET', `${PATHS[a.kind]}/${a.name}`, 300 + i * 120));
       const stopped = await new Promise<boolean>((r) => {
         stop = () => r(true);
         setTimeout(() => r(false), 1200);
@@ -90,13 +103,16 @@ export function mockTableauCalls(host: Host): Calls {
     async tableauCreate({ to, asset, update, confirmed }) {
       const org = host.signedIn(to);
       await host.productionCheck(org, confirmed, 'This is a production org.');
-      await wait(600);
+      const refused = asset.name === 'Revenue_Trend' && !update ? 'The semantic entity (Revenue_clc) doesn’t exist.' : undefined;
+      const path = PATHS[asset.kind];
+      await request(org.username, 'GET', `${path}/${asset.name}`, 250);
+      if (update ? asset.kind !== 'workspace' : !has(to, asset)) await request(org.username, !update ? 'POST' : asset.kind === 'model' ? 'PUT' : 'PATCH', update ? `${path}/${asset.name}` : path, 600, refused);
       if (update && asset.kind !== 'workspace') {
         updated.add(`${to} ${assetKey(asset)}`);
         return { state: 'updated', problems: [] };
       }
       if (update || has(to, asset)) return { state: 'exists', problems: [] };
-      if (asset.name === 'Revenue_Trend') host.fail('The semantic entity (Revenue_clc) doesn’t exist.', 'INVALID_INPUT');
+      if (refused) host.fail(refused, 'INVALID_INPUT');
       moved.set(org.username, (moved.get(org.username) ?? new Set()).add(assetKey(asset)));
       return { state: 'created', problems: [] };
     },

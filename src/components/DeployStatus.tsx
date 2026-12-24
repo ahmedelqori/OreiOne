@@ -392,7 +392,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
 
   const freshness = !rows || rows.org !== who ? '' : missed !== null ? 'Couldn’t reach Salesforce just now. Trying again' : running ? 'Updating every 5 seconds' : `Updated ${ago(new Date(rows.at).toISOString(), Math.max(now, rows.at))}`;
   const toolbar = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0 18px 10px' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '14px 18px 10px' }}>
       <Tabs<HistoryFilter>
         label="Show"
         value={filter}
