@@ -41,7 +41,7 @@ import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing }
 import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort } from './Page';
 import { PopHeader, Popover, SecondaryButton, Spinner, srOnly } from './ui';
 
-const STORE_KEY = 'sfdesk.query';
+const STORE_KEY = 'mdivo-sf.query';
 /** Rows drawn in the table. Copy, Save and Select all always cover every row (every matching row while searching). */
 const SHOW_ROWS = 500;
 /** Objects drawn in the list before typing narrows it down. */
@@ -138,7 +138,7 @@ export function QueryView({ visible }: { visible: boolean }) {
   const [held, setHeld] = useState<string | null>(null);
   const table = useTableExport(setSavedFile);
   const runId = useRef(0);
-  /** The query sfDesk wrote when an object was picked; it gets the name field once the fields load. */
+  /** The query mdivo-sf wrote when an object was picked; it gets the name field once the fields load. */
   const autoText = useRef<string | null>(null);
   const editor = useRef<HTMLTextAreaElement | null>(null);
   /** The saved query the editor's text came from, and the Saved menu, for ⌘S. */

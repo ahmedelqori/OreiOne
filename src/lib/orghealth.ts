@@ -1,5 +1,5 @@
 // The Health Check tab of Org Info: Salesforce's Security Health Check as the core
-// reads it (src-tauri/src/health.rs), and the findings sfDesk adds from it and
+// reads it (src-tauri/src/health.rs), and the findings mdivo-sf adds from it and
 // from the org's limits and licenses. No network here.
 
 import { available, parseSfTime, pctText, type Licenses, type OrgLimit } from './orginfo';
@@ -185,7 +185,7 @@ export function riskCounts(settings: readonly HealthSetting[]): { high: number; 
 }
 
 // ---------------------------------------------------------------------------
-// sfDesk's findings
+// mdivo-sf's findings
 // ---------------------------------------------------------------------------
 
 export type FindingLevel = 'high' | 'medium' | 'low' | 'ok';

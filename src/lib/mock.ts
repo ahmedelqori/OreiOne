@@ -102,7 +102,7 @@ function fail(message: string, name = 'Error'): never {
   throw e;
 }
 
-/** One of sfDesk's own requests failed: advice to show, and the technical text behind it. */
+/** One of mdivo-sf's own requests failed: advice to show, and the technical text behind it. */
 function failNetwork(message: string, detail: string): never {
   const e: SfError = { kind: 'network', message, name: null, detail };
   throw e;
@@ -178,7 +178,7 @@ export function mockBackend(): Backend {
       const u = mockUsers(o.username);
       const now = Date.now();
       traces.set(o.username, [
-        { id: '7tf5j00000Trc01AAC', entityId: u[1].id, kind: 'user', name: u[1].name, detail: u[1].username, start: new Date(now - 18 * 60_000).toISOString(), expires: new Date(now + 42 * 60_000).toISOString(), level: 'sfDesk_Standard' },
+        { id: '7tf5j00000Trc01AAC', entityId: u[1].id, kind: 'user', name: u[1].name, detail: u[1].username, start: new Date(now - 18 * 60_000).toISOString(), expires: new Date(now + 42 * 60_000).toISOString(), level: 'mdivo_sf_Standard' },
         { id: '7tf5j00000Trc02AAC', entityId: u[4].id, kind: 'user', name: u[4].name, detail: u[4].username, start: new Date(now - 30 * 3_600_000).toISOString(), expires: new Date(now - 6 * 3_600_000).toISOString(), level: 'SFDC_DevConsole' },
       ]);
     }
@@ -242,7 +242,7 @@ export function mockBackend(): Backend {
   };
   const pools = mockPools({ orgs: () => orgs, setOrgs: (next) => (orgs = next), find, day, fail });
   const sandboxes = mockSandboxes({ orgs: () => orgs, setOrgs: (next) => (orgs = next), find, fail });
-  /** Like the core: the org's own type decides, not the category picked in sfDesk. */
+  /** Like the core: the org's own type decides, not the category picked in mdivo-sf. */
   const productionCheck = async (o: MockOrg, confirmed: string | null, message: string) => {
     const host = String(o.instanceUrl ?? '').toLowerCase();
     const orgId = String(o.orgId ?? '');
@@ -294,25 +294,7 @@ export function mockBackend(): Backend {
 
   return {
     native: false,
-    appFromStore: false,
     appVersion: async () => appVersion,
-    async appCheckUpdate() {
-      await wait(700);
-      if (appVersion === '0.2.0') return null;
-      return {
-        version: '0.2.0',
-        async install(onProgress) {
-          for (const pct of [10, 35, 60, 85, 100]) {
-            await wait(350);
-            onProgress(pct);
-          }
-          appVersion = '0.2.0';
-        },
-      };
-    },
-    appRestart: async () => {
-      await wait(800);
-    },
     setWindowTheme: async () => {},
     openUrl: async (url) => {
       window.open(url, '_blank', 'noopener');
@@ -346,7 +328,7 @@ export function mockBackend(): Backend {
       return r;
     },
     async cliInstall(onStep) {
-      // ?firstrun=1&download=blocked: Salesforce's site refuses sfDesk's own download,
+      // ?firstrun=1&download=blocked: Salesforce's site refuses mdivo-sf's own download,
       // as a Microsoft Store tester saw. The installer then "arrives" 6 s after the browser opens.
       if (p.get('download') === 'blocked') {
         onStep(0);
@@ -657,7 +639,7 @@ export function mockBackend(): Backend {
             : fail('That isn\u2019t in this org.');
       const list = tracesOf(o);
       const now = Date.now();
-      const name = level === 'debug' ? 'sfDesk_DebugOnly' : level === 'finest' ? 'sfDesk_Everything' : 'sfDesk_Standard';
+      const name = level === 'debug' ? 'mdivo_sf_DebugOnly' : level === 'finest' ? 'mdivo_sf_Everything' : 'mdivo_sf_Standard';
       const existing = list.find((f) => f.entityId === entityId);
       const flag = { id: existing?.id ?? `7tf5j00000Trc${String(list.length + 1).padStart(2, '0')}AAC`, entityId, ...entity, start: new Date(now).toISOString(), expires: new Date(now + minutes * 60_000).toISOString(), level: name };
       traces.set(o.username, [flag, ...list.filter((f) => f.entityId !== entityId)]);
@@ -846,7 +828,7 @@ export function mockBackend(): Backend {
     },
     async saveFile(name, ext, content) {
       // The preview downloads the file the way a browser does.
-      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'sfdesk'}.${ext}`;
+      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.${ext}`;
       const type = ext === 'csv' ? 'text/csv' : ext === 'json' ? 'application/json' : ext === 'svg' ? 'image/svg+xml' : 'text/plain';
       const url = URL.createObjectURL(new Blob([content], { type }));
       const a = document.createElement('a');
@@ -857,7 +839,7 @@ export function mockBackend(): Backend {
       return file;
     },
     async savePng(name, data) {
-      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'sfdesk'}.png`;
+      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.png`;
       const a = document.createElement('a');
       a.href = `data:image/png;base64,${data}`;
       a.download = file;
@@ -865,7 +847,7 @@ export function mockBackend(): Backend {
       return file;
     },
     // The preview can't write workbooks; the app does that in its Rust core.
-    saveXlsx: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'sfdesk'}.xlsx`,
+    saveXlsx: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.xlsx`,
     revealSaved: async () => {},
     windowButtons: async () => null,
 
@@ -873,7 +855,7 @@ export function mockBackend(): Backend {
       await wait(password ? 1800 : 300);
       const jwt = new Set(orgs.filter((o) => o.usesJwt).map((o) => o.username));
       const withoutSignIn = password ? connections.filter((c) => jwt.has(c.username)).map((c) => c.username) : [];
-      return { file: `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'sfdesk'}.json`, withoutSignIn, leftOut: [] };
+      return { file: `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.json`, withoutSignIn, leftOut: [] };
     },
     async connectionsOpen(content, password) {
       await wait(password ? 900 : 150);
@@ -881,9 +863,9 @@ export function mockBackend(): Backend {
       try {
         file = JSON.parse(content);
       } catch {
-        return fail("This isn't an sfDesk connections file.");
+        return fail("This isn't an mdivo-sf connections file.");
       }
-      if (file.format !== 'sfdesk-connections' || !(file.connections || file.locked)) fail("This isn't an sfDesk connections file.");
+      if (file.format !== 'sfdesk-connections' || !(file.connections || file.locked)) fail("This isn't an mdivo-sf connections file.");
       if (file.locked) {
         if (password === null) return { locked: true, connections: [] };
         if (password !== MOCK_PASSWORD) fail("That password doesn't open this file.");

@@ -109,7 +109,7 @@ function PoolList({ onView, onClose }: { onView: (v: View) => void; onClose: () 
             </span>
             <strong style={{ fontSize: 15 }}>No pools yet</strong>
             <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
-              Pick a Dev Hub, a definition and how many orgs to keep. sfDesk makes them only when you click Fill pool, since each one counts against your Dev Hub’s limits.
+              Pick a Dev Hub, a definition and how many orgs to keep. mdivo-sf makes them only when you click Fill pool, since each one counts against your Dev Hub’s limits.
             </span>
           </div>
         )}
@@ -458,7 +458,7 @@ function FillView({ id, replacing, onBack }: { id: string; replacing: string | n
         <Title onBack={onBack}>{replacing ? `Replace ${old?.name ?? replacing}` : `Fill ${pool.name}`}</Title>
         {replacing ? (
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-            {old?.name ?? replacing} {old?.daysLeft === 0 ? 'expires today' : 'expires tomorrow'}, and scratch orgs can’t be extended. sfDesk makes <strong>{aliases[0]}</strong> for the pool first, then deletes{' '}
+            {old?.name ?? replacing} {old?.daysLeft === 0 ? 'expires today' : 'expires tomorrow'}, and scratch orgs can’t be extended. mdivo-sf makes <strong>{aliases[0]}</strong> for the pool first, then deletes{' '}
             <strong>{old?.name ?? replacing}</strong> from {hubName} for good. Anything in it is lost.
           </p>
         ) : (
@@ -748,7 +748,7 @@ export function ReminderBanner() {
           Show
         </SecondaryButton>
       )}
-      <IconButton label="Dismiss" title="Dismiss. sfDesk reminds you again on the last day." onClick={() => act.dismissReminders()} style={{ width: 28, height: 28 }}>
+      <IconButton label="Dismiss" title="Dismiss. mdivo-sf reminds you again on the last day." onClick={() => act.dismissReminders()} style={{ width: 28, height: 28 }}>
         <X size={13} strokeWidth={2.2} aria-hidden />
       </IconButton>
     </div>

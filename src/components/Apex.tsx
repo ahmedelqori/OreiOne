@@ -65,7 +65,7 @@ export function ApexView({ visible }: { visible: boolean }) {
   const { t, tone, mac } = useUi();
   const copy = useCopy();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [saved, save] = useRemembered<Saved>('sfdesk.apex', loadSaved);
+  const [saved, save] = useRemembered<Saved>('mdivo-sf.apex', loadSaved);
   const [runs, setRuns] = useState<Record<string, Run>>({});
   const [runningTab, setRunningTab] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
@@ -388,7 +388,7 @@ export function ApexView({ visible }: { visible: boolean }) {
               complete={(text, caret) => completeApex(text, caret, { objects: schema.names, describe: schema.lookup })}
               onNeed={schema.need}
               opensOn={opensApexSuggestions}
-              placeholder={"System.debug('Hello from sfDesk');"}
+              placeholder={"System.debug('Hello from mdivo-sf');"}
               onSave={() => savedMenu.current?.save()}
               onSelection={(from, to) => setSel((p) => (p && p.tab === tab.id && ((p.from === from && p.to === to) || (p.from === p.to && from === to)) ? p : { tab: tab.id, from, to }))}
               toolbar={
@@ -432,11 +432,11 @@ export function ApexView({ visible }: { visible: boolean }) {
                 <span style={{ flex: '1 1 260px' }}>
                   {askProd.orgId ? (
                     <>
-                      <strong>{active.name} is a production org.</strong> Salesforce reports it as {orgLabel(askProd)}, signed in as {active.username}. Apex runs for real there and can change or delete records. sfDesk asks once per session.
+                      <strong>{active.name} is a production org.</strong> Salesforce reports it as {orgLabel(askProd)}, signed in as {active.username}. Apex runs for real there and can change or delete records. mdivo-sf asks once per session.
                     </>
                   ) : (
                     <>
-                      <strong>sfDesk couldn’t check what kind of org {active.name} is,</strong> so it treats it as production. You’re signed in as {active.username}. Apex can change or delete records there.
+                      <strong>mdivo-sf couldn’t check what kind of org {active.name} is,</strong> so it treats it as production. You’re signed in as {active.username}. Apex can change or delete records there.
                     </>
                   )}
                 </span>

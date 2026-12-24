@@ -271,7 +271,7 @@ pub fn check_job_id(id: &str) -> R<String> {
 }
 
 /// What the script writes to the debug log before the jobs it couldn't stop.
-const MARK: &str = "sfDesk abort: ";
+const MARK: &str = "mdivo-sf abort: ";
 
 /// Stops each job, and writes the ones Salesforce refused, with why, to the
 /// debug log as JSON, so one refusal doesn't stop the rest.
@@ -289,26 +289,26 @@ pub fn abort_script(ids: &[String]) -> String {
     // Aborted, rewriting what happened. So finished Apex jobs are looked up
     // first and left alone. If that lookup fails, the jobs are stopped as asked.
     format!(
-        "List<String> sfdeskIds = new List<String>{{ {list} }};\n\
-         List<String> sfdeskApexIds = new List<String>{{ {apex} }};\n\
-         Map<String, String> sfdeskFailed = new Map<String, String>();\n\
-         Set<String> sfdeskDone = new Set<String>();\n\
+        "List<String> mdivoIds = new List<String>{{ {list} }};\n\
+         List<String> mdivoApexIds = new List<String>{{ {apex} }};\n\
+         Map<String, String> mdivoFailed = new Map<String, String>();\n\
+         Set<String> mdivoDone = new Set<String>();\n\
          try {{\n    \
-             for (AsyncApexJob j : [SELECT Id FROM AsyncApexJob WHERE Id IN :sfdeskApexIds AND Status IN ('Completed', 'Failed', 'Aborted')]) {{\n        \
-                 sfdeskDone.add(String.valueOf(j.Id));\n        \
-                 sfdeskDone.add(String.valueOf(j.Id).left(15));\n    \
+             for (AsyncApexJob j : [SELECT Id FROM AsyncApexJob WHERE Id IN :mdivoApexIds AND Status IN ('Completed', 'Failed', 'Aborted')]) {{\n        \
+                 mdivoDone.add(String.valueOf(j.Id));\n        \
+                 mdivoDone.add(String.valueOf(j.Id).left(15));\n    \
              }}\n\
          }} catch (Exception e) {{\n\
          }}\n\
-         for (String jobId : sfdeskIds) {{\n    \
-             if (sfdeskDone.contains(jobId)) {{\n        \
-                 sfdeskFailed.put(jobId, '{FINISHED}');\n        \
+         for (String jobId : mdivoIds) {{\n    \
+             if (mdivoDone.contains(jobId)) {{\n        \
+                 mdivoFailed.put(jobId, '{FINISHED}');\n        \
                  continue;\n    \
              }}\n    \
              try {{\n        System.abortJob(jobId);\n    }} catch (Exception e) {{\n        \
-                 sfdeskFailed.put(jobId, e.getMessage());\n    }}\n\
+                 mdivoFailed.put(jobId, e.getMessage());\n    }}\n\
          }}\n\
-         System.debug(LoggingLevel.ERROR, '{MARK}' + JSON.serialize(sfdeskFailed));\n"
+         System.debug(LoggingLevel.ERROR, '{MARK}' + JSON.serialize(mdivoFailed));\n"
     )
 }
 
@@ -525,19 +525,18 @@ mod tests {
             "08e5j00000AAAAAAAA".to_owned(),
         ];
         let code = abort_script(&ids);
-        assert!(code.contains(
-            "sfdeskIds = new List<String>{ '7075j00000AbCdEAAV', '08e5j00000AAAAAAAA' }"
-        ));
+        assert!(code
+            .contains("mdivoIds = new List<String>{ '7075j00000AbCdEAAV', '08e5j00000AAAAAAAA' }"));
         assert!(code.contains("System.abortJob(jobId);"));
         assert!(code.contains("catch (Exception e)"));
-        assert!(code.contains("'sfDesk abort: ' + JSON.serialize(sfdeskFailed)"));
+        assert!(code.contains("'mdivo-sf abort: ' + JSON.serialize(mdivoFailed)"));
         // Finished Apex jobs are looked up first, so they aren't marked Aborted.
-        assert!(code.contains("sfdeskApexIds = new List<String>{ '7075j00000AbCdEAAV' }"));
+        assert!(code.contains("mdivoApexIds = new List<String>{ '7075j00000AbCdEAAV' }"));
         assert!(code.contains("Status IN ('Completed', 'Failed', 'Aborted')"));
-        assert!(code.contains(&format!("sfdeskFailed.put(jobId, '{FINISHED}');")));
+        assert!(code.contains(&format!("mdivoFailed.put(jobId, '{FINISHED}');")));
         assert!(!FINISHED.contains('\''));
         let scheduled = abort_script(&["08e5j00000AAAAAAAA".to_owned()]);
-        assert!(scheduled.contains("sfdeskApexIds = new List<String>{  }"));
+        assert!(scheduled.contains("mdivoApexIds = new List<String>{  }"));
     }
 
     /// Rows as ApexphiDev returned them on 2026-12-07.
@@ -555,7 +554,7 @@ mod tests {
             "JobType": kind, "Status": status, "ExtendedStatus": detail,
             "JobItemsProcessed": 0, "TotalJobItems": 0, "NumberOfErrors": errors, "MethodName": null,
             "CreatedDate": "2026-12-07T15:45:12.000+0000", "CompletedDate": completed,
-            "CreatedById": "005a3000000RXskAAG", "CreatedBy": {"Name": "Ahmad Ezzat"}
+            "CreatedById": "005a3000000RXskAAG", "CreatedBy": {"Name": "Alex Morgan"}
         })
     }
 
@@ -564,17 +563,17 @@ mod tests {
         // A failed queueable has no CompletedDate and no "First error:" prefix.
         let queueable = job_row(&real_row(
             "707FV00sgbeukEuYAI",
-            json!({"Name": "SfdeskTestQueueable", "NamespacePrefix": null}),
+            json!({"Name": "MdivoTestQueueable", "NamespacePrefix": null}),
             "Queueable",
             "Failed",
-            json!("sfDesk test: queueable failed on purpose"),
+            json!("mdivo-sf test: queueable failed on purpose"),
             0,
             Value::Null,
         ));
         assert_eq!(queueable["completed"], Value::Null);
         assert_eq!(
             queueable["detail"],
-            "sfDesk test: queueable failed on purpose"
+            "mdivo-sf test: queueable failed on purpose"
         );
         // Once its class is deleted, a job keeps ApexClassId but ApexClass is null.
         let orphan = job_row(&real_row(
@@ -582,7 +581,7 @@ mod tests {
             Value::Null,
             "BatchApex",
             "Completed",
-            json!("First error: sfDesk test: batch 2 failed on purpose"),
+            json!("First error: mdivo-sf test: batch 2 failed on purpose"),
             1,
             json!("2026-12-07T15:45:24.000+0000"),
         ));
@@ -612,8 +611,8 @@ mod tests {
     fn refusals_are_read_from_the_debug_log() {
         // The log echoes the script, which has the mark too; only the debug line counts.
         let logs = "68.0 APEX_CODE,DEBUG\n\
-            Execute Anonymous: System.debug(LoggingLevel.ERROR, 'sfDesk abort: ' + JSON.serialize(sfdeskFailed));\n\
-            10:00:00.5 (5123456)|USER_DEBUG|[7]|ERROR|sfDesk abort: {\"08e5j00000AAAAAAAA\":\"Invalid id: 08e5j00000AAAAAAAA\"}\n\
+            Execute Anonymous: System.debug(LoggingLevel.ERROR, 'mdivo-sf abort: ' + JSON.serialize(mdivoFailed));\n\
+            10:00:00.5 (5123456)|USER_DEBUG|[7]|ERROR|mdivo-sf abort: {\"08e5j00000AAAAAAAA\":\"Invalid id: 08e5j00000AAAAAAAA\"}\n\
             10:00:00.6 (6123456)|CUMULATIVE_LIMIT_USAGE\n";
         let ids = vec![
             "7075j00000AbCdEAAV".to_owned(),
@@ -629,13 +628,13 @@ mod tests {
 
         let none = abort_outcome(
             &ids,
-            &json!({"success": true, "logs": "|USER_DEBUG|[7]|ERROR|sfDesk abort: {}"}),
+            &json!({"success": true, "logs": "|USER_DEBUG|[7]|ERROR|mdivo-sf abort: {}"}),
         );
         assert_eq!(none["aborted"].as_array().map(Vec::len), Some(2));
         assert_eq!(none["checked"], true);
 
         // The line ApexphiDev wrote on 2026-12-07 for two finished jobs and a made-up one.
-        let real = "17:59:14.39 (173875032)|USER_DEBUG|[23]|ERROR|sfDesk abort: \
+        let real = "17:59:14.39 (173875032)|USER_DEBUG|[23]|ERROR|mdivo-sf abort: \
             {\"707000000000000AAA\":\"Job does not exist or is already aborted.\",\
             \"707FV00sgbeAadYYAS\":\"It had already finished, so it was left as it was.\"}";
         let mixed = vec![

@@ -37,7 +37,7 @@ import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 /**
  * Whether the OS paints a translucent backdrop behind the window. macOS always
  * can (Liquid Glass on 26, the sidebar material before that). Windows needs 11
- * for Mica; on Windows 10 sfDesk paints its own background instead.
+ * for Mica; on Windows 10 mdivo-sf paints its own background instead.
  */
 function useNativeBackdrop(native: boolean, platform: Platform): boolean {
   const [win11, setWin11] = useState(false);
@@ -176,7 +176,7 @@ function Shell() {
 
   // Command-R (Ctrl+R or F5 on Windows) presses the refresh button on screen, as a
   // browser reloads the page, also from a code editor or a field. The webview never
-  // gets these keys: on Windows it would reload sfDesk itself.
+  // gets these keys: on Windows it would reload mdivo-sf itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isRefreshShortcut(e, mac)) return;
@@ -231,7 +231,7 @@ function Shell() {
   const inspected = onConnections && s.inspect ? s.orgs.find((o) => o.username === s.inspect) ?? null : null;
   const hasSelection = onConnections && Object.values(s.selected).some(Boolean);
 
-  // In the app the window is the viewport. In a browser preview sfDesk draws a
+  // In the app the window is the viewport. In a browser preview mdivo-sf draws a
   // window on a wallpaper, so the design can be checked without building.
   const solidWin = dark ? '#202126' : '#eef2f8';
   const windowBg = preview
@@ -276,7 +276,7 @@ function Shell() {
       {fakeTitleBar && (
         <div aria-hidden style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, height: 44, paddingLeft: 16, color: t.sideText }}>
           <AppIcon size={18} />
-          <span style={{ fontSize: 12 }}>sfDesk</span>
+          <span style={{ fontSize: 12 }}>mdivo-sf</span>
           <span style={{ flex: 1 }} />
           <span style={{ display: 'flex', height: '100%' }}>
             {['M0.5 5h9', 'M0.5 0.5h9v9h-9z', 'M0.5 0.5l9 9M9.5 0.5l-9 9'].map((d) => (

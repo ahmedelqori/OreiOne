@@ -7,7 +7,7 @@
 //! 1. `copy_check` (only reads): the records picked in the source and the records
 //!    they point to, and which of them the target has already. A record is the
 //!    same one when the target has its Id (a sandbox keeps production's), when an
-//!    earlier copy made it (sfDesk remembers which record became which), or when a
+//!    earlier copy made it (mdivo-sf remembers which record became which), or when a
 //!    unique field says so. The rest are new.
 //! 2. `copy_start`, with the person's choices: new records go in, parents first,
 //!    with lookups pointed at the target's records. Lookups in a loop are set once
@@ -155,7 +155,7 @@ fn check_nodes(nodes: &[Node]) -> R<Vec<Node>> {
         .map(|(i, n)| {
             let object = sf::check_api_name(&n.object)?;
             if !copied(&object) {
-                return Err(invalid(format!("sfDesk doesn't copy {object} records.")));
+                return Err(invalid(format!("mdivo-sf doesn't copy {object} records.")));
             }
             if i == 0 {
                 return Ok(Node {
@@ -446,7 +446,7 @@ async fn side(state: &AppState, s: &Sf, target: &str, name: &str) -> R<Side> {
     let class = org_class(state, s, target).await?;
     let org_id = class.org_id.ok_or_else(|| {
         invalid(format!(
-            "{name} didn't say which org it is, so sfDesk can't copy with it. Check its connection, and that you can see its Company Information."
+            "{name} didn't say which org it is, so mdivo-sf can't copy with it. Check its connection, and that you can see its Company Information."
         ))
     })?;
     Ok(Side {
@@ -1311,7 +1311,7 @@ impl Cx<'_> {
         let most = self.ask.most;
         if take > most as u64 {
             return Err(invalid(format!(
-                "That's {} {main} records. sfDesk copies up to {} at a time: narrow them down with a condition, or take only the newest ones.",
+                "That's {} {main} records. mdivo-sf copies up to {} at a time: narrow them down with a condition, or take only the newest ones.",
                 group(take),
                 group(most as u64)
             )));
@@ -2025,7 +2025,7 @@ impl Cx<'_> {
 
 fn too_many(most: usize) -> SfError {
     invalid(format!(
-        "With the records that belong to them, that's more than {} records, the most sfDesk copies at a time. Narrow them down with a condition, take only the newest ones, or pick fewer related objects.",
+        "With the records that belong to them, that's more than {} records, the most mdivo-sf copies at a time. Narrow them down with a condition, take only the newest ones, or pick fewer related objects.",
         group(most as u64)
     ))
 }
@@ -2169,7 +2169,7 @@ impl Out {
         };
         if let Err(e) = write() {
             run.halt(
-                format!("Couldn't write the log, so sfDesk stopped copying: {e}"),
+                format!("Couldn't write the log, so mdivo-sf stopped copying: {e}"),
                 false,
             );
         }
@@ -2185,7 +2185,7 @@ impl Out {
         };
         if let Err(e) = f.write_all(format!("{a},{b}\n").as_bytes()) {
             run.halt(
-                format!("Couldn't save which records were copied, so sfDesk stopped before copying more: {e}"),
+                format!("Couldn't save which records were copied, so mdivo-sf stopped before copying more: {e}"),
                 false,
             );
         }
@@ -2752,7 +2752,7 @@ fn finish(run: &Run, log_dir: &Path) {
     });
     let s = run.snapshot();
     let summary = json!({
-        "createdBy": "sfDesk copy",
+        "createdBy": "mdivo-sf copy",
         "from": { "name": s.from_name, "username": s.from, "orgId": run.from.org_id },
         "to": { "name": s.to_name, "username": s.to, "orgId": run.to.org_id },
         "started": s.started,

@@ -27,7 +27,7 @@ export interface TypeInfo {
   storage: string;
 }
 
-/** The sandbox types sfDesk can create, smallest first. */
+/** The sandbox types mdivo-sf can create, smallest first. */
 export const TYPES: TypeInfo[] = [
   { key: 'DEVELOPER', label: 'Developer', flag: 'Developer', refreshDays: 1, copies: 'Metadata only', storage: '200 MB of data and 200 MB of files' },
   { key: 'DEVELOPER_PRO', label: 'Developer Pro', flag: 'Developer_Pro', refreshDays: 1, copies: 'Metadata only', storage: '1 GB of data and 1 GB of files' },
@@ -350,7 +350,7 @@ export function copiedAt(sb: Sandbox): number | null {
 
 /**
  * When Salesforce lets the sandbox be refreshed again: its type's interval after
- * the current copy. Null when it can be now, or when sfDesk can't tell. Salesforce
+ * the current copy. Null when it can be now, or when mdivo-sf can't tell. Salesforce
  * decides; the page only warns.
  */
 export function refreshWait(sb: Sandbox, now: number): number | null {
@@ -574,7 +574,7 @@ export function endedCopies(before: readonly Sandbox[], after: readonly Sandbox[
   return out;
 }
 
-/** The copy sfDesk just started, merged into the list until the next read shows it. */
+/** The copy mdivo-sf just started, merged into the list until the next read shows it. */
 export function withStarted(list: readonly Sandbox[], started: Copy, info: Partial<Sandbox> & { name: string; type: string }): Sandbox[] {
   const at = list.findIndex((x) => x.name.toLowerCase() === info.name.toLowerCase());
   if (at >= 0) {

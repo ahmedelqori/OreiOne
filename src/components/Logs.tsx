@@ -86,7 +86,7 @@ export function LogsView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const { t, mac, switchStyle } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.logs', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.logs', loadPrefs);
   const [list, setList] = useState<{ org: string; data: LogList } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -869,7 +869,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
   const [picks, setPicks] = useState<Partial<Record<TraceKind, Picked>>>(preset ? { [preset.kind]: { id: preset.entityId, name: preset.name, sub: preset.detail } } : {});
   const [special, setSpecial] = useState<SpecialUser[] | null>(null);
   const [minutes, setMinutes] = useState(60);
-  const [level, setLevel] = useState<LevelKey>(preset?.level === 'sfDesk_DebugOnly' ? 'debug' : preset?.level === 'sfDesk_Everything' ? 'finest' : 'standard');
+  const [level, setLevel] = useState<LevelKey>(preset?.level === 'mdivo_sf_DebugOnly' ? 'debug' : preset?.level === 'mdivo_sf_Everything' ? 'finest' : 'standard');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const specialKind = kind === 'automatedProcess' || kind === 'platformIntegration';
@@ -970,7 +970,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
                 </span>
               </>
             ) : (
-              <span>sfDesk couldn’t find the {kind === 'automatedProcess' ? 'Automated Process' : 'Platform Integration'} user in this org. You can still trace it from Setup → Debug Logs.</span>
+              <span>mdivo-sf couldn’t find the {kind === 'automatedProcess' ? 'Automated Process' : 'Platform Integration'} user in this org. You can still trace it from Setup → Debug Logs.</span>
             )}
           </div>
         )}
@@ -1010,7 +1010,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
             {traceTitle({ kind, name: pick.name })} already has a trace flag ({leftText(minutesLeft(existing))}). This replaces it.
           </p>
         )}
-        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: t.text2 }}>sfDesk adds a debug level named after your choice to the org the first time, so you can tell where it came from. Logs count toward the org’s 1,000 MB limit.</p>
+        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: t.text2 }}>mdivo-sf adds a debug level named after your choice to the org the first time, so you can tell where it came from. Logs count toward the org’s 1,000 MB limit.</p>
         {problem && <Note>{problem}</Note>}
       </div>
       <Footer>

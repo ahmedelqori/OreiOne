@@ -1,4 +1,4 @@
-// Scratch org definitions: the editions and features sfDesk offers, reading a
+// Scratch org definitions: the editions and features mdivo-sf offers, reading a
 // definition file the person picks, and building the one sf receives.
 // Names follow Salesforce's "Scratch Org Features" and "Build Your Own Scratch
 // Org Definition File" pages, and the full list in scratch-features.ts.
@@ -151,7 +151,7 @@ export function parseScratchDef(text: string, name: string): { file: ScratchFile
   const list = Array.isArray(features) ? features.map(String) : typeof features === 'string' ? features.split(/[;,]/) : [];
   const clean = list.map((f) => canonicalFeature(f)).filter(Boolean);
   const bad = clean.find((f) => !validFeature(f));
-  if (bad) throw new Error(`${name} has a feature sfDesk can't pass on: "${bad}".`);
+  if (bad) throw new Error(`${name} has a feature mdivo-sf can't pass on: "${bad}".`);
   return { file: { name, rest }, edition: ed, features: [...new Set(clean)] };
 }
 

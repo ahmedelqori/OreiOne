@@ -1,7 +1,7 @@
 //! The newest version of the Salesforce CLI, asked where the update comes from.
 //!
 //! `sf update stable` reads a small file on Salesforce's download site, so that
-//! is what sfDesk reads for a CLI from Salesforce's installer. An npm install is
+//! is what mdivo-sf reads for a CLI from Salesforce's installer. An npm install is
 //! updated by npm, so its version comes from the npm registry. Some networks
 //! block npm but not Salesforce (seen 2026-12-22): asking npm for both would
 //! hide an update that works there. npm has the same version, so it is asked

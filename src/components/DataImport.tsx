@@ -241,7 +241,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
       if (!m.field || !m.via) return;
       const target = lookupTarget(lookupOf(m.field) ?? ({} as never));
       const rel = target ? relatedOf(target) : null;
-      const problem = rel ? viaProblem(m.via, rel) : target && related[relKey(target)] === 'error' ? `sfDesk couldn’t read ${target}’s fields, so it can’t find records by ${m.via}.` : null;
+      const problem = rel ? viaProblem(m.via, rel) : target && related[relKey(target)] === 'error' ? `mdivo-sf couldn’t read ${target}’s fields, so it can’t find records by ${m.via}.` : null;
       if (problem) {
         map[i] = { field: null, via: null };
         notes[i] = problem;
@@ -570,7 +570,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
         {run.at === 'idle' || run.at === 'confirm' || run.at === 'starting' || run.at === 'failed' ? (
           <>
             {!plan ? (
-              <Hint>Finish the steps above, and sfDesk checks every row before anything is sent.</Hint>
+              <Hint>Finish the steps above, and mdivo-sf checks every row before anything is sent.</Hint>
             ) : !checked || checked.at === 'checking' ? (
               <Hint>
                 <Spinner size={10} /> Checking {rowsText(file?.rows ?? 0)}…
@@ -582,7 +582,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
             )}
             {askProd && (
               <Note tone="red">
-                <strong>{askProd.orgId ? `${org.name} is a production org.` : `sfDesk couldn’t check what kind of org ${org.name} is,`}</strong>{' '}
+                <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong>{' '}
                 {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Loading changes real data that people and automations use.
               </Note>
             )}

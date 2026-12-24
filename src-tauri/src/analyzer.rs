@@ -4,7 +4,7 @@
 //! sf gets the folder as its working directory, so its path never goes on a
 //! command line. `--workspace` is `.`, or the parts of the project to scan when
 //! a node_modules folder or a broken link would stop Code Analyzer (`Workspace`).
-//! Settings chosen in sfDesk reach sf as a JSON configuration file that the core
+//! Settings chosen in mdivo-sf reach sf as a JSON configuration file that the core
 //! writes from checked values; results come back as a JSON file the core reads
 //! one violation at a time, so a scan of any size can be shown (the most severe
 //! `MAX_LISTED`, with counts for all). Reports the person asks for are written
@@ -145,7 +145,7 @@ pub fn check_workspace(p: &str) -> R<PathBuf> {
 /// before it leaves out node_modules and dot folders, and the first broken link
 /// stops the whole scan with ENOENT. Stale node_modules links are common. So
 /// when the project has a node_modules folder, or something that can't be read,
-/// sfDesk names the parts to scan instead: everything except node_modules, dot
+/// mdivo-sf names the parts to scan instead: everything except node_modules, dot
 /// files and folders (Code Analyzer skips their files anyway) and what can't be
 /// read.
 #[derive(Debug, Default, PartialEq)]
@@ -166,7 +166,7 @@ pub struct Skipped {
 
 /// Files Code Analyzer leaves out by name.
 const SKIP_FILES: &[&str] = &["code_analyzer_config.yml", "code_analyzer_config.yaml"];
-/// Past this many entries sfDesk stops looking and lets Code Analyzer walk the project.
+/// Past this many entries mdivo-sf stops looking and lets Code Analyzer walk the project.
 const MAX_WORKSPACE_WALK: usize = 200_000;
 
 enum Dir {
@@ -319,7 +319,7 @@ impl Workspace {
     }
 
     /// Targets that fit the workspace: Code Analyzer refuses a target outside every
-    /// workspace entry, so a folder that sfDesk split into parts becomes those parts.
+    /// workspace entry, so a folder that mdivo-sf split into parts becomes those parts.
     pub fn fit(&self, targets: &[String]) -> Vec<String> {
         if self.entries == ["."] {
             return targets.to_vec();
@@ -510,7 +510,7 @@ pub struct RuleOverride {
     pub disabled: Option<bool>,
 }
 
-/// The settings sfDesk passes as a configuration file, instead of the project's own.
+/// The settings mdivo-sf passes as a configuration file, instead of the project's own.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct Config {
@@ -931,7 +931,7 @@ pub fn plan(input: &RunInput) -> R<Plan> {
 }
 
 /// The run's arguments. `results` and `reports` are the files sf writes, and
-/// `config` the configuration file, if sfDesk passes one.
+/// `config` the configuration file, if mdivo-sf passes one.
 pub fn run_args(
     p: &Plan,
     ws: &Workspace,
@@ -996,7 +996,7 @@ async fn project_workspace(root: &Path) -> R<Workspace> {
         .map_err(join_err)?;
     if ws.entries.is_empty() {
         return Err(bad(
-            "sfDesk couldn't read anything to scan in this folder. Check that it's your project folder.",
+            "mdivo-sf couldn't read anything to scan in this folder. Check that it's your project folder.",
         ));
     }
     Ok(ws)
@@ -1301,7 +1301,7 @@ fn read_results(path: &Path) -> R<Value> {
         .len();
     if size > MAX_RESULTS {
         return Err(bad(
-            "Code Analyzer found more violations than sfDesk can read.",
+            "Code Analyzer found more violations than mdivo-sf can read.",
         ));
     }
     let f = std::fs::File::open(path)?;
@@ -1447,7 +1447,7 @@ pub async fn analyzer_install(state: State<'_, AppState>) -> R<Ran> {
     })
 }
 
-/// What sfDesk knows about a project folder.
+/// What mdivo-sf knows about a project folder.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
@@ -1460,7 +1460,7 @@ pub struct Project {
     /// An ESLint configuration in the project folder.
     pub eslint_config: Option<String>,
     pub counts: Counts,
-    /// More files than sfDesk counted.
+    /// More files than mdivo-sf counted.
     pub partial: bool,
 }
 
@@ -1561,7 +1561,7 @@ pub fn count_files(root: &Path) -> (Counts, bool) {
     (c, false)
 }
 
-/// The parts of sfdx-project.json sfDesk shows.
+/// The parts of sfdx-project.json mdivo-sf shows.
 pub fn sfdx_summary(v: &Value) -> Value {
     let dirs: Vec<Value> = v
         .get("packageDirectories")
@@ -2028,7 +2028,7 @@ mod tests {
         assert!(check_target("a,b").is_err());
         assert_eq!(check_target("force-app\\main").unwrap(), "force-app/main");
         assert!(check_workspace("relative/path").is_err());
-        assert!(check_workspace("/definitely/not/here/sfdesk").is_err());
+        assert!(check_workspace("/definitely/not/here/mdivo-sf").is_err());
         let mut i = input();
         i.reports = vec!["exe".into()];
         assert!(plan(&i).is_err());
@@ -2182,7 +2182,7 @@ mod tests {
 
     #[test]
     fn keeps_files_inside_the_project() {
-        let root = std::env::temp_dir().join(format!("sfdesk-ca-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("mdivo-sf-ca-test-{}", std::process::id()));
         let classes = root.join("force-app/main/default/classes");
         let lwc = root.join("force-app/main/default/lwc/hello");
         std::fs::create_dir_all(&classes).unwrap();
@@ -2341,7 +2341,7 @@ mod tests {
     #[test]
     fn workspace_leaves_out_what_code_analyzer_cant_read() {
         use std::os::unix::fs::symlink;
-        let root = std::env::temp_dir().join(format!("sfdesk-ws-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("mdivo-sf-ws-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mk = |p: &str| std::fs::create_dir_all(root.join(p)).unwrap();
         let touch = |p: &str| std::fs::write(root.join(p), "x").unwrap();

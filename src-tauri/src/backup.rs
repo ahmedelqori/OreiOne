@@ -62,7 +62,7 @@ const EXPORTS: usize = 3;
 const DOWNLOADS: usize = 4;
 /// Most objects one backup takes.
 const MAX_OBJECTS: usize = 3000;
-/// Minutes sf waits for one object's export job, and how long sfDesk waits for sf.
+/// Minutes sf waits for one object's export job, and how long mdivo-sf waits for sf.
 const EXPORT_WAIT: u64 = 12 * 60;
 pub(crate) const EXPORT_TIME: Duration = Duration::from_secs(EXPORT_WAIT * 60 + 10 * 60);
 const LIST_TIME: Duration = Duration::from_secs(3 * 60);
@@ -926,7 +926,7 @@ pub fn plan_objects(picks: &[Pick], files: bool) -> R<Vec<ObjectStatus>> {
     }
     if out.len() > MAX_OBJECTS {
         return Err(invalid(format!(
-            "sfDesk backs up to {MAX_OBJECTS} objects at a time. Leave some out."
+            "mdivo-sf backs up to {MAX_OBJECTS} objects at a time. Leave some out."
         )));
     }
     out.sort_by_key(|o| std::cmp::Reverse(o.expected.unwrap_or(u64::MAX)));
@@ -945,7 +945,7 @@ pub fn running_folder(state: &AppState) -> Option<PathBuf> {
     matches!(run.snapshot().state, "running" | "stopping").then(|| run.folder.clone())
 }
 
-/// A system notification, sent from here with text sfDesk wrote.
+/// A system notification, sent from here with text mdivo-sf wrote.
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();
@@ -1174,10 +1174,7 @@ pub fn copies_in(
     if kind == "full" && state.is_some_and(|s| s != "done") {
         return;
     }
-    let by_sfdesk = json
-        .get("createdBy")
-        .and_then(Value::as_str)
-        .is_some_and(|b| b.starts_with("sfDesk"));
+    let by_us = crate::backup_plan::made_by_us(json);
     let Some(started) = json
         .get("started")
         .and_then(Value::as_str)
@@ -1185,7 +1182,7 @@ pub fn copies_in(
     else {
         return;
     };
-    if !same || !by_sfdesk {
+    if !same || !by_us {
         return;
     }
     let at = started.with_timezone(&Utc) - chrono::Duration::minutes(10);
@@ -2257,7 +2254,7 @@ pub fn manifest_json(s: &Status, app: &str, api: &str, org_id: Option<&str>) -> 
         .collect();
     let bytes = s.objects.iter().map(|o| o.bytes).sum::<u64>() + s.files.bytes;
     json!({
-        "createdBy": format!("sfDesk {app}"),
+        "createdBy": format!("mdivo-sf {app}"),
         "org": { "username": s.username, "name": s.org_name, "orgId": org_id },
         "apiVersion": api,
         "started": s.started,
@@ -2419,7 +2416,7 @@ mod tests {
     #[test]
     fn finds_what_earlier_backups_copied() {
         let older = json!({
-            "createdBy": "sfDesk 1.0.0",
+            "createdBy": "mdivo-sf 1.0.0",
             "org": { "username": "admin@acme.com" },
             "started": "2026-12-10T02:00:00Z",
             "objects": [
@@ -2429,7 +2426,7 @@ mod tests {
             ],
         });
         let newer = json!({
-            "createdBy": "sfDesk 1.0.0",
+            "createdBy": "mdivo-sf 1.0.0",
             "org": { "username": "admin@acme.com" },
             "started": "2026-12-12T02:00:00Z",
             "objects": [
@@ -2438,7 +2435,7 @@ mod tests {
             ],
         });
         let other = json!({
-            "createdBy": "sfDesk 1.0.0",
+            "createdBy": "mdivo-sf 1.0.0",
             "org": { "username": "someone@else.com" },
             "started": "2026-12-12T03:00:00Z",
             "objects": [{ "name": "Case", "state": "done" }],
@@ -2447,7 +2444,7 @@ mod tests {
         // username, another org): a restore wouldn't read them, so changes can't
         // build on them.
         let stopped = json!({
-            "createdBy": "sfDesk 1.0.0",
+            "createdBy": "mdivo-sf 1.0.0",
             "org": { "username": "admin@acme.com", "orgId": "00D000000000001AAA" },
             "kind": "full",
             "state": "stopped",
@@ -2455,7 +2452,7 @@ mod tests {
             "objects": [{ "name": "Account", "state": "done" }],
         });
         let refreshed = json!({
-            "createdBy": "sfDesk 1.0.0",
+            "createdBy": "mdivo-sf 1.0.0",
             "org": { "username": "admin@acme.com", "orgId": "00D000000000002AAA" },
             "kind": "full",
             "state": "done",
@@ -2969,7 +2966,7 @@ mod tests {
         let m = manifest_json(&s, "1.0.0", "v68.0", None);
         assert_eq!(m["metadata"]["components"], json!(1200));
         assert_eq!(m["metadata"]["folder"], json!("metadata"));
-        assert_eq!(m["createdBy"], json!("sfDesk 1.0.0"));
+        assert_eq!(m["createdBy"], json!("mdivo-sf 1.0.0"));
         assert_eq!(m["objects"][1]["file"], json!("data/Account.csv"));
         assert_eq!(m["objects"][0]["file"], Value::Null);
         assert_eq!(m["objects"][0]["problem"], json!("Needs a filter"));

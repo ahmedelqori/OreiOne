@@ -1,4 +1,4 @@
-// Reminders before scratch orgs expire. A scratch org can't be extended, so sfDesk
+// Reminders before scratch orgs expire. A scratch org can't be extended, so mdivo-sf
 // says ahead of time, once, and again on its last day. Pure functions only.
 
 import { nameList, parseDay } from './orgs';

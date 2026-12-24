@@ -97,7 +97,7 @@ describe('normalizeOrgs', () => {
     expect(over.find((o) => o.username === 'admin@acme.example.uat')!.kind).toBe('sandbox');
   });
 
-  it('uses sfDesk’s own last-used time when it is newer', () => {
+  it('uses mdivo-sf’s own last-used time when it is newer', () => {
     const recent = normalizeOrgs(result, { categories: {}, lastUsed: { 'me@dev.example': NOW - 60_000 } }, NOW);
     expect(recent.find((o) => o.username === 'me@dev.example')!.status).toBe('connected');
   });
@@ -261,7 +261,7 @@ describe('the connection picker', () => {
     expect(recentOrgs(orgs, { ...used, recentConnections })).toEqual(['lh@lh.example', 'admin@amwaj.com', 'admin@albaik.dev']);
   });
 
-  it('fills up with the connections sfDesk used last', () => {
+  it('fills up with the connections mdivo-sf used last', () => {
     const lastUsed = { 'admin@amwaj.com': 5, 'me@devops.example': 9, 'admin@apexphi.com': 20, 'lh@lh.example': 1 };
     expect(recentOrgs(orgs, { ...used, lastUsed })).toEqual(['me@devops.example', 'admin@amwaj.com', 'lh@lh.example']);
     expect(recentOrgs(orgs, { ...used, lastUsed, recentConnections: ['admin@amwaj.com'] })).toEqual(['admin@amwaj.com', 'me@devops.example', 'lh@lh.example']);

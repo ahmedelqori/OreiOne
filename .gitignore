@@ -9,3 +9,4 @@ src-tauri/gen/schemas/
 coverage/
 lcov.info
 _site/
+.sf/

@@ -42,7 +42,7 @@ pub enum SfError {
         message: String,
         name: Option<String>,
     },
-    /// One of sfDesk's own requests failed (see `net`). `message` says what to
+    /// One of mdivo-sf's own requests failed (see `net`). `message` says what to
     /// do; `detail` is the technical text, which the window keeps folded away.
     #[error("{message}")]
     Network { message: String, detail: String },
@@ -61,7 +61,7 @@ pub enum SfError {
         confirm: String,
     },
     /// The port browser sign-ins wait on is taken. `holder` is what holds it,
-    /// when sfDesk could tell.
+    /// when mdivo-sf could tell.
     #[error("{}", crate::login_port::busy_message(*.port, .holder.as_ref()))]
     PortBusy {
         port: u16,
@@ -73,7 +73,7 @@ fn production_message(org: &crate::guard::OrgClass) -> &'static str {
     if org.org_id.is_some() {
         "This is a production org. Apex runs for real there."
     } else {
-        "sfDesk couldn't check what kind of org this is, so it treats it as production."
+        "mdivo-sf couldn't check what kind of org this is, so it treats it as production."
     }
 }
 
@@ -136,7 +136,7 @@ pub struct Ran {
 /// `std::fs::canonicalize`, without the `\\?\` prefix Windows adds.
 ///
 /// cmd.exe, which runs `sf.cmd`, can't start in a `\\?\C:\...` folder: it
-/// falls back to C:\Windows. Every path sfDesk resolves goes through here, so
+/// falls back to C:\Windows. Every path mdivo-sf resolves goes through here, so
 /// paths compared with each other always have the same form.
 pub fn real_path(p: &Path) -> std::io::Result<PathBuf> {
     let real = std::fs::canonicalize(p)?;
@@ -431,7 +431,7 @@ pub async fn exec_in(
 /// The processes of one run, stopped together when the run is dropped before it
 /// ends (cancelled, or timed out).
 ///
-/// Stopping only the process sfDesk started isn't enough: the installer's `sf`
+/// Stopping only the process mdivo-sf started isn't enough: the installer's `sf`
 /// is a shell script that starts node without `exec`, and on Windows `sf.cmd`
 /// runs under cmd.exe. node kept running, and a cancelled browser sign-in held
 /// port 1717 until sf gave up on it, so the next sign-in failed with "Cannot
@@ -629,11 +629,11 @@ pub fn check_alias(a: &str) -> Result<String, SfError> {
 }
 
 /// A target org is an alias or a Salesforce username (which looks like an email).
-/// Aliases made outside sfDesk can also hold `:` and `/`: people paste the org's
+/// Aliases made outside mdivo-sf can also hold `:` and `/`: people paste the org's
 /// URL as its name, like "https://acme--uat.sandbox.lightning.force.com/". Neither
 /// is special to a shell or to cmd.exe, and a target never becomes part of a file
 /// path (backup folders and saved files clean their names), so sf gets it as is.
-/// Names sfDesk makes go through `check_alias` and stay without them.
+/// Names mdivo-sf makes go through `check_alias` and stay without them.
 pub fn check_target(t: &str) -> Result<String, SfError> {
     let ok = !t.is_empty()
         && t.len() <= 255
@@ -663,7 +663,7 @@ pub const EDITIONS: &[&str] = &[
     "partner-professional",
 ];
 
-/// Largest scratch org definition sfDesk will write for sf. Real ones are a few KB.
+/// Largest scratch org definition mdivo-sf will write for sf. Real ones are a few KB.
 const MAX_DEFINITION: usize = 64 * 1024;
 
 /// A scratch org definition, built in the app or read from a file the person chose.
@@ -971,7 +971,7 @@ pub fn slim_describe(v: &Value) -> Value {
     Value::Object(out)
 }
 
-/// Longest GraphQL document or Apex script sfDesk passes to sf.
+/// Longest GraphQL document or Apex script mdivo-sf passes to sf.
 const MAX_SCRIPT: usize = 1_000_000;
 
 /// A GraphQL document from the GraphQL page. It may hold queries and fragments
@@ -1123,7 +1123,7 @@ pub fn login_shell_path() -> Option<OsString> {
     use std::process::Command as StdCommand;
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
     let mut child = StdCommand::new(shell)
-        .args(["-ilc", "printf '\\n__SFDESK_PATH__%s' \"$PATH\""])
+        .args(["-ilc", "printf '\\n__MDIVO_SF_PATH__%s' \"$PATH\""])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1142,7 +1142,7 @@ pub fn login_shell_path() -> Option<OsString> {
     }
     let out = child.wait_with_output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let p = text.rsplit("__SFDESK_PATH__").next()?.trim();
+    let p = text.rsplit("__MDIVO_SF_PATH__").next()?.trim();
     if p.is_empty() {
         None
     } else {
@@ -1321,7 +1321,7 @@ mod tests {
         assert!(check_target("https://a/b&calc").is_err());
         assert!(check_target("https://a/%PATH%").is_err());
         assert!(check_target("-https://a/").is_err());
-        // New names made in sfDesk still can't hold them.
+        // New names made in mdivo-sf still can't hold them.
         assert!(check_alias("https://acme.my.salesforce.com/").is_err());
     }
 
@@ -1644,7 +1644,7 @@ mod tests {
     fn a_stopped_run_stops_what_it_started() {
         for timed_out in [false, true] {
             let file = std::env::temp_dir().join(format!(
-                "sfdesk-tree-{}-{timed_out}.pid",
+                "mdivo-sf-tree-{}-{timed_out}.pid",
                 std::process::id()
             ));
             let _ = std::fs::remove_file(&file);

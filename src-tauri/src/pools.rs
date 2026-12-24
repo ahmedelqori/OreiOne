@@ -2,7 +2,7 @@
 //! needed instead of minutes later. A pool names a Dev Hub, a scratch org definition,
 //! how long each org lasts, how many to keep and the alias they get.
 //!
-//! sfDesk keeps the pools, and which orgs belong to which pool, in pools.json in its
+//! mdivo-sf keeps the pools, and which orgs belong to which pool, in pools.json in its
 //! config folder. The file holds usernames, aliases and the definition, never a sign-in.
 //!
 //! Orgs are only created when the person clicks Fill pool, one per call, since each
@@ -19,7 +19,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, State};
 
-/// Most pools sfDesk keeps.
+/// Most pools mdivo-sf keeps.
 pub const MAX_POOLS: usize = 20;
 /// Most orgs one pool keeps ready.
 pub const MAX_SIZE: u8 = 10;
@@ -122,7 +122,7 @@ fn check_text(v: &str, max: usize, what: &str) -> R<String> {
 /// The alias prefix: a valid alias that a number can follow.
 pub fn check_prefix(p: &str) -> R<String> {
     let p = p.trim();
-    // No spaces: sfDesk names the orgs it makes the way sf recommends.
+    // No spaces: mdivo-sf names the orgs it makes the way sf recommends.
     let ok = sf::check_alias(p).is_ok()
         && !p.contains(' ')
         && p.len() <= MAX_PREFIX
@@ -324,7 +324,7 @@ pub fn pool_save(state: State<'_, AppState>, pool: PoolInput) -> R<Vec<Pool>> {
             None => None,
         };
         if existing.is_none() && pools.len() >= MAX_POOLS {
-            return Err(bad("sfDesk keeps up to 20 pools."));
+            return Err(bad("mdivo-sf keeps up to 20 pools."));
         }
         let members = existing
             .map(|i| pools[i].members.clone())
@@ -366,7 +366,7 @@ pub fn pool_take(state: State<'_, AppState>, id: String, username: String) -> R<
     })
 }
 
-/// Drops orgs from every pool: ones that expired or were deleted outside sfDesk.
+/// Drops orgs from every pool: ones that expired or were deleted outside mdivo-sf.
 #[tauri::command]
 pub fn pool_forget(state: State<'_, AppState>, usernames: Vec<String>) -> R<Vec<Pool>> {
     let users: Vec<String> = usernames
@@ -512,7 +512,7 @@ fn when(days: u8) -> String {
     }
 }
 
-/// The notification's title and text. sfDesk writes them itself from the org names,
+/// The notification's title and text. mdivo-sf writes them itself from the org names,
 /// so the window can't put other words in a system notification. A name that reads
 /// like a link (an org URL used as an alias) is refused too; the window sends the
 /// username for those.
@@ -698,7 +698,7 @@ mod tests {
 
     #[test]
     fn round_trips_the_file() {
-        let dir = std::env::temp_dir().join(format!("sfdesk-pools-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mdivo-sf-pools-test-{}", std::process::id()));
         let mut p = check_pool(input("QA", "pool-qa"), &[], vec![]).unwrap();
         p.members = vec!["test-1@example.com".into()];
         save(&dir, std::slice::from_ref(&p)).unwrap();

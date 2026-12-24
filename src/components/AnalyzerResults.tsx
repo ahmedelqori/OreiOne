@@ -43,7 +43,7 @@ export interface LeftOut {
 export interface Finished {
   results: Results;
   reports: string[];
-  /** Parts of the project sfDesk left out because Code Analyzer would stop on them. */
+  /** Parts of the project mdivo-sf left out because Code Analyzer would stop on them. */
   skipped: LeftOut[];
   ms: number;
   at: number;
@@ -489,7 +489,7 @@ function LeftOutBanner({ items }: { items: LeftOut[] }) {
         <Info size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 2, color: t.text2 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontWeight: 600 }}>Left out {n === 1 ? items[0].path : `${n.toLocaleString()} items`}</strong>
-          <span style={{ color: t.text2 }}>{n === 1 ? `, ${WHY[items[0].why] ?? 'it can’t be read'}. Code Analyzer stops on it, so sfDesk scanned the rest.` : ' that Code Analyzer would stop on, like broken links. sfDesk scanned the rest.'}</span>
+          <span style={{ color: t.text2 }}>{n === 1 ? `, ${WHY[items[0].why] ?? 'it can’t be read'}. Code Analyzer stops on it, so mdivo-sf scanned the rest.` : ' that Code Analyzer would stop on, like broken links. mdivo-sf scanned the rest.'}</span>
         </span>
         {n > 1 && (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ flex: '0 0 auto', padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>

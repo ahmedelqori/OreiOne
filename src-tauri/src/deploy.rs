@@ -31,7 +31,7 @@ const MAX_MEMBERS: usize = 10_000;
 const MAX_COMPARE: u64 = 20 * 1024 * 1024;
 /// Largest file the diff view shows.
 const MAX_SHOW: u64 = 2 * 1024 * 1024;
-/// Most files sfDesk lists in the project or the org's copy.
+/// Most files mdivo-sf lists in the project or the org's copy.
 const MAX_FILES: usize = 100_000;
 /// Reading the project, listing metadata or starting a deploy.
 const LIST: Duration = Duration::from_secs(5 * 60);
@@ -638,7 +638,7 @@ fn ignore_line(root: &Path, file: &str) -> R<String> {
             .any(|c| c.is_control() || matches!(c, '*' | '?' | '[' | ']' | '!' | '#' | '\\'));
     if !ok {
         return Err(bad(
-            "sfDesk can't add that file's name to .forceignore. Add it yourself.",
+            "mdivo-sf can't add that file's name to .forceignore. Add it yourself.",
         ));
     }
     Ok(rel)
@@ -657,7 +657,7 @@ fn with_ignored(text: &str, line: &str) -> Option<String> {
     if !out.is_empty() {
         out.push('\n');
     }
-    out.push_str("# sf couldn't read this file. Added by sfDesk.\n");
+    out.push_str("# sf couldn't read this file. Added by mdivo-sf.\n");
     out.push_str(line);
     out.push('\n');
     Some(out)
@@ -685,7 +685,7 @@ pub fn deploy_ignore_file(project: String, file: String) -> R<Value> {
         return Ok(json!({ "added": false, "line": line }));
     };
     // Written beside it first, so a failed write never leaves half a file.
-    let tmp = root.join(format!(".forceignore.sfdesk-{}.tmp", std::process::id()));
+    let tmp = root.join(format!(".forceignore.mdivo-sf-{}.tmp", std::process::id()));
     std::fs::write(&tmp, after)?;
     std::fs::rename(&tmp, &path).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
@@ -710,7 +710,7 @@ fn editable_kind(kind: &str) -> R<(&'static str, &'static str)> {
         .iter()
         .find(|(k, _, _)| *k == kind)
         .map(|(_, folder, ext)| (*folder, *ext))
-        .ok_or_else(|| bad("sfDesk edits Apex classes and triggers."))
+        .ok_or_else(|| bad("mdivo-sf edits Apex classes and triggers."))
 }
 
 /// An Apex name: a letter, then letters, digits and underscores.
@@ -838,7 +838,7 @@ pub fn deploy_source_save(project: String, file: String, text: String, base: Str
     }
     let dir = p.parent().ok_or_else(|| bad("That file has no folder."))?;
     // Written beside it first, so a failed write never leaves half a file.
-    let tmp = dir.join(format!(".sfdesk-{}.tmp", std::process::id()));
+    let tmp = dir.join(format!(".mdivo-sf-{}.tmp", std::process::id()));
     std::fs::write(&tmp, &out)?;
     std::fs::rename(&tmp, &p).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
@@ -957,7 +957,7 @@ pub fn manifest_save(
         return Ok(json!({ "saved": false, "exists": true }));
     }
     // Written beside it first, so a failed write never leaves half a file.
-    let tmp = real_parent.join(format!(".sfdesk-{}.tmp", std::process::id()));
+    let tmp = real_parent.join(format!(".mdivo-sf-{}.tmp", std::process::id()));
     std::fs::write(&tmp, manifest_xml(&items, version.as_deref()))?;
     std::fs::rename(&tmp, &target).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
@@ -2434,7 +2434,7 @@ fn missing_field(e: &SfError) -> bool {
 }
 
 /// The org's deployments of the last 30 days or so (what Salesforce keeps),
-/// newest first: running, queued, and finished ones, from sfDesk, sf, change
+/// newest first: running, queued, and finished ones, from mdivo-sf, sf, change
 /// sets or any other tool.
 #[tauri::command]
 pub async fn deploy_history(state: State<'_, AppState>, target: String) -> R<Ran> {
@@ -2946,7 +2946,7 @@ mod tests {
 
     #[test]
     fn ignores_a_file_sf_cant_read() {
-        let base = std::env::temp_dir().join(format!("sfdesk-ignore-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("mdivo-sf-ignore-{}", std::process::id()));
         let root = base.join("proj");
         let dir = root.join("force-app/main/default/objectTranslations");
         std::fs::create_dir_all(&dir).unwrap();
@@ -2965,7 +2965,7 @@ mod tests {
         let text = std::fs::read_to_string(root.join(".forceignore")).unwrap();
         assert_eq!(
             text,
-            format!("# sf couldn't read this file. Added by sfDesk.\n{line}\n")
+            format!("# sf couldn't read this file. Added by mdivo-sf.\n{line}\n")
         );
         let again = deploy_ignore_file(project.clone(), line.into()).unwrap();
         assert_eq!(again["added"], json!(false));
@@ -2986,7 +2986,7 @@ mod tests {
 
     #[test]
     fn edits_apex_in_the_project() {
-        let base = std::env::temp_dir().join(format!("sfdesk-edit-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("mdivo-sf-edit-{}", std::process::id()));
         let root = base.join("proj");
         let classes = root.join("force-app/main/default/classes");
         let skipped = root.join("force-app/main/default/old/classes");
@@ -3053,11 +3053,11 @@ mod tests {
     fn adds_to_an_existing_forceignore() {
         assert_eq!(
             with_ignored("**/jsconfig.json", "a/b.xml").as_deref(),
-            Some("**/jsconfig.json\n\n# sf couldn't read this file. Added by sfDesk.\na/b.xml\n")
+            Some("**/jsconfig.json\n\n# sf couldn't read this file. Added by mdivo-sf.\na/b.xml\n")
         );
         assert_eq!(
             with_ignored("x\n", "a/b.xml").as_deref(),
-            Some("x\n\n# sf couldn't read this file. Added by sfDesk.\na/b.xml\n")
+            Some("x\n\n# sf couldn't read this file. Added by mdivo-sf.\na/b.xml\n")
         );
         assert_eq!(with_ignored("x\n  a/b.xml\n", "a/b.xml"), None);
     }
@@ -3065,7 +3065,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn saves_a_manifest_only_inside_the_project() {
-        let base = std::env::temp_dir().join(format!("sfdesk-save-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("mdivo-sf-save-{}", std::process::id()));
         let root = base.join("proj");
         let outside = base.join("outside");
         std::fs::create_dir_all(&root).unwrap();

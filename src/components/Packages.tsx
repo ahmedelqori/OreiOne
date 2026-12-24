@@ -1,6 +1,6 @@
 // The Packages page: a Dev Hub's unlocked and managed packages, their versions
 // with code coverage, building a new version from a project folder, versions
-// being built (from sfDesk, the command line or CI) with the step each is at,
+// being built (from mdivo-sf, the command line or CI) with the step each is at,
 // releasing a version, creating a package, and installing a version in the
 // active connection.
 
@@ -88,7 +88,7 @@ export function savedProject(key: string): string | null {
 }
 
 /** The Code Analyzer page's project, offered when Packages has none yet. */
-const analyzerProject = () => savedProject('sfdesk.analyzer');
+const analyzerProject = () => savedProject('mdivo-sf.analyzer');
 
 /** A version's day. sf lists versions with UTC times. */
 const day = (text: string | null) => {
@@ -99,7 +99,7 @@ const day = (text: string | null) => {
 export function PackagesView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const { t, mac } = useUi();
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.packages', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.packages', loadPrefs);
   const hubs = devHubs(s.orgs);
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   // The Dev Hub follows the active connection when that is one. Otherwise it's the one
@@ -190,7 +190,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
     [hub?.username],
   );
 
-  // Builds: the ones sfDesk follows and the ones it finds running in a Dev Hub.
+  // Builds: the ones mdivo-sf follows and the ones it finds running in a Dev Hub.
   // `behind` holds the last failed read of a Dev Hub's builds, until one works.
   const [behind, setBehind] = useState<Record<string, unknown>>({});
   const buildsRef = useRef(builds);
@@ -420,7 +420,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   if (!hub) {
     body = (
       <Empty Icon={Package} title={s.orgs.length ? 'Connect a Dev Hub to see its packages' : 'Add a Dev Hub to see its packages'}>
-        Packages live in a Dev Hub: a production or Developer Edition org with Dev Hub turned on in Setup. Add it as a connection, and sfDesk lists its packages here.
+        Packages live in a Dev Hub: a production or Developer Edition org with Dev Hub turned on in Setup. Add it as a connection, and mdivo-sf lists its packages here.
         <div style={{ marginTop: 14 }}>
           <PrimaryButton
             onClick={() => {
@@ -1199,7 +1199,7 @@ function BuildDialog({ hub, pkg, prefs, savePrefs, onClose, onStarted }: { hub: 
     try {
       const r = await act.tool(hub, line, (b) => b.packageBuild(input));
       const b = normalizeBuild(r.result);
-      act.toast(`Building ${pkg.name}. sfDesk lets you know when it’s done.`);
+      act.toast(`Building ${pkg.name}. mdivo-sf lets you know when it’s done.`);
       onStarted({ build: b, requested: input.versionNumber, name: input.versionName, skipped: input.skipValidation });
     } catch (e) {
       setError(e);
@@ -1243,7 +1243,7 @@ function BuildDialog({ hub, pkg, prefs, savePrefs, onClose, onStarted }: { hub: 
             style={{ alignSelf: 'flex-start' }}
           />
           {useKey && <input type="password" aria-label="Installation key" value={key} onChange={(e) => setKey(e.target.value)} placeholder="People enter it to install this version" autoComplete="new-password" style={fieldStyle(t)} />}
-          <span style={{ fontSize: 12, color: t.text2 }}>{useKey ? 'sfDesk doesn’t keep the key. Share it with the people who install.' : 'Anyone with the version’s ID can install it.'}</span>
+          <span style={{ fontSize: 12, color: t.text2 }}>{useKey ? 'mdivo-sf doesn’t keep the key. Share it with the people who install.' : 'Anyone with the version’s ID can install it.'}</span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -1452,7 +1452,7 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
           {s.settings.showCommands && org && idOk && <CmdLine>{line}</CmdLine>}
           {askProd && org && (
             <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
-              <strong>{askProd.orgId ? `${org.name} is a production org.` : `sfDesk couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Installing changes it for everyone who uses it.
+              <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Installing changes it for everyone who uses it.
             </div>
           )}
           {error !== null && <ErrorAlert>{errorText(error)}</ErrorAlert>}

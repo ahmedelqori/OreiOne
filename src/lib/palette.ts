@@ -202,7 +202,7 @@ export function isPaletteShortcut(e: Keys, mac: boolean): boolean {
 /**
  * Shift-Command-period on macOS, Ctrl+Shift+period on Windows: shows or hides the sf
  * commands. It's the Finder's key for showing hidden files, and nothing else in
- * sfDesk, the code editor or either system's text fields uses it.
+ * mdivo-sf, the code editor or either system's text fields uses it.
  */
 export function isCommandsShortcut(e: Keys, mac: boolean): boolean {
   if (e.altKey || !e.shiftKey || e.code !== 'Period') return false;

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the sfDesk window may do. sf commands are reached only through sfDesk's own named commands.",
+  "description": "What the mdivo-sf window may do. sf commands are reached only through mdivo-sf's own named commands.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -10,7 +10,6 @@
     {
       "identifier": "opener:allow-open-url",
       "allow": [{ "url": "https://*" }]
-    },
-    "updater:default"
+    }
   ]
 }

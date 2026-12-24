@@ -129,7 +129,7 @@ const folderName = (org: string, ms: number) => {
 function manifest(s: BackupStatus): Record<string, unknown> {
   const bytes = s.objects.reduce((n, o) => n + o.bytes, 0) + s.files.bytes;
   return {
-    createdBy: 'sfDesk 1.0.0',
+    createdBy: 'mdivo-sf 1.0.0',
     org: { username: s.username, name: s.orgName, orgId: '00D5j00000A1cmEEAR' },
     apiVersion: 'v68.0',
     started: s.started,

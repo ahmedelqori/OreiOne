@@ -6,7 +6,7 @@ import { useUi } from '../theme/theme';
 import { useStore } from '../state/store';
 import { KINDS, STATUS, type ToneKey } from '../lib/orgs';
 import type { Kind, Settings, StatusKey } from '../lib/types';
-import iconOrgs from '../assets/icon-orgs.svg';
+import iconMdivo from '../assets/icon-mdivo.svg';
 import iconSf from '../assets/icon-sf.svg';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { style?: CSSProperties };
@@ -212,14 +212,13 @@ export function KindAvatar({ kind, size = 30, letter, radius }: { kind: Kind; si
   );
 }
 
-/** The sfDesk mark: a deck with a card on top. */
 /** The app icons a person can pick in Settings. The installed app uses the first one. */
 export const APP_ICONS: { key: Settings['appIcon']; label: string; src: string }[] = [
-  { key: 'orgs', label: 'Orgs', src: iconOrgs },
+  { key: 'mdivo', label: 'mdivo', src: iconMdivo },
   { key: 'sf', label: 'sf', src: iconSf },
 ];
 
-/** sfDesk's icon, as picked in Settings. */
+/** mdivo-sf's icon, as picked in Settings. */
 export function AppIcon({ size = 26, style }: { size?: number; style?: CSSProperties }) {
   const { s } = useStore();
   const icon = APP_ICONS.find((i) => i.key === s.settings.appIcon) ?? APP_ICONS[0];

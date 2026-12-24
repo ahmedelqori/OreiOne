@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    sfdesk_lib::run()
+    mdivo_sf_lib::run()
 }

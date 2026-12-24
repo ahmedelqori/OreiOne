@@ -1,4 +1,4 @@
-// Turns `sf org list --all --json` output into the rows sfDesk shows.
+// Turns `sf org list --all --json` output into the rows mdivo-sf shows.
 // Pure functions only, so they are easy to test.
 
 import { groupEntries, pushRecent, rankEntries } from './palette';
@@ -65,7 +65,7 @@ export function slug(v: string | null | undefined): string {
 /**
  * Whether the core can hand this name to sf as a target. Matches `sf::check_target`:
  * letters, digits, `. - _ @ +`, spaces inside, and the `:` and `/` of an org URL
- * that someone used as its name. An alias made outside sfDesk with anything else,
+ * that someone used as its name. An alias made outside mdivo-sf with anything else,
  * like "Acme (UAT)", still works: the connection is then reached by its username.
  */
 export function targetFits(v: string): boolean {
@@ -178,7 +178,7 @@ export function detectKind(r: RawOrg, isScratch: boolean, categories: Settings['
   return { kind: over === 'dev' || over === 'prod' ? over : detected, detected };
 }
 
-/** The raw fields sfDesk reads from one org in `sf org list --json`. */
+/** The raw fields mdivo-sf reads from one org in `sf org list --json`. */
 export interface RawOrg {
   username?: string;
   alias?: string | null;
@@ -288,7 +288,7 @@ export function normalizeOne(r: RawOrg, isScratch: boolean, settings: Pick<Setti
 }
 
 /**
- * The list sfDesk shows. Uses nonScratchOrgs + scratchOrgs only: the other
+ * The list mdivo-sf shows. Uses nonScratchOrgs + scratchOrgs only: the other
  * buckets (sandboxes, devHubs, other) repeat the same orgs.
  */
 export function normalizeOrgs(result: unknown, settings: Pick<Settings, 'categories' | 'lastUsed'>, nowMs: number): Org[] {
@@ -365,7 +365,7 @@ export function canSignInAgain(o: Pick<Org, 'kind' | 'status' | 'signedIn'>): bo
   return o.kind !== 'scratch' && o.status !== 'expired' && !o.signedIn;
 }
 
-/** Keeps the status sfDesk already knew when a quick list (without checks) comes back. */
+/** Keeps the status mdivo-sf already knew when a quick list (without checks) comes back. */
 export function mergeKnownStatus(fresh: Org[], known: Org[]): Org[] {
   const byUser = new Map(known.map((o) => [o.username, o]));
   return fresh.map((o) => {
@@ -434,7 +434,7 @@ export function recentAfterUse(recent: readonly string[], username: string): str
 
 /**
  * The connections to go back to, newest first: the last ones made active or opened in
- * the browser, then the last ones sfDesk used in any other way. The active connection
+ * the browser, then the last ones mdivo-sf used in any other way. The active connection
  * isn't one of them, and neither is an expired scratch org, which can't be picked.
  */
 export function recentOrgs(orgs: readonly Org[], settings: Pick<Settings, 'activeUsername' | 'lastUsed' | 'recentConnections'>): string[] {

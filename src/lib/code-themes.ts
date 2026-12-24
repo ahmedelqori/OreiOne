@@ -28,7 +28,7 @@ export interface CodePalette extends CodeColors {
   dark: boolean;
 }
 
-export type CodeThemeKey = 'sfdesk' | 'vscode' | 'github' | 'one' | 'xcode' | 'solarized' | 'dracula' | 'monokai' | 'nord' | 'tokyo-night';
+export type CodeThemeKey = 'mdivo' | 'vscode' | 'github' | 'one' | 'xcode' | 'solarized' | 'dracula' | 'monokai' | 'nord' | 'tokyo-night';
 
 interface Theme {
   name: string;
@@ -45,8 +45,8 @@ const GITHUB_LIGHT: CodeColors = { comment: '#59636e', string: '#0a3069', number
 const GITHUB_DARK: CodeColors = { comment: '#8b949e', string: '#a5d6ff', number: '#79c0ff', keyword: '#ff7b72', type: '#ffa657', func: '#d2a8ff', annotation: '#d2a8ff', constant: '#79c0ff', variable: '#ffa657' };
 
 export const CODE_THEMES: Record<CodeThemeKey, Theme> = {
-  sfdesk: {
-    name: 'sfDesk',
+  mdivo: {
+    name: 'mdivo-sf',
     light: p(false, null, null, '#8c959f', GITHUB_LIGHT),
     dark: p(true, null, null, '#6e7681', GITHUB_DARK),
   },
@@ -99,7 +99,7 @@ export const isCodeTheme = (k: unknown): k is CodeThemeKey => typeof k === 'stri
 
 /** The palette for a theme in the app's appearance. Dark-only themes stay dark. */
 export function codePalette(key: string, dark: boolean): CodePalette {
-  const theme = CODE_THEMES[isCodeTheme(key) ? key : 'sfdesk'];
+  const theme = CODE_THEMES[isCodeTheme(key) ? key : 'mdivo'];
   return dark || !theme.light ? theme.dark : theme.light;
 }
 

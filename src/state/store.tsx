@@ -9,25 +9,17 @@ import { shellArg } from '../lib/shell';
 import { oneLine, type Cell, type ObjectInfo } from '../lib/soql';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
-import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type AppUpdate, type CliInfo, type Org, type Ran, type Settings, type WindowButtons } from '../lib/types';
+import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type Ran, type Settings, type WindowButtons } from '../lib/types';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
 /** Where Salesforce publishes the CLI installers (sf-x64.exe, sf-arm64.pkg and so on). */
 export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce-cli/sf/channels/stable/';
-/** 'browser': sfDesk couldn't download the installer itself, so the browser does, and sfDesk waits for sf to appear. */
+/** 'browser': mdivo-sf couldn't download the installer itself, so the browser does, and mdivo-sf waits for sf to appear. */
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
 export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'org';
 const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'org'];
-
-export interface AppUpdState {
-  /** store: installed from the Microsoft Store, which updates it. */
-  state: 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'restarting' | 'current' | 'store' | 'error';
-  version?: string;
-  pct?: number | null;
-  error?: string;
-}
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -147,7 +139,6 @@ export interface State {
   /** The error is an earlier sign-in still waiting on the port, which Continue can stop. */
   addStop: boolean;
   pop: Pop;
-  appUpd: AppUpdState;
   cliUpd: CliUpdState;
   bannerHidden: boolean;
   toast: { msg: string; tone: 'ok' | 'error'; id: number; action?: ToastAction } | null;
@@ -201,7 +192,6 @@ const initial: State = {
   addError: null,
   addStop: false,
   pop: null,
-  appUpd: { state: 'idle' },
   cliUpd: { state: 'idle' },
   bannerHidden: false,
   toast: null,
@@ -214,10 +204,10 @@ const initial: State = {
   queryRequest: null,
 };
 
-const UPDATE_CHECK_KEY = 'sfdesk.lastUpdateCheck';
-const VIEW_KEY = 'sfdesk.view';
+const UPDATE_CHECK_KEY = 'mdivo-sf.lastUpdateCheck';
+const VIEW_KEY = 'mdivo-sf.view';
 
-/** The page sfDesk was on last time (or ?view= in a browser preview). */
+/** The page mdivo-sf was on last time (or ?view= in a browser preview). */
 function savedView(): View {
   try {
     const v = new URLSearchParams(window.location.search).get('view') ?? localStorage.getItem(VIEW_KEY);
@@ -246,7 +236,7 @@ export function validInstanceUrl(url: string): boolean {
 }
 
 /** The commands shown when "Show sf commands" is on. They match what the Rust core runs. */
-/** Salesforce's newest REST API version when this was written; sfDesk asks each org for its own. */
+/** Salesforce's newest REST API version when this was written; mdivo-sf asks each org for its own. */
 const LATEST_API = '68.0';
 /** The API version each connection's REST calls last used, from the commands that ran. */
 const apiSeen = new Map<string, string>();
@@ -386,8 +376,6 @@ export interface Actions {
   toggleHub(o: Org): void;
   updateSettings(patch: Partial<Settings>): void;
   checkUpdates(): void;
-  runAppUpdate(): void;
-  restartApp(): void;
   runCliUpdate(): void;
   installCli(): void;
   /** Downloads the installer in the browser and waits for sf to appear. */
@@ -499,7 +487,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const ref = useRef(s);
   ref.current = s;
   const be = useRef<Backend | null>(null);
-  const appUpdate = useRef<AppUpdate | null>(null);
   const toastId = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listSeq = useRef(0);
@@ -589,7 +576,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    /** Notes that sfDesk just used a connection. `opened` puts it with the recent ones too. */
+    /** Notes that mdivo-sf just used a connection. `opened` puts it with the recent ones too. */
     const touch = (username: string, opened = false) => {
       const { lastUsed, recentConnections } = ref.current.settings;
       patchSettings({ lastUsed: { ...lastUsed, [username]: now() }, ...(opened ? { recentConnections: recentAfterUse(recentConnections, username) } : {}) });
@@ -701,15 +688,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(UPDATE_CHECK_KEY, String(now()));
       } catch {
         /* fine */
-      }
-      if (!b().appFromStore) {
-        try {
-          const u = await b().appCheckUpdate();
-          appUpdate.current = u;
-          if (u) set({ appUpd: { state: 'available', version: u.version } });
-        } catch {
-          /* quiet: a daily check shouldn't nag */
-        }
       }
       const cli = ref.current.cli;
       if (cli?.version) {
@@ -1013,7 +991,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           set((p) => ({ aliasDraft: null, orgs: p.orgs.map((x) => (x.username === o.username ? { ...x, alias: v, name: v, target: v } : x)) }));
           toast(
             o.alias && !old
-              ? `Renamed ${o.name} to ${v}. sfDesk can't remove the old name, so run sf alias unset ${shellArg(o.alias)} in Terminal.`
+              ? `Renamed ${o.name} to ${v}. mdivo-sf can't remove the old name, so run sf alias unset ${shellArg(o.alias)} in Terminal.`
               : `Renamed ${o.name} to ${v}`,
           );
         } catch (e) {
@@ -1110,20 +1088,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       async checkUpdates() {
         set({ pop: 'upd' });
         const st = ref.current;
-        const appBusy = ['downloading', 'ready', 'restarting'].includes(st.appUpd.state);
         const cliBusy = st.cliUpd.state === 'updating';
-        if (b().appFromStore) {
-          set({ appUpd: { state: 'store' } });
-        } else if (!appBusy) {
-          set({ appUpd: { state: 'checking' } });
-          b()
-            .appCheckUpdate()
-            .then((u) => {
-              appUpdate.current = u;
-              set({ appUpd: u ? { state: 'available', version: u.version } : { state: 'current' } });
-            })
-            .catch((e) => set({ appUpd: { state: 'error', error: errorText(e) } }));
-        }
         if (!cliBusy) {
           set({ cliUpd: { state: 'checking' } });
           try {
@@ -1144,32 +1109,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           localStorage.setItem(UPDATE_CHECK_KEY, String(now()));
         } catch {
           /* fine */
-        }
-      },
-
-      async runAppUpdate() {
-        const u = appUpdate.current;
-        if (!u) return;
-        set({ appUpd: { state: 'downloading', version: u.version, pct: 0 } });
-        try {
-          await u.install((pct) => set({ appUpd: { state: 'downloading', version: u.version, pct } }));
-          set({ appUpd: { state: 'ready', version: u.version } });
-        } catch (e) {
-          set({ appUpd: { state: 'error', error: errorText(e) } });
-        }
-      },
-
-      async restartApp() {
-        const v = ref.current.appUpd.version;
-        set({ appUpd: { state: 'restarting', version: v } });
-        try {
-          await b().appRestart();
-          // Only the browser preview gets here; the real app restarts.
-          const ver = await b().appVersion();
-          set({ appVersion: ver, appUpd: { state: 'current' } });
-          toast(`sfDesk restarted on version ${ver}`);
-        } catch (e) {
-          set({ appUpd: { state: 'error', error: errorText(e) } });
         }
       },
 
@@ -1200,7 +1139,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           set({ cli: info, firstRun: 'done', installStep: 4, cliUpd: { state: 'idle' } });
         } catch (e) {
           const file = ref.current.cli?.installer;
-          // A network that refuses sfDesk's own download (a proxy, or a site that
+          // A network that refuses mdivo-sf's own download (a proxy, or a site that
           // turns away non-browsers) usually still lets the browser download it.
           if (reached === 0 && file) {
             set({ firstRun: 'browser', installError: errorText(e), installDetail: errorDetail(e) });
@@ -1502,7 +1441,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       async openImport(file) {
         if (file.size > MAX_FILE) {
-          toast('This file is too big to be an sfDesk connections file.', 'error');
+          toast('This file is too big to be an mdivo-sf connections file.', 'error');
           return;
         }
         let content: string;

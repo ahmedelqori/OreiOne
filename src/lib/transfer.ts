@@ -6,7 +6,7 @@ import type { Kind, Org } from './types';
 
 /** Shortest password for a file with sign-ins, in characters. Matches the Rust check. */
 export const MIN_PASSWORD = 12;
-/** Largest file sfDesk reads. Matches the Rust check. */
+/** Largest file mdivo-sf reads. Matches the Rust check. */
 export const MAX_FILE = 5 * 1024 * 1024;
 
 /** One connection as a connections file lists it. */
@@ -90,10 +90,10 @@ export function importRows(items: ImportItem[], orgs: Org[]): ImportRow[] {
   });
 }
 
-/** The file name, without extension: "sfDesk connections 2026-11-30". */
+/** The file name, without extension: "mdivo-sf connections 2026-11-30". */
 export function transferName(withSignIns: boolean, at: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `sfDesk connections${withSignIns ? ' with sign-ins' : ''} ${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}`;
+  return `mdivo-sf connections${withSignIns ? ' with sign-ins' : ''} ${at.getFullYear()}-${p(at.getMonth() + 1)}-${p(at.getDate())}`;
 }
 
 /** What the password fields say is wrong, or null when they're fine. */

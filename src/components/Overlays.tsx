@@ -13,7 +13,7 @@ import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/p
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
 import { PAGES, shownPageKeys, shownPages, sidebarPopLeft } from './Sidebar';
-import { APP_ICONS, AppIcon, ErrorDetails, KindAvatar, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
+import { APP_ICONS, ErrorDetails, KindAvatar, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
 import { REMINDER_CHOICES } from '../lib/reminders';
 
 /** Re-renders every 30 seconds so "2 min ago" style text stays true. */
@@ -514,20 +514,9 @@ export function UpdatesPopover() {
   const { t, mac } = useUi();
   if (s.pop !== 'upd') return null;
   const showCmds = s.settings.showCommands;
-  const app = s.appUpd;
   const cli = s.cliUpd;
 
   type Row = { key: string; title: string; icon: ReactNode; iconBg?: string; detail: string; spin?: boolean; ok?: boolean; btn?: string; act?: () => void; bar?: number | null | 'indet'; cmd?: string; err?: boolean; more?: string };
-  const appRow: Row = { key: 'app', title: 'sfDesk', icon: <AppIcon size={30} />, detail: '' };
-  if (app.state === 'checking' || app.state === 'idle') Object.assign(appRow, { detail: 'Checking…', spin: true });
-  else if (app.state === 'available') Object.assign(appRow, { detail: `Version ${app.version} is available · you have ${s.appVersion}`, btn: 'Update', act: () => act.runAppUpdate() });
-  else if (app.state === 'downloading') Object.assign(appRow, { detail: `Downloading version ${app.version}…`, bar: app.pct ?? 'indet' });
-  else if (app.state === 'ready') Object.assign(appRow, { detail: 'Restart to finish updating', btn: 'Restart', act: () => act.restartApp() });
-  else if (app.state === 'restarting') Object.assign(appRow, { detail: 'Restarting…', spin: true });
-  else if (app.state === 'error') Object.assign(appRow, { detail: `Couldn't check: ${app.error}`, btn: 'Try again', act: () => act.checkUpdates(), err: true });
-  else if (app.state === 'store') Object.assign(appRow, { detail: `Version ${s.appVersion} · the Microsoft Store keeps it up to date`, ok: true });
-  else Object.assign(appRow, { detail: `Up to date · version ${s.appVersion}`, ok: true });
-
   const cliCmd = s.cli?.npmInstall ? 'npm install --global @salesforce/cli@latest' : 'sf update stable';
   const cliRow: Row = { key: 'cli', title: 'Salesforce CLI', icon: <SquareTerminal size={16} strokeWidth={2} />, iconBg: t.accent, detail: '' };
   if (cli.state === 'checking' || cli.state === 'idle') Object.assign(cliRow, { detail: 'Checking…', spin: true, cmd: 'sf version --json' });
@@ -539,7 +528,7 @@ export function UpdatesPopover() {
   return (
     <Popover label="Updates" style={{ left: sidebarPopLeft(mac, s.settings.sidebarCollapsed, s.buttons), bottom: 16, gap: 10 }}>
       <PopHeader title="Updates" onClose={() => act.set({ pop: null })} />
-      {[appRow, cliRow].map((r) => (
+      {[cliRow].map((r) => (
         <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: t.cardRadius, background: t.codeBg }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {r.iconBg ? (
@@ -582,7 +571,7 @@ export function UpdatesPopover() {
       ))}
       <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>
         Updating never changes your connections.{' '}
-        {s.settings.autoUpdateCheck ? 'sfDesk also checks once a day on its own.' : 'Automatic checks are off in Settings.'}
+        {s.settings.autoUpdateCheck ? 'mdivo-sf also checks once a day on its own.' : 'Automatic checks are off in Settings.'}
       </span>
     </Popover>
   );
@@ -619,7 +608,7 @@ const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
   { key: 'shortcuts', label: 'Shortcuts' },
   { key: 'advanced', label: 'Advanced' },
 ];
-/** The tab Settings opens on: the one used last, while sfDesk is open. */
+/** The tab Settings opens on: the one used last, while mdivo-sf is open. */
 let lastSettingsTab: SettingsTab = 'general';
 
 /** A titled group of settings. */
@@ -735,7 +724,7 @@ export function SettingsPopover() {
         </SettingGroup>
         <SettingGroup title="Updates" divider>
           <div style={{ marginTop: -6 }}>
-            <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for updates automatically" hint="Once a day, for sfDesk and the Salesforce CLI" />
+            <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for Salesforce CLI updates automatically" hint="Once a day, for the Salesforce CLI" />
           </div>
         </SettingGroup>
       </>
@@ -792,7 +781,7 @@ export function SettingsPopover() {
               );
             })}
           </div>
-          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while sfDesk is open.' : 'Shows in the taskbar while sfDesk is open.'}</span>
+          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while mdivo-sf is open.' : 'Shows in the taskbar while mdivo-sf is open.'}</span>
         </SettingGroup>
       </>
     ),
@@ -812,10 +801,10 @@ export function SettingsPopover() {
         <SettingGroup title="Salesforce CLI" divider>
           {s.cli?.path ? (
             <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>
-              sfDesk uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
+              mdivo-sf uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
             </span>
           ) : (
-            <span style={{ fontSize: 12.5, color: t.text2 }}>sfDesk hasn’t found the Salesforce CLI.</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>mdivo-sf hasn’t found the Salesforce CLI.</span>
           )}
         </SettingGroup>
       </>

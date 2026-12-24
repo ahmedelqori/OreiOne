@@ -150,7 +150,7 @@ function insertText(ta: HTMLTextAreaElement, from: number, to: number, text: str
   }
 }
 
-/** The comment marks each language has: SOQL has none in Salesforce, so sfDesk takes // lines out before a query runs. */
+/** The comment marks each language has: SOQL has none in Salesforce, so mdivo-sf takes // lines out before a query runs. */
 const COMMENTS: Record<Lang, { line: string; block: boolean }> = {
   apex: { line: '//', block: true },
   soql: { line: '//', block: false },

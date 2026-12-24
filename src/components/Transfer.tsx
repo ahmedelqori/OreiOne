@@ -74,7 +74,7 @@ export function ExportDialog() {
             </span>
             <ShowSaved />
           </div>
-          {f.withSignIns && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>On your other computer, choose Import connections in sfDesk and enter the password.</p>}
+          {f.withSignIns && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>On your other computer, choose Import connections in mdivo-sf and enter the password.</p>}
           {without.length > 0 && (
             <Note>
               {nameList(without)} {one ? 'was' : 'were'} saved without {one ? 'its' : 'their'} sign-in, because {one ? 'it uses' : 'they use'} a JWT key or an access token, or the sign-in has expired. You'll sign in to {one ? 'it' : 'them'} in the browser
@@ -169,7 +169,7 @@ export function ExportDialog() {
                   />
                 </Field>
               </div>
-              <span style={{ marginTop: -8, fontSize: 12, color: t.text2 }}>At least {MIN_PASSWORD} characters. A few unrelated words work well. sfDesk can't recover a forgotten password.</span>
+              <span style={{ marginTop: -8, fontSize: 12, color: t.text2 }}>At least {MIN_PASSWORD} characters. A few unrelated words work well. mdivo-sf can't recover a forgotten password.</span>
               <Note>Anyone with this file and its password can use these orgs as you. Keep both to yourself, and delete the file once you've imported it.</Note>
             </>
           )}
@@ -341,7 +341,7 @@ export function ImportDialog() {
   const anyAdded = im.rows.some((r) => r.state === 'added');
   const needBrowser = im.rows.filter((r) => !r.hasSignIn && !r.here && r.state !== 'added').length;
   const sub = !im.rows.length
-    ? `${file} has no connections sfDesk can use.`
+    ? `${file} has no connections mdivo-sf can use.`
     : im.locked
       ? `${plural(im.rows.length, 'connection', 'connections')} in ${file}.${needBrowser ? ` ${needBrowser === 1 ? 'One has' : `${needBrowser} have`} no sign-in, so sign in to ${needBrowser === 1 ? 'it' : 'them'} in the browser.` : ''}`
       : `${plural(im.rows.length, 'connection', 'connections')} in ${file}. This list has no sign-ins, so sign in to the ones you need with your own account.`;

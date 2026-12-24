@@ -1,8 +1,8 @@
 {
-  "name": "sfdesk",
+  "name": "mdivo-sf",
   "private": true,
-  "version": "1.4.0",
-  "description": "A friendly desktop app for the Salesforce CLI",
+  "version": "0.1.0",
+  "description": "A Mac desktop app for Salesforce work",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -12,14 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "tauri": "tauri",
-    "site": "node scripts/build-site.mjs"
+    "tauri": "tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
-    "@tauri-apps/plugin-process": "^2.4.0",
-    "@tauri-apps/plugin-updater": "^2.14.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

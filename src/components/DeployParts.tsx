@@ -791,7 +791,7 @@ export function ProjectError({ error, org, project, onIgnored, onRetry }: { erro
         {why} Every deploy and retrieve in this project stops at it until it’s moved or ignored.
       </ErrorAlert>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <SecondaryButton onClick={ignore} disabled={busy} style={small} title="Adds it to the project’s .forceignore, so sf skips it everywhere, in sfDesk and in the terminal">
+        <SecondaryButton onClick={ignore} disabled={busy} style={small} title="Adds it to the project’s .forceignore, so sf skips it everywhere, in mdivo-sf and in the terminal">
           {busy && <Spinner size={12} />}
           Ignore this file
         </SecondaryButton>

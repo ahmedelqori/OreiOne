@@ -1,5 +1,5 @@
 // Export on the Import & Export page: pick an object's fields, or write a query,
-// choose CSV, Excel or JSON, and export with the Bulk API. sfDesk follows the job
+// choose CSV, Excel or JSON, and export with the Bulk API. mdivo-sf follows the job
 // and saves the file in Downloads once Salesforce is done.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +19,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const FORMATS: { key: ExportFormat; label: string; ext: string; does: string }[] = [
   { key: 'csv', label: 'CSV', ext: 'csv', does: 'Plain text with a row for each record. Opens in any spreadsheet, and Import reads it back.' },
-  { key: 'xlsx', label: 'Excel', ext: 'xlsx', does: 'A workbook with numbers and checkboxes as real values. Over 1,048,575 records, sfDesk saves a CSV file instead.' },
+  { key: 'xlsx', label: 'Excel', ext: 'xlsx', does: 'A workbook with numbers and checkboxes as real values. Over 1,048,575 records, mdivo-sf saves a CSV file instead.' },
   { key: 'json', label: 'JSON', ext: 'json', does: 'A list of records, for scripts and other tools.' },
 ];
 
@@ -390,7 +390,7 @@ function Finished({ run, onAgain }: { run: Extract<Run, { at: 'done' }>; onAgain
           <strong>
             Saved “{end.saved.file}” in Downloads, with {recordsText(end.saved.records, run.info)}.
           </strong>
-          {end.saved.csvInstead ? ' That’s more rows than an Excel sheet holds, so sfDesk saved a CSV file instead.' : ''}
+          {end.saved.csvInstead ? ' That’s more rows than an Excel sheet holds, so mdivo-sf saved a CSV file instead.' : ''}
         </Note>
       ) : end.kind === 'saved' ? (
         <Note tone="amber">The query found no records, so there was nothing to save.</Note>

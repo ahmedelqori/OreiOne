@@ -247,7 +247,7 @@ function Setup({
         </div>
         <Hint>
           {to.kind === 'prod'
-            ? `${to.name} is a production org: sfDesk asks before it changes anything there.`
+            ? `${to.name} is a production org: mdivo-sf asks before it changes anything there.`
             : 'Between production and its sandboxes, or two sandboxes, in either direction. Connections of other orgs aren’t listed.'}
         </Hint>
         {signedOut.map((o) => (
@@ -517,8 +517,8 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
       </div>
       <Hint>
         {checking
-          ? 'Checking only reads. You can leave this page or work elsewhere in sfDesk meanwhile.'
-          : 'You can leave this page or work elsewhere in sfDesk meanwhile. Stopping keeps what’s already copied, and copying again carries on from there.'}
+          ? 'Checking only reads. You can leave this page or work elsewhere in mdivo-sf meanwhile.'
+          : 'You can leave this page or work elsewhere in mdivo-sf meanwhile. Stopping keeps what’s already copied, and copying again carries on from there.'}
       </Hint>
     </div>
   );
@@ -718,13 +718,13 @@ function ConfirmDialog({ s, choices, onClose, onStarted }: { s: CopyStatus; choi
               </>
             ) : (
               <>
-                <strong>sfDesk couldn’t check what kind of org {s.toName} is,</strong> so it treats it as production. Copying changes real data there.
+                <strong>mdivo-sf couldn’t check what kind of org {s.toName} is,</strong> so it treats it as production. Copying changes real data there.
               </>
             )}
           </Note>
         )}
         {error !== null && <ErrorAlert>{errorText(error)}</ErrorAlert>}
-        <span style={{ fontSize: 12, color: t.text2 }}>sfDesk can’t undo a copy, but its log lists every record it added or changed.</span>
+        <span style={{ fontSize: 12, color: t.text2 }}>mdivo-sf can’t undo a copy, but its log lists every record it added or changed.</span>
       </div>
       <Footer>
         <SecondaryButton onClick={onClose} disabled={busy}>
@@ -815,7 +815,7 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
         {all > problems && <span>The full list is in the log.</span>}
       </Fold>
       <Hint>
-        The log is a folder in Downloads: a CSV per object with each record’s ID in both orgs, what was done and any problem. sfDesk remembers which record became which, so copying again, in either direction, finds them instead of adding them twice.
+        The log is a folder in Downloads: a CSV per object with each record’s ID in both orgs, what was done and any problem. mdivo-sf remembers which record became which, so copying again, in either direction, finds them instead of adding them twice.
       </Hint>
     </div>
   );

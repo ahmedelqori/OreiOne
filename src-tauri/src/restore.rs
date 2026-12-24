@@ -162,7 +162,7 @@ pub fn chain(picked: &Path) -> R<(Vec<Member>, bool)> {
     let manifest =
         read_manifest(picked).ok_or_else(|| invalid("That backup isn't there any more."))?;
     let past = crate::backup_plan::read_past(picked, &manifest)
-        .ok_or_else(|| invalid("sfDesk didn't make that backup, so it can't restore from it."))?;
+        .ok_or_else(|| invalid("mdivo-sf didn't make that backup, so it can't restore from it."))?;
     let me = Member {
         path: picked.to_path_buf(),
         name: past.folder_name.clone(),
@@ -1815,7 +1815,7 @@ pub(crate) async fn send_collections<W: Writer, T: Send + Clone + 'static>(
 
 /// What the undelete script writes to the debug log before the records
 /// Salesforce refused.
-const UNDELETE_MARK: &str = "sfDesk undelete: ";
+const UNDELETE_MARK: &str = "mdivo-sf undelete: ";
 
 /// Anonymous Apex that undeletes records; each one succeeds or fails alone. The
 /// ones Salesforce refused go to the debug log as JSON, Id → "CODE: message".
@@ -1826,16 +1826,16 @@ pub fn undelete_apex(ids: &[String]) -> String {
         .map(|i| format!("'{i}'"))
         .collect();
     format!(
-        "List<Id> sfdeskIds = new List<Id>{{{}}};\n\
-         List<Database.UndeleteResult> sfdeskResults = Database.undelete(sfdeskIds, false);\n\
-         Map<String, String> sfdeskFailed = new Map<String, String>();\n\
-         for (Integer i = 0; i < sfdeskResults.size(); i++) {{\n    \
-             if (!sfdeskResults[i].isSuccess()) {{\n        \
-                 List<Database.Error> errs = sfdeskResults[i].getErrors();\n        \
-                 sfdeskFailed.put(String.valueOf(sfdeskIds[i]), errs.isEmpty() ? '' : String.valueOf(errs[0].getStatusCode()) + ': ' + errs[0].getMessage());\n    \
+        "List<Id> mdivoIds = new List<Id>{{{}}};\n\
+         List<Database.UndeleteResult> mdivoResults = Database.undelete(mdivoIds, false);\n\
+         Map<String, String> mdivoFailed = new Map<String, String>();\n\
+         for (Integer i = 0; i < mdivoResults.size(); i++) {{\n    \
+             if (!mdivoResults[i].isSuccess()) {{\n        \
+                 List<Database.Error> errs = mdivoResults[i].getErrors();\n        \
+                 mdivoFailed.put(String.valueOf(mdivoIds[i]), errs.isEmpty() ? '' : String.valueOf(errs[0].getStatusCode()) + ': ' + errs[0].getMessage());\n    \
              }}\n\
          }}\n\
-         System.debug(LoggingLevel.ERROR, '{UNDELETE_MARK}' + JSON.serialize(sfdeskFailed));\n",
+         System.debug(LoggingLevel.ERROR, '{UNDELETE_MARK}' + JSON.serialize(mdivoFailed));\n",
         list.join(", ")
     )
 }
@@ -1999,7 +1999,7 @@ async fn undelete(
                     new: id.clone(),
                     action: "undeleted",
                     problem: if unchecked {
-                        "sfDesk couldn't check afterwards that it came back.".into()
+                        "mdivo-sf couldn't check afterwards that it came back.".into()
                     } else {
                         String::new()
                     },
@@ -2600,7 +2600,7 @@ async fn apply_all(run: Arc<Run>, picked: Vec<Choice>, log_dir: PathBuf) {
     });
     let s = run.snapshot();
     let summary = json!({
-        "createdBy": "sfDesk restore",
+        "createdBy": "mdivo-sf restore",
         "target": s.target,
         "backup": s.backup_name,
         "backupsRead": s.chain,
@@ -2644,7 +2644,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("sfdesk-restore-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("mdivo-sf-restore-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -2672,7 +2672,7 @@ mod tests {
             .collect();
         std::fs::write(
             root.join("backup.json"),
-            json!({ "createdBy": "sfDesk 1.0.0", "org": { "username": "a@x.com", "orgId": "00D000000000001" }, "started": started, "state": "done", "kind": kind, "objects": list }).to_string(),
+            json!({ "createdBy": "mdivo-sf 1.0.0", "org": { "username": "a@x.com", "orgId": "00D000000000001" }, "started": started, "state": "done", "kind": kind, "objects": list }).to_string(),
         )
         .unwrap();
         root
@@ -3171,11 +3171,11 @@ mod tests {
                 > stamp("2026-12-01T00:00:00.000Z").unwrap()
         );
         let apex = undelete_apex(&[A.to_owned(), "bad' id".to_owned()]);
-        assert!(apex.starts_with(&format!("List<Id> sfdeskIds = new List<Id>{{'{A}'}};\n")));
-        assert!(apex.contains("Database.undelete(sfdeskIds, false)"));
+        assert!(apex.starts_with(&format!("List<Id> mdivoIds = new List<Id>{{'{A}'}};\n")));
+        assert!(apex.contains("Database.undelete(mdivoIds, false)"));
         assert!(!apex.contains("bad"));
         assert!(apex.ends_with(&format!(
-            "System.debug(LoggingLevel.ERROR, '{UNDELETE_MARK}' + JSON.serialize(sfdeskFailed));\n"
+            "System.debug(LoggingLevel.ERROR, '{UNDELETE_MARK}' + JSON.serialize(mdivoFailed));\n"
         )));
     }
 
@@ -3186,7 +3186,7 @@ mod tests {
     fn reads_why_records_werent_undeleted() {
         let logs = format!(
             "68.0 APEX_CODE,DEBUG\n\
-             02:10:00.1 (1)|USER_DEBUG|[9]|ERROR|sfDesk undelete: {{\"{A}\":\"UNDELETE_FAILED: Entity is not in the recycle bin\",\"{B}\":\"FIELD_CUSTOM_VALIDATION_EXCEPTION: Name is taken\"}}\n\
+             02:10:00.1 (1)|USER_DEBUG|[9]|ERROR|mdivo-sf undelete: {{\"{A}\":\"UNDELETE_FAILED: Entity is not in the recycle bin\",\"{B}\":\"FIELD_CUSTOM_VALIDATION_EXCEPTION: Name is taken\"}}\n\
              02:10:00.2 (2)|CODE_UNIT_FINISHED|execute_anonymous_apex\n"
         );
         let f = undelete_failures(&logs).unwrap();
@@ -3196,7 +3196,7 @@ mod tests {
         assert!(not_in_bin("ENTITY_IS_DELETED: entity is deleted"));
         assert!(undelete_failures("no debug line").is_none());
         assert_eq!(
-            undelete_failures("|USER_DEBUG|[9]|ERROR|sfDesk undelete: {}").map(|f| f.len()),
+            undelete_failures("|USER_DEBUG|[9]|ERROR|mdivo-sf undelete: {}").map(|f| f.len()),
             Some(0)
         );
     }

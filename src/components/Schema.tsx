@@ -122,7 +122,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const { t, mac, seg } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [prefs, savePrefs] = useRemembered<Prefs>('sfdesk.schema', loadPrefs);
+  const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.schema', loadPrefs);
   const tooling = prefs.tooling;
   const api = tooling ? 't' : 'd';
 
@@ -135,7 +135,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
   const [search, setSearch] = useState('');
   const [fieldFilter, setFieldFilter] = useState<FieldFilter>('all');
   const searchBox = useRef<HTMLInputElement | null>(null);
-  const [sets, saveSets] = useRemembered<DiagramSets>('sfdesk.schema.diagram', loadDiagramSets);
+  const [sets, saveSets] = useRemembered<DiagramSets>('mdivo-sf.schema.diagram', loadDiagramSets);
   const diagramMemory = useRef<Record<string, SavedDiagram>>({});
 
   const where = active ? `${active.username}|${api}` : '';

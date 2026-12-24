@@ -70,7 +70,7 @@ export function tilde(path: string, home: string | null): string {
 export function AnalyzerView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const { t, mac } = useUi();
-  const [prefs, savePrefs] = useRemembered<AnalyzerPrefs>('sfdesk.analyzer', loadAnalyzerPrefs);
+  const [prefs, savePrefs] = useRemembered<AnalyzerPrefs>('mdivo-sf.analyzer', loadAnalyzerPrefs);
   const [tools, setTools] = useState<AnalyzerTools | null>(null);
   const [toolsError, setToolsError] = useState<unknown>(null);
   const [installing, setInstalling] = useState(false);
@@ -473,7 +473,7 @@ function InstallCard({ installing, error, onInstall }: { installing: boolean; er
       </EmptyIcon>
       <strong style={{ fontSize: 16 }}>Install Code Analyzer</strong>
       <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
-        Code Analyzer is Salesforce’s plugin for the sf CLI that checks your code with PMD, ESLint, RetireJS, Flow Scanner and more. sfDesk installs it for you, and uses it from then on.
+        Code Analyzer is Salesforce’s plugin for the sf CLI that checks your code with PMD, ESLint, RetireJS, Flow Scanner and more. mdivo-sf installs it for you, and uses it from then on.
       </span>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 460 }}>
         {ENGINES.map((e) => (
@@ -742,7 +742,7 @@ function SetupPanel({
               on={useYml}
               onClick={() => savePrefs((p) => ({ skipYml: useYml ? [...p.skipYml, project.path] : p.skipYml.filter((x) => x !== project.path) }))}
               title={`Use ${project.configFile}`}
-              hint={useYml ? 'The project’s own settings. Engine options and rule changes made here are set aside.' : 'Off: sfDesk’s engine options and rule changes are used instead.'}
+              hint={useYml ? 'The project’s own settings. Engine options and rule changes made here are set aside.' : 'Off: mdivo-sf’s engine options and rule changes are used instead.'}
             />
           </div>
         )}
