@@ -61,6 +61,9 @@ pub struct AppState {
     pub retrieve_cancel: Cancel,
     /// Stops the Tableau Next page's check.
     pub tableau_cancel: Cancel,
+    /// The Release page's comparison of two orgs, until it closes.
+    pub release: std::sync::Mutex<crate::release::ReleaseState>,
+    pub release_cancel: Cancel,
 }
 
 impl AppState {
@@ -88,6 +91,8 @@ impl AppState {
             compare_cancel: std::sync::Mutex::new(None),
             retrieve_cancel: std::sync::Mutex::new(None),
             tableau_cancel: std::sync::Mutex::new(None),
+            release: std::sync::Mutex::new(Default::default()),
+            release_cancel: std::sync::Mutex::new(None),
         }
     }
 }

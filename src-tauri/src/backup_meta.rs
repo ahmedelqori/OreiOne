@@ -324,7 +324,7 @@ pub fn merge_xml(old: &str, new: &str) -> Option<String> {
 }
 
 /// An empty Salesforce project for the two commands to run in.
-fn project(dir: &Path, api: &str) -> std::io::Result<()> {
+pub(crate) fn project(dir: &Path, api: &str) -> std::io::Result<()> {
     std::fs::create_dir_all(dir.join("force-app"))?;
     let v = api.trim_start_matches('v');
     std::fs::write(

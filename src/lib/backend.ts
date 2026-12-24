@@ -4,6 +4,7 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import type { Asset, LabeledAsset, LogLine, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { Look, Release, ReleaseStart, Scan, Started } from './release';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
@@ -323,6 +324,24 @@ export interface Backend {
   /** Shows the copy's log folder in Finder or File Explorer. */
   copyReveal(): Promise<void>;
 
+  /** Compares two orgs, by metadata type; only reads. `releaseProgress` says what each side is doing. */
+  releaseCompare(input: { source: string; target: string; types: string[] }): Promise<Ran>;
+  releaseProgress(): Promise<{ source?: string; target?: string }>;
+  /** Stops a comparison, or reading an org for `releaseLook`. */
+  releaseCancel(): Promise<void>;
+  releaseClose(): Promise<void>;
+  /** What the picks need, the tests that name them, and what to know first. */
+  releaseScan(id: number, items: Item[], deletes: Item[]): Promise<Scan>;
+  /** Both sides of a file, of a comparison or of a past release. */
+  releaseFile(from: { id: number } | { release: string }, path: string): Promise<unknown>;
+  releaseStart(input: ReleaseStart): Promise<Started>;
+  releaseList(): Promise<Release[]>;
+  /** Reads how a running release ended, and records it. */
+  releaseSettle(id: string): Promise<Release>;
+  releaseLook(id: string): Promise<Look>;
+  releaseUndo(input: { id: string; overwrite: boolean; confirmed: string | null }): Promise<Started>;
+  releaseReveal(id: string): Promise<void>;
+  releaseDelete(id: string): Promise<void>;
   tableauWorkspaces(target: string): Promise<Workspace[]>;
   /** A workspace's assets; `listed` also counts the data objects it lists. */
   tableauAssets(target: string, workspace: string): Promise<{ assets: LabeledAsset[]; listed: number }>;
@@ -699,6 +718,19 @@ async function tauriBackend(): Promise<Backend> {
     copyClear: () => invoke('copy_clear'),
     copyStart: (input) => invoke('copy_start', { input }),
     copyReveal: () => invoke('copy_reveal'),
+    releaseCompare: (input) => invoke('release_compare', { input }),
+    releaseProgress: () => invoke('release_progress'),
+    releaseCancel: () => invoke('release_cancel'),
+    releaseClose: () => invoke('release_close'),
+    releaseScan: (id, items, deletes) => invoke('release_scan', { id, items, deletes }),
+    releaseFile: (from, path) => invoke('release_file', { ...from, path }),
+    releaseStart: (input) => invoke('release_start', { input }),
+    releaseList: () => invoke('release_list'),
+    releaseSettle: (id) => invoke('release_settle', { id }),
+    releaseLook: (id) => invoke('release_look', { id }),
+    releaseUndo: (input) => invoke('release_undo', { input }),
+    releaseReveal: (id) => invoke('release_reveal', { id }),
+    releaseDelete: (id) => invoke('release_delete', { id }),
     tableauWorkspaces: (target) => invoke('tableau_workspaces', { target }),
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
     tableauCheck: (input) => invoke('tableau_check', { input }),

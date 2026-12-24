@@ -26,7 +26,7 @@ const PROJECT: Members = {
 const NEW = new Set(['ApexClass:GeocodingService', 'ApexClass:GeocodingServiceTest', 'LightningComponentBundle:daysOnMarket', 'CustomField:Property__c.Days_On_Market__c']);
 
 /** Only in the org. */
-const ORG_ONLY: Members = {
+export const ORG_ONLY: Members = {
   ApexClass: ['LegacyImportJob', 'LegacyImportJobTest'],
   LightningComponentBundle: ['oldPropertyTile'],
   CustomField: ['Property__c.Legacy_Id__c'],
@@ -86,13 +86,13 @@ const inProjectBase = (type: string, name: string) => !!PROJECT[type]?.includes(
 /** What's changed in this preview: components retrieved into the project, or deployed to an org. */
 const retrieved = new Set<string>();
 const synced = new Map<string, Set<string>>();
-const syncedOf = (org: string) => {
+export const syncedOf = (org: string) => {
   if (!synced.has(org)) synced.set(org, new Set());
   return synced.get(org) as Set<string>;
 };
 const inProject = (type: string, name: string) => inProjectBase(type, name) || retrieved.has(key(type, name));
-const inOrg = (org: string, type: string, name: string) => (inProjectBase(type, name) && !NEW.has(key(type, name))) || !!ORG_ONLY[type]?.includes(name) || syncedOf(org).has(key(type, name));
-const differs = (org: string, type: string, name: string) => CHANGED.has(key(type, name)) && !syncedOf(org).has(key(type, name)) && !retrieved.has(key(type, name));
+export const inOrg = (org: string, type: string, name: string) => (inProjectBase(type, name) && !NEW.has(key(type, name))) || !!ORG_ONLY[type]?.includes(name) || syncedOf(org).has(key(type, name));
+export const differs = (org: string, type: string, name: string) => CHANGED.has(key(type, name)) && !syncedOf(org).has(key(type, name)) && !retrieved.has(key(type, name));
 
 export function mockInventory() {
   const items: Item[] = Object.entries(PROJECT).map(([type, members]) => ({ type, members: [...members, ...[...retrieved].filter((k) => k.startsWith(`${type}:`)).map((k) => k.slice(type.length + 1))].sort() }));
@@ -395,7 +395,7 @@ const BASE = 'force-app/main/default';
 const dirOf = (type: string, name: string) => (type === 'ApexClass' && name.startsWith('FileUtilities') ? 'utils/main/default' : BASE);
 
 /** The files of one component, with each side's text: null where that side doesn't have it. */
-function componentFiles(org: string, type: string, name: string): MockFile[] {
+export function componentFiles(org: string, type: string, name: string): MockFile[] {
   const here = inProject(type, name);
   const there = inOrg(org, type, name);
   const changed = differs(org, type, name);

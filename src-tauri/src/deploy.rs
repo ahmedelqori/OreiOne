@@ -234,7 +234,7 @@ pub struct Manifest {
 }
 
 /// The text between each `<tag>` and `</tag>` in `s`, in order.
-fn tag_texts<'a>(s: &'a str, tag: &str) -> Vec<&'a str> {
+pub(crate) fn tag_texts<'a>(s: &'a str, tag: &str) -> Vec<&'a str> {
     let open = format!("<{tag}>");
     let close = format!("</{tag}>");
     let mut out = Vec::new();
@@ -347,7 +347,7 @@ pub fn package_dirs(root: &Path) -> R<Vec<String>> {
 }
 
 /// A path relative to `root` with `/`, or None when it isn't inside.
-fn rel_to(root: &Path, p: &Path) -> Option<String> {
+pub(crate) fn rel_to(root: &Path, p: &Path) -> Option<String> {
     let r = p.strip_prefix(root).ok()?;
     let s = r.to_string_lossy().replace('\\', "/");
     (!s.is_empty()).then_some(s)
@@ -366,7 +366,7 @@ const SKIP: &[&str] = &[
 ];
 
 /// Every file under `dir`, without following links, up to `MAX_FILES`.
-fn walk(dir: &Path, skip: bool) -> Vec<PathBuf> {
+pub(crate) fn walk(dir: &Path, skip: bool) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
@@ -1054,8 +1054,11 @@ fn folder_kind(t: &str) -> Option<(&'static str, &'static str, &'static str)> {
 #[tauri::command]
 pub async fn metadata_members(state: State<'_, AppState>, target: String, kind: String) -> R<Ran> {
     let t = sf::check_target(&target)?;
-    let k = check_type(&kind)?;
-    let cli = get_sf(&state).await?;
+    list_members(&get_sf(&state).await?, &t, &kind).await
+}
+
+pub(crate) async fn list_members(cli: &sf::Sf, t: &str, kind: &str) -> R<Ran> {
+    let k = check_type(kind)?;
     if let Some((object, field, types)) = folder_kind(&k) {
         let folders = format!(
             "SELECT Id, DeveloperName, NamespacePrefix, ParentId, LastModifiedDate, LastModifiedBy.Name FROM Folder WHERE Type IN ({types}) AND DeveloperName != null"
@@ -1070,7 +1073,7 @@ pub async fn metadata_members(state: State<'_, AppState>, target: String, kind: 
                 "--query",
                 soql,
                 "--target-org",
-                &t,
+                t,
                 "--json",
             ])
         };
@@ -1094,7 +1097,7 @@ pub async fn metadata_members(state: State<'_, AppState>, target: String, kind: 
         "--metadata-type",
         &k,
         "--target-org",
-        &t,
+        t,
         "--json",
     ]);
     let r = cli.run_data(&a, LIST).await?;
@@ -1369,7 +1372,7 @@ pub fn is_binary(b: &[u8]) -> bool {
     b.iter().take(8000).any(|c| *c == 0)
 }
 
-fn read_capped(p: &Path) -> Option<Vec<u8>> {
+pub(crate) fn read_capped(p: &Path) -> Option<Vec<u8>> {
     let len = std::fs::metadata(p).ok()?.len();
     if len > MAX_COMPARE {
         return None;
@@ -1482,14 +1485,25 @@ async fn org_copy(
     let mut ms = raw.ms;
     let org = work.path().join("org");
     std::fs::create_dir_all(&org)?;
-    let mut tags = Vec::new();
     // Nothing came back (all new, say): there's nothing to convert.
     let Some(src) = mdapi_root(&md).filter(|d| {
         std::fs::read_dir(d)
             .is_ok_and(|mut it| it.any(|e| e.is_ok_and(|e| e.file_name() != "package.xml")))
     }) else {
-        return Ok((org, tags, messages, ms));
+        return Ok((org, vec![], messages, ms));
     };
+    let (tags, took) = to_source(cli, root, &src, &org).await?;
+    ms += took;
+    Ok((org, tags, messages, ms))
+}
+
+/// Component files with the type and name each belongs to, and the time it took.
+pub(crate) type Tagged = (Vec<(PathBuf, String, String)>, u64);
+
+/// Converts Metadata API files in `src` to source format in `org`, running in
+/// the project `root`.
+pub(crate) async fn to_source(cli: &sf::Sf, root: &Path, src: &Path, org: &Path) -> R<Tagged> {
+    let mut tags = Vec::new();
     let c = args(&[
         "project",
         "convert",
@@ -1501,7 +1515,6 @@ async fn org_copy(
         "--json",
     ]);
     let conv = sf::exec_in(&cli.path, &c, None, Some(root), cli.env_path.as_ref(), LIST).await?;
-    ms += conv.ms;
     let cj = sf::parse_json(&conv.stdout);
     if !conv.status_ok {
         return Err(sf::RawRun {
@@ -1528,11 +1541,11 @@ async fn org_copy(
         };
         // sf prints paths relative to where it ran.
         let abs = crate::sf::real_path(&root.join(p)).unwrap_or_else(|_| root.join(p));
-        if abs.starts_with(&org) {
+        if abs.starts_with(org) {
             tags.push((abs, t.to_owned(), n.to_owned()));
         }
     }
-    Ok((org, tags, messages, ms))
+    Ok((tags, conv.ms))
 }
 
 /// Which component a converted file belongs to: the file itself, or the bundle
@@ -1871,7 +1884,7 @@ pub fn deploy_compare_close(state: State<'_, AppState>) -> R<()> {
     Ok(())
 }
 
-fn read_side(p: Option<&PathBuf>) -> R<(Value, bool)> {
+pub(crate) fn read_side(p: Option<&PathBuf>) -> R<(Value, bool)> {
     let Some(p) = p else {
         return Ok((Value::Null, false));
     };
@@ -2041,7 +2054,7 @@ fn num(v: &Value, k: &str) -> u64 {
     }
 }
 
-fn flag(v: &Value, k: &str) -> bool {
+pub(crate) fn flag(v: &Value, k: &str) -> bool {
     match v.get(k) {
         Some(Value::Bool(b)) => *b,
         Some(Value::String(s)) => s == "true",
@@ -2166,22 +2179,17 @@ pub async fn deploy_status(
     details: bool,
 ) -> R<Ran> {
     let t = sf::check_target(&target)?;
-    let id = check_id(&id, "0Af", "deploy")?;
-    let cli = get_sf(&state).await?;
-    let api = crate::orginfo::data_api(&cli, &t).await;
+    status_of(&get_sf(&state).await?, &t, &id, details).await
+}
+
+pub(crate) async fn status_of(cli: &sf::Sf, t: &str, id: &str, details: bool) -> R<Ran> {
+    let id = check_id(id, "0Af", "deploy")?;
+    let api = crate::orginfo::data_api(cli, t).await;
     let mut path = format!("{api}/metadata/deployRequest/{id}");
     if details {
         path.push_str("?includeDetails=true");
     }
-    let a = args(&[
-        "api",
-        "request",
-        "rest",
-        &path,
-        "--target-org",
-        &t,
-        "--json",
-    ]);
+    let a = args(&["api", "request", "rest", &path, "--target-org", t, "--json"]);
     let raw = cli.run_raw(&a, QUICK).await?;
     let body = rest_body(&raw)?;
     Ok(Ran {
