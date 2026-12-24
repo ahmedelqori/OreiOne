@@ -10,7 +10,7 @@ import { oneLine, type Cell, type ObjectInfo } from '../lib/soql';
 import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
-import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type Ran, type Settings, type WindowButtons } from '../lib/types';
+import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
 /** Where Salesforce publishes the CLI installers (sf-x64.exe, sf-arm64.pkg and so on). */
@@ -370,6 +370,7 @@ export interface Actions {
   createScratch(): void;
   saveAlias(): void;
   setCategory(o: Org, kind: 'prod' | 'dev'): void;
+  setLook(o: Org, change: OrgLook): void;
   /** Puts a connection in a family: under `parent` (a username), on its own (null), or back to automatic (undefined). */
   setFamily(o: Org, parent: string | null | undefined): void;
   /**
@@ -1025,6 +1026,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         patchSettings({ categories });
         set((p) => ({ orgs: p.orgs.map((x) => (x.username === o.username ? { ...x, kind } : x)) }));
         toast(`${o.name} moved to ${kind === 'dev' ? 'Developer orgs' : 'Production'}`);
+      },
+
+      setLook(o, change) {
+        const looks = ref.current.settings.orgLooks;
+        patchSettings({ orgLooks: { ...looks, [o.username]: { ...looks[o.username], ...change } } });
       },
 
       setFamily(o, parent) {

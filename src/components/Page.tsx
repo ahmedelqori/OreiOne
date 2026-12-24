@@ -13,9 +13,8 @@ import { rgba } from '../theme/tokens';
 import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { KINDS } from '../lib/orgs';
 import { GAP, SidebarToggle } from './Sidebar';
-import { PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
+import { EnvTag, PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
 
 /** Errors that a fresh browser sign-in fixes. */
 export function needsSignIn(e: unknown): boolean {
@@ -69,8 +68,8 @@ export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode;
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 16, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>
             {org && (
               <>
-                <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: 2.5, background: KINDS[org.kind].color }} />
                 {org.name}
+                {org.kind !== 'prod' && <EnvTag org={org} />}
                 {org.kind === 'prod' && <strong style={{ padding: '0 6px', borderRadius: t.pillRadius, background: tone('red')[0], color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
               </>
             )}

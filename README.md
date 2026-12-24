@@ -98,6 +98,7 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 - **Open an org**, its Setup or a private window with one click. Rename, sign out of several orgs at once, and clear out expired scratch orgs.
 - **Copy a login link** to open an org in another browser or profile: it's in the right-click menu, in the connection's details and in ⌘K. The link signs in as you and works once, so make a new one each time and share it with care. (Versions of the Salesforce CLI from before one-time links make one that works until its session ends.)
 - **Share access** to an org from its right-click menu, its details or ⌘K: copy a login link, the access token (for Postman and scripts) or the SFDX auth URL (for CI), or save a JSON login file someone can use with `sf org login sfdx-url --sfdx-url-file`. Each one signs in as you, so treat it like your password. For a production org, everything but the login link asks first.
+- **Tell orgs apart at a glance**: each org has its own picture, with an outline and a label for its environment (DEV, SIT, UAT, PREPROD or PROD), found from its name. In an org's details, pick another environment, upload a picture of your own, or press **Shuffle** for another pattern.
 - **Choose the active connection** for mdivo-sf's pages with a click on its tile in the strip on the left, or click its name to search: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
 - **Open the active connection in your browser** with **Open org** at the top, or with ⇧⌘O from any page. Right-click its tile, or press **…** next to its name, to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
 - **A project folder for each connection.** Set it in the connection's details, and Deploy & Retrieve, Code Analyzer and Packages open that folder whenever the connection is active.
@@ -291,6 +292,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | Path | What's there |
 | --- | --- |
 | `src/` | The interface: React and TypeScript |
+| `src/lib/org-look.ts` | Each org's environment, and its uploaded or drawn picture |
 | `src/lib/orgs.ts` | Turns `sf org list` output into what the app shows |
 | `src/lib/soql-complete.ts`, `soql-lint.ts` | SOQL autocomplete, and the checks that underline mistakes as you type |
 | `src/lib/highlight.ts`, `code-themes.ts` | Code colors for Apex, SOQL and GraphQL, and the color themes |

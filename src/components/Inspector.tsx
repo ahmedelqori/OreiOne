@@ -1,15 +1,16 @@
-import { CircleDot, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, RefreshCw, Settings as Gear, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { CircleDot, Dices, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, ImageUp, RefreshCw, Settings as Gear, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { folderName } from '../lib/analyzer';
 import { getBackend } from '../lib/backend';
 import { canHead, familyChoicesFor, familyKeys, linkHint, linkOf } from '../lib/families';
+import { ENV_KEYS, ENVS, guessEnv, readPicture } from '../lib/org-look';
 import { canSignInAgain, formatDay, isLiveScratch, KINDS, relTime, slug } from '../lib/orgs';
 import { errorText, type Org } from '../lib/types';
 import { cmd, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { GAP } from './Sidebar';
 import { tilde } from './Analyzer';
-import { Chip, CloseButton, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle } from './ui';
+import { Chip, CloseButton, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle, srOnly } from './ui';
 
 function Fact({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   const { t } = useUi();
@@ -80,7 +81,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
       }}
     >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <KindAvatar kind={o.kind} size={22} />
+          <OrgTile org={o} size={56} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</h2>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
@@ -126,6 +127,8 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
             </button>
           ))}
         </div>
+
+        <Look key={o.username} o={o} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.5, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
           <Fact label="Type">
@@ -332,6 +335,84 @@ function ProjectFolder({ o }: { o: Org }) {
       ) : (
         <span style={{ fontSize: 11.5, color: t.text2 }}>Deploy & Retrieve, Code Analyzer and Packages open it while this is the active connection.</span>
       )}
+    </div>
+  );
+}
+
+/** The org's environment, which colours its outline, and its picture. */
+function Look({ o }: { o: Org }) {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  const file = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const look = s.settings.orgLooks[o.username];
+  const guess = guessEnv(o);
+  const small = { height: 26, padding: '0 10px', fontSize: 12.5 };
+  const upload = async (f: File) => {
+    setError(null);
+    try {
+      act.setLook(o, { image: await readPicture(f) });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
+      <span id="od-env" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
+        Environment
+      </span>
+      <div role="group" aria-labelledby="od-env" style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+        {[null, ...ENV_KEYS].map((k) => {
+          const on = (look?.env ?? null) === k;
+          const fill = k ? ENVS[k].color : t.accent;
+          return (
+            <button
+              key={k ?? 'auto'}
+              type="button"
+              aria-pressed={on}
+              title={k ? undefined : `Found from the org’s name: ${guess ? ENVS[guess].label : 'nothing'}`}
+              onClick={() => act.setLook(o, { env: k })}
+              style={{ height: 24, padding: '0 5px', border: on ? `1px solid ${fill}` : t.btnBorder, borderRadius: t.btnRadius, background: on ? fill : t.btnBg, color: on ? '#ffffff' : t.text, fontSize: 11, fontWeight: 600 }}
+            >
+              {k ? ENVS[k].label : 'Auto'}
+            </button>
+          );
+        })}
+      </div>
+      <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
+      <span id="od-picture" style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: t.text2 }}>
+        Picture
+      </span>
+      <div role="group" aria-labelledby="od-picture" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          aria-hidden
+          tabIndex={-1}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void upload(f);
+          }}
+          style={srOnly}
+        />
+        <SecondaryButton onClick={() => file.current?.click()} style={small}>
+          <ImageUp size={14} strokeWidth={1.9} aria-hidden />
+          Upload…
+        </SecondaryButton>
+        {look?.image ? (
+          <SecondaryButton onClick={() => act.setLook(o, { image: null })} style={small}>
+            Remove
+          </SecondaryButton>
+        ) : (
+          <SecondaryButton onClick={() => act.setLook(o, { seed: (look?.seed ?? 0) + 1 })} title="Draw another pattern" style={small}>
+            <Dices size={14} strokeWidth={1.9} aria-hidden />
+            Shuffle
+          </SecondaryButton>
+        )}
+      </div>
+      {error && <span role="alert" style={{ fontSize: 11.5, color: t.danger }}>{error}</span>}
     </div>
   );
 }
