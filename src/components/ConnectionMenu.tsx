@@ -1,5 +1,5 @@
-// The menu a right-click on a connection opens: on the active connection in the sidebar
-// or its rail, or on any row of the active connection picker or the Connections page. It
+// The menu a right-click on a connection opens: on the org's name in the sidebar,
+// on its tile in the strip of orgs, or on any row of the active connection picker or the Connections page. It
 // opens the org in the browser (home, Setup or a private window), copies its login link or
 // username, shares its access, shows its details, changes the active connection and deletes a scratch org.
 
@@ -16,12 +16,12 @@ import { useCopy } from './Page';
 type Item = { label: string; keys?: string; aria?: string; disabled?: boolean; danger?: boolean; run: () => void } | 'separator';
 
 /**
- * `from`: where it opened. On the active connection's card in the sidebar, its last item
- * opens the picker. On a row, of the picker or of the Connections page, it makes that
+ * `from`: where it opened. On the org's name in the sidebar, its last item
+ * opens the picker. On a tile in the strip of orgs, or a row of the picker or the Connections page, it makes that
  * connection the active one instead. Opening the org from the picker closes the picker
  * too, as the row's ↗ button does.
  */
-export function ConnectionMenu({ org, x, y, onClose, from = 'card' }: { org: Org; x: number; y: number; onClose: (refocus: boolean) => void; from?: 'card' | 'picker' | 'page' }) {
+export function ConnectionMenu({ org, x, y, onClose, from = 'card' }: { org: Org; x: number; y: number; onClose: (refocus: boolean) => void; from?: 'card' | 'rail' | 'picker' | 'page' }) {
   const { s, act } = useStore();
   const { t, mac } = useUi();
   const copy = useCopy();

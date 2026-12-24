@@ -59,7 +59,7 @@ export function PageTitle({ title, sub }: { title: string; sub?: ReactNode }) {
   );
 }
 
-export const HEADER_PAD = '8px 18px';
+export const HEADER_PAD = '12px 18px 10px';
 
 /** `inset` keeps the page clear of a panel on its right, like the record viewer. */
 export function PageShell({ visible, title, org, right, children, inset = 0, sub }: { visible: boolean; title: string; org: Org | null; right?: ReactNode; children: ReactNode; inset?: number; sub?: ReactNode }) {
@@ -81,7 +81,7 @@ export function NoConnection({ what }: { what: string }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>{s.orgs.length ? `Choose a connection to ${what}` : `Add a connection to ${what}`}</strong>
-      <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Everything here runs on the active connection. You can change it at any time in the bar at the top.</span>
+      <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Everything here runs on the active connection. You can change it at any time in the strip of orgs on the left.</span>
       {s.orgs.length ? (
         <PrimaryButton onClick={() => act.set({ pop: 'picker' })} aria-haspopup="dialog">
           Choose connection

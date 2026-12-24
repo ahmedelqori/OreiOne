@@ -4,8 +4,8 @@ import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useUi } from '../theme/theme';
 import { useStore } from '../state/store';
-import { KINDS, STATUS, type ToneKey } from '../lib/orgs';
-import type { Kind, Settings, StatusKey } from '../lib/types';
+import { KINDS, STATUS, orgInitials, type ToneKey } from '../lib/orgs';
+import type { Kind, Org, Settings, StatusKey } from '../lib/types';
 import iconMdivo from '../assets/icon-mdivo.svg';
 import iconSf from '../assets/icon-sf.svg';
 
@@ -192,9 +192,19 @@ export function KindAvatar({ kind, size = 18 }: { kind: Kind; size?: number }) {
   );
 }
 
+/** An org as a tile: its initials, on the colour of its kind. `on`: the org the pages run on, in the strip of orgs. */
+export function OrgTile({ org, size, on }: { org: Pick<Org, 'name' | 'kind'>; size: number; on?: boolean }) {
+  const { color } = KINDS[org.kind];
+  return (
+    <span aria-hidden style={{ flex: '0 0 auto', width: size, height: size, borderRadius: Math.round(size * 0.27), background: on ? '#ffffff' : color, color: on ? color : '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.39), fontWeight: 700 }}>
+      {orgInitials(org.name)}
+    </span>
+  );
+}
+
 /** The app icons a person can pick in Settings. The installed app uses the first one. */
 export const APP_ICONS: { key: Settings['appIcon']; label: string; src: string }[] = [
-  { key: 'mdivo', label: 'mdivo', src: iconMdivo },
+  { key: 'mdivo', label: 'Oreivaton', src: iconMdivo },
   { key: 'sf', label: 'sf', src: iconSf },
 ];
 
