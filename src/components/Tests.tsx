@@ -289,7 +289,7 @@ export function TestsView({ visible }: { visible: boolean }) {
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
           {/* Test classes */}
           <div style={{ flex: '0 1 340px', minWidth: 270, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <SearchField value={search} onChange={setSearch} placeholder="Find a test class" width="100%" />
                 <IconButton label="Find test classes again" {...refreshProps(mac, 'Find test classes again')} onClick={loadClasses} disabled={loadingClasses} style={{ width: 28, height: 28 }}>
@@ -624,7 +624,7 @@ function Results({ org, run, result, prefs, savePrefs, onRunAgain, onClear }: { 
           <StatCard label="Org-wide" value={pctText(s.orgWide)} tone={s.orgWide !== null ? coverageTone(s.orgWide) : undefined} sub={s.orgWide !== null && s.orgWide < DEPLOY_MIN ? `Below the ${DEPLOY_MIN}% deploys need` : `Deploys need ${DEPLOY_MIN}%`} />
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <Tabs
           label="Show"
           value={tab}
@@ -942,7 +942,7 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
       {error !== null && <RunError error={error} org={org} />}
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
         <div style={{ flex: '0 1 360px', minWidth: 280, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <SearchField value={search} onChange={setSearch} placeholder="Find a class or trigger" width="100%" />
               <IconButton label="Refresh coverage" {...refreshProps(mac, 'Refresh coverage')} onClick={onRefresh} disabled={loading} style={{ width: 28, height: 28 }}>

@@ -538,7 +538,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
         </div>
 
         {editing && (
-          <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 10px 16px', borderTop: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+          <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 10px 16px', borderTop: `1px solid ${t.divider}`, background: t.headBg }}>
             <span role="status" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: toFix ? t.danger : t.text2 }}>
               {toFix ? plural(toFix, 'field to fix', 'fields to fix') : changes.length ? plural(changes.length, 'change', 'changes') : 'No changes yet'}
             </span>

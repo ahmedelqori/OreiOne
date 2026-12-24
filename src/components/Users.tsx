@@ -275,7 +275,7 @@ export function UsersView({ visible }: { visible: boolean }) {
 
   const listPane = (
     <div style={{ flex: wide ? '0 0 360px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <SearchField value={search} onChange={setSearch} placeholder="Search name, username or email" width="100%" />
         <Tabs label="Show users" value={prefs.show} onChange={(show) => savePrefs({ show })} items={USER_SHOWS.map((k) => ({ key: k, label: SHOW_LABEL[k], count: shownCounts?.[k] ?? undefined }))} style={{ alignSelf: 'flex-start' }} />
       </div>
@@ -664,7 +664,7 @@ function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: 
   return (
     <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 12.5 }}>
       <thead>
-        <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
+        <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
           {['Name', 'Assigned', ''].map((h, i) => (
             <th key={i} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', width: i === 0 ? undefined : i === 1 ? 120 : 44 }}>
               {h}
@@ -710,7 +710,7 @@ function LoginTable({ items }: { items: NonNullable<UserDetail['logins']> }) {
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
       <thead>
-        <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
+        <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
           {['Time', 'Result', 'Application', 'Browser', 'IP address'].map((h, i) => (
             <th key={h} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' }}>
               {h}

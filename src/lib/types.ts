@@ -116,7 +116,7 @@ export interface Settings {
   accent: 'ocean' | 'grape' | 'sunset' | 'forest' | 'rose' | 'graphite' | 'custom';
   customAccent: string;
   /** The window's background: a ready-made one (theme/tokens.ts), or 'custom' for the two colours below, which also decide light or dark. */
-  palette: 'system' | 'graphite' | 'sky' | 'lavender' | 'blush' | 'mint' | 'sand' | 'custom';
+  palette: 'aurora' | 'system' | 'graphite' | 'sky' | 'lavender' | 'blush' | 'mint' | 'sand' | 'custom';
   /** The desktop shows through the window, as macOS glass. */
   glass: boolean;
   /** Like "#1c2b3a", as is every custom colour. */
@@ -156,7 +156,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   accent: 'ocean',
   customAccent: '#0a6ae6',
-  palette: 'system',
+  palette: 'aurora',
   glass: true,
   customBackground: '#1b2333',
   customSidebar: '#26314a',

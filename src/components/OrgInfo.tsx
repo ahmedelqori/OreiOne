@@ -806,7 +806,7 @@ const LIMIT_COLUMNS: { key: LimitSortKey | null; label: string; align: 'left' | 
 function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitSort; onSort: (s: LimitSort) => void }) {
   const { t, tone } = useUi();
   if (!limits.length) return null;
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, fontWeight: 500, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, fontWeight: 500, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   const num: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
   return (
@@ -995,7 +995,7 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
       </div>
     );
   }
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 12px', background: solid(t.dlgFootSticky), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, height: 28, padding: '0 12px', background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, color: t.text2, fontSize: 12, fontWeight: 500, textAlign: 'left', whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   return (
     <>

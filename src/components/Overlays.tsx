@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { canSignInAgain, isLiveScratch, KINDS, pickerGroups, recentOrgs, relTime, type PickerRow } from '../lib/orgs';
 import { commandsShortcut, highlightParts, openPickedShortcut } from '../lib/palette';
 import { useStore } from '../state/store';
-import { ACCENTS, PALETTES, accentOf, type AccentKey, type PaletteKey } from '../theme/tokens';
+import { ACCENTS, AURORA_PICTURE, PALETTES, accentOf, type AccentKey, type PaletteKey } from '../theme/tokens';
 import { CODE_THEME_KEYS, codePalette, codeThemeLabel, codeVars, type CodeThemeKey } from '../lib/code-themes';
 import { highlightHtml } from '../lib/highlight';
 import { useCopy } from './Page';
@@ -643,14 +643,14 @@ function Backgrounds() {
   ];
   return (
     <SettingGroup title="Background">
-      <div role="group" aria-label="Background" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px 8px' }}>
+      <div role="group" aria-label="Background" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px 8px' }}>
         {all.map((p) => {
           const on = palette === p.key;
           return (
             <button key={p.key} type="button" onClick={() => act.updateSettings({ palette: p.key })} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12, fontWeight: on ? 600 : 400 }}>
               {/* A tiny window in these colours. */}
-              <span aria-hidden style={{ width: '100%', height: 58, boxSizing: 'border-box', display: 'flex', gap: 4, padding: 5, borderRadius: 10, background: p.bg, boxShadow: `0 0 0 ${on ? 3 : 1}px ${on ? t.accent : t.dashed}` }}>
-                <span style={{ flex: '0 0 30%', borderRadius: 5, background: p.side, padding: 4, boxSizing: 'border-box' }}>
+              <span aria-hidden style={{ width: '100%', height: 58, boxSizing: 'border-box', display: 'flex', gap: 4, padding: 5, borderRadius: 10, background: p.key === 'aurora' ? AURORA_PICTURE : p.bg, boxShadow: `0 0 0 ${on ? 3 : 1}px ${on ? t.accent : t.dashed}` }}>
+                <span style={{ flex: '0 0 30%', borderRadius: 5, background: p.key === 'aurora' ? 'rgba(255,255,255,0.6)' : p.side, padding: 4, boxSizing: 'border-box' }}>
                   <span style={{ display: 'block', height: 5, borderRadius: 2, background: accent }} />
                 </span>
                 <span style={{ flex: 1, borderRadius: 5, background: 'rgba(255,255,255,0.35)' }} />
@@ -791,7 +791,7 @@ export function SettingsPopover() {
         </SettingGroup>
         <SettingGroup title="Glass">
           <div style={{ marginTop: -6 }}>
-            <Switch on={s.settings.glass} onClick={() => act.updateSettings({ glass: !s.settings.glass })} title="Liquid Glass window" hint="Your desktop shows through, tinted by the background below" />
+            <Switch on={s.settings.glass} disabled={s.settings.palette === 'aurora'} onClick={() => act.updateSettings({ glass: !s.settings.glass })} title="Liquid Glass window" hint={s.settings.palette === 'aurora' ? 'Aurora brings its own picture, so your desktop stays hidden' : 'Your desktop shows through, tinted by the background below'} />
           </div>
         </SettingGroup>
         <Backgrounds />

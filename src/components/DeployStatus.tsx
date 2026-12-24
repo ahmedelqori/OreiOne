@@ -449,7 +449,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         ) : groups ? (
           groups.map((g) => (
             <div key={g.stage} role="group" aria-label={STAGE_LABEL[g.stage]}>
-              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
+              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
                 {STAGE_LABEL[g.stage]}
                 <span style={{ fontWeight: 400 }}>{g.rows.length}</span>
               </div>

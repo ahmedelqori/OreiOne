@@ -620,7 +620,7 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
     }
     pick.onChange(next);
   };
-  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontWeight: 500, whiteSpace: 'nowrap' };
+  const th: CSSProperties = { position: 'sticky', top: 0, zIndex: 1, padding: 0, background: t.headBg, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontWeight: 500, whiteSpace: 'nowrap' };
   const td: CSSProperties = { maxWidth: 320, padding: '5px 12px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'top' };
   const box: CSSProperties = { display: 'block', width: 14, height: 14, margin: 0, accentColor: t.accent };
   // Id links: one listener for the whole body. A click that ends a text selection only selects.

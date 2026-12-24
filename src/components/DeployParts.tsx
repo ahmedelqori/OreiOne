@@ -248,7 +248,7 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
     <div role="listbox" aria-label="Compared files" style={{ display: 'flex', flexDirection: 'column' }}>
       {groups.map((g) => (
         <div key={g.s} role="group" aria-label={stateLabel(g.s, dir)}>
-          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.dlgFootSticky, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
             {stateLabel(g.s, dir)}
             <span style={{ fontWeight: 400 }}>{g.list.length}</span>
           </div>
@@ -373,7 +373,7 @@ export function DiffView({ file, sides, dir, loading, error, org }: { file: Comp
     body = (
       <table style={{ borderCollapse: 'collapse', minWidth: '100%', fontFamily: t.mono, fontSize: 12, lineHeight: '19px' }}>
         <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
-          <tr style={{ background: t.dlgFootSticky }}>
+          <tr style={{ background: t.headBg }}>
             <th style={{ ...numStyle, fontWeight: 600, fontFamily: 'inherit', fontSize: 11 }}>{oldName}</th>
             <th style={{ ...numStyle, fontWeight: 600, fontFamily: 'inherit', fontSize: 11 }}>{newName}</th>
             <th style={{ width: 14 }} />

@@ -489,7 +489,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       list = (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
           <thead>
-            <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.dlgFootSticky }}>
+            <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
               {(['name', ...(wide ? ['type'] : []), 'status', ...(showCopied ? ['copied'] : []), 'connection'] as SandboxSortKey[]).map((k, i) => {
                 const c = COLUMNS[k];
                 const on = sort?.key === k;
@@ -541,7 +541,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
     }
     body = (
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '14px 18px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.dlgFootSticky }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search sandboxes" width={240} disabled={!all?.length} />
           {all && all.length > 0 && (
             <span style={{ fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
