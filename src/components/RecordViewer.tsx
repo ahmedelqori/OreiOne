@@ -380,7 +380,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
   const [warnBg, warnFg] = tone('amber');
 
   const host = panel.current?.closest('main') ?? null;
-  const small: CSSProperties = { height: 28, fontSize: 13 };
+  const small: CSSProperties = { height: 28, fontSize: 12.5 };
 
   return (
     <aside
@@ -391,7 +391,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
       onKeyDown={onKeyDown}
       style={{
         position: 'absolute',
-        top: GAP,
+        top: 0,
         right: GAP,
         bottom: GAP,
         zIndex: 4,
@@ -402,7 +402,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
         flexDirection: 'column',
         overflow: 'hidden',
         outline: 'none',
-        background: t.contentBg,
+        background: overlay ? t.contentBg : t.paneFill,
         border: t.paneBorder,
         borderRadius: t.paneRadius,
         boxShadow: overlay ? t.glassShadow : t.paneShadow,
@@ -416,10 +416,10 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
             </IconButton>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{title}</h2>
-            <p style={{ margin: '3px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px', fontSize: 13, color: t.text2 }}>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{title}</h2>
+            <p style={{ margin: '3px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px', fontSize: 12.5, color: t.text2 }}>
               {(objectLabel ?? objectName) && <span>{objectLabel ?? objectName}</span>}
-              {objectLabel && objectName && <span style={{ fontFamily: t.mono, fontSize: 12 }}>{objectName}</span>}
+              {objectLabel && objectName && <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{objectName}</span>}
               {(ready?.tooling ?? cur.tooling) && <span>· Tooling API</span>}
               {loading && ready && <Spinner size={10} />}
             </p>
@@ -452,14 +452,14 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
             </IconButton>
           </div>
           {showCmds && (
-            <code style={{ marginTop: -4, padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 12, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <code style={{ marginTop: -4, padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span>{cmd.openRecord(org.target, id)}</span>
               {objectName && <span>{cmd.recordGet(org.target, objectName, id, ready?.tooling ?? cur.tooling)}</span>}
             </code>
           )}
 
           {pending && (
-            <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
+            <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 12.5, lineHeight: 1.45 }}>
               <TriangleAlert size={15} strokeWidth={2} aria-hidden />
               <span style={{ flex: '1 1 200px' }}>Your changes to {title} aren’t saved.</span>
               <span style={{ display: 'flex', gap: 6 }}>
@@ -474,7 +474,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
           )}
 
           {server && server.general.length > 0 && (
-            <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 12px', borderRadius: t.bannerRadius, background: tone('red')[0], color: tone('red')[1], fontSize: 13, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+            <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 12px', borderRadius: t.bannerRadius, background: tone('red')[0], color: tone('red')[1], fontSize: 12.5, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
               <TriangleAlert size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, userSelect: 'text' }}>
                 <strong>Salesforce didn’t save the record.</strong>
@@ -485,7 +485,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
             </div>
           )}
           {server && !server.general.length && Object.values(server.byField).some((m) => m.length) && (
-            <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: tone('red')[0], color: tone('red')[1], fontSize: 13 }}>
+            <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: tone('red')[0], color: tone('red')[1], fontSize: 12.5 }}>
               Salesforce didn’t save the record. The fields below say why.
             </div>
           )}
@@ -498,7 +498,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
               </SecondaryButton>
             </div>
           ) : !ready ? (
-            <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 0', fontSize: 13, color: t.text2 }}>
+            <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 0', fontSize: 12.5, color: t.text2 }}>
               <Spinner size={12} />
               Loading the record from {org.name}…
             </div>
@@ -511,7 +511,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
                   role="switch"
                   aria-checked={prefs.empty}
                   onClick={() => setPrefs({ empty: !prefs.empty })}
-                  style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 7, height: 28, padding: '0 2px', border: 0, background: 'transparent', color: t.text, fontSize: 13, whiteSpace: 'nowrap' }}
+                  style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 7, height: 28, padding: '0 2px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5, whiteSpace: 'nowrap' }}
                 >
                   <SwitchTrack on={prefs.empty} sw={switchStyle(prefs.empty)} />
                   Empty fields
@@ -551,9 +551,9 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
                   </section>
                 ) : null,
               )}
-              {!anyShown && <p style={{ margin: '12px 0', fontSize: 13, color: t.text2, textAlign: 'center' }}>{q ? `No fields match “${q}”.` : 'Every field of this record is empty.'}</p>}
+              {!anyShown && <p style={{ margin: '12px 0', fontSize: 12.5, color: t.text2, textAlign: 'center' }}>{q ? `No fields match “${q}”.` : 'Every field of this record is empty.'}</p>}
               {hiddenEmpty > 0 && (
-                <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>
+                <p style={{ margin: '4px 0 0', fontSize: 12.5, color: t.text2 }}>
                   {plural(hiddenEmpty, 'empty field', 'empty fields')} hidden.{' '}
                   <button type="button" onClick={() => setPrefs({ empty: true })} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>
                     Show them
@@ -566,7 +566,7 @@ export function RecordViewer({ org, start, overlay, onClose, onSaved }: { org: O
 
         {editing && (
           <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 10px 16px', borderTop: `1px solid ${t.divider}`, background: t.headBg }}>
-            <span role="status" style={{ flex: 1, minWidth: 0, fontSize: 13, color: toFix ? t.danger : t.text2 }}>
+            <span role="status" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: toFix ? t.danger : t.text2 }}>
               {toFix ? plural(toFix, 'field to fix', 'fields to fix') : changes.length ? plural(changes.length, 'change', 'changes') : 'No changes yet'}
             </span>
             <SecondaryButton onClick={stopEditing} style={small}>
@@ -644,11 +644,11 @@ const FieldRow = memo(function FieldRow({
   return (
     <div className="od-frow" style={{ display: 'grid', gridTemplateColumns: '156px minmax(0, 1fr)', gap: 12, padding: '7px 10px 7px 12px', borderTop: first ? 0 : `1px solid ${t.divider}` }}>
       <div style={{ minWidth: 0 }}>
-        <label htmlFor={kind ? inputId : undefined} style={{ display: 'block', fontSize: 13, lineHeight: 1.35, color: changed ? t.accentText : t.text2, fontWeight: changed ? 600 : 400, overflowWrap: 'anywhere' }}>
+        <label htmlFor={kind ? inputId : undefined} style={{ display: 'block', fontSize: 12.5, lineHeight: 1.35, color: changed ? t.accentText : t.text2, fontWeight: changed ? 600 : 400, overflowWrap: 'anywhere' }}>
           {f.label || f.name}
           {kind && !f.nillable && kind !== 'checkbox' && <span aria-hidden> *</span>}
         </label>
-        <div title={f.name} style={{ marginTop: 1, fontFamily: t.mono, fontSize: 11, color: t.text2, opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text' }}>
+        <div title={f.name} style={{ marginTop: 1, fontFamily: t.mono, fontSize: 10.5, color: t.text2, opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text' }}>
           {f.name}
         </div>
       </div>
@@ -710,7 +710,7 @@ const FieldRow = memo(function FieldRow({
 function Editor({ f, kind, id, draft, invalid, describedBy, onDraft, onBlur }: { f: FieldInfo; kind: NonNullable<ReturnType<typeof editKind>>; id: string; draft: Draft; invalid: boolean; describedBy?: string; onDraft: (name: string, value: Draft) => void; onBlur: (name: string) => void }) {
   const { t } = useUi();
   const text = typeof draft === 'string' ? draft : '';
-  const base: CSSProperties = { ...fieldStyle(t), display: 'block', width: '100%', height: 28, padding: '0 8px', fontSize: 13, ...(invalid ? { border: `1px solid ${t.danger}`, boxShadow: `0 0 0 1px ${t.danger}` } : {}) };
+  const base: CSSProperties = { ...fieldStyle(t), display: 'block', width: '100%', height: 28, padding: '0 8px', fontSize: 12.5, ...(invalid ? { border: `1px solid ${t.danger}`, boxShadow: `0 0 0 1px ${t.danger}` } : {}) };
   const common = { id, 'data-field': f.name, 'aria-invalid': invalid || undefined, 'aria-describedby': describedBy, onBlur: () => onBlur(f.name) };
   const set = (v: Draft) => onDraft(f.name, v);
   const label = (v: string) => f.picklistLabels?.[v] ?? v;
@@ -745,13 +745,13 @@ function Editor({ f, kind, id, draft, invalid, describedBy, onDraft, onBlur }: {
       <div role="group" aria-label={f.label} aria-describedby={describedBy} style={{ ...base, height: 'auto', maxHeight: 132, overflowY: 'auto', padding: '5px 8px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         {values.length ? (
           values.map((v, i) => (
-            <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
+            <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
               <input type="checkbox" {...(i === 0 ? common : { onBlur: common.onBlur })} checked={on.has(v)} onChange={() => toggle(v)} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
               {label(v)}
             </label>
           ))
         ) : (
-          <span style={{ fontSize: 13, color: t.text2 }}>This field has no values to pick.</span>
+          <span style={{ fontSize: 12.5, color: t.text2 }}>This field has no values to pick.</span>
         )}
       </div>
     );
@@ -809,7 +809,7 @@ function ReviewDialog({
     <Modal labelledBy="rv-review-title" onClose={onCancel} width={540}>
       <div style={{ padding: '22px 24px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <h2 id="rv-review-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+          <h2 id="rv-review-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
             {n === 1 ? 'Save this change?' : `Save these ${n} changes?`}
           </h2>
           <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.6, color: t.text2, overflowWrap: 'anywhere' }}>
@@ -827,7 +827,7 @@ function ReviewDialog({
             const after = valueText(c.field, c.after);
             return (
               <li key={c.field.name} style={{ padding: '8px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600 }}>
                   {c.field.label || c.field.name} <span style={{ fontFamily: t.mono, fontSize: 11, fontWeight: 400, color: t.text2 }}>{c.field.name}</span>
                 </span>
                 <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', fontSize: 13, lineHeight: 1.45, overflowWrap: 'anywhere' }}>

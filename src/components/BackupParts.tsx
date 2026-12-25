@@ -9,10 +9,10 @@ export function DialogTitle({ id, title, sub, onClose }: { id: string; title: st
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -28,7 +28,7 @@ export function Fold({ title, count, tone, children }: { title: string; count: n
       <summary style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: tone ? toneOf(tone)[1] : t.text }}>
         {title} ({count.toLocaleString()})
       </summary>
-      <div style={{ maxHeight: 240, overflowY: 'auto', padding: '0 12px 10px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' }}>{children}</div>
+      <div style={{ maxHeight: 240, overflowY: 'auto', padding: '0 12px 10px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' }}>{children}</div>
     </details>
   );
 }

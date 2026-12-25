@@ -46,7 +46,7 @@ import { Footer, Modal, Note } from './Dialogs';
 import { ErrorAlert, MenuButton, NoConnection, PageShell, RunError, needsSignIn, useCopy, useRemembered } from './Page';
 import { Badge, SearchField, Tabs } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { Skeleton, CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
 
 type Tab = 'permsets' | 'logins' | 'details';
 
@@ -275,7 +275,7 @@ export function UsersView({ visible }: { visible: boolean }) {
 
   const listPane = (
     <div style={{ flex: wide ? '0 0 360px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <SearchField value={search} onChange={setSearch} placeholder="Search name, username or email" width="100%" />
         <Tabs label="Show users" value={prefs.show} onChange={(show) => savePrefs({ show })} items={USER_SHOWS.map((k) => ({ key: k, label: SHOW_LABEL[k], count: shownCounts?.[k] ?? undefined }))} style={{ alignSelf: 'flex-start' }} />
       </div>
@@ -285,7 +285,10 @@ export function UsersView({ visible }: { visible: boolean }) {
             <RunError error={shownError} org={org} />
           </div>
         ) : !users ? (
-          <Skeleton rows={8} label={prefs.show === 'all' ? `Reading ${org.name}’s users…` : `Reading ${SHOW_LABEL[prefs.show].toLowerCase()} users…`} />
+          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
+            <Spinner size={12} />
+            {prefs.show === 'all' ? `Reading ${org.name}’s users…` : `Reading ${SHOW_LABEL[prefs.show].toLowerCase()} users…`}
+          </span>
         ) : !users.length ? (
           <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{search.trim() ? 'No users match.' : prefs.show === 'frozen' ? 'Nobody is frozen.' : prefs.show === 'inactive' ? 'No inactive users.' : 'No users here.'}</div>
         ) : (
@@ -333,7 +336,7 @@ export function UsersView({ visible }: { visible: boolean }) {
         {currentError !== null ? (
           <RunError error={currentError} org={org} />
         ) : (
-          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
             <Spinner size={12} />
             Reading their permission sets and logins…
           </span>
@@ -437,7 +440,7 @@ function UserItem({ u, current, onClick }: { u: UserRow; current: boolean; onCli
         </span>
         <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.username}</span>
       </span>
-      <span title={u.lastLogin ? `Last login ${when(u.lastLogin)}` : 'Never logged in'} style={{ flex: '0 0 auto', fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>
+      <span title={u.lastLogin ? `Last login ${when(u.lastLogin)}` : 'Never logged in'} style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>
         {lastLoginText(u.lastLogin)}
       </span>
     </button>
@@ -502,13 +505,13 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
           )}
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere' }}>{u.name}</h2>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>{u.name}</h2>
               <StateBadge u={{ active: u.active, frozen, locked }} />
               <TypeBadge u={u} />
               {self && <Badge tone="green">You</Badge>}
               {loading && <Spinner size={12} />}
             </div>
-            <div style={{ marginTop: 3, fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>
+            <div style={{ marginTop: 3, fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>
               {u.username}
               {u.email && u.email !== u.username && <> · {u.email}</>}
             </div>
@@ -667,11 +670,11 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
 function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: Assignment) => void }) {
   const { t } = useUi();
   return (
-    <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 13 }}>
+    <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 12.5 }}>
       <thead>
         <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
           {['Name', 'Assigned', ''].map((h, i) => (
-            <th key={i} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', width: i === 0 ? undefined : i === 1 ? 120 : 44 }}>
+            <th key={i} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', width: i === 0 ? undefined : i === 1 ? 120 : 44 }}>
               {h}
             </th>
           ))}
@@ -690,7 +693,7 @@ function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: 
                 )}
               </div>
               <div style={{ marginTop: 2, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={a.description ?? undefined}>
-                <span style={{ fontFamily: t.mono, fontSize: 12 }}>{a.name}</span>
+                <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{a.name}</span>
                 {a.description && <> · {a.description}</>}
               </div>
             </td>
@@ -713,11 +716,11 @@ function LoginTable({ items }: { items: NonNullable<UserDetail['logins']> }) {
   const { t } = useUi();
   const cell = { padding: '8px 10px', whiteSpace: 'nowrap' as const, verticalAlign: 'top' as const };
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
       <thead>
         <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
           {['Time', 'Result', 'Application', 'Browser', 'IP address'].map((h, i) => (
-            <th key={h} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' }}>
+            <th key={h} scope="col" style={{ padding: '7px 10px', paddingLeft: i === 0 ? 16 : 10, borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' }}>
               {h}
             </th>
           ))}
@@ -732,7 +735,7 @@ function LoginTable({ items }: { items: NonNullable<UserDetail['logins']> }) {
             </td>
             <td style={cell}>
               {l.application ?? ''}
-              {l.type && <div style={{ fontSize: 12, color: t.text2 }}>{l.type}</div>}
+              {l.type && <div style={{ fontSize: 11.5, color: t.text2 }}>{l.type}</div>}
             </td>
             <td style={cell}>
               {[l.browser, l.platform].filter((x) => x && x !== 'Unknown').join(' · ') || <span style={{ color: t.text2 }}>Unknown</span>}
@@ -769,7 +772,7 @@ function Details({ d }: { d: UserDetail }) {
     ['Password changed', u.passwordChanged ? when(u.passwordChanged) : null],
     [
       'User ID',
-      <button key="id" type="button" onClick={() => copy(u.id, 'the user ID')} title="Copy" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, border: 0, background: 'transparent', color: t.text, fontFamily: t.mono, fontSize: 13 }}>
+      <button key="id" type="button" onClick={() => copy(u.id, 'the user ID')} title="Copy" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, border: 0, background: 'transparent', color: t.text, fontFamily: t.mono, fontSize: 12.5 }}>
         {u.id}
         <Copy size={11} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />
       </button>,
@@ -796,10 +799,10 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere' }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -935,7 +938,7 @@ function ResetDone({ name, email, password }: { name: string; email: string | nu
           <span>If the email doesn’t arrive, they can log in once with this temporary password and choose a new one. mdivo-sf doesn’t keep it.</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: t.fieldRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
             <code style={{ flex: 1, fontFamily: t.mono, fontSize: 14, letterSpacing: '0.04em', userSelect: 'all', WebkitUserSelect: 'all' }}>{password}</code>
-            <SecondaryButton onClick={() => copy(password, 'the temporary password')} style={{ height: 28, fontSize: 13 }}>
+            <SecondaryButton onClick={() => copy(password, 'the temporary password')} style={{ height: 28, fontSize: 12.5 }}>
               <Copy size={13} strokeWidth={2} aria-hidden />
               Copy
             </SecondaryButton>
@@ -1081,7 +1084,7 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
               <RunError error={loadError} org={org} />
             </div>
           ) : !loaded ? (
-            <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 13, color: t.text2 }}>
+            <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
               <Spinner size={12} />
               Reading {org.name}’s permission sets and groups…
             </span>
@@ -1111,7 +1114,7 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
         {g.error !== null && <RunError error={shownError(g.error)} org={org} />}
       </div>
       <Footer>
-        <span style={{ flex: 1, alignSelf: 'center', fontSize: 13, color: t.text2 }}>{picked.length ? `${plural(picked.length, 'chosen', 'chosen')}` : ''}</span>
+        <span style={{ flex: 1, alignSelf: 'center', fontSize: 12.5, color: t.text2 }}>{picked.length ? `${plural(picked.length, 'chosen', 'chosen')}` : ''}</span>
         <SecondaryButton onClick={onClose} disabled={g.busy}>
           Cancel
         </SecondaryButton>
@@ -1146,7 +1149,7 @@ function GrantRow({ g, on, onToggle }: { g: Grantable; on: boolean; onToggle: ()
           )}
         </span>
         <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={g.description ?? undefined}>
-          <span style={{ fontFamily: t.mono, fontSize: 12 }}>{g.name}</span>
+          <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{g.name}</span>
           {g.description && <> · {g.description}</>}
         </span>
       </span>

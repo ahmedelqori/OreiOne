@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Header, Filters, ExpiredBanner, OrgTable, Overview } from './components/Connections';
+import { Header, Filters, ExpiredBanner, OrgTable } from './components/Connections';
 import { AboutDialog, AddDialog, DeleteScratchDialog, RemoveDialog, ScratchDialog } from './components/Dialogs';
 import { ExportDialog, ImportDialog } from './components/Transfer';
 import { FirstRun } from './components/FirstRun';
@@ -43,7 +43,7 @@ import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { useNotices } from './state/notices';
 import { PoolsProvider } from './state/pools';
-import { accentOf, detectPlatform, lookOf } from './theme/tokens';
+import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
@@ -251,7 +251,7 @@ function Shell() {
               maxWidth: 1360,
               height: 'min(860px, calc(100vh - 40px))',
               minHeight: 600,
-              borderRadius: 16,
+              borderRadius: 22,
               boxShadow: '0 0 0 1px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.25)',
               // macOS does this in the app.
               backdropFilter: t.popFilter,
@@ -282,26 +282,21 @@ function Shell() {
         <FirstRun />
       ) : (
         <>
-          <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
+          <div style={{ flex: '1 1 auto', display: 'flex', gap: GAP, minHeight: 0, position: 'relative', paddingLeft: collapsed ? GAP : 0 }}>
           <Sidebar onSearch={openPalette} />
           <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            {/* The Connections toolbar spans the details panel too, so its buttons stay put when the panel opens. */}
+            {onConnections && <Header />}
             <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
               <main style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
                 {onConnections && (
-                  // The header spans the details panel too, so its buttons stay put when the panel opens.
-                  <Pane head={<Header />}>
-                    <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-                      <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                        {/* Room at the bottom only while the floating selection bar is showing. */}
-                        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: `0 10px ${hasSelection ? 72 : 12}px` }}>
-                          <Overview />
-                          <ExpiredBanner />
-                          <ReminderBanner />
-                          <Filters />
-                          <OrgTable />
-                        </div>
-                      </div>
-                      {inspected && <Inspector o={inspected} overlay={!wide} />}
+                  <Pane>
+                    <Filters />
+                    <ExpiredBanner />
+                    <ReminderBanner />
+                    {/* Room at the bottom only while the floating selection bar is showing. */}
+                    <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: `0 10px ${hasSelection ? 72 : 12}px` }}>
+                      <OrgTable />
                     </div>
                   </Pane>
                 )}
@@ -336,6 +331,7 @@ function Shell() {
                 {onConnections && <BulkBar />}
                 <Toast />
               </main>
+              {inspected && <Inspector o={inspected} overlay={!wide} />}
             </div>
           </div>
           </div>
@@ -363,7 +359,7 @@ function Shell() {
   return (
     <UiProvider value={ui}>
       {preview ? (
-        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: dark ? '#2b2f38' : '#aab2c0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
+        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' || s.settings.palette === 'aurora' ? (dark ? '#0c0c0d' : '#b9bbc0') : AURORA_PICTURE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
       ) : (
         win
       )}

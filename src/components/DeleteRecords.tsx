@@ -54,9 +54,9 @@ export function SelectionBar({
   const past = hidden - unmatched;
   const all = !unmatched && count === total && total > 1;
   const notes = [unmatched > 0 ? (unmatched === count ? 'none match the search' : notMatch(unmatched)) : null, past > 0 ? `${past.toLocaleString()} not shown in the table` : null].filter(Boolean).join(', ');
-  const link = { height: 24, padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 } as const;
+  const link = { height: 24, padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 } as const;
   return (
-    <div role="group" aria-label="Selected records" style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', minHeight: 36, padding: '4px 6px 4px 12px', boxSizing: 'border-box', borderRadius: t.cardRadius, background: selBg, fontSize: 13, animation: 'od-in 0.14s ease-out' }}>
+    <div role="group" aria-label="Selected records" style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', minHeight: 36, padding: '4px 6px 4px 12px', boxSizing: 'border-box', borderRadius: t.cardRadius, background: selBg, fontSize: 12.5, animation: 'od-in 0.14s ease-out' }}>
       <span role="status" style={{ flex: '1 1 200px', minWidth: 0, lineHeight: '24px' }}>
         <strong style={{ fontWeight: 600 }}>{all ? `All ${searching ? rowsText(count, `matching ${object} record`, `matching ${object} records`) : records(count, object)} selected` : `${records(count, object)} selected`}</strong>
         {hidden > 0 && <span style={{ color: t.text2 }}>{all ? `, including ${hidden.toLocaleString()} not shown in the table` : ` (${notes})`}</span>}
@@ -72,7 +72,7 @@ export function SelectionBar({
         <button type="button" className="od-act" onClick={onClear} style={{ ...link, height: 28, padding: '0 10px', color: t.text, fontWeight: 500 }}>
           Clear selection
         </button>
-        <SecondaryButton danger onClick={onDelete} disabled={tooMany} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
+        <SecondaryButton danger onClick={onDelete} disabled={tooMany} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
           <Trash2 size={13} strokeWidth={2} aria-hidden />
           Delete {rowsText(count, 'record', 'records')}…
         </SecondaryButton>
@@ -182,7 +182,7 @@ export function DeleteRecordsDialog({
 
   const preview = ids.slice(0, 5);
   const box = { maxHeight: 190, overflow: 'auto', padding: '2px 12px', borderRadius: t.cardRadius, background: t.fieldBg, border: t.fieldBorder } as const;
-  const idText = { fontFamily: t.mono, fontSize: 12, color: t.text2, flex: '0 0 auto' } as const;
+  const idText = { fontFamily: t.mono, fontSize: 11.5, color: t.text2, flex: '0 0 auto' } as const;
 
   let title: string;
   let body: ReactNode;
@@ -202,9 +202,9 @@ export function DeleteRecordsDialog({
             <div style={{ ...box, maxHeight: 260 }}>
               {groups.map((g, gi) => (
                 <div key={g.message} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '9px 0', borderBottom: gi < groups.length - 1 ? `1px solid ${t.divider}` : 0 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: t.danger, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{g.message}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: t.danger, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{g.message}</span>
                   {g.ids.slice(0, 4).map((id) => (
-                    <span key={id} style={{ display: 'flex', gap: 10, justifyContent: 'space-between', fontSize: 13, minWidth: 0 }}>
+                    <span key={id} style={{ display: 'flex', gap: 10, justifyContent: 'space-between', fontSize: 12.5, minWidth: 0 }}>
                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label(id)}</span>
                       <span style={idText}>{id}</span>
                     </span>
@@ -249,20 +249,20 @@ export function DeleteRecordsDialog({
               <span style={idText}>{id}</span>
             </div>
           ))}
-          {n > preview.length && <div style={{ padding: '7px 0', fontSize: 13, color: t.text2 }}>and {(n - preview.length).toLocaleString()} more</div>}
+          {n > preview.length && <div style={{ padding: '7px 0', fontSize: 12.5, color: t.text2 }}>and {(n - preview.length).toLocaleString()} more</div>}
         </div>
         {hidden > 0 && unmatched === 0 && (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+          <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>
             {hidden === n ? `None of these are shown in the table` : `${hidden.toLocaleString()} of these ${hidden === 1 ? 'isn’t' : 'aren’t'} shown in the table`}, which draws the first rows only. All {n.toLocaleString()} are deleted.
           </p>
         )}
         {unmatched > 0 && (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+          <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>
             {unmatched === n ? 'None of these match the search' : `${unmatched.toLocaleString()} of these ${unmatched === 1 ? 'doesn’t' : 'don’t'} match the search`}, so the table doesn’t show {unmatched === 1 ? 'it' : 'them'}.
             {hidden > unmatched && ` ${(hidden - unmatched).toLocaleString()} more ${hidden - unmatched === 1 ? 'isn’t' : 'aren’t'} shown because the table draws the first rows only.`} All {n.toLocaleString()} are deleted.
           </p>
         )}
-        {unfetched > 0 && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Salesforce found {unfetched.toLocaleString()} more matching records that sf didn’t fetch. They aren’t deleted.</p>}
+        {unfetched > 0 && <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Salesforce found {unfetched.toLocaleString()} more matching records that sf didn’t fetch. They aren’t deleted.</p>}
         {askProd && !running ? (
           <Note>
             <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Deleting removes real data that people and automations use.
@@ -271,7 +271,7 @@ export function DeleteRecordsDialog({
           prod && !running && <Note><strong>{org.name} is a production org.</strong> Deleting removes real data that people and automations use.</Note>
         )}
         {step.at === 'error' && <RunError error={step.error} org={org} />}
-        {step.at === 'error' && <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>Run the query again to see which records are still there.</p>}
+        {step.at === 'error' && <p style={{ margin: 0, fontSize: 12.5, color: t.text2 }}>Run the query again to see which records are still there.</p>}
         {running && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Meter value={step.done / n} tone="accent" height={6} label="Records done" />
@@ -306,7 +306,7 @@ export function DeleteRecordsDialog({
 
   return (
     <Modal onClose={close} labelledBy="od-records-del" width={540}>
-      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="od-records-del" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {title}
         </h2>

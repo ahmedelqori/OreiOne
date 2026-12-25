@@ -41,7 +41,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | `?empty=1` | Start with no connections |
 | `?cmds=1` | Start with *Show sf commands* on |
 | `?group=org` | Start with Connections grouped by org (`type`, `org` or `none`) |
-| `?rail=1` | Start with the sidebar folded to icons |
+| `?rail=1` | Start with the sidebar hidden |
 | `?checked=1` | Start with every connection's status already checked |
 | `?sandboxes=stopped` | Add a sandbox copy that Salesforce stopped |
 | `?templates=unlisted` | Salesforce won't list the org's sandbox templates, so New sandbox asks for a template ID |
@@ -321,8 +321,8 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
 - **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
-- **You always see which org you're in**: it stays at the top of the sidebar and beside every page title, with a red tag when it's production.
-- **Your own look**: a quiet frame around one solid page, light or dark. The frame can be Liquid Glass your desktop shows through (a blur before macOS 26). Pick one of eight backgrounds and six accent colors, or your own colors for the page, the frame and the accent. ⌃⌘S folds the sidebar to icons.
+- **You always see which org you're in**: it stays at the top of the sidebar and under every page title, with a red badge when it's production.
+- **Your own look**: a Liquid Glass window your desktop shows through (a blur before macOS 26), light or dark, eight backgrounds, six accent colors, or your own colors for the background, the sidebar and the accent. Hide the sidebar with ⌃⌘S.
 - **A live log in Tableau Next**: every step and request shows at the bottom of the page while it runs, with a button to copy it.
 
 ## How it works, and what it never does

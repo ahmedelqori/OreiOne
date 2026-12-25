@@ -226,7 +226,7 @@ function Section<P extends { key: string; state: string }>({
         </Grid>
       )}
       {shown.length > FIRST && (
-        <button type="button" onClick={() => setAll((v) => !v)} style={{ alignSelf: 'flex-start', height: 24, padding: '0 6px', margin: '-4px -6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
+        <button type="button" onClick={() => setAll((v) => !v)} style={{ alignSelf: 'flex-start', height: 24, padding: '0 6px', margin: '-4px -6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
           {all ? 'Show fewer' : `Show all ${shown.length.toLocaleString()}`}
         </button>
       )}
@@ -238,7 +238,7 @@ function Section<P extends { key: string; state: string }>({
 function Grid({ a, b, head, note = true, children }: { a: Org; b: Org; head: string; note?: boolean; children: ReactNode }) {
   const { t } = useUi();
   const cols = note ? 'minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(96px, 0.75fr)' : 'minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr)';
-  const th = { fontSize: 12, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 20, padding: '0 14px 6px 0' };
+  const th = { fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 20, padding: '0 14px 6px 0' };
   const org = (o: Org) => (
     <span role="columnheader" style={{ ...th, paddingRight: note ? 14 : 16 }} title={`${o.name} · ${KINDS[o.kind].label}`}>
       <KindAvatar kind={o.kind} size={14} />
@@ -284,7 +284,7 @@ function Name({ name, note, differs }: { name: ReactNode; note?: ReactNode; diff
         </span>
         {differs && <span role="img" aria-label="Differs" title="Differs" style={{ flex: '0 0 auto', width: 7, height: 7, borderRadius: 7, background: tone('amber')[2] }} />}
       </span>
-      {note && <span style={{ fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</span>}
+      {note && <span style={{ fontSize: 11.5, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</span>}
     </span>
   );
 }
@@ -294,7 +294,7 @@ function Value({ text, strong, sub }: { text: ReactNode; strong?: boolean; sub?:
   return (
     <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, overflowWrap: 'anywhere' }}>
       <span style={{ fontSize: 13, fontWeight: strong ? 600 : 400, color: text === '' || text === null ? t.text2 : t.text, fontVariantNumeric: 'tabular-nums' }}>{text === '' || text === null ? '–' : text}</span>
-      {sub && <span style={{ fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{sub}</span>}
+      {sub && <span style={{ fontSize: 11.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{sub}</span>}
     </span>
   );
 }
@@ -322,7 +322,7 @@ function CoverageCell({ c }: { c: CoverageRow | null }) {
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
       <span style={{ fontSize: 13, fontWeight: 600, color: tone(coverageTone(c.pct))[1], fontVariantNumeric: 'tabular-nums' }}>{c.pct}%</span>
-      <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: 11.5, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
         {c.covered.toLocaleString()} of {c.total.toLocaleString()} lines
       </span>
     </span>
@@ -349,7 +349,7 @@ function LimitCell({ l }: { l: OrgLimit | null }) {
   if (!l) return <Missing />;
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-      <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <span style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         <strong style={{ fontWeight: 600 }}>{amount(l, l.max)}</strong> <span style={{ opacity: 0.7 }}>· {pctText(l.share)} used</span>
       </span>
       <Meter value={l.share} tone={usageTone(l.share)} height={4} />

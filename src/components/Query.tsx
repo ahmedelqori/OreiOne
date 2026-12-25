@@ -2,7 +2,7 @@
 // active connection with `sf data query`. The Tooling API switch changes the
 // object list, the field list and the query together.
 
-import { Table2, ChevronLeft, Copy, Download, History, Info, Search } from 'lucide-react';
+import { ChevronLeft, Copy, Download, History, Info, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatSoql } from '../lib/format';
 import { plural, relTime } from '../lib/orgs';
@@ -39,7 +39,7 @@ import { SavedButton, type SavedHandle } from './Snippets';
 import { DeleteRecordsDialog, SelectionBar } from './DeleteRecords';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
 import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort } from './Page';
-import { Skeleton, EmptyState, PopHeader, Popover, SecondaryButton, Spinner, srOnly } from './ui';
+import { PopHeader, Popover, SecondaryButton, Spinner, srOnly } from './ui';
 
 const STORE_KEY = 'mdivo-sf.query';
 /** Rows drawn in the table. Copy, Save and Select all always cover every row (every matching row while searching). */
@@ -362,7 +362,7 @@ export function QueryView({ visible }: { visible: boolean }) {
           aria-pressed={b.on}
           title={b.title}
           onClick={() => save({ tooling: i === 1 })}
-          style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 13, ...seg(b.on) }}
+          style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(b.on) }}
         >
           {b.label}
         </button>
@@ -445,9 +445,9 @@ export function QueryView({ visible }: { visible: boolean }) {
                 <>
                   <RunButton running={running} onRun={run} onStop={stop} />
                   {tooling ? (
-                    <span className="od-bar-note od-bar-hide" style={{ fontSize: 13, color: t.text2 }}>Tooling API: metadata like Apex classes, flows and fields</span>
+                    <span className="od-bar-note od-bar-hide" style={{ fontSize: 12.5, color: t.text2 }}>Tooling API: metadata like Apex classes, flows and fields</span>
                   ) : (
-                    <label className="od-bar-note" title="Include deleted and archived records" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, color: t.text }}>
+                    <label className="od-bar-note" title="Include deleted and archived records" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: t.text }}>
                       <input type="checkbox" checked={allRows} onChange={() => save({ allRows: !allRows })} style={{ flex: '0 0 auto', width: 14, height: 14, margin: 0, accentColor: t.accent }} />
                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>Include deleted and archived records</span>
                     </label>
@@ -521,7 +521,7 @@ function PaneSearch({ value, onChange, placeholder, label }: { value: string; on
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         spellCheck={false}
-        style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }}
+        style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }}
       />
     </label>
   );
@@ -529,7 +529,7 @@ function PaneSearch({ value, onChange, placeholder, label }: { value: string; on
 
 function PaneNote({ children, tone }: { children: ReactNode; tone?: 'error' }) {
   const { t } = useUi();
-  return <div style={{ padding: '10px 16px', fontSize: 13, lineHeight: 1.45, color: tone === 'error' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{children}</div>;
+  return <div style={{ padding: '10px 16px', fontSize: 12.5, lineHeight: 1.45, color: tone === 'error' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{children}</div>;
 }
 
 function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry }: { load: Load<string[]> | undefined; tooling: boolean; search: string; setSearch: (v: string) => void; current: string | null; onPick: (name: string) => void; onRetry: () => void }) {
@@ -541,8 +541,8 @@ function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry
   return (
     <>
       <div style={{ padding: '12px 16px 8px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>{tooling ? 'Tooling API objects' : 'Objects'}</strong>
-        {load?.state === 'ready' && <span style={{ fontSize: 12, color: t.text2 }}>{q ? `${shown.length} of ${list.length}` : list.length}</span>}
+        <strong style={{ fontSize: 12.5 }}>{tooling ? 'Tooling API objects' : 'Objects'}</strong>
+        {load?.state === 'ready' && <span style={{ fontSize: 11.5, color: t.text2 }}>{q ? `${shown.length} of ${list.length}` : list.length}</span>}
       </div>
       <PaneSearch value={search} onChange={setSearch} placeholder={tooling ? 'Search or type a name' : `Search ${list.length || ''} objects`.replace('  ', ' ')} label="Search objects" />
       <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 8px 10px' }}>
@@ -558,7 +558,7 @@ function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry
           <>
             <PaneNote tone="error">{load.error}</PaneNote>
             <div style={{ padding: '0 16px' }}>
-              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 13 }}>
+              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 12.5 }}>
                 Try again
               </SecondaryButton>
             </div>
@@ -612,7 +612,7 @@ function ObjectRow({ name, label, on, onPick }: { name: string; label?: string; 
       }}
     >
       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label ?? name}</span>
-      {!label && name.endsWith('__c') && <span style={{ flex: '0 0 auto', fontSize: 11, color: t.text2 }}>custom</span>}
+      {!label && name.endsWith('__c') && <span style={{ flex: '0 0 auto', fontSize: 10.5, color: t.text2 }}>custom</span>}
     </button>
   );
 }
@@ -661,7 +661,7 @@ function FieldPane({
           <strong style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={info?.name ?? object}>
             {info?.name ?? object}
           </strong>
-          {info && <span style={{ fontSize: 12, color: t.text2 }}>{plural(fields.length, 'field', 'fields')}</span>}
+          {info && <span style={{ fontSize: 11.5, color: t.text2 }}>{plural(fields.length, 'field', 'fields')}</span>}
         </span>
       </div>
       {info && <PaneSearch value={search} onChange={setSearch} placeholder={`Search ${fields.length} fields`} label="Search fields" />}
@@ -678,14 +678,14 @@ function FieldPane({
           <>
             <PaneNote tone="error">{load.error}</PaneNote>
             <div style={{ padding: '0 16px' }}>
-              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 13 }}>
+              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 12.5 }}>
                 Try again
               </SecondaryButton>
             </div>
           </>
         )}
         {info && shown.length > 0 && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 9, height: 28, padding: '0 8px', fontSize: 13, color: t.text2 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 9, height: 28, padding: '0 8px', fontSize: 12.5, color: t.text2 }}>
             <input ref={allBox} type="checkbox" checked={all} onChange={() => onSetAll(shown.map((f) => f.name), !all)} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
             {q ? `All ${shown.length} shown` : 'All fields'}
           </label>
@@ -727,7 +727,7 @@ function RecentButton({ recent, onPick, onClear }: { recent: RecentQuery[]; onPi
         aria-expanded={open}
         aria-label="Recent queries"
         title="Recent queries"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 13 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 12.5 }}
       >
         <History size={14} strokeWidth={2} aria-hidden />
         <span className="od-bar-label">Recent</span>
@@ -745,14 +745,14 @@ function RecentButton({ recent, onPick, onClear }: { recent: RecentQuery[]; onPi
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2, padding: '7px 8px', border: 0, borderRadius: t.fieldRadius, background: 'transparent', color: t.text, textAlign: 'left' }}
               >
                 <code style={{ fontFamily: t.mono, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'none' }}>{oneLine(r.query)}</code>
-                <span style={{ fontSize: 12, color: t.text2 }}>
+                <span style={{ fontSize: 11.5, color: t.text2 }}>
                   {[r.tooling ? 'Tooling API' : null, r.allRows ? 'with deleted' : null, r.rows === null ? null : rowsText(r.rows), relTime(r.at, Date.now()).toLowerCase()].filter(Boolean).join(' · ')}
                 </span>
               </button>
             ))}
           </div>
           <div>
-            <SecondaryButton onClick={onClear} style={{ height: 28, fontSize: 13 }}>
+            <SecondaryButton onClick={onClear} style={{ height: 28, fontSize: 12.5 }}>
               Clear recent queries
             </SecondaryButton>
           </div>
@@ -903,7 +903,7 @@ function Results({
     <section aria-label="Results" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 12px' }}>
       {running && <Working />}
       {(status || result) && (
-        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 13, color: t.text2 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 12.5, color: t.text2 }}>
           <span role="status" style={{ flex: '1 1 240px', minWidth: 0 }}>
             {status}
           </span>
@@ -942,18 +942,20 @@ function Results({
       {(result || !error || running) && (
         <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
           {!result ? (
-            running ? (
-              <Skeleton label="Waiting for Salesforce…" />
-            ) : (
-              <EmptyState Icon={Table2} title="Pick an object, or type a query, then press Run">
-                Suggestions show as you type, or press {mac ? 'Control-Space' : 'Ctrl+Space'}.
-              </EmptyState>
-            )
+            <Placeholder>{running ? (
+                'Waiting for Salesforce…'
+              ) : (
+                <>
+                  Pick an object on the left, or type a query, then press Run.
+                  <br />
+                  Suggestions show as you type, or press {mac ? 'Control-Space' : 'Ctrl+Space'}.
+                </>
+              )}</Placeholder>
           ) : !result.columns.length ? (
             result.totalSize > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: '100%', minHeight: 120 }}>
                 <strong style={{ fontSize: 28, fontWeight: 600 }}>{result.totalSize.toLocaleString()}</strong>
-                <span style={{ fontSize: 13, color: t.text2 }}>matching rows</span>
+                <span style={{ fontSize: 12.5, color: t.text2 }}>matching rows</span>
               </div>
             ) : (
               <Placeholder>No rows match this query.</Placeholder>

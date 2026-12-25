@@ -118,14 +118,14 @@ export function RestorePanel({ org, past, status, refresh, onBack }: { org: Org;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1100, padding: '16px 18px 48px' }}>
       <div>
-        <SecondaryButton onClick={onBack} style={{ height: 28, fontSize: 13 }}>
+        <SecondaryButton onClick={onBack} style={{ height: 28, fontSize: 12.5 }}>
           <ArrowLeft size={13} strokeWidth={2} aria-hidden />
           All backups
         </SecondaryButton>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
-        <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
+        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
           {source ? `Records as they were then, read from ${chainText(source)}.` : sourceError === null ? 'Reading the backup…' : ''}
           {past.zipBytes !== null ? ' It’s zipped; mdivo-sf reads it without unzipping.' : ''}
         </span>
@@ -221,15 +221,15 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
             </span>
             <SearchField value={search} onChange={setSearch} placeholder="Search objects" width={200} />
             <span style={{ flex: 1 }} />
-            <SecondaryButton onClick={() => setMany(shown.filter(pickable).map((r) => r.name), true)} disabled={!shown.length} style={{ height: 28, fontSize: 13 }}>
+            <SecondaryButton onClick={() => setMany(shown.filter(pickable).map((r) => r.name), true)} disabled={!shown.length} style={{ height: 28, fontSize: 12.5 }}>
               {q ? 'Pick these' : 'Pick all'}
             </SecondaryButton>
-            <SecondaryButton onClick={() => setMany(shown.map((r) => r.name), false)} disabled={!shown.length} style={{ height: 28, fontSize: 13 }}>
+            <SecondaryButton onClick={() => setMany(shown.map((r) => r.name), false)} disabled={!shown.length} style={{ height: 28, fontSize: 12.5 }}>
               {q ? 'Leave these out' : 'Pick none'}
             </SecondaryButton>
           </div>
           <div role="group" aria-label="Objects to restore" style={{ maxHeight: 300, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gridAutoRows: 34, alignContent: 'start', gap: 2, padding: 6 }}>
-            {!shown.length && <span style={{ gridColumn: '1 / -1', padding: '8px 6px', fontSize: 13, color: t.text2 }}>{q ? `No objects match “${search.trim()}”.` : 'The backup has no records.'}</span>}
+            {!shown.length && <span style={{ gridColumn: '1 / -1', padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>{q ? `No objects match “${search.trim()}”.` : 'The backup has no records.'}</span>}
             {shown.map((r) => {
               const on = picked.has(r.name);
               const can = pickable(r);
@@ -279,7 +279,7 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
         <Spinner size={14} />
         <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 14 }}>{comparing ? `Comparing the backup with ${into}` : `Restoring into ${into}`}</strong>
-          <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{restorePhaseText(s)}</span>
+          <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{restorePhaseText(s)}</span>
         </span>
         <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
         <SecondaryButton
@@ -288,7 +288,7 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
             onStop();
           }}
           disabled={stopping}
-          style={{ height: 28, fontSize: 13 }}
+          style={{ height: 28, fontSize: 12.5 }}
         >
           <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
           {stopping ? 'Stopping…' : 'Stop'}
@@ -372,7 +372,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
           />
           <SearchField value={search} onChange={setSearch} placeholder="Search objects" width={200} />
         </div>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 12, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             In backup
@@ -394,20 +394,20 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
             <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
               <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{o.label}</span>
-                {o.label !== o.name && <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{o.name}</span>}
-                {o.message && <span style={{ fontSize: 12, color: bad ? t.danger : tone('amber')[1], overflowWrap: 'anywhere' }}>{o.message}</span>}
+                {o.label !== o.name && <span style={{ fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere' }}>{o.name}</span>}
+                {o.message && <span style={{ fontSize: 11.5, color: bad ? t.danger : tone('amber')[1], overflowWrap: 'anywhere' }}>{o.message}</span>}
               </span>
               <span role="cell" title={o.whole ? undefined : 'Only what the backups of changes copied'} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: t.text2 }}>
                 {bad ? '–' : o.inBackup.toLocaleString()}
               </span>
               <span role="cell" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', fontVariantNumeric: 'tabular-nums' }}>
                 <span style={{ fontWeight: deletedOf(o) ? 700 : 400, color: deletedOf(o) ? t.danger : t.text2 }}>{bad ? '–' : deletedOf(o).toLocaleString()}</span>
-                {o.bin > 0 && <span style={{ fontSize: 12, color: t.text2 }}>{o.bin.toLocaleString()} in the bin</span>}
+                {o.bin > 0 && <span style={{ fontSize: 11.5, color: t.text2 }}>{o.bin.toLocaleString()} in the bin</span>}
               </span>
               <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', fontVariantNumeric: 'tabular-nums' }}>
                 <span style={{ fontWeight: o.changed ? 700 : 400, color: o.changed ? t.text : t.text2 }}>{bad ? '–' : o.changed.toLocaleString()}</span>
                 {top.length > 0 && (
-                  <span title={o.fields.map((f) => `${f.label}: ${f.count.toLocaleString()}`).join('\n')} style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span title={o.fields.map((f) => `${f.label}: ${f.count.toLocaleString()}`).join('\n')} style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {top.map((f) => `${f.label} ${f.count.toLocaleString()}`).join(' · ')}
                     {o.fields.length > top.length ? ` · +${o.fields.length - top.length}` : ''}
                   </span>
@@ -416,13 +416,13 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
               <span role="cell">
                 <label title={noPut ?? `Undelete ${o.bin && o.canUndelete ? 'what’s in the Recycle Bin and insert the rest again' : 'nothing; insert them again'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: noPut ? 'default' : 'pointer', opacity: noPut ? 0.45 : 1 }}>
                   <input type="checkbox" aria-label={`Put back deleted ${o.label} records`} checked={!noPut && !!c?.putBack} disabled={!!noPut || bad} onChange={() => set(o.name, { putBack: !c?.putBack })} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
-                  <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{noPut || bad ? '' : deletedOf(o).toLocaleString()}</span>
+                  <span style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>{noPut || bad ? '' : deletedOf(o).toLocaleString()}</span>
                 </label>
               </span>
               <span role="cell" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                 <label title={noRoll ?? 'Give changed records the backup’s values again'} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: noRoll ? 'default' : 'pointer', opacity: noRoll ? 0.45 : 1 }}>
                   <input type="checkbox" aria-label={`Roll back changed ${o.label} records`} checked={!noRoll && !!c?.rollBack} disabled={!!noRoll || bad} onChange={() => set(o.name, { rollBack: !c?.rollBack })} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
-                  <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{noRoll || bad ? '' : rollBackCount(o, c?.fields ?? null).toLocaleString()}</span>
+                  <span style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>{noRoll || bad ? '' : rollBackCount(o, c?.fields ?? null).toLocaleString()}</span>
                 </label>
                 {!noRoll && !bad && o.fields.length > 0 && (
                   <button type="button" onClick={() => setFieldsOf(o)} style={{ minWidth: 0, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -615,7 +615,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
       <div role="table" aria-label="What was restored" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 12, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             Undeleted
@@ -635,7 +635,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
           <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
             <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{o.label}</span>
-              {o.message && <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{o.message}</span>}
+              {o.message && <span style={{ fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere' }}>{o.message}</span>}
             </span>
             <span role="cell" style={{ textAlign: 'right' }}>
               {o.putBack ? o.undeleted.toLocaleString() : '–'}

@@ -19,9 +19,9 @@ describe('colours', () => {
         const a = accentOf(s);
         const t = tokens('mac', look, a);
         const pairs: [string, string][] = [
-          [t.text, bg],
+          [t.text, t.winBg],
           [t.text, t.contentBg],
-          [t.text2, bg],
+          [t.text2, t.winBg],
           [t.text2, t.contentBg],
           [t.sideText, t.sideBg],
           [t.sideText2, t.sideBg],
@@ -45,15 +45,14 @@ describe('colours', () => {
         for (const back of palette === 'aurora' ? AURORA : [DESKTOP[theme]]) {
         const behind = (color: string, share: number) => mix(back, color, share);
         const pairs: [string, string][] = [
-          [t.text2, t.contentBg],
-          [t.text2, behind(t.btnBg, clear.pop)],
-          [t.accentText, behind(t.btnBg, clear.pop)],
-          [t.sideText2, behind(t.sideBg, clear.win)],
+          [t.text2, behind(t.winBg, clear.win)],
+          [t.text2, behind(t.contentBg, clear.pane)],
+          [t.accentText, behind(t.contentBg, clear.pane)],
+          [t.sideText2, behind(t.sideBg, clear.side)],
         ];
         for (const [fg, on] of pairs) expect(contrast(fg, on), `${fg} on ${on} (${palette}, ${theme})`).toBeGreaterThanOrEqual(4.5);
         }
-        expect(t.winFill).toContain('rgba(');
-        expect(t.contentBg).toMatch(/^#/);
+        expect(t.paneFill).toContain('rgba(');
       }
     expect(tokens('mac', lookOf({ ...DEFAULT_SETTINGS, palette: 'system', glass: false }, 'light'), accentOf(DEFAULT_SETTINGS)).winFill).toMatch(/^#/);
   });

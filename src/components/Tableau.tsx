@@ -177,7 +177,7 @@ function Setup({ visible, org, onPlan, say }: { visible: boolean; org: Org; onPl
     <Steps visible={visible}>
       {error && <RunError error={error.error} org={error.org} />}
       <Step n={1} title="Pick a workspace" done={!!workspace} aside={
-          <SecondaryButton onClick={() => setKick((k) => k + 1)} disabled={checking || (!workspaces && !error)} {...refreshProps(mac, 'Read the workspaces again')} style={{ height: 28, padding: '0 10px', fontSize: 13 }}>
+          <SecondaryButton onClick={() => setKick((k) => k + 1)} disabled={checking || (!workspaces && !error)} {...refreshProps(mac, 'Read the workspaces again')} style={{ height: 28, padding: '0 10px', fontSize: 12.5 }}>
             <RefreshCw size={13} strokeWidth={2} aria-hidden />
             Refresh
           </SecondaryButton>
@@ -219,7 +219,7 @@ function Setup({ visible, org, onPlan, say }: { visible: boolean; org: Org; onPl
               const on = keys.filter((k) => picked.has(k)).length;
               return (
                 <fieldset key={kind} disabled={checking} style={{ margin: 0, padding: 0, border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', fontSize: 13, fontWeight: 600, background: t.codeBg }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', fontSize: 12.5, fontWeight: 600, background: t.codeBg }}>
                     <input
                       type="checkbox"
                       checked={on === keys.length}
@@ -284,7 +284,7 @@ function Setup({ visible, org, onPlan, say }: { visible: boolean; org: Org; onPl
 function Loading({ children }: { children: ReactNode }) {
   const { t } = useUi();
   return (
-    <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+    <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
       <Spinner size={13} />
       {children}
     </span>
@@ -405,7 +405,7 @@ function Checked({ visible, plan, onBack, say }: { visible: boolean; plan: Plan;
           <div style={{ flex: '1 1 auto' }}>
             <Meter value={results.length / Math.max(1, todo.length)} tone="accent" label={`${results.length} of ${todo.length} done`} />
           </div>
-          <span role="status" style={{ fontSize: 13, color: t.text2 }}>
+          <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>
             {results.length} of {todo.length}
           </span>
           <SecondaryButton
@@ -458,7 +458,7 @@ function PlanRow({ i, first, result, now, ended, update, onUpdate }: { i: Planne
     </Badge>
   ) : i.state === 'changed' ? (
     onUpdate ? (
-      <label style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}>
+      <label style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}>
         <input type="checkbox" checked={update} onChange={(e) => onUpdate(e.target.checked)} aria-label={`Update ${i.label}`} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
         Update
       </label>

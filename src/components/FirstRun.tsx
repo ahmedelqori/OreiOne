@@ -21,7 +21,7 @@ export function FirstRun() {
   const pct = Math.min(100, s.installStep * 25 + (s.installStep < 4 ? 8 : 0));
 
   return (
-    <div data-tauri-drag-region style={{ flex: '1 1 auto', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '56px 20px', background: t.contentBg, color: t.text, overflow: 'auto' }}>
+    <div data-tauri-drag-region style={{ flex: '1 1 auto', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '56px 20px', background: t.paneFill, color: t.text, overflow: 'auto' }}>
       <div style={{ width: 480, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 16, animation: 'od-in 0.25s ease-out' }}>
         <AppIcon size={44} />
         <div>
@@ -33,7 +33,7 @@ export function FirstRun() {
 
         <div style={{ width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 0', borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}` }}>
           {fr === 'checking' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5 }}>
               <Spinner size={14} color={t.accent} />
               <span>Looking for the Salesforce CLI on this {device}…</span>
             </div>
@@ -50,7 +50,7 @@ export function FirstRun() {
                   <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>mdivo-sf uses it to sign in to orgs and to run every action. It's free from Salesforce and takes about two minutes to install.</span>
                 </div>
               </div>
-              {s.installError && <span style={{ fontSize: 13, color: t.danger, overflowWrap: 'anywhere' }}>{s.installError}</span>}
+              {s.installError && <span style={{ fontSize: 12.5, color: t.danger, overflowWrap: 'anywhere' }}>{s.installError}</span>}
               {s.installError && s.installDetail && <ErrorDetails>{s.installDetail}</ErrorDetails>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <PrimaryButton onClick={() => act.installCli()}>Install Salesforce CLI</PrimaryButton>
@@ -64,7 +64,7 @@ export function FirstRun() {
                   }}
                   style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
                 >
-                  <label htmlFor="od-sf-path" style={{ fontSize: 13, fontWeight: 600 }}>
+                  <label htmlFor="od-sf-path" style={{ fontSize: 12.5, fontWeight: 600 }}>
                     Where is sf?
                   </label>
                   <div style={{ display: 'flex', gap: 6 }}>
@@ -76,14 +76,14 @@ export function FirstRun() {
                       value={s.locatePath}
                       onChange={(e) => act.set({ locatePath: e.target.value, locateError: null })}
                       placeholder={mac ? '/usr/local/bin/sf' : 'C:\\Program Files\\sf\\bin\\sf.cmd'}
-                      style={{ ...fieldStyle(t), flex: 1, fontFamily: t.mono, fontSize: 13 }}
+                      style={{ ...fieldStyle(t), flex: 1, fontFamily: t.mono, fontSize: 12.5 }}
                     />
                     <SecondaryButton type="submit">Use this</SecondaryButton>
                   </div>
                   <span style={{ fontSize: 12, color: s.locateError ? t.danger : t.text2, overflowWrap: 'anywhere' }}>
                     {s.locateError ?? (mac ? 'In Terminal, run: which sf  and paste what it prints.' : 'In PowerShell, run: (Get-Command sf).Source  and paste what it prints.')}
                   </span>
-                  <button type="button" onClick={() => act.rescanCli()} style={{ alignSelf: 'flex-start', border: 0, padding: 0, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
+                  <button type="button" onClick={() => act.rescanCli()} style={{ alignSelf: 'flex-start', border: 0, padding: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
                     Look again automatically
                   </button>
                 </form>
@@ -169,7 +169,7 @@ export function FirstRun() {
             </>
           )}
         </div>
-        <span style={{ fontSize: 12, color: t.text2 }}>mdivo-sf is free and open source. It is not made by or affiliated with Salesforce.</span>
+        <span style={{ fontSize: 11.5, color: t.text2 }}>mdivo-sf is free and open source. It is not made by or affiliated with Salesforce.</span>
       </div>
     </div>
   );

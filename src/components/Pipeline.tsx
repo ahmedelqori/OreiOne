@@ -24,7 +24,7 @@ import { ago, SearchField, Select, Tabs } from './Panels';
 import { AreaPicker, JobPanel, Results, useComparison } from './Release';
 import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner } from './ui';
 
-const small = { height: 28, padding: '0 12px', fontSize: 13 } as const;
+const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 const MAX_ROWS = 400;
 
 export interface Prefs {
@@ -307,7 +307,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
                   setUrl(e.target.value);
                   setRepo(null);
                 }}
-                style={{ ...fieldStyle(t), width: '100%', fontFamily: t.mono, fontSize: 13 }}
+                style={{ ...fieldStyle(t), width: '100%', fontFamily: t.mono, fontSize: 12.5 }}
               />
             </Labeled>
             <PrimaryButton type="submit" disabled={busy || !url.trim() || !!repo}>
@@ -346,7 +346,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
                 <div key={org} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 46, borderBottom: `1px solid ${t.divider}` }}>
                   <input type="checkbox" checked={!!stage} onChange={() => toggle(o)} aria-label={`Include ${o.name}`} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
                   <OrgTile org={o} size={32} />
-                  <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 600 }}>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</span>
                     <EnvTag org={o} />
                   </span>
@@ -413,11 +413,11 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
         const both = !!b && !!next && has(next.branch);
         return (
           <li key={x.org} style={{ display: 'flex', flex: '1 0 auto' }}>
-            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, borderRadius: t.cardRadius, border: t.paneBorder, background: t.headBg }}>
+            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, borderRadius: t.cardRadius, border: t.paneBorder, background: t.headFill }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <OrgTile org={o} size={38} />
                 <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</strong>
+                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</strong>
                   <EnvTag org={o} />
                 </span>
               </span>
@@ -454,7 +454,7 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
               )}
             </div>
             {next && (
-              <div style={{ flex: '0 0 116px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 6px', textAlign: 'center', fontSize: 12, color: t.text2 }}>
+              <div style={{ flex: '0 0 116px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 6px', textAlign: 'center', fontSize: 11.5, color: t.text2 }}>
                 <ArrowRight size={18} strokeWidth={2} aria-hidden />
                 {both && board && (
                   <>
@@ -507,7 +507,7 @@ function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
     <section aria-label="What differs" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>What differs</h2>
-        <span style={{ fontSize: 13, color: t.text2 }}>{board.differ.toLocaleString()} of {board.total.toLocaleString()} components</span>
+        <span style={{ fontSize: 12.5, color: t.text2 }}>{board.differ.toLocaleString()} of {board.total.toLocaleString()} components</span>
         <span style={{ flex: 1 }} />
         <SearchField value={find} onChange={setFind} placeholder="Find a component" width={200} />
         <Select label="Type" value={type} onChange={setType} options={[{ value: '', label: 'Every type' }, ...types.map((x) => ({ value: x, label: typeLabel(x) }))]} />
@@ -521,7 +521,7 @@ function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
           <div key={refKey(r)} role="row" style={{ ...grid, minHeight: 42, borderTop: `1px solid ${t.divider}` }}>
             <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span title={r.name} style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text' }}>{r.name}</span>
-              <span style={{ fontSize: 12, color: t.text2 }}>{typeLabel(r.type)}</span>
+              <span style={{ fontSize: 11.5, color: t.text2 }}>{typeLabel(r.type)}</span>
             </span>
             {stages.map((_, i) => cell(r, i))}
           </div>
@@ -602,7 +602,7 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
         {working && <Spinner size={13} />}
       </div>
       {working && (
-        <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 13 }}>
+        <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 12.5 }}>
           {side(org.name, save ? progress.source : progress.target)}
           {side(`${branch} branch`, save ? progress.target : progress.source)}
         </div>
@@ -645,7 +645,7 @@ function SaveDialog({ id, flow, provider, picks, onClose, onSaved }: { id: numbe
         </Toggle>
         {apart && (
           <Labeled label="New branch">
-            <input value={to} spellCheck={false} onChange={(e) => setTo(e.target.value)} style={{ ...field, fontFamily: t.mono, fontSize: 13 }} />
+            <input value={to} spellCheck={false} onChange={(e) => setTo(e.target.value)} style={{ ...field, fontFamily: t.mono, fontSize: 12.5 }} />
           </Labeled>
         )}
         {error !== null && <Note tone="red">{errorText(error)}</Note>}

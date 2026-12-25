@@ -1,4 +1,4 @@
-import { Boxes, Building2, FileJson, Link2, Plus, TriangleAlert, X } from 'lucide-react';
+import { FileJson, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDay, isLiveScratch, KINDS, plural, scratchDeleteBlock, slug } from '../lib/orgs';
 import { buildDefinition, chosen, EDITIONS, FEATURES, settingsCount, type EditionKey, type ScratchFile } from '../lib/scratch';
@@ -54,7 +54,7 @@ export function Footer({ children }: { children: ReactNode }) {
   const { t } = useUi();
   // Stays at the bottom of a tall dialog so its buttons are always in reach.
   return (
-    <div style={{ position: 'sticky', bottom: 0, zIndex: 1, display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16, padding: '12px 20px', background: t.dlgFootSticky, borderTop: t.dlgFootBorder }}>
+    <div style={{ position: 'sticky', bottom: 0, zIndex: 1, display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16, padding: '16px 24px', background: t.dlgFootSticky, borderTop: t.dlgFootBorder }}>
       {children}
     </div>
   );
@@ -63,7 +63,7 @@ export function Footer({ children }: { children: ReactNode }) {
 export function Note({ children }: { children: ReactNode }) {
   const { t } = useUi();
   return (
-    <div role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 13 }}>
+    <div role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon, marginTop: 1 }}>
         <TriangleAlert size={15} strokeWidth={2} />
       </span>
@@ -82,10 +82,10 @@ export function AddDialog() {
   const host = url.replace(/^https:\/\//, '') || 'your My Domain';
   // An earlier sign-in still holds the port: Continue stops it first.
   const stop = s.addStop && !!s.addError;
-  const envs: { key: AddEnv; title: string; desc: string; Icon: typeof Boxes }[] = [
-    { key: 'prod', title: 'Production', desc: 'Or a Developer Edition org', Icon: Building2 },
-    { key: 'sandbox', title: 'Sandbox', desc: 'UAT, SIT, dev and others', Icon: Boxes },
-    { key: 'custom', title: 'My Domain', desc: 'Your own sign-in address', Icon: Link2 },
+  const envs: { key: AddEnv; title: string; desc: string }[] = [
+    { key: 'prod', title: 'Production or Developer Edition', desc: 'login.salesforce.com' },
+    { key: 'sandbox', title: 'Sandbox', desc: 'test.salesforce.com' },
+    { key: 'custom', title: 'My Domain URL', desc: 'For orgs that use their own sign-in address' },
   ];
 
   return (
@@ -97,9 +97,9 @@ export function AddDialog() {
           if (s.addPhase === 'form') act.startLogin(stop);
         }}
       >
-        <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               Add a connection
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>Your password goes only to Salesforce. mdivo-sf never sees or stores it.</p>
@@ -107,34 +107,34 @@ export function AddDialog() {
 
           {s.addPhase === 'form' && (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span id="od-add-env" style={{ fontSize: 13, fontWeight: 600 }}>
-                  Where do you sign in?
-                </span>
-                <div role="radiogroup" aria-labelledby="od-add-env" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-                  {envs.map(({ key, title, desc, Icon }) => {
-                    const on = s.addEnv === key;
-                    const c = choice(on);
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => act.set({ addEnv: key, addError: null })}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: 12, borderRadius: t.cardRadius, border: c.border, boxShadow: on ? `inset 0 0 0 1px ${t.accent}` : 'none', background: c.background, color: t.text, textAlign: 'left' }}
-                      >
-                        <Icon size={18} strokeWidth={1.7} aria-hidden style={{ marginBottom: 6, color: on ? t.accentText : t.text2 }} />
-                        <span style={{ fontSize: 13, fontWeight: 600 }}>{title}</span>
-                        <span style={{ fontSize: 12, lineHeight: 1.35, color: t.text2 }}>{desc}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div role="radiogroup" aria-label="Where do you sign in?" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600 }}>Where do you sign in?</span>
+                {envs.map((e) => {
+                  const on = s.addEnv === e.key;
+                  const c = choice(on);
+                  return (
+                    <button
+                      key={e.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => act.set({ addEnv: e.key, addError: null })}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', borderRadius: t.cardRadius, border: c.border, background: c.background, color: t.text, textAlign: 'left' }}
+                    >
+                      <span aria-hidden style={{ flex: '0 0 auto', width: 18, height: 18, boxSizing: 'border-box', borderRadius: '50%', border: c.radioBorder, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: c.radioDot }} />
+                      </span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{e.title}</span>
+                        <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{e.desc}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               {s.addEnv === 'custom' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label htmlFor="od-domain" style={{ fontSize: 13, fontWeight: 600 }}>
+                  <label htmlFor="od-domain" style={{ fontSize: 12.5, fontWeight: 600 }}>
                     My Domain URL
                   </label>
                   <input
@@ -151,7 +151,7 @@ export function AddDialog() {
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label htmlFor="od-new-alias" style={{ fontSize: 13, fontWeight: 600 }}>
+                <label htmlFor="od-new-alias" style={{ fontSize: 12.5, fontWeight: 600 }}>
                   Name this connection
                 </label>
                 <input id="od-new-alias" type="text" value={s.addAlias} spellCheck={false} onChange={(e) => act.set({ addAlias: e.target.value })} placeholder="e.g. acme-uat" style={fieldStyle(t)} />
@@ -178,11 +178,6 @@ export function AddDialog() {
           )}
         </div>
         <Footer>
-          {s.addPhase === 'form' && (
-            <span title={host} style={{ flex: 1, minWidth: 0, alignSelf: 'center', fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              Opens {host}
-            </span>
-          )}
           <SecondaryButton onClick={close} style={{ flex }}>
             Cancel
           </SecondaryButton>
@@ -207,8 +202,8 @@ export function RemoveDialog() {
   const one = list.length === 1;
   return (
     <Modal onClose={close} labelledBy="od-dlg-title">
-      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {one ? `Remove ${list[0].name}?` : `Remove ${list.length} connections?`}
         </h2>
         <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>This signs you out on this computer only. The orgs themselves are not deleted, and you can add them again any time.</p>
@@ -278,8 +273,8 @@ export function DeleteScratchDialog() {
   const flex = t.dlgBtnFlex;
   return (
     <Modal onClose={close} labelledBy="od-dlg-title">
-      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere' }}>
+      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {one ? `Delete ${list[0].name}?` : `Delete ${list.length} scratch orgs?`}
         </h2>
         <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>
@@ -305,7 +300,7 @@ export function DeleteScratchDialog() {
           </CmdLine>
         )}
         {errors.length > 0 && (
-          <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: t.danger, overflowWrap: 'anywhere' }}>
+          <div role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5, color: t.danger, overflowWrap: 'anywhere' }}>
             {errors.map((e) => (
               <span key={e}>Couldn’t delete {e}</span>
             ))}
@@ -329,7 +324,7 @@ export function Field({ id, label, children, hint }: { id: string; label: string
   const { t } = useUi();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
+      <label htmlFor={id} style={{ fontSize: 12.5, fontWeight: 600 }}>
         {label}
       </label>
       {children}
@@ -391,9 +386,9 @@ export function ScratchDialog() {
           if (!creating) act.createScratch();
         }}
       >
-        <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+            <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               New scratch org
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>A fresh, temporary org made by your Dev Hub. Salesforce deletes it when it expires.</p>
@@ -456,7 +451,7 @@ export function ScratchDialog() {
                   <CmdLine>{line}</CmdLine>
                   <details style={{ fontSize: 12, color: t.text2 }}>
                     <summary style={{ cursor: 'pointer' }}>Definition file mdivo-sf will use</summary>
-                    <pre style={{ margin: '6px 0 0', padding: '8px 10px', borderRadius: 6, background: t.codeBg, color: t.text, fontFamily: t.mono, fontSize: 12, whiteSpace: 'pre-wrap', userSelect: 'text' }}>
+                    <pre style={{ margin: '6px 0 0', padding: '8px 10px', borderRadius: 6, background: t.codeBg, color: t.text, fontFamily: t.mono, fontSize: 11.5, whiteSpace: 'pre-wrap', userSelect: 'text' }}>
                       {JSON.stringify(buildDefinition(f.file, f.edition, f.features), null, 2)}
                     </pre>
                   </details>
@@ -545,7 +540,7 @@ export function DefinitionFields({
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 13, fontWeight: 600 }}>Definition file</span>
+        <span style={{ fontSize: 12.5, fontWeight: 600 }}>Definition file</span>
         <input
           ref={fileInput}
           id={`${id}-file`}
@@ -568,7 +563,7 @@ export function DefinitionFields({
                 Edition and features below come from the file. {nSettings ? `It also sets ${plural(nSettings, 'org setting', 'org settings')}.` : ''}
               </span>
             </span>
-            <SecondaryButton onClick={() => fileInput.current?.click()} style={{ height: 28, fontSize: 13 }}>
+            <SecondaryButton onClick={() => fileInput.current?.click()} style={{ height: 28, fontSize: 12.5 }}>
               Replace
             </SecondaryButton>
             <IconButton label={`Stop using ${f.file.name}`} onClick={() => onPatch({ file: null, features: [], edition: 'developer' })} style={{ width: 28, height: 28 }}>
@@ -588,12 +583,12 @@ export function DefinitionFields({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 600, flex: 1 }}>
             Features <span style={{ fontWeight: 500, color: t.text2 }}>{f.features.length ? `· ${f.features.length} chosen` : '· optional'}</span>
           </span>
           <label style={{ display: 'flex', alignItems: 'center', ...fieldStyle(t), width: 220, height: 28 }}>
             <span style={srOnly}>Search features</span>
-            <input type="search" value={f.query} onChange={(e) => onPatch({ query: e.target.value })} placeholder={`Search ${FEATURES.length} features`} spellCheck={false} style={{ flex: 1, minWidth: 0, border: 0, padding: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }} />
+            <input type="search" value={f.query} onChange={(e) => onPatch({ query: e.target.value })} placeholder={`Search ${FEATURES.length} features`} spellCheck={false} style={{ flex: 1, minWidth: 0, border: 0, padding: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }} />
           </label>
         </div>
         {f.features.length > 0 && (
@@ -611,7 +606,7 @@ export function DefinitionFields({
         <div role="group" aria-label="Features" style={{ maxHeight: 260, overflowY: 'auto', padding: '2px 10px', borderRadius: t.cardRadius, background: t.fieldBg, border: t.fieldBorder }}>
           {sections.map((g) => (
             <div key={g.key}>
-              <div style={{ padding: '10px 2px 4px', fontSize: 12, fontWeight: 600, color: t.text2 }}>{g.label}</div>
+              <div style={{ padding: '10px 2px 4px', fontSize: 11.5, fontWeight: 600, color: t.text2 }}>{g.label}</div>
               {g.items.map((x) => {
                 const entry = chosen(f.features, x.name);
                 return (
@@ -632,7 +627,7 @@ export function DefinitionFields({
               })}
             </div>
           ))}
-          {!shown.length && <div style={{ padding: '14px 2px', fontSize: 13, color: t.text2 }}>No listed feature matches. You can add it by name below.</div>}
+          {!shown.length && <div style={{ padding: '14px 2px', fontSize: 12.5, color: t.text2 }}>No listed feature matches. You can add it by name below.</div>}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <label htmlFor={`${id}-custom`} style={srOnly}>
@@ -693,7 +688,7 @@ export function AboutDialog() {
         {fact('Version', s.appVersion || '…')}
         {fact('Salesforce CLI', s.cli?.version || 'Not found')}
       </dl>
-      <p style={{ margin: 0, padding: '12px 20px 0', borderTop: `1px solid ${t.divider}`, fontSize: 12, lineHeight: 1.5, color: t.text2 }}>
+      <p style={{ margin: 0, padding: '12px 20px 0', borderTop: `1px solid ${t.divider}`, fontSize: 11.5, lineHeight: 1.5, color: t.text2 }}>
         © 2026 Ahmed EL Qori. Under the{' '}
         <button type="button" onClick={() => act.openUrl(LICENSE)} style={link}>
           Apache License 2.0

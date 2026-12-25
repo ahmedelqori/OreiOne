@@ -107,7 +107,7 @@ export function EditPanel({
               </Badge>
             )}
           </span>
-          <span title={file.path} style={{ fontFamily: t.mono, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span title={file.path} style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {file.path}
           </span>
         </span>
@@ -127,7 +127,7 @@ export function EditPanel({
                   onRead(conflict, false);
                   setConflict(null);
                 }}
-                style={{ height: 28, fontSize: 13 }}
+                style={{ height: 28, fontSize: 12.5 }}
               >
                 Use the file’s version
               </SecondaryButton>
@@ -136,7 +136,7 @@ export function EditPanel({
                   onRead(conflict, true);
                   setConflict(null);
                 }}
-                style={{ height: 28, fontSize: 13 }}
+                style={{ height: 28, fontSize: 12.5 }}
               >
                 Keep my edits
               </SecondaryButton>
@@ -171,7 +171,7 @@ export function EditPanel({
             <PrimaryButton onClick={() => void saveAndDeploy()} disabled={saving || !!canDeploy} title={canDeploy ?? `Saves it, then deploys this ${what} alone to ${org.name}`} style={{ height: 28 }}>
               {dirty ? 'Save and deploy…' : 'Deploy…'}
             </PrimaryButton>
-            <span className="od-bar-note od-bar-hide" style={{ fontSize: 13, color: t.text2 }}>
+            <span className="od-bar-note od-bar-hide" style={{ fontSize: 12.5, color: t.text2 }}>
               Deploys this {what} alone to {org.name}.
             </span>
             <span style={{ flex: 1 }} />

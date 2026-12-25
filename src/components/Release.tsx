@@ -29,7 +29,7 @@ import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, Spinner } from 
 
 /** How many rows the list draws; filters find the rest. */
 const MAX_ROWS = 600;
-const small = { height: 28, padding: '0 12px', fontSize: 13 } as const;
+const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 
 interface SavedList {
   name: string;
@@ -338,7 +338,7 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
             {!working && <Hint>{busy ? 'Wait for what’s running to finish.' : 'Comparing only reads, from both orgs. More areas take longer.'}</Hint>}
           </div>
           {working && to && (
-            <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 13 }}>
+            <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 12.5 }}>
               {([['source', from], ['target', to]] as const).map(([k, o]) => (
                 <span key={k} style={{ display: 'contents' }}>
                   <strong style={{ fontWeight: 600 }}>{o.name}</strong>
@@ -483,7 +483,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   const stateTab = (key: Filter['state'], label: string, n: number) => {
     const on = filter.state === key && !filter.pickedOnly;
     return (
-      <button key={key} type="button" aria-pressed={on} title={key === 'differ' ? 'New and changed' : STATE_WORDS[key].hint} onClick={() => set({ state: key, pickedOnly: false })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: on ? t.chipBg : 'transparent', color: on ? t.accentText : t.text2, fontSize: 13, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>
+      <button key={key} type="button" aria-pressed={on} title={key === 'differ' ? 'New and changed' : STATE_WORDS[key].hint} onClick={() => set({ state: key, pickedOnly: false })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: on ? t.chipBg : 'transparent', color: on ? t.accentText : t.text2, fontSize: 12.5, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>
         {label} <span style={{ fontVariantNumeric: 'tabular-nums' }}>{n.toLocaleString()}</span>
       </button>
     );
@@ -497,7 +497,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
         </IconButton>
         {stateTab('differ', 'Differ', counts.new + counts.changed)}
         {(['new', 'changed', 'targetOnly', 'same'] as ItemState[]).map((k) => stateTab(k, STATE_WORDS[k].label, counts[k]))}
-        <button type="button" aria-pressed={filter.pickedOnly} onClick={() => set({ pickedOnly: !filter.pickedOnly })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: filter.pickedOnly ? t.chipBg : 'transparent', color: filter.pickedOnly ? t.accentText : t.text2, fontSize: 13, fontWeight: filter.pickedOnly ? 600 : 400 }}>
+        <button type="button" aria-pressed={filter.pickedOnly} onClick={() => set({ pickedOnly: !filter.pickedOnly })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: filter.pickedOnly ? t.chipBg : 'transparent', color: filter.pickedOnly ? t.accentText : t.text2, fontSize: 12.5, fontWeight: filter.pickedOnly ? 600 : 400 }}>
           Ticked {total}
         </button>
         <span style={{ flex: 1 }} />
@@ -617,13 +617,13 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                   <input type="checkbox" aria-label={`${i.state === 'targetOnly' ? 'Delete' : saveDialog ? 'Save' : 'Release'} ${i.name}`} checked={picked.has(k)} disabled={i.state === 'same'} onClick={(e) => e.stopPropagation()} onChange={() => tick([k], !picked.has(k))} style={{ margin: 0, accentColor: i.state === 'targetOnly' ? t.danger : t.accent }} />
                   <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <span title={i.name} style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
-                    <span style={{ fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 11.5, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {typeLabel(i.type)}
                       {i.modifiedBy ? ` · ${i.modifiedBy}` : ''}
                       {i.modified ? `, ${ago(i.modified)}` : ''}
                     </span>
                   </span>
-                  <span style={{ flex: '0 0 auto', fontSize: 12, fontWeight: 600, color: tone(word.tone)[1] }} title={targetIsNewer(i) ? `Changed later in the target${i.targetModifiedBy ? `, by ${i.targetModifiedBy}` : ''}` : word.hint}>
+                  <span style={{ flex: '0 0 auto', fontSize: 11.5, fontWeight: 600, color: tone(word.tone)[1] }} title={targetIsNewer(i) ? `Changed later in the target${i.targetModifiedBy ? `, by ${i.targetModifiedBy}` : ''}` : word.hint}>
                     {targetIsNewer(i) ? 'Newer in target' : word.one}
                   </span>
                 </div>
@@ -687,7 +687,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
               ) : (
                 <>
                   {!scanned && (
-                    <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+                    <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
                       <Spinner size={11} />
                       Reading what’s ticked…
                     </span>
@@ -697,7 +697,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                   {found.map((c) => (
                     <Note key={c.text} tone={c.tone}>
                       {c.text}
-                      <span style={{ display: 'block', marginTop: 3, fontSize: 13 }}>
+                      <span style={{ display: 'block', marginTop: 3, fontSize: 12.5 }}>
                         <Names items={c.items} onPick={show} />
                       </span>
                       {c.items.length > 0 && c.items.every((i) => needs.some((n) => refKey(n.item) === refKey(i))) && (
@@ -709,7 +709,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                   ))}
                   {scanned && scanned.data.tests.length > 0 && (
                     <Section title="Tests that name what’s ticked" aside={String(scanned.data.tests.length)}>
-                      <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                      <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>
                         <Names items={scanned.data.tests.map((name) => ({ type: 'ApexClass', name }))} />
                       </span>
                     </Section>
@@ -748,7 +748,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: `1px solid ${t.divider}`, background: t.headBg }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: `1px solid ${t.divider}`, background: t.headFill }}>
         <span style={{ fontSize: 13 }}>
           {total ? (
             <>
@@ -760,7 +760,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
           )}
         </span>
         {total > 0 && found.length > 0 && (
-          <button type="button" className="od-act" onClick={() => setPanel('review')} style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: tone(found[0].tone)[1], fontSize: 13, fontWeight: 600 }}>
+          <button type="button" className="od-act" onClick={() => setPanel('review')} style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: tone(found[0].tone)[1], fontSize: 12.5, fontWeight: 600 }}>
             {found.length === 1 ? '1 thing to look at' : `${found.length} things to look at`}
           </button>
         )}
@@ -1022,7 +1022,7 @@ export function JobPanel({ job, now, verified, setJob, onUndo, actions }: { job:
           }
         />
       ) : (
-        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
           <Spinner size={12} />
           Asking Salesforce how it’s going…
         </span>

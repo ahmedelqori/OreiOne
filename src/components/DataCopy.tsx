@@ -129,7 +129,7 @@ export function CopyPanel({ visible, org, prefs, save }: { visible: boolean; org
 function Between({ from, to, toOrg }: { from: string; to: string; toOrg?: Org }) {
   const { t } = useUi();
   return (
-    <h2 style={{ margin: '0 0 -10px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 16, fontWeight: 600 }}>
+    <h2 style={{ margin: '0 0 -10px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 17, fontWeight: 600 }}>
       <span>{from}</span>
       <ArrowRight size={16} strokeWidth={2.2} role="img" aria-label="to" style={{ color: t.text2 }} />
       <span>{to}</span>
@@ -419,12 +419,12 @@ function RelatedPicker({ visible, org, object, picked, onToggle }: { visible: bo
         {isOpen && (
           <div role="group">
             {typeof below === 'string' ? (
-              <span style={{ display: 'block', padding: `4px 0 6px ${54 + level * 22}px`, fontSize: 13, color: t.text2 }}>{below === 'loading' ? 'Loading…' : `Couldn’t read ${r.object}.`}</span>
+              <span style={{ display: 'block', padding: `4px 0 6px ${54 + level * 22}px`, fontSize: 12.5, color: t.text2 }}>{below === 'loading' ? 'Loading…' : `Couldn’t read ${r.object}.`}</span>
             ) : below.length ? (
               // Going deep brings the long tail of related objects each time: only the usual ones show there.
               below.filter((b) => b.common || picked.has(childPath(path, b))).map((b) => row(b, path, level + 1))
             ) : (
-              <span style={{ display: 'block', padding: `4px 0 6px ${54 + level * 22}px`, fontSize: 13, color: t.text2 }}>No related records to copy.</span>
+              <span style={{ display: 'block', padding: `4px 0 6px ${54 + level * 22}px`, fontSize: 12.5, color: t.text2 }}>No related records to copy.</span>
             )}
           </div>
         )}
@@ -443,17 +443,17 @@ function RelatedPicker({ visible, org, object, picked, onToggle }: { visible: bo
         </div>
         <div role="tree" aria-label={`Records related to ${object}`} aria-multiselectable style={{ maxHeight: 300, overflowY: 'auto', padding: 6 }}>
           {info === 'error' ? (
-            <span style={{ display: 'block', padding: '8px 6px', fontSize: 13, color: t.text2 }}>Couldn’t read {object}’s related objects.</span>
+            <span style={{ display: 'block', padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>Couldn’t read {object}’s related objects.</span>
           ) : typeof top === 'string' ? (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 6px', fontSize: 13, color: t.text2 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>
               <Spinner size={11} /> Reading {object}’s related objects…
             </span>
           ) : (
             <>
               {shown.map((r) => row(r, '', 0))}
-              {!shown.length && <span style={{ display: 'block', padding: '8px 6px', fontSize: 13, color: t.text2 }}>{q ? `No related objects match “${search.trim()}”.` : 'No related records to copy.'}</span>}
+              {!shown.length && <span style={{ display: 'block', padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>{q ? `No related objects match “${search.trim()}”.` : 'No related records to copy.'}</span>}
               {rest > 0 && (
-                <button type="button" onClick={() => setMore(true)} style={{ margin: '4px 0 2px 32px', padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, cursor: 'pointer' }}>
+                <button type="button" onClick={() => setMore(true)} style={{ margin: '4px 0 2px 32px', padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, cursor: 'pointer' }}>
                   Show {rest.toLocaleString()} more
                 </button>
               )}
@@ -484,7 +484,7 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
         <Spinner size={14} />
         <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 14 }}>{checking ? 'Checking what would be copied' : `Copying to ${s.toName}`}</strong>
-          <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{copyPhaseText(s)}</span>
+          <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{copyPhaseText(s)}</span>
         </span>
         {!checking && <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>}
         <SecondaryButton
@@ -493,7 +493,7 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
             onStop();
           }}
           disabled={stopping}
-          style={{ height: 28, fontSize: 13 }}
+          style={{ height: 28, fontSize: 12.5 }}
         >
           <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
           {stopping ? 'Stopping…' : 'Stop'}
@@ -568,7 +568,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
         </Note>
       )}
       <div role="table" aria-label="What would be copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: CHECKED_COLUMNS, gap: 18, alignItems: 'center', padding: '8px 12px', fontSize: 12, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: CHECKED_COLUMNS, gap: 18, alignItems: 'center', padding: '8px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader">Add new</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
@@ -580,7 +580,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
               <button
                 type="button"
                 onClick={() => setChoices((c) => ({ ...c, ...Object.fromEntries(s.objects.filter(canUpdate).map((o) => [o.name, { copy: !!c[o.name]?.copy, update: !allUpdates }])) }))}
-                style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}
               >
                 {allUpdates ? 'None' : 'All'}
               </button>
@@ -596,7 +596,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
               <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <span style={{ overflowWrap: 'anywhere' }}>
                   <strong style={{ fontWeight: 600 }}>{o.label}</strong>
-                  {o.label !== o.name && <span style={{ marginLeft: 6, fontSize: 12, color: t.text2 }}>{o.name}</span>}
+                  {o.label !== o.name && <span style={{ marginLeft: 6, fontSize: 11.5, color: t.text2 }}>{o.name}</span>}
                 </span>
                 {copyNotes(o, s.toName).map((n) => (
                   <span key={n.text} style={{ fontSize: 12, lineHeight: 1.4, color: n.tone === 'red' ? t.danger : n.tone === 'amber' ? tone('amber')[1] : t.text2, overflowWrap: 'anywhere' }}>
@@ -624,7 +624,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
                       <input type="checkbox" aria-label={`Update ${o.label} records that differ`} checked={!!c?.update} onChange={() => set(o.name, { update: !c?.update })} style={box} />
                       <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{o.differs.toLocaleString()}</strong>
                     </label>
-                    <span title={o.fields.map((f) => `${f.label || f.name}: ${f.count.toLocaleString()}`).join('\n')} style={{ paddingLeft: 21, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span title={o.fields.map((f) => `${f.label || f.name}: ${f.count.toLocaleString()}`).join('\n')} style={{ paddingLeft: 21, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {top.map((f) => `${f.label || f.name} ${f.count.toLocaleString()}`).join(' · ')}
                       {o.fields.length > top.length ? ` · +${o.fields.length - top.length}` : ''}
                     </span>
@@ -773,7 +773,7 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
       <div role="table" aria-label="What was copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 12, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={right}>
             Added

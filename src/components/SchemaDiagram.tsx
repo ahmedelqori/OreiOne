@@ -668,7 +668,7 @@ export function SchemaDiagram({
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 8px 18px', borderBottom: `1px solid ${t.divider}` }}>
-        <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 13, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} aria-live="polite">
+        <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} aria-live="polite">
           {names.length ? (
             <>
               <strong style={{ color: t.text, fontWeight: 600 }}>{plural(names.length, 'object', 'objects')}</strong>
@@ -683,12 +683,12 @@ export function SchemaDiagram({
         <Select label="Fields on each card" value={prefs.fields} options={FIELDS_MODES} onChange={(fields) => changePrefs({ fields })} width={132} />
         <label
           title="Owner, Created By and Last Modified By. Most objects have them, so they tie every card to User."
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: t.text2, whiteSpace: 'nowrap' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap' }}
         >
           <input type="checkbox" checked={prefs.system} onChange={() => changePrefs({ system: !prefs.system })} style={{ width: 13, height: 13, margin: 0, accentColor: t.accent }} />
           System lookups
         </label>
-        <SecondaryButton onClick={() => tidy(true)} disabled={cards.length < 2} title="Lay the cards out again" style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
+        <SecondaryButton onClick={() => tidy(true)} disabled={cards.length < 2} title="Lay the cards out again" style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
           <RotateCcw size={13} strokeWidth={2} aria-hidden />
           Tidy up
         </SecondaryButton>
@@ -1056,7 +1056,7 @@ function CardToolbar({
   };
   list('Objects it looks up to', related.parents);
   list('Objects that look up to it', related.children);
-  const btn: CSSProperties = { height: 28, padding: '0 10px', fontSize: 13, border: 0, background: 'transparent', boxShadow: 'none' };
+  const btn: CSSProperties = { height: 28, padding: '0 10px', fontSize: 12.5, border: 0, background: 'transparent', boxShadow: 'none' };
   return (
     <div
       ref={bar}
@@ -1118,11 +1118,11 @@ function Empty({ starters, onAdd }: { starters: Starter[]; onAdd: (names: string
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxWidth: 560, pointerEvents: 'auto' }}>
           {starters.map((s, i) =>
             i === 0 ? (
-              <PrimaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 13 }}>
+              <PrimaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 12.5 }}>
                 {s.label}
               </PrimaryButton>
             ) : (
-              <SecondaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 13 }}>
+              <SecondaryButton key={s.label} onClick={() => onAdd(s.names)} style={{ height: 28, padding: '0 14px', fontSize: 12.5 }}>
                 {s.label}
               </SecondaryButton>
             ),

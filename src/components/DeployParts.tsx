@@ -172,9 +172,9 @@ export function Picker({
                   <TriBox state={state} label={`Pick every ${n.name}`} onChange={(on) => pickType(n, on)} disabled={n.loading} />
                   <button type="button" onClick={() => toggleOpen(n.name)} title={n.name} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6, padding: '6px 0', border: 0, background: 'transparent', color: t.text, textAlign: 'left' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{typeLabel(n.name)}</span>
-                    {typeLabel(n.name) !== n.name && <span style={{ flex: '0 1 auto', minWidth: 0, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.name}</span>}
+                    {typeLabel(n.name) !== n.name && <span style={{ flex: '0 1 auto', minWidth: 0, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.name}</span>}
                   </button>
-                  {count && <span style={{ flex: '0 0 auto', fontSize: 12, fontWeight: pickedHere.length ? 700 : 400, color: pickedHere.length ? t.accentText : t.text2, fontVariantNumeric: 'tabular-nums' }}>{count}</span>}
+                  {count && <span style={{ flex: '0 0 auto', fontSize: 11.5, fontWeight: pickedHere.length ? 700 : 400, color: pickedHere.length ? t.accentText : t.text2, fontVariantNumeric: 'tabular-nums' }}>{count}</span>}
                 </div>
                 {isOpen && (
                   <div role="group">
@@ -183,12 +183,12 @@ export function Picker({
                         <RunError error={n.error} org={org} />
                       </div>
                     ) : !members ? (
-                      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 8px 36px', fontSize: 13, color: t.text2 }}>
+                      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 8px 36px', fontSize: 12.5, color: t.text2 }}>
                         <Spinner size={11} />
                         Reading {typeLabel(n.name).toLowerCase()}…
                       </span>
                     ) : !members.length ? (
-                      <span style={{ display: 'block', padding: '8px 10px 8px 36px', fontSize: 13, color: t.text2 }}>None here.</span>
+                      <span style={{ display: 'block', padding: '8px 10px 8px 36px', fontSize: 12.5, color: t.text2 }}>None here.</span>
                     ) : (
                       <>
                         {members.slice(0, MAX_SHOWN).map((m) => {
@@ -197,13 +197,13 @@ export function Picker({
                           return (
                             <label key={m.name} role="treeitem" aria-selected={on} className="od-row" style={{ ...rowStyle, minHeight: 30, paddingLeft: 34, cursor: 'default' }} title={m.modified ? `Changed ${stamp(m.modified)}${m.modifiedBy ? ` by ${m.modifiedBy}` : ''}` : undefined}>
                               <input type="checkbox" checked={on} onChange={() => onChange((p) => setPicked(p, n.name, [m.name], !on, known))} style={{ margin: 0, accentColor: t.accent }} />
-                              <span style={{ flex: 1, minWidth: 0, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</span>
+                              <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</span>
                               {installed && (
                                 <Badge tone="gray" title="From an installed package: deploys can’t change it">
                                   Package
                                 </Badge>
                               )}
-                              {m.modified && <span style={{ flex: '0 0 auto', fontSize: 12, color: t.text2 }}>{ago(m.modified)}</span>}
+                              {m.modified && <span style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2 }}>{ago(m.modified)}</span>}
                               {onEdit && EDITABLE.includes(n.name) && (
                                 <IconButton label={`Edit ${m.name}`} onClick={() => onEdit(n.name, m.name)} disabled={!!editing} style={{ width: 24, height: 24, margin: '-2px -4px -2px 0' }}>
                                   {editing === m.name ? <Spinner size={11} /> : <Pencil size={13} strokeWidth={2} />}
@@ -248,7 +248,7 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
     <div role="listbox" aria-label="Compared files" style={{ display: 'flex', flexDirection: 'column' }}>
       {groups.map((g) => (
         <div key={g.s} role="group" aria-label={stateLabel(g.s, dir)}>
-          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 12, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
             {stateLabel(g.s, dir)}
             <span style={{ fontWeight: 400 }}>{g.list.length}</span>
           </div>
@@ -259,8 +259,8 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
               <button key={i} type="button" role="option" aria-selected={on} className="od-row" data-state={on ? 'on' : undefined} onClick={() => onPick(i)} title={f.path} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '6px 10px', border: 0, borderBottom: `1px solid ${t.divider}`, background: on ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
                 <FileIcon state={f.state} dir={dir} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.path.slice(slash + 1)}</span>
-                  <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left' }}>{slash > 0 ? f.path.slice(0, slash) : ' '}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.path.slice(slash + 1)}</span>
+                  <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left' }}>{slash > 0 ? f.path.slice(0, slash) : ' '}</span>
                 </span>
               </button>
             );
@@ -335,8 +335,8 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, minWidth: 0 }}>
       <FileIcon state={file.state} dir={dir} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>{file.path}</strong>
-        <span style={{ fontSize: 12, color: t.text2 }}>
+        <strong style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>{file.path}</strong>
+        <span style={{ fontSize: 11.5, color: t.text2 }}>
           {names ? `${file.type} ${file.name}` : `${stateHint(file.state, dir)}${file.type && file.name ? ` · ${file.type} ${file.name}` : ''}`}
         </span>
       </span>
@@ -355,7 +355,7 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
 
   let body: ReactNode;
   if (error !== null && error !== undefined) body = <div style={{ padding: 12 }}><RunError error={error} org={org} /></div>;
-  else if (loading || !sides) body = <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 13, color: t.text2 }}><Spinner size={12} />Reading the file…</span>;
+  else if (loading || !sides) body = <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}><Spinner size={12} />Reading the file…</span>;
   else if (sides.binary) body = <Placeholder>A binary file, like an image or a zip: it can’t be shown as text. {file.state === 'same' ? 'Both copies are the same.' : 'The copies differ.'}</Placeholder>;
   else if (sides.tooLarge) body = <Placeholder>This file is over 2 MB, too big to show here.</Placeholder>;
   else if (diff?.sameText && file.state !== 'same' && sides.project !== null && sides.org !== null) body = <Placeholder>The same text: only line endings, a byte order mark or the last line break differ.</Placeholder>;
@@ -386,7 +386,7 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
               return (
                 <tr key={key}>
                   <td colSpan={4} style={{ padding: 0 }}>
-                    <button type="button" className="od-act" onClick={() => setOpen((p) => new Set(p).add(fold.idx))} style={{ display: 'block', width: '100%', height: 24, border: 0, borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}`, background: t.codeBg, color: t.accentText, fontSize: 12, fontFamily: 'inherit', textAlign: 'left', paddingLeft: 12 }}>
+                    <button type="button" className="od-act" onClick={() => setOpen((p) => new Set(p).add(fold.idx))} style={{ display: 'block', width: '100%', height: 24, border: 0, borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}`, background: t.codeBg, color: t.accentText, fontSize: 11.5, fontFamily: 'inherit', textAlign: 'left', paddingLeft: 12 }}>
                       Show {fold.count.toLocaleString()} unchanged {fold.count === 1 ? 'line' : 'lines'}
                     </button>
                   </td>
@@ -445,7 +445,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
   // Salesforce fails a deploy on coverage alone without an error message.
   const coverageOnly = finished && info.status === 'Failed' && !info.failures.length && !info.testFailures.length && info.coverageWarnings.length > 0;
   const listStyle: CSSProperties = { display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' };
-  const itemStyle = (i: number): CSSProperties => ({ display: 'flex', flexDirection: 'column', gap: 3, padding: '8px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 13, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' });
+  const itemStyle = (i: number): CSSProperties => ({ display: 'flex', flexDirection: 'column', gap: 3, padding: '8px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 12.5, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {(info.errorMessage || coverageOnly) && (
@@ -454,7 +454,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
         </div>
       )}
       {finished && detailsLoading && (
-        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
           <Spinner size={12} />
           Reading the results…
         </span>
@@ -466,7 +466,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
               <div key={i} style={itemStyle(i)}>
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <strong style={{ fontWeight: 600 }}>{f.name || f.file}</strong>
-                  <span style={{ fontSize: 12, color: t.text2 }}>
+                  <span style={{ fontSize: 11.5, color: t.text2 }}>
                     {f.type}
                     {f.file ? ` · ${f.file}` : ''}
                     {f.line !== null ? `:${f.line}${f.column !== null ? `:${f.column}` : ''}` : ''}
@@ -486,7 +486,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
               <div key={i} style={itemStyle(i)}>
                 <strong style={{ fontWeight: 600 }}>{f.name ? `${f.name}.${f.method}` : f.method}</strong>
                 <span style={{ color: redFg, overflowWrap: 'anywhere' }}>{f.message}</span>
-                {f.stack && <code style={{ fontFamily: t.mono, fontSize: 12, color: t.text2, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{f.stack}</code>}
+                {f.stack && <code style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text2, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{f.stack}</code>}
               </div>
             ))}
           </div>
@@ -510,13 +510,13 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
             {(showAll ? info.successes : info.successes.slice(0, 12)).map((c, i) => (
               <div key={i} style={{ ...itemStyle(i), flexDirection: 'row', alignItems: 'baseline', gap: 8, padding: '6px 12px' }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  <strong style={{ fontWeight: 600 }}>{c.name}</strong> <span style={{ fontSize: 12, color: t.text2 }}>{c.type}</span>
+                  <strong style={{ fontWeight: 600 }}>{c.name}</strong> <span style={{ fontSize: 11.5, color: t.text2 }}>{c.type}</span>
                 </span>
-                <span style={{ fontSize: 12, color: t.text2 }}>{c.created ? 'New' : c.deleted ? 'Deleted' : c.changed ? 'Changed' : 'No change'}</span>
+                <span style={{ fontSize: 11.5, color: t.text2 }}>{c.created ? 'New' : c.deleted ? 'Deleted' : c.changed ? 'Changed' : 'No change'}</span>
               </div>
             ))}
             {info.successes.length > 12 && !showAll && (
-              <button type="button" className="od-act" onClick={() => setShowAll(true)} style={{ height: 28, border: 0, borderTop: `1px solid ${t.divider}`, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
+              <button type="button" className="od-act" onClick={() => setShowAll(true)} style={{ height: 28, border: 0, borderTop: `1px solid ${t.divider}`, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
                 Show all {info.successes.length.toLocaleString()}
               </button>
             )}
@@ -547,17 +547,17 @@ export function DeployHeadline({ info, now, actions, ahead }: { info: DeployInfo
         <StatusIcon status={info.status} size={20} />
         <strong style={{ fontSize: 15 }}>{deployStatusText(info.status, info.checkOnly)}</strong>
         <Badge tone={deployTone(info.status)}>{info.checkOnly ? 'Validation' : 'Deploy'}</Badge>
-        {took !== null && Number.isFinite(took) && <span style={{ fontSize: 13, color: t.text2 }}>{finished ? `took ${clock(took)}` : waiting ? `waiting ${clock(took)}` : clock(took)}</span>}
+        {took !== null && Number.isFinite(took) && <span style={{ fontSize: 12.5, color: t.text2 }}>{finished ? `took ${clock(took)}` : waiting ? `waiting ${clock(took)}` : clock(took)}</span>}
         <span style={{ flex: 1 }} />
         {actions}
       </div>
       {finished ? (
-        progress && <span style={{ fontSize: 13, color: t.text2 }}>{progress}</span>
+        progress && <span style={{ fontSize: 12.5, color: t.text2 }}>{progress}</span>
       ) : waiting ? (
         <QueueNote ahead={ahead} />
       ) : (
         <>
-          {info.stateDetail && <span style={{ fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>{info.stateDetail}</span>}
+          {info.stateDetail && <span style={{ fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>{info.stateDetail}</span>}
           <DeployRings info={info} />
         </>
       )}
@@ -639,11 +639,11 @@ function ProgressRing({ label, total, ok, errors, okWord, errorWord, none, notYe
         </svg>
         <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.15 }}>
           <strong style={{ fontSize: counted && done >= 10_000 ? 16 : 20, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{counted ? done.toLocaleString() : '–'}</strong>
-          {counted && <span style={{ fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>of {total.toLocaleString()}</span>}
+          {counted && <span style={{ fontSize: 11.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>of {total.toLocaleString()}</span>}
         </span>
       </span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: stacked ? 'center' : 'flex-start', gap: 3, minWidth: 0, fontSize: 13 }}>
-        <strong style={{ fontSize: 13, fontWeight: 600 }}>{label}</strong>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: stacked ? 'center' : 'flex-start', gap: 3, minWidth: 0, fontSize: 12.5 }}>
+        <strong style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</strong>
         {counted ? (
           <>
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -669,8 +669,8 @@ function QueueNote({ ahead }: { ahead?: number }) {
         ? 'Nothing sent before it is still running, so it should start in a moment.'
         : `${ahead.toLocaleString()} ${ahead === 1 ? 'deployment' : 'deployments'} sent before it ${ahead === 1 ? 'is' : 'are'} still running or waiting.`;
   return (
-    <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '12px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, fontSize: 13, lineHeight: 1.5 }}>
-      <strong style={{ fontSize: 13, fontWeight: 600 }}>Waiting in the queue</strong>
+    <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '12px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, fontSize: 12.5, lineHeight: 1.5 }}>
+      <strong style={{ fontSize: 13.5, fontWeight: 600 }}>Waiting in the queue</strong>
       <span style={{ color: t.text2 }}>Salesforce runs one deployment at a time in an org. {line}</span>
     </div>
   );
@@ -698,8 +698,8 @@ export function RetrieveDetails({ result }: { result: RetrieveResult }) {
         <Section title="Couldn’t retrieve" aside={String(failed.length)}>
           <div style={listStyle}>
             {failed.map((f, i) => (
-              <div key={i} style={{ padding: '7px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 13, lineHeight: 1.45 }}>
-                <strong style={{ fontWeight: 600 }}>{f.name}</strong> <span style={{ fontSize: 12, color: t.text2 }}>{f.type}</span>
+              <div key={i} style={{ padding: '7px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 12.5, lineHeight: 1.45 }}>
+                <strong style={{ fontWeight: 600 }}>{f.name}</strong> <span style={{ fontSize: 11.5, color: t.text2 }}>{f.type}</span>
                 <div style={{ color: tone('red')[1], overflowWrap: 'anywhere' }}>{f.problem}</div>
               </div>
             ))}
@@ -708,16 +708,16 @@ export function RetrieveDetails({ result }: { result: RetrieveResult }) {
       )}
       {result.missing.length > 0 && (
         <Section title="Not in the org" aside={String(result.missing.length)}>
-          <span style={{ fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{result.missing.map((m) => `${m.name} (${m.type})`).join(', ')}</span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>{result.missing.map((m) => `${m.name} (${m.type})`).join(', ')}</span>
         </Section>
       )}
       {groups.map((g) => (
         <Section key={g.s} title={label[g.s] ?? g.s} aside={`${g.list.length.toLocaleString()} ${g.list.length === 1 ? 'file' : 'files'}`}>
           <div style={listStyle}>
             {g.list.slice(0, 300).map((f, i) => (
-              <div key={i} title={f.path} style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '6px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 13 }}>
+              <div key={i} title={f.path} style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '6px 12px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 12.5 }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', userSelect: 'text', WebkitUserSelect: 'text' }}>{f.path || f.name}</span>
-                <span style={{ flex: '0 0 auto', fontSize: 12, color: t.text2 }}>{f.type}</span>
+                <span style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2 }}>{f.type}</span>
               </div>
             ))}
             {g.list.length > 300 && <div style={{ padding: '6px 12px', borderTop: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>And {(g.list.length - 300).toLocaleString()} more.</div>}
@@ -726,7 +726,7 @@ export function RetrieveDetails({ result }: { result: RetrieveResult }) {
       ))}
       {result.notes.length > 0 && (
         <Section title="Notes from Salesforce">
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>
             {result.notes.map((n, i) => (
               <li key={i}>{n}</li>
             ))}
@@ -781,12 +781,12 @@ export function ProjectError({ error, org, project, onIgnored, onRetry }: { erro
       .then((b) => b.analyzerOpenFile(project, shown, true))
       .catch((e) => setFailed(e));
   };
-  const small = { height: 28, padding: '0 12px', fontSize: 13 } as const;
+  const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <ErrorAlert>
         <strong style={{ display: 'block', fontWeight: 600 }}>sf can’t read {name}</strong>
-        <span style={{ display: 'block', margin: '2px 0 6px', fontFamily: t.mono, fontSize: 12 }}>{shown}</span>
+        <span style={{ display: 'block', margin: '2px 0 6px', fontFamily: t.mono, fontSize: 11.5 }}>{shown}</span>
         {why} Every deploy and retrieve in this project stops at it until it’s moved or ignored.
       </ErrorAlert>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

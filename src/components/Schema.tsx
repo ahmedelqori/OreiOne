@@ -3,7 +3,7 @@
 // it is shown, and kept for the session; Refresh reads it again. The Diagram view
 // draws objects picked in the list as cards, with their lookups as lines.
 
-import { Network, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Copy, List, RefreshCw, Search, Table2, Workflow, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Copy, List, RefreshCw, Search, Table2, Workflow, X } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { plural } from '../lib/orgs';
 import {
@@ -44,7 +44,7 @@ import { LinkButton } from './OrgInfoParts';
 import { NoConnection, PageShell, Placeholder, RunError, useCopy, useFindShortcut, useRemembered } from './Page';
 import { Badge, Select, Tabs } from './Panels';
 import { SchemaDiagram, type DiagramPrefs, type SavedDiagram, type Starter } from './SchemaDiagram';
-import { EmptyState, IconButton, SecondaryButton, Spinner, srOnly } from './ui';
+import { IconButton, SecondaryButton, Spinner, srOnly } from './ui';
 
 type Load<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'error'; error: unknown };
 type Tab = 'fields' | 'relationships' | 'types';
@@ -285,7 +285,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
             aria-pressed={prefs.view === b.key}
             title={b.title}
             onClick={() => setView(b.key)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 12px 0 10px', border: 0, borderRadius: t.segItemRadius, fontSize: 13, ...seg(prefs.view === b.key) }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 28, padding: '0 12px 0 10px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(prefs.view === b.key) }}
           >
             <b.Icon size={13} strokeWidth={2.2} aria-hidden />
             {b.label}
@@ -297,7 +297,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
           { on: !tooling, label: 'Data', title: 'Objects that hold records, like accounts and contacts' },
           { on: tooling, label: 'Tooling API', title: 'Metadata objects, like Apex classes, flows and fields' },
         ].map((b, i) => (
-          <button key={b.label} type="button" aria-pressed={b.on} title={b.title} onClick={() => savePrefs({ tooling: i === 1 })} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 13, ...seg(b.on) }}>
+          <button key={b.label} type="button" aria-pressed={b.on} title={b.title} onClick={() => savePrefs({ tooling: i === 1 })} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(b.on) }}>
             {b.label}
           </button>
         ))}
@@ -418,20 +418,22 @@ export function SchemaView({ visible }: { visible: boolean }) {
 
 /** The right side before an object is picked. */
 function Start({ tooling, names, onPick }: { tooling: boolean; names: string[]; onPick: (n: string) => void }) {
+  const { t } = useUi();
   const have = new Set(names.map(lower));
   const common = (tooling ? COMMON.tooling : COMMON.data).filter((n) => have.has(lower(n)));
   return (
-    <EmptyState
-      Icon={Network}
-      title="Pick an object to see its fields"
-      action={common.map((n) => (
-        <SecondaryButton key={n} onClick={() => onPick(n)}>
-          {n}
-        </SecondaryButton>
-      ))}
-    >
-      You’ll also see how it relates to other objects and what you can do with its records.
-    </EmptyState>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '14px 16px', textAlign: 'left' }}>
+      <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Pick an object to see its fields, how it relates to other objects and what you can do with its records.</span>
+      {common.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 560 }}>
+          {common.map((n) => (
+            <SecondaryButton key={n} onClick={() => onPick(n)} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+              {n}
+            </SecondaryButton>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -460,7 +462,7 @@ function ListSearch({ value, onChange, placeholder, label, inputRef, onKeyDown, 
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
-        style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }}
+        style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }}
       />
       {value && (
         <button type="button" className="od-act" aria-label="Clear search" title="Clear search (Esc)" onClick={() => onChange('')} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, padding: 0, border: 0, borderRadius: 4, background: 'transparent', color: t.text2 }}>
@@ -473,7 +475,7 @@ function ListSearch({ value, onChange, placeholder, label, inputRef, onKeyDown, 
 
 function PaneNote({ children, tone }: { children: ReactNode; tone?: 'error' }) {
   const { t } = useUi();
-  return <div style={{ padding: '10px 16px', fontSize: 13, lineHeight: 1.45, color: tone === 'error' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{children}</div>;
+  return <div style={{ padding: '10px 16px', fontSize: 12.5, lineHeight: 1.45, color: tone === 'error' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{children}</div>;
 }
 
 function ObjectList({
@@ -552,8 +554,8 @@ function ObjectList({
   return (
     <>
       <div style={{ padding: '12px 16px 8px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <strong style={{ fontSize: 13 }}>{tooling ? 'Tooling API objects' : 'Objects'}</strong>
-        <span style={{ fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
+        <strong style={{ fontSize: 12.5 }}>{tooling ? 'Tooling API objects' : 'Objects'}</strong>
+        <span style={{ fontSize: 11.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 12px 8px' }}>
         <ListSearch
@@ -620,7 +622,7 @@ function ObjectList({
           <>
             <PaneNote tone="error">{errorText(load.error)}</PaneNote>
             <div style={{ padding: '0 16px' }}>
-              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 13 }}>
+              <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 12.5 }}>
                 Try again
               </SecondaryButton>
             </div>
@@ -688,7 +690,7 @@ function ObjectRow({ name, label, note, on, checked, onPick }: { name: string; l
         </span>
       )}
       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label ?? name}</span>
-      {note && <span style={{ flex: '0 0 auto', fontSize: 11, color: t.text2 }}>{note}</span>}
+      {note && <span style={{ flex: '0 0 auto', fontSize: 10.5, color: t.text2 }}>{note}</span>}
     </div>
   );
 }
@@ -770,7 +772,7 @@ function ObjectPanel({
           <SecondaryButton
             onClick={onDiagram}
             title={inDiagram ? 'Shows the diagram, where this object already is' : 'Adds this object to the diagram and shows it'}
-            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 13 }}
+            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}
           >
             <Workflow size={14} strokeWidth={2} aria-hidden />
             {inDiagram ? 'Show in diagram' : 'Add to diagram'}
@@ -779,7 +781,7 @@ function ObjectPanel({
             onClick={query}
             disabled={!info || info.queryable === false}
             title={info?.queryable === false ? 'Salesforce doesn’t let you query this object' : 'Opens the Query page with a SELECT of these fields. It runs when you press Run.'}
-            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 13 }}
+            style={{ flex: '0 0 auto', height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}
           >
             <Table2 size={14} strokeWidth={2} aria-hidden />
             {queryLabel}
@@ -801,7 +803,7 @@ function ObjectPanel({
           <div style={{ alignSelf: 'stretch' }}>
             <RunError error={load.error} org={org} />
           </div>
-          <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 13 }}>
+          <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 12.5 }}>
             Try again
           </SecondaryButton>
         </div>
@@ -880,8 +882,8 @@ function Fact({ label, children, title }: { label: string; children: ReactNode; 
   const { t } = useUi();
   return (
     <div title={title} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <dt style={{ fontSize: 12, color: t.text2 }}>{label}</dt>
-      <dd style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 4px', fontSize: 13, fontWeight: 500, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{children}</dd>
+      <dt style={{ fontSize: 11.5, color: t.text2 }}>{label}</dt>
+      <dd style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 4px', fontSize: 12.5, fontWeight: 500, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{children}</dd>
     </div>
   );
 }
@@ -1059,7 +1061,7 @@ function FieldsTab({
         </span>
         {picked.size > 0 && (
           <>
-            <SecondaryButton onClick={() => onCopyNames(info.fields.filter((f) => picked.has(f.name)).map((f) => f.name))} title="Copy the selected API names as a comma list, for a SELECT" style={{ flex: '0 0 auto', height: 28, padding: '0 10px', fontSize: 13 }}>
+            <SecondaryButton onClick={() => onCopyNames(info.fields.filter((f) => picked.has(f.name)).map((f) => f.name))} title="Copy the selected API names as a comma list, for a SELECT" style={{ flex: '0 0 auto', height: 28, padding: '0 10px', fontSize: 12.5 }}>
               <Copy size={13} strokeWidth={2} aria-hidden />
               Copy names
             </SecondaryButton>
@@ -1073,7 +1075,7 @@ function FieldsTab({
         {!shown.length ? (
           <Placeholder>{search.trim() ? `No fields match “${search.trim()}”.` : 'No fields of this kind.'}</Placeholder>
         ) : (
-          <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 13 }}>
+          <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 12.5 }}>
             <colgroup>
               <col style={{ width: 36 }} />
               <col style={{ width: '25%' }} />
@@ -1202,7 +1204,7 @@ function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onO
   const path = f.relationshipName && to.length ? parentPath(f.relationshipName, to) : null;
   const master = isMasterDetail(f);
   const block: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 5 };
-  const blockTitle: CSSProperties = { fontSize: 12, color: t.text2 };
+  const blockTitle: CSSProperties = { fontSize: 11.5, color: t.text2 };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '10px 18px 14px 56px', cursor: 'auto' }} onClick={(e) => e.stopPropagation()}>
       <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px 18px' }}>
@@ -1240,7 +1242,7 @@ function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onO
       {f.inlineHelpText && (
         <div style={block}>
           <span style={blockTitle}>Help text</span>
-          <span style={{ fontSize: 13, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text', overflowWrap: 'anywhere' }}>{f.inlineHelpText}</span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text', overflowWrap: 'anywhere' }}>{f.inlineHelpText}</span>
         </div>
       )}
       {f.calculatedFormula && (
@@ -1258,14 +1260,14 @@ function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onO
             {plural(values.length, 'value', 'values')}
             <CopyButton onClick={() => copy(values.map((v) => v.value).join('\n'), plural(values.length, 'value', 'values'))} label="Copy the values" />
           </span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '2px 18px', fontSize: 13 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '2px 18px', fontSize: 12.5 }}>
             {values.slice(0, SHOW_VALUES).map((v) => (
               <span key={v.value} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, userSelect: 'text', WebkitUserSelect: 'text' }}>
                 <code style={{ fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }} title={v.value}>
                   {v.value}
                 </code>
                 {v.label !== v.value && <span style={{ color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }} title={v.label}>{v.label}</span>}
-                {v.isDefault && <Badge tone="slate" style={{ height: 16, padding: '0 5px', fontSize: 11, fontWeight: 600 }}>Default</Badge>}
+                {v.isDefault && <Badge tone="slate" style={{ height: 16, padding: '0 5px', fontSize: 10.5, fontWeight: 600 }}>Default</Badge>}
               </span>
             ))}
           </div>
@@ -1287,7 +1289,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
   const th: CSSProperties = { padding: '0 10px', height: 28, background: solid(t.headBg), borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: t.text2, whiteSpace: 'nowrap' };
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
-  const table: CSSProperties = { borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 13, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' };
+  const table: CSSProperties = { borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, tableLayout: 'fixed', fontSize: 12.5, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' };
   const searching = !!search.trim();
 
   return (
@@ -1358,7 +1360,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
               </tbody>
             </table>
           ) : (
-            <span style={{ fontSize: 13, color: t.text2 }}>{searching ? 'None match.' : `${info.name} doesn’t look up to other objects.`}</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>{searching ? 'None match.' : `${info.name} doesn’t look up to other objects.`}</span>
           )}
         </section>
 
@@ -1414,7 +1416,7 @@ function RelationshipsTab({ info, onOpen, searchRef }: { info: ObjectInfo; onOpe
               </tbody>
             </table>
           ) : (
-            <span style={{ fontSize: 13, color: t.text2 }}>{searching ? 'None match.' : `No objects look up to ${info.name}.`}</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>{searching ? 'None match.' : `No objects look up to ${info.name}.`}</span>
           )}
           {cs.length > SHOW_RELATIONS && <span style={{ fontSize: 12, color: t.text2 }}>Showing the first {SHOW_RELATIONS}. Search to find the others.</span>}
         </section>
@@ -1432,7 +1434,7 @@ function RecordTypesTab({ info }: { info: ObjectInfo }) {
   const code: CSSProperties = { fontFamily: t.mono, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' };
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '14px 18px 18px' }}>
-      <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 560, tableLayout: 'fixed', fontSize: 13, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+      <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 560, tableLayout: 'fixed', fontSize: 12.5, borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
         <colgroup>
           <col style={{ width: '30%' }} />
           <col style={{ width: '28%' }} />
