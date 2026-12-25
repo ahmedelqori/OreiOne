@@ -41,7 +41,7 @@ import { useListKeys } from './Jobs';
 import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered } from './Page';
 import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { IconButton, Spinner } from './ui';
+import { Skeleton, IconButton, Spinner } from './ui';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -196,7 +196,7 @@ function Part({ title, aside, answer, empty, children }: { title: string; aside?
   const { t } = useUi();
   return (
     <Section title={title} aside={aside}>
-      {answer?.error ? <ErrorAlert>{answer.error.message}</ErrorAlert> : answer?.records?.length ? children(answer.records) : <span style={{ fontSize: 12.5, color: t.text2 }}>{answer ? empty : 'Reading…'}</span>}
+      {answer?.error ? <ErrorAlert>{answer.error.message}</ErrorAlert> : answer?.records?.length ? children(answer.records) : <span style={{ fontSize: 13, color: t.text2 }}>{answer ? empty : 'Reading…'}</span>}
     </Section>
   );
 }
@@ -207,7 +207,7 @@ function Grid({ head, right = [], rows }: { head: string[]; right?: number[]; ro
   const align = (i: number) => (right.includes(i) ? 'right' : 'left') as 'right' | 'left';
   return (
     <div style={{ overflowX: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
           <tr>
             {head.map((h, i) => (
@@ -312,7 +312,7 @@ function Bars({ rows }: { rows: Row[] }) {
   const { t } = useUi();
   const all = rows.reduce((n, r) => n + num(r, 'n'), 0);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
       {[...rows]
         .sort((a, b) => num(b, 'n') - num(a, 'n'))
         .map((r) => (
@@ -353,7 +353,9 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
           <div style={{ padding: 8 }}>
             <Failed error={error} org={org} />
           </div>
-        ) : items && !rows.length && !loading ? (
+        ) : !rows.length && loading ? (
+          <Skeleton rows={8} label="Reading…" />
+        ) : items && !rows.length ? (
           <Placeholder>{empty}</Placeholder>
         ) : (
           <div ref={box} role="listbox" aria-label={label} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', outline: 'none' }}>
@@ -424,7 +426,7 @@ function MemberDetail({ c, id, title, row }: { c: Ctx; id: string; title: string
           All fields
         </ToolButton>
       </DetailHead>
-      {facts && <span style={{ fontSize: 12.5, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>{facts}</span>}
+      {facts && <span style={{ fontSize: 13, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>{facts}</span>}
     </div>
   );
   if (error)
@@ -583,7 +585,7 @@ function JournalDetail({ c, row }: { c: Ctx; row: Row }) {
           All fields
         </ToolButton>
       </DetailHead>
-      <span style={{ fontSize: 12.5, color: t.text2 }}>{facts}</span>
+      <span style={{ fontSize: 13, color: t.text2 }}>{facts}</span>
     </div>
   );
   if (error)
@@ -721,7 +723,7 @@ function Check({ title, help, state, good, bad, error, action, soft, children }:
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px' }}>
             <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{title}</h3>
-            <span style={{ fontSize: 12.5, fontWeight: 500, color }}>{state === null ? 'Checking…' : state === 'unknown' ? 'Couldn’t check' : found ? bad : good}</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color }}>{state === null ? 'Checking…' : state === 'unknown' ? 'Couldn’t check' : found ? bad : good}</span>
           </div>
           <span style={{ maxWidth: 640, fontSize: 12, lineHeight: 1.45, color: t.text2 }}>{error ?? help}</span>
         </div>

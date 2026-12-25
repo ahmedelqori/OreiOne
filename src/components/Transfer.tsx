@@ -36,7 +36,7 @@ function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   const { t } = useUi();
   return (
     <div>
-      <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+      <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
         {children}
       </h2>
       {sub && <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>{sub}</p>}
@@ -61,7 +61,7 @@ export function ExportDialog() {
     const one = without.length === 1;
     return (
       <Modal onClose={close} labelledBy="od-dlg-title">
-        <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Title>Connections saved</Title>
           </div>
@@ -104,11 +104,11 @@ export function ExportDialog() {
           if (!saving) act.doExport();
         }}
       >
-        <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Title sub="Save your connections to a file, to share the list or move to another computer.">Export connections</Title>
 
           <div role="radiogroup" aria-label="What to include" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600 }}>What to include</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>What to include</span>
             {modes.map((m) => {
               const on = f.withSignIns === m.on;
               const c = choice(on);
@@ -126,7 +126,7 @@ export function ExportDialog() {
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: c.radioDot }} />
                   </span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 600 }}>{m.title}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{m.title}</span>
                     <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{m.desc}</span>
                   </span>
                 </button>
@@ -206,17 +206,17 @@ function ImportRowView({ r, last }: { r: ImportRow; last: boolean }) {
   let side: ReactNode = null;
   if (r.state === 'working') {
     side = r.hasSignIn ? (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: t.text2 }}>
         <Spinner size={11} /> Adding…
       </span>
     ) : (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: t.text2 }}>
         <Spinner size={11} /> Waiting for your browser
       </span>
     );
   } else if (r.state === 'added') {
     side = (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600, color: tone('green')[1] }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: tone('green')[1] }}>
         <Check size={14} strokeWidth={2.6} aria-hidden /> Added
       </span>
     );
@@ -224,7 +224,7 @@ function ImportRowView({ r, last }: { r: ImportRow; last: boolean }) {
     side = <Chip>Already here</Chip>;
   } else if (!r.hasSignIn || r.state === 'failed') {
     side = (
-      <SecondaryButton onClick={() => act.importSignIn(r.username, r.stopWaiting)} disabled={busy} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+      <SecondaryButton onClick={() => act.importSignIn(r.username, r.stopWaiting)} disabled={busy} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
         {r.stopWaiting ? 'Stop it and sign in' : r.state === 'failed' && !r.hasSignIn ? 'Try again' : 'Sign in…'}
       </SecondaryButton>
     );
@@ -248,7 +248,7 @@ function ImportRowView({ r, last }: { r: ImportRow; last: boolean }) {
         </span>
         <KindAvatar kind={r.kind} size={28} />
         <label htmlFor={tick ? id : undefined} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', cursor: tick && !busy ? 'pointer' : 'default' }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {name}
             {renamed && <span style={{ fontWeight: 400, color: t.text2 }} title={`${r.alias} is already used here`}>{`  ·  renamed from ${r.alias}`}</span>}
           </span>
@@ -297,7 +297,7 @@ export function ImportDialog() {
             act.unlockImport();
           }}
         >
-          <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <span aria-hidden style={{ flex: '0 0 auto', width: 36, height: 36, borderRadius: t.avatarRadius, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
                 <FileLock2 size={19} strokeWidth={1.9} />
@@ -345,7 +345,7 @@ export function ImportDialog() {
 
   return (
     <Modal onClose={close} labelledBy="od-dlg-title" width={600}>
-      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <span aria-hidden style={{ flex: '0 0 auto', width: 36, height: 36, borderRadius: t.avatarRadius, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.chipBg, color: t.accentText }}>
             {im.locked ? <FileLock2 size={19} strokeWidth={1.9} /> : <FileText size={19} strokeWidth={1.9} />}
@@ -360,9 +360,9 @@ export function ImportDialog() {
           </div>
         )}
         {signing && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
             <span style={{ flex: 1 }}>We opened the sign-in page in your browser. Sign in, then choose Allow.</span>
-            <SecondaryButton onClick={() => act.cancelImportSignIn()} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+            <SecondaryButton onClick={() => act.cancelImportSignIn()} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
               Stop waiting
             </SecondaryButton>
           </div>

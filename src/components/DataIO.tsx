@@ -271,8 +271,8 @@ export function ObjectPicker({ org, value, onPick, label, allow }: { org: Org; v
             />
           </label>
           <div ref={list} id="od-object-list" role="listbox" aria-label="Objects" style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, margin: '0 -4px' }}>
-            {!names.length && <span style={{ padding: '10px 8px', fontSize: 12.5, color: t.text2 }}>{failed ? `Couldn’t read the objects of ${org.name}. Check its connection.` : 'Loading objects…'}</span>}
-            {!!names.length && !shown.length && <span style={{ padding: '10px 8px', fontSize: 12.5, color: t.text2 }}>No objects match “{query.trim()}”.</span>}
+            {!names.length && <span style={{ padding: '10px 8px', fontSize: 13, color: t.text2 }}>{failed ? `Couldn’t read the objects of ${org.name}. Check its connection.` : 'Loading objects…'}</span>}
+            {!!names.length && !shown.length && <span style={{ padding: '10px 8px', fontSize: 13, color: t.text2 }}>No objects match “{query.trim()}”.</span>}
             {shown.map((n, i) => {
               const on = n === value;
               const here = i === cursor;

@@ -319,7 +319,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
-            style={{ flex: 1, minWidth: 0, height: 40, padding: 0, border: 0, outline: 'none', background: 'transparent', color: t.text, fontSize: 15.5 }}
+            style={{ flex: 1, minWidth: 0, height: 40, padding: 0, border: 0, outline: 'none', background: 'transparent', color: t.text, fontSize: 15 }}
           />
           <Keys keys={mac ? 'esc' : 'Esc'} />
         </div>
@@ -327,7 +327,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
         <div ref={list} id="od-palette-list" role="listbox" aria-label="Results" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 6px 6px' }}>
           {groups.map((g) => (
             <div key={g.group} role="group" aria-labelledby={`od-pal-g-${g.group}`}>
-              <div id={`od-pal-g-${g.group}`} role="presentation" style={{ padding: '10px 10px 4px', fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
+              <div id={`od-pal-g-${g.group}`} role="presentation" style={{ padding: '10px 10px 4px', fontSize: 12, fontWeight: 600, color: t.text2 }}>
                 {g.group}
               </div>
               {g.items.map((r) => {
@@ -351,7 +351,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
                       {e.icon}
                     </span>
                     <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {highlightParts(e.title, r.hits).map((p, k) =>
                           p.hit ? (
                             <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 600 }}>
@@ -373,7 +373,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
           {!flat.length && <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>Nothing matches “{typed}”.</div>}
         </div>
 
-        <div aria-hidden style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', borderTop: `1px solid ${t.divider}`, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+        <div aria-hidden style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', borderTop: `1px solid ${t.divider}`, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Keys keys="↑" />
             <Keys keys="↓" />

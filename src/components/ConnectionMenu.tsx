@@ -98,7 +98,7 @@ export function ConnectionMenu({ org, x, y, onClose, from = 'card', move }: { or
         // On the page itself the row is already showing, so its filter and search stay.
         if (from === 'page') return act.set({ inspect: org.username, aliasDraft: null });
         act.showView('connections');
-        act.set({ filter: 'all', query: '', inspect: org.username, aliasDraft: null });
+        act.set({ filter: 'all', envFilter: null, query: '', inspect: org.username, aliasDraft: null });
       },
     },
     ...change,

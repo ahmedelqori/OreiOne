@@ -1,22 +1,24 @@
 // Small shared building blocks, styled from the design tokens.
 
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
+import { mix, readable } from '../theme/color';
 import { useUi } from '../theme/theme';
 import { useStore } from '../state/store';
 import { KINDS, STATUS, type ToneKey } from '../lib/orgs';
-import { ENVS, envOf, orgArt } from '../lib/org-look';
+import { ENVS, envOf, orgArt, type EnvKey } from '../lib/org-look';
 import type { Kind, Org, Settings, StatusKey } from '../lib/types';
 import iconMdivo from '../assets/icon-mdivo.svg';
 import iconSf from '../assets/icon-sf.svg';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { style?: CSSProperties };
 
-export function PrimaryButton({ style, children, danger, ...rest }: BtnProps & { danger?: boolean }) {
+export function PrimaryButton({ style, children, danger, className, ...rest }: BtnProps & { danger?: boolean }) {
   const { t } = useUi();
   return (
     <button
       type="button"
+      className={`od-btn ${className ?? ''}`}
       {...rest}
       style={{
         height: 28,
@@ -26,6 +28,7 @@ export function PrimaryButton({ style, children, danger, ...rest }: BtnProps & {
         justifyContent: 'center',
         gap: 6,
         border: 0,
+        boxShadow: t.btnShadow,
         borderRadius: t.btnRadius,
         background: danger ? t.dangerFill : t.accent,
         color: '#ffffff',
@@ -40,11 +43,12 @@ export function PrimaryButton({ style, children, danger, ...rest }: BtnProps & {
   );
 }
 
-export function SecondaryButton({ style, children, danger, ...rest }: BtnProps & { danger?: boolean }) {
+export function SecondaryButton({ style, children, danger, className, ...rest }: BtnProps & { danger?: boolean }) {
   const { t } = useUi();
   return (
     <button
       type="button"
+      className={`od-btn ${className ?? ''}`}
       {...rest}
       style={{
         height: 28,
@@ -53,6 +57,7 @@ export function SecondaryButton({ style, children, danger, ...rest }: BtnProps &
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
+        boxShadow: t.btnShadow,
         borderRadius: t.btnRadius,
         border: t.btnBorder,
         background: t.btnBg,
@@ -68,13 +73,14 @@ export function SecondaryButton({ style, children, danger, ...rest }: BtnProps &
   );
 }
 
-export function IconButton({ style, children, label, ...rest }: BtnProps & { label: string }) {
+export function IconButton({ style, children, label, className, ...rest }: BtnProps & { label: string }) {
   const { t } = useUi();
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
+      className={`od-act ${className ?? ''}`}
       {...rest}
       style={{
         width: 28,
@@ -137,7 +143,7 @@ export function Switch({ on, onClick, title, hint, disabled }: { on: boolean; on
     >
       <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontSize: 13, fontWeight: 500 }}>{title}</span>
-        {hint && <span style={{ fontSize: 11.5, color: t.text2 }}>{hint}</span>}
+        {hint && <span style={{ fontSize: 12, color: t.text2 }}>{hint}</span>}
       </span>
       <SwitchTrack on={on} sw={sw} />
     </button>
@@ -159,7 +165,7 @@ export function StatusText({ status, label }: { status: StatusKey; label: string
   const [, fg, dot] = tone(meta.tone);
   const calm = meta.busy || meta.tone === 'green' || meta.tone === 'gray' || meta.tone === 'slate';
   return (
-    <span title={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', color: calm ? t.text2 : fg, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+    <span title={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', color: calm ? t.text2 : fg, fontSize: 13, whiteSpace: 'nowrap' }}>
       {meta.busy ? <Spinner size={9} /> : <span aria-hidden style={{ flex: '0 0 auto', width: 7, height: 7, borderRadius: '50%', background: dot }} />}
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
     </span>
@@ -227,10 +233,55 @@ export function OrgTile({ org, size }: { org: Org; size: number }) {
 /** The org's environment in words, in the colour of its outline. */
 export function EnvTag({ org }: { org: Org }) {
   const { s } = useStore();
-  const { t } = useUi();
   const env = envOf(org, s.settings.orgLooks);
-  if (!env) return null;
-  return <span style={{ flex: '0 0 auto', padding: '0 5px', borderRadius: t.pillRadius, background: ENVS[env].color, color: '#ffffff', fontSize: 10, fontWeight: 700, lineHeight: '15px', whiteSpace: 'nowrap' }}>{ENVS[env].label}</span>;
+  return env && <EnvLabel env={env} />;
+}
+
+export function EnvLabel({ env }: { env: EnvKey }) {
+  const { t, dark } = useUi();
+  const color = ENVS[env][dark ? 'light' : 'color'];
+  const bg = mix(t.contentBg, color, dark ? 0.18 : 0.11);
+  return <span style={{ flex: '0 0 auto', padding: '0 5px', borderRadius: t.pillRadius, background: bg, color: readable(color, [bg]), fontSize: 11, fontWeight: 600, lineHeight: '17px', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>{ENVS[env].label}</span>;
+}
+
+/** Gray rows where a list will be, while it loads. `label` is what a screen reader hears. */
+export function Skeleton({ rows = 6, label, tile = false }: { rows?: number; label: string; tile?: boolean }) {
+  const { t } = useUi();
+  const bar = (width: string | number, height = 10): CSSProperties => ({ display: 'block', width, height, borderRadius: 4, background: t.divider });
+  return (
+    <div role="status" aria-label={label} style={{ display: 'flex', flexDirection: 'column' }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} aria-hidden className="od-skel" style={{ display: 'flex', alignItems: 'center', gap: 12, height: tile ? 50 : 40, padding: '0 8px', animationDelay: `${i * 0.08}s` }}>
+          {tile && <span style={{ ...bar(32, 32), flex: '0 0 auto', borderRadius: 8 }} />}
+          <span style={{ flex: '2 1 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={bar(`${[46, 34, 52, 40][i % 4]}%`)} />
+            {tile && <span style={bar(`${[62, 54, 48, 66][i % 4]}%`, 8)} />}
+          </span>
+          <span style={{ flex: '1 1 0' }}>
+            <span style={bar('60%')} />
+          </span>
+          <span style={{ flex: '1 1 0' }}>
+            <span style={bar('44%')} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** What a page or panel says when there's nothing in it yet: what it's for, and what to do. */
+export function EmptyState({ Icon, title, children, action }: { Icon: LucideIcon; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  const { t } = useUi();
+  return (
+    <div style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 200, boxSizing: 'border-box', padding: '24px 24px 56px', textAlign: 'center' }}>
+      <span aria-hidden style={{ width: 36, height: 36, marginBottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.btnBg, boxShadow: t.btnShadow, color: t.text2 }}>
+        <Icon size={18} strokeWidth={1.7} />
+      </span>
+      <strong style={{ fontSize: 14, fontWeight: 600 }}>{title}</strong>
+      {children && <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.5, color: t.text2, textWrap: 'balance' }}>{children}</span>}
+      {action && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 }}>{action}</div>}
+    </div>
+  );
 }
 
 /** The app icons a person can pick in Settings. The installed app uses the first one. */

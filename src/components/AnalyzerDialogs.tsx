@@ -41,10 +41,10 @@ function DialogHead({ id, title, sub, onClose }: { id: string; title: string; su
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 12px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -197,7 +197,7 @@ export function RulesDialog({
               <div style={{ width: '100%', maxWidth: 520, textAlign: 'left' }}>
                 <ErrorAlert
                   action={
-                    <SecondaryButton onClick={load} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 12.5 }}>
+                    <SecondaryButton onClick={load} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 13 }}>
                       Try again
                     </SecondaryButton>
                   }
@@ -224,7 +224,7 @@ export function RulesDialog({
             })}
             {shown.length > limit && (
               <div style={{ padding: 10, textAlign: 'left' }}>
-                <SecondaryButton onClick={() => setLimit((n) => n + SHOW_RULES)} style={{ height: 28, fontSize: 12.5 }}>
+                <SecondaryButton onClick={() => setLimit((n) => n + SHOW_RULES)} style={{ height: 28, fontSize: 13 }}>
                   Show {Math.min(SHOW_RULES, shown.length - limit).toLocaleString()} more
                 </SecondaryButton>
               </div>
@@ -233,7 +233,7 @@ export function RulesDialog({
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 24px 0' }}>
-        <label htmlFor="od-rules-custom" style={{ fontSize: 12.5, fontWeight: 600 }}>
+        <label htmlFor="od-rules-custom" style={{ fontSize: 13, fontWeight: 600 }}>
           Rule selectors
         </label>
         <input
@@ -246,7 +246,7 @@ export function RulesDialog({
           placeholder="pmd:ApexDoc eslint:(Security,Performance):1"
           spellCheck={false}
           autoComplete="off"
-          style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }}
+          style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }}
         />
         <span style={{ fontSize: 12, color: badCustom ? undefined : t.text2 }}>
           {badCustom ? `“${badCustom}” isn’t a rule selector: use letters, numbers and : ( ) , . - _ @ /` : 'Code Analyzer’s own syntax: engine, rule, category or severity, joined with colons. Separate several with spaces.'}
@@ -279,7 +279,7 @@ function RuleRow({ r, runs, locked, lockedWhy, changed, severity, canRate, onTog
       <input id={id} type="checkbox" checked={runs} disabled={locked} title={locked ? lockedWhy : undefined} onChange={onToggle} style={{ flex: '0 0 auto', margin: '2px 0 0', width: 15, height: 15, accentColor: t.accent }} />
       <label htmlFor={id} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <strong style={{ fontSize: 12.5, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name}</strong>
+          <strong style={{ fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name}</strong>
           <span style={{ display: 'inline-flex', alignItems: 'center', height: 18, padding: '0 6px', borderRadius: 5, background: t.chipBg, fontSize: 11, color: t.text2 }}>{engineInfo(r.engine)?.label ?? r.engine}</span>
           {changed && <span style={{ fontSize: 11, fontWeight: 600, color: t.accentText }}>Changed</span>}
         </span>
@@ -327,7 +327,7 @@ function Field({ id, label, hint, children }: { id?: string; label: string; hint
   const { t } = useUi();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-      <label htmlFor={id} style={{ fontSize: 12.5, fontWeight: 600 }}>
+      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
         {label}
       </label>
       {children}
@@ -382,7 +382,7 @@ function Extensions({ engine, value, onChange }: { engine: 'pmd' | 'cpd' | 'esli
       <div style={{ display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', alignItems: 'center', gap: '6px 12px' }}>
         {Object.keys(defaults).map((lang) => (
           <div key={lang} style={{ display: 'contents' }}>
-            <label htmlFor={`od-ext-${engine}-${lang}`} style={{ fontSize: 12.5, color: t.text }}>
+            <label htmlFor={`od-ext-${engine}-${lang}`} style={{ fontSize: 13, color: t.text }}>
               {LANGUAGE_LABEL[lang] ?? lang}
             </label>
             <Text id={`od-ext-${engine}-${lang}`} value={value[lang] ?? ''} onChange={(v) => onChange({ ...value, [lang]: v })} placeholder={defaults[lang] || 'None'} mono />
@@ -505,7 +505,7 @@ export function EngineOptionsDialog({ engine, options, useYml, configFile, onSav
         sub={
           <>
             {info?.about}{' '}
-            <button type="button" onClick={() => act.openUrl(ENGINE_DOCS)} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+            <button type="button" onClick={() => act.openUrl(ENGINE_DOCS)} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13 }}>
               Engine docs
             </button>
           </>
@@ -538,7 +538,7 @@ function RegexRules({ rules, onChange }: { rules: RegexRuleForm[]; onChange: (r:
   const set = (i: number, patch: Partial<RegexRuleForm>) => onChange(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>Your own rules: a pattern to look for in files with the extensions you give. Regex’s built-in rules keep running too.</span>
+      <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Your own rules: a pattern to look for in files with the extensions you give. Regex’s built-in rules keep running too.</span>
       {rules.map((r, i) => {
         const fid = (x: string) => `od-rx-${i}-${x}`;
         return (

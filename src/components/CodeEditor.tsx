@@ -680,10 +680,10 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
                     role="option"
                     aria-selected={on}
                     onClick={() => accept(s)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26, padding: '0 8px', borderRadius: 6, background: on ? selBg : 'transparent', cursor: 'pointer', fontSize: 12.5 }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, height: 26, padding: '0 8px', borderRadius: 6, background: on ? selBg : 'transparent', cursor: 'pointer', fontSize: 13 }}
                   >
                     <Icon size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: s.kind === 'keyword' || s.kind === 'value' ? t.text2 : s.kind === 'object' || s.kind === 'child' ? '#d97706' : s.kind === 'function' ? (dark ? '#80e3a2' : '#17663a') : s.kind === 'relationship' ? (dark ? '#c4a7ff' : '#7a3fd6') : `rgb(${a.rgb})` }} />
-                    <span style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: t.mono, fontSize: 12.5 }}>
+                    <span style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: t.mono, fontSize: 13 }}>
                       {match ? (
                         <>
                           <strong style={{ color: t.accentText }}>{s.label.slice(0, match)}</strong>
@@ -693,7 +693,7 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
                         s.label
                       )}
                     </span>
-                    {s.detail && <span style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '45%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11.5, color: t.text2 }}>{s.detail}</span>}
+                    {s.detail && <span style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '45%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12, color: t.text2 }}>{s.detail}</span>}
                   </div>
                 );
               })}
@@ -708,7 +708,7 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
       {shown.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 1, padding: '4px 6px', borderTop: `1px solid ${t.divider}` }}>
           {problemsNote && (
-            <div role="alert" style={{ padding: '5px 6px 3px', fontSize: 12.5, fontWeight: 600, color: t.danger }}>
+            <div role="alert" style={{ padding: '5px 6px 3px', fontSize: 13, fontWeight: 600, color: t.danger }}>
               {problemsNote}
             </div>
           )}
@@ -721,11 +721,11 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
                   type="button"
                   onClick={() => reveal(p)}
                   title="Show it in the text"
-                  style={{ flex: '1 1 auto', minWidth: 0, padding: '4px 0', border: 0, background: 'transparent', color: t.text, fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.4, textAlign: 'left', cursor: 'pointer' }}
+                  style={{ flex: '1 1 auto', minWidth: 0, padding: '4px 0', border: 0, background: 'transparent', color: t.text, fontFamily: 'inherit', fontSize: 13, lineHeight: 1.4, textAlign: 'left', cursor: 'pointer' }}
                 >
                   <span style={srOnly}>{p.severity === 'error' ? 'Error: ' : 'Warning: '}</span>
                   {p.message}
-                  {value.includes('\n') && <span style={{ marginLeft: 8, color: t.text2, fontSize: 11.5, whiteSpace: 'nowrap' }}>Line {value.slice(0, p.from).split('\n').length}</span>}
+                  {value.includes('\n') && <span style={{ marginLeft: 8, color: t.text2, fontSize: 12, whiteSpace: 'nowrap' }}>Line {value.slice(0, p.from).split('\n').length}</span>}
                 </button>
                 {p.fix && (
                   <button
@@ -787,7 +787,7 @@ function BarButton({ Icon, children, onClick, disabled, title }: { Icon: LucideI
       disabled={disabled}
       title={title}
       aria-label={children}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 12.5, opacity: disabled ? 0.45 : 1 }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 13, opacity: disabled ? 0.45 : 1 }}
     >
       <Icon size={14} strokeWidth={2} aria-hidden />
       <span className="od-bar-label">{children}</span>

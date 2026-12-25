@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, moveName, normalizeOrgs, openCommand, orderOrgs, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
+import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, moveName, normalizeOrgs, openCommand, orderOrgs, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, statusNote, targetFits, DAY } from './orgs';
 import type { Org } from './types';
 
 const NOW = new Date(2026, 10, 30, 12, 0, 0).getTime(); // Nov 30, 2026, local time
@@ -378,5 +378,16 @@ describe('startPage', () => {
     expect(startPage({ kind: 'prod' })).toBe('landing');
     expect(startPage({ kind: 'sandbox' })).toBe('landing');
     expect(startPage({ kind: 'dev' })).toBe('landing');
+  });
+});
+
+describe('statusNote', () => {
+  it('says first what needs a look', () => {
+    expect(statusNote(['connected', 'relogin', 'expired', 'expired', 'expiring'])).toBe('1 to sign in, 2 expired');
+    expect(statusNote(['connected', 'connected'])).toBe('All connected');
+    expect(statusNote(['connected', 'stale'])).toBe('1 connected');
+    expect(statusNote(['connected', 'checking'])).toBe('Checking…');
+    expect(statusNote(['stale'])).toBe('1 unused lately');
+    expect(statusNote(['unknown'])).toBe('Not checked');
   });
 });

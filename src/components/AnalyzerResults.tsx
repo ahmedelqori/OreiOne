@@ -115,7 +115,7 @@ export function ResultsPanel({
       {run.state === 'error' && (
         <ErrorAlert
           action={
-            <SecondaryButton onClick={onRun} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 12.5, fontWeight: 600 }}>
+            <SecondaryButton onClick={onRun} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 13, fontWeight: 600 }}>
               Try again
             </SecondaryButton>
           }
@@ -137,11 +137,11 @@ export function ResultsPanel({
             ))}
           </div>
           {problem ? (
-            <span role="note" style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
+            <span role="note" style={{ maxWidth: 420, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
               {problem}
             </span>
           ) : (
-            <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>Violations show here, with the code around each one. Report files go to your Downloads folder.</span>
+            <span style={{ maxWidth: 420, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Violations show here, with the code around each one. Report files go to your Downloads folder.</span>
           )}
           <PrimaryButton onClick={onRun} disabled={!!problem} style={{ marginTop: 2 }}>
             <ScanSearch size={15} strokeWidth={2} aria-hidden />
@@ -271,7 +271,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
       ) : (
         <div ref={bodyRef} style={{ ...panel(t), flex: '1 1 auto' }}>
           {/* Toolbar */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
             <SearchField value={search} onChange={setSearch} placeholder="Search rules, files, messages" width={side ? 240 : '100%'} />
             <Select
               label="Group by"
@@ -298,7 +298,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
                   setSevs([]);
                   setEngine('');
                 }}
-                style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5 }}
+                style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13 }}
               >
                 Clear filters
               </button>
@@ -352,7 +352,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
                 )}
                 {rows >= limit && shown.length > limit && (
                   <div style={{ padding: 10, textAlign: 'left' }}>
-                    <SecondaryButton onClick={() => setLimit((n) => n + SHOW_ROWS)} style={{ height: 28, fontSize: 12.5 }}>
+                    <SecondaryButton onClick={() => setLimit((n) => n + SHOW_ROWS)} style={{ height: 28, fontSize: 13 }}>
                       Show more
                     </SecondaryButton>
                   </div>
@@ -399,7 +399,7 @@ function SeverityTile({ n, count, on, onClick }: { n: Severity; count: number; o
         textAlign: 'left',
       }}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: t.text2 }}>
         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: dot }} />
         {severityLabel(n)}
       </span>
@@ -419,17 +419,17 @@ function ProblemBanner({ p, onOptions }: { p: EngineProblem; onOptions: (() => v
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontWeight: 600 }}>{engineLabel(p.engine)} didn’t run.</strong> {p.summary}
         </span>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ flex: '0 0 auto', padding: 0, border: 0, background: 'transparent', color: 'inherit', fontSize: 12.5, textDecoration: 'underline' }}>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ flex: '0 0 auto', padding: 0, border: 0, background: 'transparent', color: 'inherit', fontSize: 13, textDecoration: 'underline' }}>
           {open ? 'Hide details' : 'Details'}
         </button>
         {onOptions && (
-          <button type="button" onClick={onOptions} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, border: 0, background: 'transparent', color: 'inherit', fontSize: 12.5, textDecoration: 'underline' }}>
+          <button type="button" onClick={onOptions} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, border: 0, background: 'transparent', color: 'inherit', fontSize: 13, textDecoration: 'underline' }}>
             <SlidersHorizontal size={12} strokeWidth={2} aria-hidden />
             Options
           </button>
         )}
       </div>
-      {open && <code style={{ display: 'block', padding: '6px 9px', borderRadius: 6, background: t.codeBg, color: t.text, fontFamily: t.mono, fontSize: 11.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', userSelect: 'text' }}>{p.detail}</code>}
+      {open && <code style={{ display: 'block', padding: '6px 9px', borderRadius: 6, background: t.codeBg, color: t.text, fontFamily: t.mono, fontSize: 12, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', userSelect: 'text' }}>{p.detail}</code>}
     </div>
   );
 }
@@ -447,7 +447,7 @@ function ListedSomeBanner({ listed, total, html, onOpen }: { listed: number; tot
         <span style={{ color: t.text2 }}>{html ? 'The HTML report has all of them.' : 'To see all of them, turn on the HTML report under Report files and scan again.'}</span>
       </span>
       {html && (
-        <button type="button" onClick={() => onOpen(html)} title={`Open ${html}`} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+        <button type="button" onClick={() => onOpen(html)} title={`Open ${html}`} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13 }}>
           <FileText size={12} strokeWidth={2} aria-hidden />
           Open report
         </button>
@@ -476,16 +476,16 @@ function LeftOutBanner({ items }: { items: LeftOut[] }) {
           <span style={{ color: t.text2 }}>{n === 1 ? `, ${WHY[items[0].why] ?? 'it can’t be read'}. Code Analyzer stops on it, so mdivo-sf scanned the rest.` : ' that Code Analyzer would stop on, like broken links. mdivo-sf scanned the rest.'}</span>
         </span>
         {n > 1 && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ flex: '0 0 auto', padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ flex: '0 0 auto', padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13 }}>
             {open ? 'Hide' : 'Show them'}
           </button>
         )}
       </div>
       {open && (
-        <ul style={{ margin: 0, paddingLeft: 23, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12.5, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>
+        <ul style={{ margin: 0, paddingLeft: 23, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>
           {items.slice(0, 50).map((x) => (
             <li key={x.path} style={{ overflowWrap: 'anywhere' }}>
-              <code style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text }}>{x.path}</code> · {WHY[x.why] ?? 'can’t be read'}
+              <code style={{ fontFamily: t.mono, fontSize: 12, color: t.text }}>{x.path}</code> · {WHY[x.why] ?? 'can’t be read'}
             </li>
           ))}
           {n > 50 && <li>and {(n - 50).toLocaleString()} more</li>}
@@ -508,8 +508,8 @@ function GroupHeader({ title, sub, count, worst, closed, mono, onClick }: { titl
     >
       <Chevron size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <strong style={{ fontSize: 12.5, fontWeight: 600, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</strong>
-        {sub && <span style={{ flex: '0 1 auto', minWidth: 0, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: mono ? 'rtl' : undefined, textAlign: 'left' }}>{sub}</span>}
+        <strong style={{ fontSize: 13, fontWeight: 600, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</strong>
+        {sub && <span style={{ flex: '0 1 auto', minWidth: 0, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: mono ? 'rtl' : undefined, textAlign: 'left' }}>{sub}</span>}
       </span>
       <Badge tone={severityTone(worst)}>{count.toLocaleString()}</Badge>
     </button>
@@ -533,8 +533,8 @@ function ViolationRow({ v, group, current, onClick }: { v: Violation; group: Gro
       <span aria-label={severityLabel(v.severity)} title={severityLabel(v.severity)} style={{ flex: '0 0 auto', width: 8, height: 8, marginTop: 5, borderRadius: '50%', background: dot }} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
-          {line && <span style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{group === 'rule' ? `:${line}` : line}</span>}
+          <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+          {line && <span style={{ flex: '0 0 auto', fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{group === 'rule' ? `:${line}` : line}</span>}
         </span>
         <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{v.message}</span>
       </span>
@@ -596,13 +596,13 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
         )}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 11.5, fontWeight: 600 }}>{severityLabel(v.severity)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 12, fontWeight: 600 }}>{severityLabel(v.severity)}</span>
             <span style={{ fontSize: 12, color: t.text2 }}>{engineLabel(v.engine)}</span>
             {v.tags
               .filter((x) => x !== 'Recommended')
               .slice(0, 5)
               .map((x) => (
-                <span key={x} style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 7px', borderRadius: 6, background: t.chipBg, fontSize: 11.5, color: t.text2 }}>
+                <span key={x} style={{ display: 'inline-flex', alignItems: 'center', height: 20, padding: '0 7px', borderRadius: 6, background: t.chipBg, fontSize: 12, color: t.text2 }}>
                   {tagLabel(x)}
                 </span>
               ))}
@@ -611,11 +611,11 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
         </div>
       </header>
 
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, userSelect: 'text', WebkitUserSelect: 'text', overflowWrap: 'anywhere' }}>{v.message || 'No message.'}</p>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, userSelect: 'text', WebkitUserSelect: 'text', overflowWrap: 'anywhere' }}>{v.message || 'No message.'}</p>
 
       {file && (
         <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 6, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
             <FileCode2 size={14} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
             <span title={file} style={{ flex: '1 1 120px', minWidth: 0, fontFamily: t.mono, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left', userSelect: 'text', WebkitUserSelect: 'text' }}>
               <bdi>{file}</bdi>
@@ -665,7 +665,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
           {f.fixedCode ? (
             <pre style={{ margin: 0, padding: '8px 10px', borderRadius: 6, background: tone('green')[0], fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre', overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{f.fixedCode}</pre>
           ) : (
-            <span style={{ fontSize: 12.5, color: t.text2 }}>Remove {lineText(f.location).toLowerCase() || 'this code'}.</span>
+            <span style={{ fontSize: 13, color: t.text2 }}>Remove {lineText(f.location).toLowerCase() || 'this code'}.</span>
           )}
         </DetailSection>
       ))}
@@ -687,7 +687,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
         <DetailSection title="Learn more">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {v.resources.map((u) => (
-              <button key={u} type="button" onClick={() => act.openUrl(u)} title={u} style={{ alignSelf: 'flex-start', maxWidth: '100%', display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, textAlign: 'left' }}>
+              <button key={u} type="button" onClick={() => act.openUrl(u)} title={u} style={{ alignSelf: 'flex-start', maxWidth: '100%', display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, textAlign: 'left' }}>
                 <ExternalLink size={12} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.replace(/^https:\/\/(www\.)?/, '')}</span>
               </button>
@@ -705,7 +705,7 @@ function DetailSection({ title, aside, action, Icon, children }: { title: string
     <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {Icon && <Icon size={13} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />}
-        <h3 style={{ margin: 0, fontSize: 12.5, fontWeight: 600 }}>{title}</h3>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{title}</h3>
         {aside && <span style={{ fontSize: 12, color: t.text2 }}>{aside}</span>}
         <span style={{ flex: 1 }} />
         {action}
@@ -720,12 +720,12 @@ function Snippet({ src, start, end, sev }: { src: Src | null; start: number; end
   const [bg, , dot] = tone(severityTone(sev));
   if (!src || src.state === 'loading')
     return (
-      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 12, fontSize: 12.5, color: t.text2 }}>
+      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 12, fontSize: 13, color: t.text2 }}>
         <Spinner size={12} />
         Reading the file…
       </span>
     );
-  if (src.state === 'error') return <span style={{ display: 'block', padding: 12, fontSize: 12.5, color: t.text2 }}>Couldn’t read the code: {src.error}</span>;
+  if (src.state === 'error') return <span style={{ display: 'block', padding: 12, fontSize: 13, color: t.text2 }}>Couldn’t read the code: {src.error}</span>;
   const { first, lines } = src.data;
   return (
     <div style={{ overflow: 'auto', padding: '6px 0', background: t.codeBg, fontFamily: t.mono, fontSize: 12, lineHeight: '19px', userSelect: 'text', WebkitUserSelect: 'text' }}>

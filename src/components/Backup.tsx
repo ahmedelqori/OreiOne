@@ -439,7 +439,7 @@ function BackupPanel({
 function FolderBox({ path }: { path: string }) {
   const { t } = useUi();
   return (
-    <span title={path} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, maxWidth: '100%', height: 28, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, fontFamily: t.mono, fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
+    <span title={path} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0, maxWidth: '100%', height: 28, padding: '0 10px', boxSizing: 'border-box', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, fontFamily: t.mono, fontSize: 13, userSelect: 'text', WebkitUserSelect: 'text' }}>
       <FolderOpen size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
       <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left' }}>{`\u200e${path}\u200e`}</span>
     </span>
@@ -484,7 +484,7 @@ function ObjectList({ org, rows, plan, update, objects, group, setGroup }: { org
             <strong>{objectsText(totals.objects)}</strong> with <strong>{recordsText(totals.records)}</strong> picked
           </span>
         )}
-        <SecondaryButton onClick={objects.recount} disabled={objects.waiting > 0} {...refreshProps(mac, 'Count every object’s records again', { what: 'Count the records again' })} style={{ height: 28, fontSize: 12.5 }}>
+        <SecondaryButton onClick={objects.recount} disabled={objects.waiting > 0} {...refreshProps(mac, 'Count every object’s records again', { what: 'Count the records again' })} style={{ height: 28, fontSize: 13 }}>
           <RefreshCw size={13} strokeWidth={2} aria-hidden />
           Count again
         </SecondaryButton>
@@ -504,17 +504,17 @@ function ObjectList({ org, rows, plan, update, objects, group, setGroup }: { org
         <span style={{ flex: 1 }} />
         {pickable && (
           <>
-            <SecondaryButton onClick={() => update(setPicked(plan, shown, true))} disabled={!shown.length} style={{ height: 28, fontSize: 12.5 }}>
+            <SecondaryButton onClick={() => update(setPicked(plan, shown, true))} disabled={!shown.length} style={{ height: 28, fontSize: 13 }}>
               {search.trim() ? 'Pick these' : 'Pick all'}
             </SecondaryButton>
-            <SecondaryButton onClick={() => update(setPicked(plan, shown, false))} disabled={!shown.length} style={{ height: 28, fontSize: 12.5 }}>
+            <SecondaryButton onClick={() => update(setPicked(plan, shown, false))} disabled={!shown.length} style={{ height: 28, fontSize: 13 }}>
               {search.trim() ? 'Leave these out' : 'Pick none'}
             </SecondaryButton>
           </>
         )}
       </div>
       <div role="group" aria-label="Objects to back up" style={{ maxHeight: 300, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gridAutoRows: 40, alignContent: 'start', gap: 2, padding: 6 }}>
-        {!shown.length && <span style={{ gridColumn: '1 / -1', padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>{search.trim() ? `No objects match “${search.trim()}”.` : objects.waiting ? 'Still counting…' : 'None.'}</span>}
+        {!shown.length && <span style={{ gridColumn: '1 / -1', padding: '8px 6px', fontSize: 13, color: t.text2 }}>{search.trim() ? `No objects match “${search.trim()}”.` : objects.waiting ? 'Still counting…' : 'None.'}</span>}
         {shown.map((r) => {
           const locked = lockedByFiles(r, plan);
           const on = isPicked(r, plan);
@@ -523,7 +523,7 @@ function ObjectList({ org, rows, plan, update, objects, group, setGroup }: { org
             <>
               <span style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
-                <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+                <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
               </span>
               <span style={{ flex: '0 0 auto', fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{rowGroup(r) === 'problem' ? '?' : (r.count ?? 0).toLocaleString()}</span>
             </>
@@ -608,10 +608,10 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
             Backing up {run.orgName}
             {run.trigger === 'schedule' ? ' (scheduled)' : ''}
           </strong>
-          <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{phaseText(run)}</span>
+          <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{phaseText(run)}</span>
         </span>
         <span style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{Math.floor(share * 100)}%</span>
-        <SecondaryButton onClick={onStop} disabled={run.state === 'stopping'} style={{ height: 28, fontSize: 12.5 }}>
+        <SecondaryButton onClick={onStop} disabled={run.state === 'stopping'} style={{ height: 28, fontSize: 13 }}>
           <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
           {run.state === 'stopping' ? 'Stopping…' : 'Stop'}
         </SecondaryButton>
@@ -627,7 +627,7 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>Exporting now</span>
           {p.exporting.map((o) => (
-            <div key={o.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
+            <div key={o.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 10, fontSize: 13 }}>
               <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
               <Meter value={o.expected ? o.records / o.expected : 0} tone="accent" height={4} />
               <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{o.expected !== null ? recordsText(o.expected) : 'counting…'}</span>
@@ -789,7 +789,7 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <FolderBox path={plan.folder} />
-        <SecondaryButton onClick={() => setRound((n) => n + 1)} {...refreshProps(mac, 'Read the backups folder again', { what: 'Refresh the backup history' })} style={{ height: 28, fontSize: 12.5 }}>
+        <SecondaryButton onClick={() => setRound((n) => n + 1)} {...refreshProps(mac, 'Read the backups folder again', { what: 'Refresh the backup history' })} style={{ height: 28, fontSize: 13 }}>
           <RefreshCw size={13} strokeWidth={2} aria-hidden />
           Refresh
         </SecondaryButton>
@@ -799,7 +799,7 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
           {restoreBusy(restore) ? <Spinner size={12} /> : <Undo2 size={14} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />}
           <span style={{ flex: '1 1 240px' }}>{restoreLine(restore)}</span>
           {restoreFrom && (
-            <SecondaryButton onClick={() => setRestoring(restoreFrom)} style={{ height: 28, fontSize: 12.5 }}>
+            <SecondaryButton onClick={() => setRestoring(restoreFrom)} style={{ height: 28, fontSize: 13 }}>
               Open
             </SecondaryButton>
           )}
@@ -876,7 +876,7 @@ function HistoryRow({ header, past, onOpen, menu }: { header?: boolean; past?: P
   const cell = { minWidth: 0, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' };
   if (header || !past) {
     return (
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 12, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
         <span role="columnheader">Started</span>
         <span role="columnheader">Type</span>
         <span role="columnheader">Status</span>
@@ -900,7 +900,7 @@ function HistoryRow({ header, past, onOpen, menu }: { header?: boolean; past?: P
         <button type="button" onClick={onOpen} style={{ ...cell, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
           {d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, {d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
         </button>
-        <span style={{ ...cell, fontSize: 11.5, color: t.text2 }}>{extras || (past.trigger === 'schedule' ? 'Scheduled' : 'Started by you')}</span>
+        <span style={{ ...cell, fontSize: 12, color: t.text2 }}>{extras || (past.trigger === 'schedule' ? 'Scheduled' : 'Started by you')}</span>
       </span>
       <span role="cell" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <Badge tone={past.kind === 'full' ? 'slate' : 'gray'}>{past.kind === 'full' ? 'Full' : 'Changes'}</Badge>
@@ -1005,16 +1005,16 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
         )}
         {mine && (tab === 'objects' || past.kind !== 'full') && (
           <div style={{ maxHeight: 360, overflowY: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-            <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
+            <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, padding: '6px 12px', fontSize: 12, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
               <span>Object</span>
               <span style={{ textAlign: 'right' }}>{past.kind === 'full' ? 'Records' : 'Changed'}</span>
               <span style={{ textAlign: 'right' }}>Size</span>
             </div>
             {shown.map((o) => (
-              <div key={o.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, alignItems: 'center', padding: '6px 12px', fontSize: 12.5, borderBottom: `1px solid ${t.divider}` }}>
+              <div key={o.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 110px 80px', gap: 10, alignItems: 'center', padding: '6px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
                 <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</span>
-                  {(o.problem || stateLabel(o)) && <span style={{ fontSize: 11.5, color: o.state === 'failed' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{o.problem ?? stateLabel(o)}</span>}
+                  {(o.problem || stateLabel(o)) && <span style={{ fontSize: 12, color: o.state === 'failed' ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{o.problem ?? stateLabel(o)}</span>}
                 </span>
                 <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{o.records.toLocaleString()}</span>
                 <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: t.text2 }}>{formatBytes(o.bytes)}</span>
@@ -1035,14 +1035,14 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
               <>
                 <Hint>Records in each object compared with the full backup of {new Date(base.started).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}.</Hint>
                 <div style={{ maxHeight: 330, overflowY: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-                  <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, padding: '6px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
+                  <div style={{ position: 'sticky', top: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, padding: '6px 12px', fontSize: 12, fontWeight: 600, color: t.text2, background: t.dlgBg, borderBottom: `1px solid ${t.divider}` }}>
                     <span>Object</span>
                     <span style={{ textAlign: 'right' }}>Before</span>
                     <span style={{ textAlign: 'right' }}>This one</span>
                     <span style={{ textAlign: 'right' }}>Change</span>
                   </div>
                   {changes.map((c) => (
-                    <div key={c.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, alignItems: 'center', padding: '6px 12px', fontSize: 12.5, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
+                    <div key={c.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 100px 100px 90px', gap: 10, alignItems: 'center', padding: '6px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
                       <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{c.name}</span>
                       <span style={{ textAlign: 'right', color: t.text2 }}>{c.before === null ? 'not in it' : c.before.toLocaleString()}</span>
                       <span style={{ textAlign: 'right' }}>{c.after === null ? 'not in it' : c.after.toLocaleString()}</span>

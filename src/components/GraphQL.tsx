@@ -17,7 +17,8 @@ import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
 import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, RunError, ShowSaved, ToolButton, Working, copyItems, matchText, rowsText, saveItems, seconds, useCopy, useFindShortcut, useRemembered, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableSort } from './Page';
-import { Spinner } from './ui';
+import { GraphqlIcon } from './icons';
+import { EmptyState, Skeleton, Spinner } from './ui';
 
 const SHOW_ROWS = 500;
 /** JSON longer than this shows in plain text, without colours. */
@@ -263,7 +264,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
             toolbar={
               <>
                 <RunButton running={running} onRun={run} onStop={stop} />
-                <span className="od-bar-note od-bar-hide" style={{ fontSize: 12.5, color: t.text2 }}>Reads records with the UI API. Mutations don't run here.</span>
+                <span className="od-bar-note od-bar-hide" style={{ fontSize: 13, color: t.text2 }}>Reads records with the UI API. Mutations don't run here.</span>
                 <span style={{ flex: 1 }} />
                 <SavedButton visible={visible} kind="graphql" text={saved.text} origin={origin} onOrigin={setOrigin} onLoad={loadSnippet} handle={savedMenu} />
                 <button
@@ -275,7 +276,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
                   }}
                   aria-label="Example query"
                   title="Put an example query in the editor"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 12.5 }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text, fontSize: 13 }}
                 >
                   <FileCode size={14} strokeWidth={2} aria-hidden />
                   <span className="od-bar-label">Example query</span>
@@ -288,7 +289,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
         <section aria-label="Response" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 12px' }}>
           {running && <Working />}
           {(status || res) && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 12.5, color: t.text2 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 13, color: t.text2 }}>
               <span role="status" style={{ flex: '1 1 240px', minWidth: 0 }}>
                 {status}
               </span>
@@ -302,7 +303,7 @@ export function GraphqlView({ visible }: { visible: boolean }) {
                         setTableIndex(Number(e.target.value));
                         setSort(null);
                       }}
-                      style={{ height: 28, padding: '0 8px', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, color: t.text, fontSize: 12.5 }}
+                      style={{ height: 28, padding: '0 8px', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg, color: t.text, fontSize: 13 }}
                     >
                       {tables.map((x, i) => (
                         <option key={x.name + i} value={i}>
@@ -373,7 +374,11 @@ export function GraphqlView({ visible }: { visible: boolean }) {
           {(res || (!error && !problem) || running) && (
             <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
               {!res ? (
-                <Placeholder>{running ? 'Waiting for Salesforce…' : 'Write a query, then press Run. Records come back as a table, and the JSON is one click away.'}</Placeholder>
+                running ? (
+                  <Skeleton label="Waiting for Salesforce…" />
+                ) : (
+                  <EmptyState Icon={GraphqlIcon} title="Write a query, then press Run">Records come back as a table, and the JSON is one click away.</EmptyState>
+                )
               ) : view === 'table' && table ? (
                 !table.rows.length ? (
                   <Placeholder>No records match this query.</Placeholder>
@@ -428,7 +433,7 @@ function JsonView({ text }: { text: string }) {
     return out;
   }, [shown, dark]);
   return (
-    <pre style={{ margin: 0, padding: '10px 12px', fontFamily: t.mono, fontSize: 12.5, lineHeight: 1.5, color: t.text, userSelect: 'text', WebkitUserSelect: 'text', whiteSpace: 'pre' }}>
+    <pre style={{ margin: 0, padding: '10px 12px', fontFamily: t.mono, fontSize: 13, lineHeight: 1.5, color: t.text, userSelect: 'text', WebkitUserSelect: 'text', whiteSpace: 'pre' }}>
       {parts ?? shown}
       {text.length > SHOW_JSON && `\n\n… The rest is left out here. Copy or save to get all of it.`}
     </pre>

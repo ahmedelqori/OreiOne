@@ -1,21 +1,22 @@
-import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FlaskConical, GripVertical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Cloud, Ellipsis, ExternalLink, FlaskConical, GripVertical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, moveName, nameList, relTime, sortOrgs, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
+import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, moveName, nameList, relTime, sortOrgs, statusNote, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
 import { groupFamilies, OTHERS_KEY } from '../lib/families';
+import { ENV_KEYS, envOf } from '../lib/org-look';
 import { menuOrigin } from '../lib/menu';
 import type { GroupBy, Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { devHubs, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Chip, EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
+import { Chip, EmptyState, EnvLabel, EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Skeleton, Spinner, StatusText, srOnly } from './ui';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Select } from './Panels';
-import { MenuButton, HEADER_PAD, PageTitle, useTypeToSearch } from './Page';
+import { MenuButton, PageHead, PageTitle, useTypeToSearch } from './Page';
 import { useImportPicker } from './Transfer';
 import { PoolsButton } from './Pools';
 import { usePools } from '../state/pools';
 
-const GRID = '16px minmax(180px, 2fr) minmax(110px, 1.3fr) minmax(128px, 1fr) 88px 60px';
+const GRID = '16px minmax(180px, 2fr) minmax(170px, 1.5fr) minmax(128px, 1fr) 88px 60px';
 
 export function useVisibleOrgs(): Org[] {
   const { s } = useStore();
@@ -23,6 +24,7 @@ export function useVisibleOrgs(): Org[] {
   const q = s.query.trim().toLowerCase();
   return s.orgs.filter((o) => {
     if (only && !only.includes(o.username)) return false;
+    if (s.envFilter && envOf(o, s.settings.orgLooks) !== s.envFilter) return false;
     if (q && !`${o.alias ?? ''} ${o.username}`.toLowerCase().includes(q)) return false;
     return matches(o, s.filter);
   });
@@ -32,14 +34,13 @@ export function Header() {
   const { s, act } = useStore();
   const { t, mac } = useUi();
   const [picker, pickFile] = useImportPicker();
-  const shown = useFilters().find((f) => f.on);
+  const shown = useVisibleOrgs().length;
   const searchBox = useRef<HTMLInputElement | null>(null);
   // Also while the list loads: the search applies once it's there.
   useTypeToSearch(!s.loaded || s.orgs.length > 0, searchBox);
   return (
-    // One line across the details panel too, so its buttons stay put when panels open and close.
-    <div data-tauri-drag-region className="od-toolbar" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-      <PageTitle title="Connections" sub={!s.loaded ? 'Loading…' : shown ? `${shown.count} ${shown.count === 1 ? 'org' : 'orgs'}` : undefined} />
+    <PageHead className="od-toolbar">
+      <PageTitle title="Connections" sub={!s.loaded ? 'Loading…' : !s.orgs.length ? undefined : shown < s.orgs.length ? `${shown} of ${s.orgs.length}` : `${shown} ${shown === 1 ? 'org' : 'orgs'}`} />
       <label
         style={{
           position: 'relative',
@@ -100,12 +101,12 @@ export function Header() {
         <Plus size={15} strokeWidth={2.4} aria-hidden />
         <span className="od-tb-text">Add connection</span>
       </PrimaryButton>
-    </div>
+    </PageHead>
   );
 }
 
-/** The ways to narrow the list, with how many orgs each shows.  */
-export function useFilters(): { key: FilterKey | 'soon'; label: string; count: number; on: boolean; pick: () => void }[] {
+/** The ways to narrow the list, with how many orgs each shows and what state they're in.  */
+function useFilters(): { key: FilterKey | 'soon'; label: string; count: number; note: string; on: boolean; pick: () => void }[] {
   const { s, act } = useStore();
   const pools = usePools();
   const only = pools.only;
@@ -119,6 +120,7 @@ export function useFilters(): { key: FilterKey | 'soon'; label: string; count: n
   const rows = FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => ({
     ...f,
     count: counts[f.key],
+    note: f.key === 'all' ? `${s.orgs.filter((o) => liveStatus(s, o).status === 'connected').length} connected` : statusNote(s.orgs.filter((o) => matches(o, f.key)).map((o) => liveStatus(s, o).status)),
     on: !only && s.filter === f.key,
     pick: () => {
       if (only) pools.act.showAll();
@@ -126,23 +128,56 @@ export function useFilters(): { key: FilterKey | 'soon'; label: string; count: n
     },
   }));
   // From the expiry reminder's Show. Any other choice shows everything again.
-  return only ? [{ key: 'soon', label: 'Expiring soon', count: s.orgs.filter((o) => only.includes(o.username)).length, on: true, pick: () => {} }, ...rows] : rows;
+  return only ? [{ key: 'soon', label: 'Expiring soon', count: s.orgs.filter((o) => only.includes(o.username)).length, note: 'Scratch orgs', on: true, pick: () => {} }, ...rows] : rows;
 }
 
-export function Filters() {
-  const { s, act } = useStore();
-  const { t, seg } = useUi();
+/** The connections at a glance. Each number is also a filter. */
+export function Overview() {
+  const { t, tone } = useUi();
   const filters = useFilters();
   if (!filters.length) return null;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', padding: '12px 14px 10px' }}>
-      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack }}>
-        {filters.map((f) => (
-          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(f.on) }}>
-            {f.label}
-            <span style={{ fontSize: 11.5, opacity: 0.8 }}>{f.count}</span>
+    <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 1, margin: '14px 8px 12px', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.divider, overflow: 'hidden' }}>
+      {filters.map((f) => (
+        // The solid shade under the tint keeps the lines between two cells crisp.
+        <div key={f.key} style={{ flex: '1 1 88px', minWidth: 0, display: 'flex', background: t.contentBg }}>
+          <button type="button" className="od-stat" onClick={f.pick} aria-pressed={f.on} title={f.note} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px 11px', border: 0, background: f.on ? t.codeBg : 'transparent', boxShadow: f.on ? `inset 0 -2px 0 ${t.accent}` : 'none', color: t.text, textAlign: 'left' }}>
+            <span style={{ ...ONE_LINE, fontSize: 12, fontWeight: f.on ? 600 : 500, color: f.on ? t.text : t.text2 }}>{f.label}</span>
+            <span style={{ fontSize: 20, fontWeight: 600, lineHeight: '26px', letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums', color: f.key === 'attention' ? tone('orange')[1] : t.text }}>{f.count}</span>
+            <span style={{ ...ONE_LINE, fontSize: 12, color: t.text2 }}>{f.note}</span>
           </button>
-        ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const ONE_LINE = { maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
+
+/** The environments, as filters, and how the list is grouped. */
+export function Filters() {
+  const { s, act } = useStore();
+  const { t, selBg } = useUi();
+  const looks = s.settings.orgLooks;
+  const envs = ENV_KEYS.map((env) => ({ env, count: s.orgs.filter((o) => envOf(o, looks) === env).length })).filter((e) => e.count > 0);
+  const gone = !!s.envFilter && s.loaded && !envs.some((e) => e.env === s.envFilter);
+  useEffect(() => {
+    if (gone) act.set({ envFilter: null });
+  }, [gone, act]);
+  if (!s.orgs.length) return null;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '0 8px 8px' }}>
+      <div role="group" aria-label="Environment" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {envs.length > 1 &&
+          envs.map(({ env, count }) => {
+            const on = s.envFilter === env;
+            return (
+              <button key={env} type="button" className="od-act" aria-pressed={on} onClick={() => act.set({ envFilter: on ? null : env })} style={{ height: 26, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 8px 0 5px', borderRadius: t.btnRadius, border: `1px solid ${on ? t.accent : t.divider}`, background: on ? selBg : 'transparent', color: t.text2, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+                <EnvLabel env={env} />
+                {count}
+              </button>
+            );
+          })}
       </div>
       <span style={{ flex: 1 }} />
       <Select<GroupBy>
@@ -167,7 +202,7 @@ export function ExpiredBanner() {
   const n = expired.length;
   if (!n || s.bannerHidden) return null;
   return (
-    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
+    <div role="status" style={{ margin: '0 8px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 13 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
         <TriangleAlert size={16} strokeWidth={2} />
       </span>
@@ -175,7 +210,7 @@ export function ExpiredBanner() {
         {n === 1 ? `Scratch org ${expired[0].name} has expired.` : `${n} scratch orgs have expired: ${nameList(expired.map((o) => o.name))}.`} Clean up removes their leftover
         sign-ins from this computer.
       </span>
-      <SecondaryButton onClick={() => act.cleanUp()} disabled={s.cleaning} style={{ height: 24, padding: '0 10px', fontSize: 12.5 }}>
+      <SecondaryButton onClick={() => act.cleanUp()} disabled={s.cleaning} style={{ height: 24, padding: '0 10px', fontSize: 13 }}>
         {s.cleaning && <Spinner size={12} />}
         {s.cleaning ? 'Cleaning up…' : 'Clean up'}
       </SecondaryButton>
@@ -198,7 +233,7 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
   const insp = s.inspect === o.username;
   const live = liveStatus(s, o);
   const inspect = () => act.set({ inspect: o.username, aliasDraft: null });
-  const cell = { fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
+  const cell = { fontSize: 13, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
   return (
     // The whole row opens the details. The name stays a button for the keyboard,
     // and the checkbox and the row's own buttons keep their clicks.
@@ -246,27 +281,27 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
         }}
         style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
         {child && <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 12, margin: '-10px 0 0 8px', borderLeft: `1px solid ${t.dashed}`, borderBottom: `1px solid ${t.dashed}` }} />}
-        <OrgTile org={o} size={36} />
+        <OrgTile org={o} size={32} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
             {s.settings.activeUsername === o.username && <Chip>Active</Chip>}
             {o.isDefault && s.settings.showCommands && <Chip>CLI default</Chip>}
             {o.isDevHubDefault && <Chip>Dev Hub</Chip>}
             {s.settings.showPools && members.has(o.username) && <Chip>In pool</Chip>}
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <EnvTag org={o} />
-            <span title={o.username} style={{ ...cell, fontSize: 12 }}>
-              {o.username}
-            </span>
+          <span title={o.username} style={{ ...cell, fontSize: 12 }}>
+            {o.username}
           </span>
         </span>
       </button>
-      <span title={`${KINDS[o.kind].label}${o.sub ? ` · ${o.sub}` : ''}`} style={{ ...cell, color: t.text }}>
+      <span title={`${KINDS[o.kind].label}${o.sub ? ` · ${o.sub}` : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        {/* As wide as the widest tag, so what follows lines up. */}
+        <span style={{ flex: '0 0 68px', display: 'flex' }}>
+          <EnvTag org={o} />
+        </span>
         {/* Under a heading that names the kind, only what's particular to this org. */}
-        {s.settings.groupBy === 'type' && o.sub ? o.sub : KINDS[o.kind].label}
-        {s.settings.groupBy !== 'type' && o.sub && <span style={{ color: t.text2 }}> {o.sub}</span>}
+        <span style={cell}>{s.settings.groupBy === 'type' && o.sub ? o.sub : [KINDS[o.kind].label, o.sub].filter(Boolean).join(' · ')}</span>
       </span>
       <StatusText status={live.status} label={live.label} />
       <span className="od-org-used" style={cell}>{relTime(o.lastUsedMs, Date.now())}</span>
@@ -292,7 +327,7 @@ const SORT_KEY = 'mdivo-sf.sort';
 const SORT_WORDS: Record<SortKey, { label: string; asc: string; desc: string }> = {
   mine: { label: 'My order', asc: 'your way', desc: 'your way' },
   name: { label: 'Name', asc: 'A to Z', desc: 'Z to A' },
-  type: { label: 'Type', asc: 'Production first', desc: 'scratch orgs first' },
+  type: { label: 'Environment', asc: 'Production first', desc: 'scratch orgs first' },
   status: { label: 'Status', asc: 'needs attention first', desc: 'connected first' },
   used: { label: 'Last used', asc: 'oldest first', desc: 'newest first' },
 };
@@ -361,6 +396,7 @@ export function OrgTable() {
   const { t } = useUi();
   const [picker, pickFile] = useImportPicker();
   const [sort, onSort] = useSort();
+  const pools = usePools();
   const visible = sortOrgs(useVisibleOrgs(), sort);
   const allSelected = visible.length > 0 && visible.every((o) => s.selected[o.username]);
   // A right-click on a row opens the menu the sidebar's connections have, at the pointer.
@@ -403,18 +439,20 @@ export function OrgTable() {
   }, [byOrg, s.loaded, s.orgs, act]);
 
   if (!s.loaded) {
-    return <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13.5, color: t.text2 }}>Loading your connections from the Salesforce CLI…</div>;
+    return (
+      <div style={{ padding: '12px 0' }}>
+        <Skeleton tile rows={8} label="Loading your connections from the Salesforce CLI…" />
+      </div>
+    );
   }
 
   if (!s.orgs.length) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '16px 8px', textAlign: 'left' }}>
-        <strong style={{ fontSize: 16 }}>{s.listError ? "Couldn't read your connections" : 'No connections yet'}</strong>
-        <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
-          {s.listError ?? 'Sign in to a Salesforce org with your browser. Your password goes only to Salesforce.'}
-        </span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 8, marginTop: 4 }}>
-          {s.listError ? (
+      <EmptyState
+        Icon={s.listError ? TriangleAlert : Cloud}
+        title={s.listError ? "Couldn't read your connections" : 'No connections yet'}
+        action={
+          s.listError ? (
             <SecondaryButton onClick={() => act.refresh()}>Try again</SecondaryButton>
           ) : (
             <>
@@ -425,9 +463,11 @@ export function OrgTable() {
               <SecondaryButton onClick={pickFile}>Import from a file…</SecondaryButton>
               {picker}
             </>
-          )}
-        </div>
-      </div>
+          )
+        }
+      >
+        {s.listError ?? 'Sign in to a Salesforce org with your browser. Your password goes only to Salesforce.'}
+      </EmptyState>
     );
   }
 
@@ -547,7 +587,7 @@ export function OrgTable() {
         <section key={g.key} aria-label={g.title} style={{ position: 'relative' }}>
           {drag?.target && drag.target === g.rows[0].username && isHead(drag.username) && <DropLine edge={drag.after ? 'bottom' : 'top'} />}
           {g.header && (
-            <h2 style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, padding: '14px 8px 4px', fontSize: 12, fontWeight: 600, color: t.text }}>
+            <h2 style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6, padding: '16px 8px 4px', fontSize: 12, fontWeight: 600, color: t.text }}>
               {g.title}
               <span style={{ fontWeight: 400, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{g.rows.length}</span>
               {g.note && <span style={{ fontWeight: 400, color: t.text2 }}>{g.note}</span>}
@@ -564,9 +604,20 @@ export function OrgTable() {
         </section>
       ))}
       {!visible.length && (
-        <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13.5, color: t.text2 }}>
-          {s.query.trim() ? `No connections match “${s.query.trim()}”.` : 'Nothing here. Try another filter, or add a connection.'}
-        </div>
+        <EmptyState
+          Icon={Search}
+          title={s.query.trim() ? `No connections match “${s.query.trim()}”` : 'No connections here'}
+          action={
+            <SecondaryButton
+              onClick={() => {
+                pools.act.showAll();
+                act.set({ query: '', filter: 'all', envFilter: null });
+              }}
+            >
+              Show all
+            </SecondaryButton>
+          }
+        />
       )}
       {menu && menuOrg && <ConnectionMenu org={menuOrg} x={menu.x} y={menu.y} from="page" onClose={closeMenu} move={{ up: step(menuOrg, -1), down: step(menuOrg, 1) }} />}
     </div>

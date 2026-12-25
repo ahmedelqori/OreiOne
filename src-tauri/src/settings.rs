@@ -129,7 +129,7 @@ impl Default for Settings {
         Settings {
             theme: "system".into(),
             accent: "ocean".into(),
-            palette: "aurora".into(),
+            palette: "system".into(),
             glass: true,
             custom_accent: "#0a6ae6".into(),
             custom_background: "#1b2333".into(),
@@ -365,14 +365,14 @@ mod tests {
     fn missing_fields_use_defaults() {
         let s: Settings = serde_json::from_str("{\"accent\":\"rose\"}").unwrap();
         assert_eq!(s.accent, "rose");
-        assert_eq!(s.palette, "aurora");
+        assert_eq!(s.palette, "system");
         assert!(s.glass);
         let odd: Settings = serde_json::from_str(
             r##"{"palette":"plaid","customSidebar":"#12zz56","customAccent":"#FFcc00"}"##,
         )
         .unwrap();
         let odd = odd.sanitized();
-        assert_eq!(odd.palette, "aurora");
+        assert_eq!(odd.palette, "system");
         assert_eq!(odd.custom_sidebar, "#26314a");
         assert_eq!(odd.custom_accent, "#FFcc00");
         assert!(s.auto_update_check);
