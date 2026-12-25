@@ -87,6 +87,9 @@ export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams'
         return { columns: MODEL.map((m) => m.to), rows: row && Date.now() - Date.parse(String(row[5])) > 8_000 ? [at.map((i) => row[i])] : [], total: 1 };
       }
       const s = SOURCES.find((x) => sql.includes(`"${x.name}__dll"`)) ?? host.fail('That table isn’t in Data Cloud.');
+      // A big one takes long to sort, and one this user can't read.
+      if (s.name === 'App_Events' && sql.includes('ORDER BY')) await wait(9000);
+      if (s.name === 'Store_Visits') return { columns: [], rows: [], total: 0 };
       const columns = FIELDS.map((f) => f[0]);
       const one = /WHERE .*?AS VARCHAR\) = '([^']*)'/.exec(sql);
       if (one) {

@@ -39,6 +39,8 @@ pub enum Notice {
     Tasks {
         ids: Vec<u32>,
     },
+    /// Only to see that notifications work.
+    Test,
 }
 
 fn org_name(name: &str) -> R<String> {
@@ -73,6 +75,10 @@ fn words(dir: &Path, n: &Notice) -> R<(String, String)> {
             };
             (title.into(), org_name(org)?)
         }
+        Notice::Test => (
+            "Notifications work".into(),
+            "This is the test you asked for.".into(),
+        ),
         Notice::Tests { org, failed, total } => {
             let title = match failed {
                 0 => format!("All {total} tests passed"),

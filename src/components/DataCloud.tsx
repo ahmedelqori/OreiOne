@@ -6,7 +6,7 @@
 import { Download, RefreshCw, Send } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
-import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, noDataCloud, plain, readStreams, rowsSql, ROWS, schedule, stateOf, streamState, takesEvents, type Arrival, type Lake, type Processing, type State, type Stream, type Worked } from '../lib/datacloud';
+import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, noDataCloud, noRows, plain, readStreams, rowsSql, ROWS, schedule, stateOf, streamState, takesEvents, type Arrival, type Lake, type Processing, type State, type Stream, type Worked } from '../lib/datacloud';
 import { refreshProps } from '../lib/refresh';
 import type { Cell } from '../lib/soql';
 import type { TableSort } from './Page';
@@ -22,6 +22,7 @@ import { DataTable, ErrorAlert, MenuButton, NoConnection, PageShell, PickHint, P
 import { isProd } from '../lib/prod-lock';
 import { alertsOn, setAlerts } from '../lib/stream-alerts';
 import { SearchField, Section, Select, StatCard, StatRow, Tabs, ago } from './Panels';
+import { useTick } from './Overlays';
 import { SqlTab } from './TableauTools';
 import { IconButton, SecondaryButton, Spinner, Switch, sheet } from './ui';
 
@@ -44,6 +45,8 @@ const FOLLOWS: { value: Follow; label: string }[] = [
 
 const EVERY = 20_000;
 const OFTEN = 10_000;
+/** A stream that takes longer than this to sort shows any rows first. */
+const PATIENCE = 4_000;
 const FEED = 200;
 const count = (n: number | null) => (n === null ? '–' : n.toLocaleString());
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -342,6 +345,20 @@ function Data({ visible, live, org, tick, picked, onPick, follow, onFollow }: { 
 
 const NONE: Cell[][] = [];
 
+/** Says that it reads, and for how long, where the rows will be. */
+function Waiting({ since }: { since: number }) {
+  const { t } = useUi();
+  useTick(1000);
+  const s = since ? Math.floor((Date.now() - since) / 1000) : 0;
+  return (
+    <div style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, textAlign: 'center', color: t.text2, fontSize: 13, lineHeight: 1.5 }}>
+      <Spinner size={18} />
+      <span>Reading the newest rows{s >= 3 ? `, ${s} seconds so far` : ''}…</span>
+      {s >= 5 && <span style={{ maxWidth: 380, fontSize: 12 }}>Data Cloud wakes up slowly when nobody has asked it anything for a while, and big streams take longer.</span>}
+    </div>
+  );
+}
+
 /** A stream's newest rows. Each read is a Data Cloud query, which uses credits, so by default it waits for something to arrive. */
 function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boolean; org: Org; stream: Stream; tick: number; follow: Follow; onFollow: (f: Follow) => void }) {
   const { t } = useUi();
@@ -395,6 +412,12 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
   const before = useRef<{ by: string | null; rows: Set<string> } | null>(null);
   const busy = useRef(false);
   const again = useRef(false);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => void (gone.current = true);
+  }, []);
+  const [since, setSince] = useState(0);
 
   const read = async () => {
     if (!lake) return;
@@ -402,15 +425,32 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
     if (busy.current) return void (again.current = true);
     busy.current = true;
     setReading(true);
+    setSince(Date.now());
+    let over = false;
+    let timer = 0;
     try {
       const b = await getBackend();
       let order: string | null = by;
+      const keys0 = lake.fields.filter((f) => f.key).map((f) => f.name);
+      if (by && !got)
+        timer = window.setTimeout(() => {
+          if (gone.current) return;
+          b.datacloudRows(org.target, stream.space, rowsSql(stream.table, null)).then(
+            (r) => {
+              if (over || !r.rows.length) return;
+              const at = inOrder(r.columns, by, keys0);
+              setGot({ columns: at.map((i) => r.columns[i]), rows: r.rows.map((row) => at.map((i) => row[i])), at: Date.now(), fresh: 0, by: null });
+            },
+            // The sorted read says what's wrong.
+            () => {},
+          );
+        }, PATIENCE);
       const r = await b.datacloudRows(org.target, stream.space, rowsSql(stream.table, by)).catch((e) => {
         if (!by || !/column|field|identifier/i.test(String((e as { message?: string }).message))) throw e;
         order = null;
         return b.datacloudRows(org.target, stream.space, rowsSql(stream.table, null));
       });
-      const at = inOrder(r.columns, order, lake.fields.filter((f) => f.key).map((f) => f.name));
+      const at = inOrder(r.columns, order, keys0);
       const rows = r.rows.map((row) => at.map((i) => row[i]));
       const keys = rows.map((row) => JSON.stringify(row));
       const was = before.current?.by === order ? before.current.rows : null;
@@ -420,6 +460,8 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
     } catch (e) {
       setError(e);
     }
+    over = true;
+    window.clearTimeout(timer);
     busy.current = false;
     setReading(false);
     if (again.current) {
@@ -467,7 +509,7 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
           {reading && <Spinner size={12} />}
           {got ? (
             <span>
-              <strong style={{ fontWeight: 600, color: t.text }}>{got.fresh ? `${got.fresh === ROWS ? `${ROWS} or more` : got.fresh} new` : got.rows.length === ROWS ? `${got.by ? 'Newest' : 'Any'} ${ROWS} rows` : `${got.rows.length} ${got.rows.length === 1 ? 'row' : 'rows'}`}</strong>, read at {new Date(got.at).toLocaleTimeString()}
+              <strong style={{ fontWeight: 600, color: t.text }}>{got.fresh ? `${got.fresh === ROWS ? `${ROWS} or more` : got.fresh} new` : got.rows.length === ROWS ? `${got.by ? 'Newest' : 'Any'} ${ROWS} rows` : `${got.rows.length} ${got.rows.length === 1 ? 'row' : 'rows'}`}</strong>, {reading && by && !got.by && !error ? 'while Data Cloud sorts the newest ones…' : `read at ${new Date(got.at).toLocaleTimeString()}`}
             </span>
           ) : (
             !error && 'Reading the newest rows…'
@@ -498,12 +540,16 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
       {follow === 'often' && <div style={{ flex: '0 0 auto', padding: '7px 18px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>Each read is a Data Cloud query and uses your org’s credits. It stops when you leave this page.</div>}
       {!stream.table ? (
         <Placeholder>Salesforce doesn’t say where this stream’s rows are.</Placeholder>
-      ) : error !== null ? (
-        <div style={{ padding: 14 }}>
-          <RunError error={error} org={org} onRetry={() => setBeat((n) => n + 1)} />
-        </div>
       ) : (
-        got && <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}><div style={{ flex: '1 1 0', minWidth: 0, overflow: 'auto' }}>{view.shown.length ? <DataTable columns={got.columns} rows={view.shown} max={ROWS} sort={sort} onSort={setSort} marks={view.terms} open={{ isOpen: (r) => open !== null && JSON.stringify(r) === open, onOpen: (r) => setOpen(JSON.stringify(r)) }} /> : <Placeholder>{view.searching ? 'No rows match.' : 'This stream has no rows yet.'}</Placeholder>}</div>{record && lake && <RecordPanel org={org} stream={stream} lake={lake} row={record} onMove={move} onClose={() => setOpen(null)} />}</div>
+        <>
+          {error !== null && (
+            <div style={{ flex: '0 0 auto', padding: 14 }}>
+              <RunError error={error} org={org} onRetry={() => setBeat((n) => n + 1)} />
+            </div>
+          )}
+          {!got && error === null && <Waiting since={since} />}
+          {got && <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}><div style={{ flex: '1 1 0', minWidth: 0, overflow: 'auto' }}>{view.shown.length ? <DataTable columns={got.columns} rows={view.shown} max={ROWS} sort={sort} onSort={setSort} marks={view.terms} open={{ isOpen: (r) => open !== null && JSON.stringify(r) === open, onOpen: (r) => setOpen(JSON.stringify(r)) }} /> : <Placeholder>{view.searching ? 'No rows match.' : noRows(stream)}</Placeholder>}</div>{record && lake && <RecordPanel org={org} stream={stream} lake={lake} row={record} onMove={move} onClose={() => setOpen(null)} />}</div>}
+        </>
       )}
     </>
   );

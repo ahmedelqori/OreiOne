@@ -10,7 +10,8 @@ export type Notice =
   | { what: 'jobs'; org: string; classes: string[] }
   /** Data streams, by their labels. */
   | { what: 'streams'; org: string; failed: string[]; quiet: string[] }
-  | { what: 'tasks'; ids: number[] };
+  | { what: 'tasks'; ids: number[] }
+  | { what: 'test' };
 
 /** Open tasks that are due today or late. */
 export const dueTasks = (b: TaskBoard, now: Date): Task[] => b.tasks.filter((t) => t.kind !== 'epic' && !isDone(b, t) && (daysTo(t.due, now) ?? 1) <= 0);
@@ -43,6 +44,18 @@ export interface Note {
   read: boolean;
 }
 export type NewNote = Omit<Note, 'id' | 'at' | 'read'>;
+
+/** One thing Check now looked at, like "failed Apex jobs in uat", and whether the org answered. */
+export interface Looked {
+  what: string;
+  ok: boolean;
+}
+export function checkedText(found: number, looked: readonly Looked[]): string {
+  const names = (ok: boolean) => looked.filter((l) => l.ok === ok).map((l) => l.what).join(', ');
+  if (!looked.length) return 'Nothing to check: the active org is signed out or locked, or checks for failed jobs are off in Settings.';
+  const missed = names(false);
+  return [found ? `${found} new.` : names(true) ? 'Nothing new.' : '', names(true) && `Checked ${names(true)}.`, missed && `No answer about ${missed}.`].filter(Boolean).join(' ');
+}
 
 const MOST = 100;
 const DAYS = 30;
