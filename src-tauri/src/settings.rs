@@ -29,6 +29,8 @@ pub struct Settings {
     pub notify_jobs: bool,
     /// and when tasks are due.
     pub notify_tasks: bool,
+    /// System notifications play a sound.
+    pub notify_sound: bool,
     /// The app-wide active connection, stored by username because aliases can change.
     /// This is separate from the sf CLI's own default org.
     pub active_username: Option<String>,
@@ -139,6 +141,7 @@ impl Default for Settings {
             notify_done: true,
             notify_jobs: true,
             notify_tasks: true,
+            notify_sound: true,
             active_username: None,
             categories: BTreeMap::new(),
             sf_path: None,
@@ -377,7 +380,7 @@ mod tests {
         assert_eq!(odd.custom_sidebar, "#26314a");
         assert_eq!(odd.custom_accent, "#FFcc00");
         assert!(s.auto_update_check);
-        assert!(s.notify_done && s.notify_jobs && s.notify_tasks);
+        assert!(s.notify_done && s.notify_jobs && s.notify_tasks && s.notify_sound);
         assert_eq!(s.clone().sanitized().group_by.as_deref(), Some("type"));
         assert_eq!(s.app_icon, "mdivo");
         assert_eq!(s.code_theme, "mdivo");

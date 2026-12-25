@@ -803,6 +803,7 @@ export function SettingsPopover() {
             <Switch on={s.settings.notifyDone} onClick={() => act.updateSettings({ notifyDone: !s.settings.notifyDone })} title="When work ends" hint="Deploys, checks, releases, test runs and backups started here. The bell lists them either way" />
             <Switch on={s.settings.notifyJobs} onClick={() => act.updateSettings({ notifyJobs: !s.settings.notifyJobs })} title="When an Apex job fails" hint="Looks in the active org every 5 minutes, but not in a locked production org" />
             <Switch on={s.settings.notifyTasks} onClick={() => act.updateSettings({ notifyTasks: !s.settings.notifyTasks })} title="When tasks are due" hint="Once a day, for tasks due today or late" />
+            {mac && <Switch on={s.settings.notifySound} onClick={() => act.updateSettings({ notifySound: !s.settings.notifySound })} title="Play a sound" hint="With every Mac notification. To hear it, click the bell and Send a test" />}
           </div>
         </SettingGroup>
         <SettingGroup title="Production lock">
