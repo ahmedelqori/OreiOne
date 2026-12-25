@@ -351,7 +351,7 @@ pub fn same_org(a: Option<&str>, b: Option<&str>) -> bool {
     }
 }
 
-/// Whether a backup.json is ours. mdivo-sf grew out of sfDesk, whose backups are the same.
+/// Whether a backup.json is ours. Backups made before the app had its name still count.
 pub fn made_by_us(json: &Value) -> bool {
     json.get("createdBy")
         .and_then(Value::as_str)

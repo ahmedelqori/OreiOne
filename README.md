@@ -377,4 +377,4 @@ See [SECURITY.md](SECURITY.md) for details.
 
 ## License
 
-[Apache 2.0](LICENSE). See [NOTICE](NOTICE) for the original work this is based on.
+[Apache 2.0](LICENSE). See [NOTICE](NOTICE).
