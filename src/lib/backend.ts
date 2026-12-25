@@ -15,7 +15,7 @@ import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
 import type { Snippet, SnippetDraft } from './snippets';
-import type { NewNote, Notice } from './notices';
+import type { NewNote, Notice, Sound } from './notices';
 import type { Conflict, TaskBoard, TaskChange, Track } from './tasks';
 import type { Pool, PoolInput } from './pools';
 import type { ConfigInput, Project, ReportKind } from './analyzer';
@@ -179,6 +179,7 @@ export interface Backend {
   usesReports(target: string, id: string): Promise<Ran>;
   /** A system notification. The core writes the text. */
   notice(notice: Notice): Promise<void>;
+  soundPlay(sound: Sound): Promise<void>;
   /** Backups and releases that ended, for the bell. Returns a function that stops listening. */
   onNote(cb: (n: NewNote) => void): Promise<() => void>;
   /** Batch, queueable and future jobs, scheduled jobs, and today's async Apex allowance (src/lib/jobs.ts reads it). */
@@ -758,6 +759,7 @@ async function tauriBackend(): Promise<Backend> {
     usesRead: (target, queries) => invoke('uses_read', { target, queries }),
     usesReports: (target, id) => invoke('uses_reports', { target, id }),
     notice: (notice) => invoke('notice', { notice }),
+    soundPlay: (sound) => invoke('sound_play', { sound }),
     onNote: (cb) => listen<NewNote>('note', (e) => cb(e.payload)),
     loyaltyRead: (target, queries) => invoke('loyalty_read', { target, queries }),
     jobsList: (target) => invoke('jobs_list', { target }),

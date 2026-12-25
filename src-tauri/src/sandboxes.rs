@@ -618,7 +618,12 @@ pub fn ended_text(items: &[Ended]) -> R<(String, String)> {
 #[tauri::command]
 pub fn sandbox_notify(app: AppHandle, items: Vec<Ended>) -> R<()> {
     let (title, body) = ended_text(&items)?;
-    crate::backup::show(&app, &title, &body);
+    let sound = if items.iter().any(|i| i.outcome == "stopped") {
+        crate::notices::Sound::Failed
+    } else {
+        crate::notices::Sound::Done
+    };
+    crate::backup::show(&app, sound, &title, &body);
     Ok(())
 }
 

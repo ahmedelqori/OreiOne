@@ -5,7 +5,7 @@ use crate::commands::{AppState, R};
 use crate::sf::{self, SfError};
 use serde::Deserialize;
 use std::path::Path;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -41,6 +41,56 @@ pub enum Notice {
     },
     /// Only to see that notifications work.
     Test,
+}
+
+/// What a notification sounds like. The files are in src-tauri/sounds.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Sound {
+    Done,
+    Failed,
+    Attention,
+}
+
+impl Sound {
+    fn of(n: &Notice) -> Sound {
+        match n {
+            Notice::Deploy { ok: true, .. } | Notice::Tests { failed: 0, .. } | Notice::Test => {
+                Sound::Done
+            }
+            Notice::Streams { failed, .. } if failed.is_empty() => Sound::Attention,
+            Notice::Tasks { .. } => Sound::Attention,
+            _ => Sound::Failed,
+        }
+    }
+
+    /// macOS 26 can play its own sound instead of one that comes with an app, so this
+    /// doesn't leave it to the notification.
+    /// shortcut: it plays during a Focus too, hand it to the notification when macOS takes an app's sounds again.
+    pub fn play(self, app: &AppHandle) {
+        let file = match self {
+            Sound::Done => "done",
+            Sound::Failed => "failed",
+            Sound::Attention => "attention",
+        };
+        let Ok(dir) = app.path().resource_dir() else {
+            return;
+        };
+        let path = dir.join("sounds").join(format!("{file}.wav"));
+        // Waits for it, so no finished process is left behind.
+        std::thread::spawn(move || {
+            let _ = std::process::Command::new("/usr/bin/afplay")
+                .args(["-v", "0.6"])
+                .arg(path)
+                .status();
+        });
+    }
+}
+
+/// To hear one in Settings.
+#[tauri::command]
+pub fn sound_play(app: AppHandle, sound: Sound) {
+    sound.play(&app);
 }
 
 fn org_name(name: &str) -> R<String> {
@@ -141,13 +191,38 @@ fn words(dir: &Path, n: &Notice) -> R<(String, String)> {
 #[tauri::command]
 pub fn notice(app: AppHandle, state: State<'_, AppState>, notice: Notice) -> R<()> {
     let (title, body) = words(&state.dir, &notice)?;
-    crate::backup::show(&app, &title, &body);
+    crate::backup::show(&app, Sound::of(&notice), &title, &body);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sounds_like_what_happened() {
+        use serde_json::json;
+        let of = |j: serde_json::Value| Sound::of(&serde_json::from_value(j).unwrap());
+        let deploy = |ok: bool| json!({"what": "deploy", "org": "uat", "check": false, "ok": ok});
+        let tests =
+            |failed: u32| json!({"what": "tests", "org": "uat", "failed": failed, "total": 9});
+        let streams = |failed: &[&str]| json!({"what": "streams", "org": "uat", "failed": failed, "quiet": ["A"]});
+        assert_eq!(of(deploy(true)), Sound::Done);
+        assert_eq!(of(deploy(false)), Sound::Failed);
+        assert_eq!(of(tests(0)), Sound::Done);
+        assert_eq!(of(tests(1)), Sound::Failed);
+        assert_eq!(of(streams(&[])), Sound::Attention);
+        assert_eq!(of(streams(&["B"])), Sound::Failed);
+        assert_eq!(
+            of(json!({"what": "jobs", "org": "uat", "classes": ["A"]})),
+            Sound::Failed
+        );
+        assert_eq!(of(json!({"what": "tasks", "ids": [1]})), Sound::Attention);
+        for f in ["done", "failed", "attention"] {
+            let p = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("sounds/{f}.wav"));
+            assert!(p.is_file(), "{f}");
+        }
+    }
 
     #[test]
     fn writes_the_words_itself() {

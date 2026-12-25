@@ -286,6 +286,7 @@ pub fn run() {
             wall::wall_read,
             wall::wall_history,
             notices::notice,
+            notices::sound_play,
             users::users_search,
             users::users_counts,
             users::user_detail,

@@ -13,6 +13,9 @@ export type Notice =
   | { what: 'tasks'; ids: number[] }
   | { what: 'test' };
 
+/** What a notification sounds like. */
+export type Sound = 'done' | 'failed' | 'attention';
+
 /** Open tasks that are due today or late. */
 export const dueTasks = (b: TaskBoard, now: Date): Task[] => b.tasks.filter((t) => t.kind !== 'epic' && !isDone(b, t) && (daysTo(t.due, now) ?? 1) <= 0);
 
