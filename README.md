@@ -32,7 +32,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -324,6 +324,10 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Compare** sets another org next to the active one: what each is, org-wide and per-class Apex coverage, limits, licenses and installed packages, with what differs first. Handy before a deploy, or to check that a sandbox still matches production.
 - **Digital Wallet** shows Data 360 credits and other consumption cards, with their alerts. It needs Enterprise or Unlimited Edition with Data 360 and the View Consumption permission.
 
+### Mission Control
+
+A live map of your orgs, for your desk or a big screen. Each org is a station, in the order changes travel, and each deployment under way is a train that moves as far as Salesforce is with it. Under each station: today's API requests, data and file storage, running jobs and what failed. The board lists the last day's deployments and failed jobs of every org; click a line to open it. **Full screen** makes everything bigger and keeps the display on. It only reads: one request a minute for each org, or every 10 seconds while something deploys there. A locked production org is left alone until you unlock it.
+
 ### Everywhere
 
 - **⌘K** switches connection, opens an org, goes to a page, runs an action or loads something you saved.
@@ -377,6 +381,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |
 | `src-tauri/src/activation.rs` | Activation: this computer's code, checking a key, and making keys on the owner's Mac |
 | `scripts/make-owner-key.mjs` | Makes the owner's key pair, once. Another owner needs their own to build an app they can give keys for |
+| `src-tauri/src/wall.rs`, `src/lib/wall.ts`, `src/components/Wall.tsx` | Mission Control: one request for each org, what needs a look, and the live map |
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |

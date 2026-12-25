@@ -13,6 +13,7 @@
 
 import type { ProdLock } from './prod-lock';
 import type { Activation, Backend, IssuedKey } from './backend';
+import { mockWall } from './mock-wall';
 import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query';
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
 import { mockApex, mockGraphql } from './mock-scripts';
@@ -351,6 +352,7 @@ export function mockBackend(): Backend {
     native: false,
     appVersion: async () => appVersion,
     setWindowTheme: async () => {},
+    setFullscreen: async (on) => (on ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : undefined),
     openUrl: async (url) => {
       window.open(url, '_blank', 'noopener');
     },
@@ -887,6 +889,12 @@ export function mockBackend(): Backend {
       needCli();
       const o = signedIn(target);
       return ran(`sf org list limits --target-org ${target} --json`, 1200, pools.limits(o.username, mockLimits(o)));
+    },
+    async wallRead(target) {
+      needCli();
+      const o = signedIn(target);
+      if (lock.on && lock.locked && o.username === 'admin@acme.example') throw { kind: 'locked', message: 'acme-prod is a production org, and it’s locked.', name: null } satisfies SfError;
+      return ran(`sf api request rest services/data/v68.0/tooling/composite/batch --method POST --body @wall.json --target-org ${target} --json`, 700, mockWall(o, mockLimits(o)));
     },
     async orgLicenses(target) {
       needCli();

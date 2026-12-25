@@ -461,3 +461,15 @@ button:active:not(:disabled) {
     opacity: 0;
   }
 }
+/* Mission Control's board: a new line flips into place. */
+@keyframes od-flap {
+  from {
+    opacity: 0;
+    transform: perspective(500px) rotateX(-90deg);
+  }
+}
+.od-flap {
+  transform-origin: top;
+  animation: od-flap 0.35s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}

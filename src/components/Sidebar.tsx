@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, UserCog, Waypoints } from 'lucide-react';
+import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -17,6 +17,7 @@ import { EnvTag, OrgTile, StatusDot } from './ui';
 /** Every page, in sidebar order, under its heading. Command-1 to Command-9, then Command-0 (Ctrl on Windows), open the ones shown. */
 export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps' | 'Salesforce Clouds'; Icon: typeof Table2; keywords?: string }[] = [
   { view: 'connections', label: 'Connections', group: 'Org', Icon: Cloud },
+  { view: 'wall', label: 'Mission Control', group: 'Org', Icon: TrainFront, keywords: 'live wall monitor dashboard map metro status overview all orgs full screen tv office deployments limits failed jobs' },
   { view: 'org', label: 'Org Info', group: 'Org', Icon: Gauge },
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
@@ -55,8 +56,9 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
-/** The order the shortcuts follow. The clouds come last, so showing them near the top moved nobody's Command-5. */
-export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => p.group !== 'Salesforce Clouds'), ...pages.filter((p) => p.group === 'Salesforce Clouds')].map((p) => p.view);
+/** The order the shortcuts follow. The clouds and Mission Control come last, so showing them near the top moved nobody's Command-5. */
+const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || p.view === 'wall';
+export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 
 /** The page behind each of Command-1 to 9 and 0, as picked in Settings or in the sidebar's order. */
 export function shownPageKeys(settings: Pick<Settings, 'showPackages' | 'pageShortcuts'>): (View | '')[] {
