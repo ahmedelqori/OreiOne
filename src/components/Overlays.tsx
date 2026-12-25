@@ -10,6 +10,7 @@ import { getBackend } from '../lib/backend';
 import { setProdLock, useProdLock } from '../lib/prod-lock';
 import { errorText, isSfError } from '../lib/types';
 import { useCopy } from './Page';
+import { OwnerKeys, useOwner } from './Activation';
 import { PinSettings } from './ProdLock';
 import { Select, Tabs } from './Panels';
 import { useUi } from '../theme/theme';
@@ -605,13 +606,14 @@ function CodeColors() {
   );
 }
 
-type SettingsTab = 'general' | 'appearance' | 'shortcuts' | 'advanced';
+type SettingsTab = 'general' | 'appearance' | 'shortcuts' | 'advanced' | 'keys';
 const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
   { key: 'general', label: 'General' },
   { key: 'appearance', label: 'Appearance' },
   { key: 'shortcuts', label: 'Shortcuts' },
   { key: 'advanced', label: 'Advanced' },
 ];
+const KEYS_TAB = { key: 'keys', label: 'Keys' } as const;
 /** The tab Settings opens on: the one used last, while mdivo-sf is open. */
 let lastSettingsTab: SettingsTab = 'general';
 
@@ -760,6 +762,7 @@ export function SettingsPopover() {
   const { s, act } = useStore();
   const { t, seg, mac } = useUi();
   const [tab, setTab] = useState<SettingsTab>(lastSettingsTab);
+  const tabs = useOwner() ? [...SETTINGS_TABS, KEYS_TAB] : SETTINGS_TABS;
   if (s.pop !== 'settings') return null;
   const pick = (k: SettingsTab) => {
     lastSettingsTab = k;
@@ -899,15 +902,20 @@ export function SettingsPopover() {
         </SettingGroup>
       </>
     ),
+    keys: (
+      <SettingGroup title="Activation keys">
+        <OwnerKeys />
+      </SettingGroup>
+    ),
   };
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: t.scrim }}>
       <Popover label="Settings" style={{ position: 'relative', width: 540, maxHeight: '100%', gap: 12, padding: '14px 20px 0', overflow: 'hidden', borderRadius: t.dlgRadius, background: t.winBg, boxShadow: t.dlgShadow }}>
         <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
-        <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'center' }} />
+        <Tabs items={tabs} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'center' }} />
         {/* One height for every tab, so the window doesn't jump when you switch. */}
         <div style={{ height: 520, flex: '0 1 auto', minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '4px 20px 20px' }}>
-          <div key={tab} role="tabpanel" aria-label={SETTINGS_TABS.find((x) => x.key === tab)?.label} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div key={tab} role="tabpanel" aria-label={tabs.find((x) => x.key === tab)?.label} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             {panels[tab]}
           </div>
         </div>
