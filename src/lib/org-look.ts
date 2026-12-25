@@ -103,7 +103,7 @@ export async function readPicture(file: File): Promise<string> {
   const img = new Image();
   img.src = url;
   await img.decode().catch(() => {
-    throw new Error('That file isn’t a picture mdivo-sf can open. Try a PNG or JPEG.');
+    throw new Error('That file isn’t a picture OreiOne can open. Try a PNG or JPEG.');
   });
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIDE;

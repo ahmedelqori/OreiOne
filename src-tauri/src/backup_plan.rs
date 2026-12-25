@@ -1,7 +1,7 @@
 //! What the Backup page keeps for each connection (its plan: folder, objects left
 //! out, files, metadata, changes only, schedule, how many to keep), the backups
 //! already in a folder (history), keeping only the newest ones, and the clock that
-//! starts scheduled backups while mdivo-sf is open.
+//! starts scheduled backups while OreiOne is open.
 //!
 //! Plans live in backup-plans.json in the app's config folder, by username.
 
@@ -137,7 +137,7 @@ fn names(list: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-/// A plan with only values mdivo-sf can use: a damaged file or an odd value from
+/// A plan with only values OreiOne can use: a damaged file or an odd value from
 /// the page falls back to the defaults.
 pub fn clean(p: Plan) -> Plan {
     let schedule = Schedule {
@@ -267,7 +267,7 @@ pub fn last_slot(s: &Schedule, now: DateTime<Local>) -> Option<DateTime<Local>> 
 }
 
 /// Whether a scheduled backup is due: a time the schedule names has passed since
-/// it last started one (or was turned on). One missed while mdivo-sf was closed runs
+/// it last started one (or was turned on). One missed while OreiOne was closed runs
 /// when it opens.
 pub fn due(s: &Schedule, last: Option<&str>, now: DateTime<Local>) -> bool {
     let Some(slot) = last_slot(s, now) else {
@@ -280,7 +280,7 @@ pub fn due(s: &Schedule, last: Option<&str>, now: DateTime<Local>) -> bool {
 }
 
 /// Starts the backups whose time has come, one at a time, every minute while
-/// mdivo-sf is open. The first look waits two minutes after it opens.
+/// OreiOne is open. The first look waits two minutes after it opens.
 pub fn start_clock(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(120)).await;
@@ -363,7 +363,7 @@ pub fn made_by_us(json: &Value) -> bool {
         .is_some_and(|by| by.starts_with("mdivo-sf") || by.starts_with("sfDesk"))
 }
 
-/// What a backup.json says, when mdivo-sf wrote it.
+/// What a backup.json says, when OreiOne wrote it.
 pub fn read_past(path: &Path, json: &Value) -> Option<Past> {
     if !made_by_us(json) {
         return None;
@@ -429,7 +429,7 @@ pub fn read_past(path: &Path, json: &Value) -> Option<Past> {
     })
 }
 
-/// The backups mdivo-sf made in `folder`, folders and zips, newest first.
+/// The backups OreiOne made in `folder`, folders and zips, newest first.
 pub fn read_history(folder: &Path) -> Vec<Past> {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
@@ -446,7 +446,7 @@ pub fn read_history(folder: &Path) -> Vec<Past> {
     out
 }
 
-/// A backup mdivo-sf made: a real folder, or a zip, with mdivo-sf's backup.json.
+/// A backup OreiOne made: a real folder, or a zip, with OreiOne's backup.json.
 pub(crate) fn backup_dir(path: &str) -> R<(PathBuf, Value)> {
     let p = PathBuf::from(path);
     let gone = || invalid("That backup isn't there any more.");
@@ -455,7 +455,7 @@ pub(crate) fn backup_dir(path: &str) -> R<(PathBuf, Value)> {
     }
     let json = read_manifest(&p).ok_or_else(gone)?;
     read_past(&p, &json)
-        .ok_or_else(|| invalid("mdivo-sf didn't make that folder, so it leaves it alone."))?;
+        .ok_or_else(|| invalid("OreiOne didn't make that folder, so it leaves it alone."))?;
     Ok((p, json))
 }
 
@@ -485,7 +485,7 @@ pub fn backup_reveal(path: String) -> R<()> {
         .map_err(|e| invalid(format!("Couldn't show the folder: {e}")))
 }
 
-/// Deletes a backup's folder or zip, after the page asked. Only backups mdivo-sf
+/// Deletes a backup's folder or zip, after the page asked. Only backups OreiOne
 /// made, and never the one being written.
 #[tauri::command]
 pub async fn backup_delete(state: State<'_, AppState>, path: String) -> R<()> {

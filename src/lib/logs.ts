@@ -243,7 +243,7 @@ export function leftText(minutes: number): string {
   return `${h} h${m ? ` ${m} min` : ''} left`;
 }
 
-/** The debug level's name as mdivo-sf shows it. */
+/** The debug level's name as OreiOne shows it. */
 export function levelLabel(name: string): string {
   if (name === 'mdivo_sf_Standard') return 'Apex and database';
   if (name === 'mdivo_sf_DebugOnly') return 'Debug lines only';

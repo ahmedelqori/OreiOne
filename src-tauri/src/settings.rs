@@ -1,4 +1,4 @@
-//! mdivo-sf's own preferences. This file never holds tokens, passwords or auth URLs.
+//! OreiOne's own preferences. This file never holds tokens, passwords or auth URLs.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -38,7 +38,7 @@ pub struct Settings {
     pub categories: BTreeMap<String, String>,
     /// A path to sf picked by hand, used when sf isn't on the PATH.
     pub sf_path: Option<String>,
-    /// When mdivo-sf last used each org (milliseconds since 1970), by username.
+    /// When OreiOne last used each org (milliseconds since 1970), by username.
     pub last_used: BTreeMap<String, i64>,
     /// Connections made active or opened in the browser, newest first, by username.
     pub recent_connections: Vec<String>,

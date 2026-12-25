@@ -332,7 +332,7 @@ export function TestsView({ visible }: { visible: boolean }) {
                   Finding test classes…
                 </span>
               ) : !list.length ? (
-                <Placeholder>No test classes found. mdivo-sf lists the org’s own classes that have @isTest methods, including those in the org’s namespace. Tests inside installed packages aren’t listed; their source is hidden.</Placeholder>
+                <Placeholder>No test classes found. OreiOne lists the org’s own classes that have @isTest methods, including those in the org’s namespace. Tests inside installed packages aren’t listed; their source is hidden.</Placeholder>
               ) : !shownClasses.length ? (
                 <Placeholder>No test class matches “{search.trim()}”.</Placeholder>
               ) : (
@@ -443,7 +443,7 @@ function PastRuns({ runs, onOpen }: { runs: PastRun[] | null; onOpen: (p: PastRu
   const { t } = useUi();
   if (!runs) return null;
   return (
-    <Section title="Recent runs in this org" aside={runs.length ? 'From mdivo-sf and any other tool' : undefined}>
+    <Section title="Recent runs in this org" aside={runs.length ? 'From OreiOne and any other tool' : undefined}>
       {!runs.length ? (
         <span style={{ fontSize: 12.5, color: t.text2 }}>No test runs yet.</span>
       ) : (
@@ -517,7 +517,7 @@ function Progress({ run, onAbort, onClear }: { run: Run; onAbort: () => void; on
           <span style={{ color: p.passed ? tone('green')[1] : undefined }}>{p.passed} passed</span>
           <span style={{ color: p.failed ? red : undefined, fontWeight: p.failed ? 700 : undefined }}>{p.failed} failed</span>
         </div>
-        <span style={{ fontSize: 12, color: t.text2 }}>Tests run in the org. You can use other pages meanwhile; mdivo-sf keeps checking.</span>
+        <span style={{ fontSize: 12, color: t.text2 }}>Tests run in the org. You can use other pages meanwhile; OreiOne keeps checking.</span>
       </div>
       {run.phase === 'starting' && <Working />}
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>

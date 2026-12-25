@@ -31,7 +31,7 @@ pub const SETUP: &[(&str, &[&str])] = &[
 ];
 
 /// Files and the records around them: they need their contents copied too, which
-/// mdivo-sf doesn't do yet.
+/// OreiOne doesn't do yet.
 const FILES: &[&str] = &[
     "Attachment",
     "ContentAsset",

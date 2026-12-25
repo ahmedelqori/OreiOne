@@ -104,7 +104,7 @@ export function PoolsProvider({ children }: { children: ReactNode }) {
   const members = useMemo(() => new Set(pools.flatMap((p) => p.members)), [pools]);
   const reminders = useMemo(
     () => (s.loaded ? expiryReminders(s.orgs, members, s.settings.expiryReminderDays, s.settings.expiryDismissed, Date.now()) : []),
-    // `today` makes the list follow the calendar while mdivo-sf stays open.
+    // `today` makes the list follow the calendar while OreiOne stays open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.loaded, s.orgs, members, s.settings.expiryReminderDays, s.settings.expiryDismissed, today],
   );
@@ -303,7 +303,7 @@ export function PoolsProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoaded(true));
   }, []);
 
-  // Orgs that expired, or were deleted or removed outside mdivo-sf, drop out of their pool
+  // Orgs that expired, or were deleted or removed outside OreiOne, drop out of their pool
   // when the org list comes back. Only orgs the window already knew as members are
   // dropped, so one created a moment ago is never mistaken for a missing one.
   useEffect(() => {
@@ -316,13 +316,13 @@ export function PoolsProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, [loaded, s.loaded, s.listError, s.orgs]);
 
-  // A new day while mdivo-sf stays open brings that day's reminders.
+  // A new day while OreiOne stays open brings that day's reminders.
   useEffect(() => {
     const id = setInterval(() => setToday(dayKey(Date.now())), 5 * 60_000);
     return () => clearInterval(id);
   }, []);
 
-  // Once a day, a system notification too, when mdivo-sf is in the background. In front,
+  // Once a day, a system notification too, when OreiOne is in the background. In front,
   // the banner and the badge on Connections are enough.
   const notified = useRef<string | null>(null);
   useEffect(() => {

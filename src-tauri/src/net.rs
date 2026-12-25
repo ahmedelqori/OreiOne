@@ -1,10 +1,10 @@
-//! The HTTPS requests mdivo-sf makes itself: the Salesforce CLI's latest
+//! The HTTPS requests OreiOne makes itself: the Salesforce CLI's latest
 //! version (Salesforce's download site, or the npm registry for npm installs),
 //! the CLI installer (Salesforce's download site), an org's own API
 //! (`direct.rs`) and MuleSoft's Anypoint Platform (`mule.rs`).
 //!
 //! They trust what the computer trusts (the macOS keychain, the Windows
-//! certificate store), the same as the mdivo-sf updater and the browser. A list of
+//! certificate store), the same as the OreiOne updater and the browser. A list of
 //! certificate authorities built into the app would fail behind antivirus web
 //! protection, a company proxy or a VPN that checks HTTPS traffic with its own
 //! certificate, with "invalid peer certificate: UnknownIssuer".
@@ -17,7 +17,7 @@ use ureq::Agent;
 /// Says who is asking. Salesforce's download site answers 403 without a link in here
 /// (checked 2026-12-24). shortcut: a placeholder link, use the repo's once it has one.
 pub const USER_AGENT: &str = concat!(
-    "mdivo-sf/",
+    "OreiOne/",
     env!("CARGO_PKG_VERSION"),
     " (+https://github.com/)"
 );
@@ -55,7 +55,7 @@ pub fn raw_agent(timeout: Duration) -> Agent {
         .into()
 }
 
-/// A site mdivo-sf asks, as people know it and as an IT team would allow it.
+/// A site OreiOne asks, as people know it and as an IT team would allow it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Site {
     /// Starts sentences as well as sitting inside them.
@@ -115,7 +115,7 @@ impl Site {
         }
     }
 
-    /// The site answered with something else than what mdivo-sf asked for, such
+    /// The site answered with something else than what OreiOne asked for, such
     /// as a firewall's or a Wi-Fi sign-in page.
     pub fn unreadable(&self, what: &str, detail: String) -> SfError {
         SfError::Network {
@@ -143,10 +143,10 @@ mod tests {
         let a = agent(None);
         match a.config().user_agent() {
             ureq::config::AutoHeaderValue::Provided(ua) => {
-                assert!(ua.starts_with("mdivo-sf/"), "{ua}");
+                assert!(ua.starts_with("OreiOne/"), "{ua}");
                 assert!(ua.contains("(+https://"), "{ua}");
             }
-            _ => panic!("no mdivo-sf user agent"),
+            _ => panic!("no OreiOne user agent"),
         }
     }
 

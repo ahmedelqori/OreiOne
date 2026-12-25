@@ -162,7 +162,7 @@ pub fn chain(picked: &Path) -> R<(Vec<Member>, bool)> {
     let manifest =
         read_manifest(picked).ok_or_else(|| invalid("That backup isn't there any more."))?;
     let past = crate::backup_plan::read_past(picked, &manifest)
-        .ok_or_else(|| invalid("mdivo-sf didn't make that backup, so it can't restore from it."))?;
+        .ok_or_else(|| invalid("OreiOne didn't make that backup, so it can't restore from it."))?;
     let me = Member {
         path: picked.to_path_buf(),
         name: past.folder_name.clone(),
@@ -1999,7 +1999,7 @@ async fn undelete(
                     new: id.clone(),
                     action: "undeleted",
                     problem: if unchecked {
-                        "mdivo-sf couldn't check afterwards that it came back.".into()
+                        "OreiOne couldn't check afterwards that it came back.".into()
                     } else {
                         String::new()
                     },

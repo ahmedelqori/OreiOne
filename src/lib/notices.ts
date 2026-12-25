@@ -1,4 +1,4 @@
-// What mdivo-sf tells in a system notification. The core writes the words.
+// What OreiOne tells in a system notification. The core writes the words.
 
 import type { PageAsk, View } from '../state/store';
 import { quoted, str, type Row } from './loyalty';

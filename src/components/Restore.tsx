@@ -129,7 +129,7 @@ export function RestorePanel({ org, past, status, refresh, onBack }: { org: Org;
           <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
           <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
             {source ? `Records as they were then, read from ${chainText(source)}.` : sourceError === null ? 'Reading the backup…' : ''}
-            {past.zipBytes !== null ? ' It’s zipped; mdivo-sf reads it without unzipping.' : ''}
+            {past.zipBytes !== null ? ' It’s zipped; OreiOne reads it without unzipping.' : ''}
           </span>
         </div>
       </Block>
@@ -201,7 +201,7 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
       {last && last.state === 'stopped' && <Hint>Comparing was stopped. Nothing in {last.targetName || last.target} changed.</Hint>}
       {!source.whole && (
         <Note tone="amber">
-          There’s no full backup before this backup of changes in the folder, so mdivo-sf only has the records these backups copied: ones created, changed or deleted in them. Anything older can’t come back from here.
+          There’s no full backup before this backup of changes in the folder, so OreiOne only has the records these backups copied: ones created, changed or deleted in them. Anything older can’t come back from here.
         </Note>
       )}
       <Step n={1} title="Restore into" done={!!target}>
@@ -210,10 +210,10 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
         </div>
         {elsewhere ? (
           <Note tone="amber">
-            This backup is of another org{source.username ? ` (${source.username})` : ''}. mdivo-sf matches records by Id, and only that org, or a sandbox copied from it after the backup, has the same Ids. In {target.name}, every record in the backup looks deleted, and putting them back inserts copies.
+            This backup is of another org{source.username ? ` (${source.username})` : ''}. OreiOne matches records by Id, and only that org, or a sandbox copied from it after the backup, has the same Ids. In {target.name}, every record in the backup looks deleted, and putting them back inserts copies.
           </Note>
         ) : (
-          <Hint>The org the backup came from, or a Full or Partial Copy sandbox made from it after the backup: records are matched by Id.{target.kind === 'prod' ? ' mdivo-sf asks before it changes anything in a production org.' : ''}</Hint>
+          <Hint>The org the backup came from, or a Full or Partial Copy sandbox made from it after the backup: records are matched by Id.{target.kind === 'prod' ? ' OreiOne asks before it changes anything in a production org.' : ''}</Hint>
         )}
       </Step>
       <Step n={2} title="Objects" done={picked.size > 0}>
@@ -246,7 +246,7 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
             })}
           </div>
         </div>
-        <Hint>Pick the objects whose records you want back. Deleting a record often deletes its children too (an Account takes its Contacts, Opportunities and Cases with it), so pick those as well: mdivo-sf puts parents back first and links the children to them.</Hint>
+        <Hint>Pick the objects whose records you want back. Deleting a record often deletes its children too (an Account takes its Contacts, Opportunities and Cases with it), so pick those as well: OreiOne puts parents back first and links the children to them.</Hint>
       </Step>
       <Step n={3} title="Compare" off={!picked.size}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -256,7 +256,7 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
           </PrimaryButton>
         </div>
         {error !== null && <RunError error={error} org={target} />}
-        <Hint>This only reads. mdivo-sf exports the picked objects from {target.name}, deleted records too, and lines them up with the backup. Nothing changes until you pick what to restore and say so.</Hint>
+        <Hint>This only reads. OreiOne exports the picked objects from {target.name}, deleted records too, and lines them up with the backup. Nothing changes until you pick what to restore and say so.</Hint>
       </Step>
     </div>
   );
@@ -316,8 +316,8 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
       </StatRow>
       <Hint>
         {comparing
-          ? 'Comparing only reads. You can leave this page or work elsewhere in mdivo-sf meanwhile.'
-          : 'You can leave this page or work elsewhere in mdivo-sf meanwhile. Stopping keeps what’s already written, and the log lists it.'}
+          ? 'Comparing only reads. You can leave this page or work elsewhere in OreiOne meanwhile.'
+          : 'You can leave this page or work elsewhere in OreiOne meanwhile. Stopping keeps what’s already written, and the log lists it.'}
       </Hint>
     </Block>
   );
@@ -547,7 +547,7 @@ function ConfirmDialog({ s, choices, onClose, onStarted }: { s: RestoreStatus; c
           {totals.undelete > 0 && <li style={item}>Undeletes {recordsText(totals.undelete)} from the Recycle Bin. They keep their Ids.</li>}
           {totals.insert > 0 && (
             <li style={item}>
-              Inserts {recordsText(totals.insert)} again{totals.files ? `, with their ${filesText(totals.files)}` : ''}. They get new Ids: mdivo-sf points lookups at them, and the log maps each old Id to its new one. {createdText(totals)}
+              Inserts {recordsText(totals.insert)} again{totals.files ? `, with their ${filesText(totals.files)}` : ''}. They get new Ids: OreiOne points lookups at them, and the log maps each old Id to its new one. {createdText(totals)}
             </li>
           )}
           {totals.update > 0 && <li style={item}>Rolls back {recordsText(totals.update)}: their fields get the backup’s values, replacing changes made since.</li>}
@@ -562,13 +562,13 @@ function ConfirmDialog({ s, choices, onClose, onStarted }: { s: RestoreStatus; c
               </>
             ) : (
               <>
-                <strong>mdivo-sf couldn’t check what kind of org {into} is,</strong> so it treats it as production. Restoring changes real data there.
+                <strong>OreiOne couldn’t check what kind of org {into} is,</strong> so it treats it as production. Restoring changes real data there.
               </>
             )}
           </Note>
         )}
         {error !== null && <ErrorAlert>{errorText(error)}</ErrorAlert>}
-        {!prod && <span style={{ fontSize: 12, color: t.text2 }}>It can’t be undone from mdivo-sf, but a backup taken first can put things back again.</span>}
+        {!prod && <span style={{ fontSize: 12, color: t.text2 }}>It can’t be undone from OreiOne, but a backup taken first can put things back again.</span>}
       </div>
       <Footer>
         <SecondaryButton onClick={onClose} disabled={busy}>

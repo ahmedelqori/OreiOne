@@ -566,14 +566,14 @@ mod tests {
             json!({"Name": "MdivoTestQueueable", "NamespacePrefix": null}),
             "Queueable",
             "Failed",
-            json!("mdivo-sf test: queueable failed on purpose"),
+            json!("OreiOne test: queueable failed on purpose"),
             0,
             Value::Null,
         ));
         assert_eq!(queueable["completed"], Value::Null);
         assert_eq!(
             queueable["detail"],
-            "mdivo-sf test: queueable failed on purpose"
+            "OreiOne test: queueable failed on purpose"
         );
         // Once its class is deleted, a job keeps ApexClassId but ApexClass is null.
         let orphan = job_row(&real_row(
@@ -581,7 +581,7 @@ mod tests {
             Value::Null,
             "BatchApex",
             "Completed",
-            json!("First error: mdivo-sf test: batch 2 failed on purpose"),
+            json!("First error: OreiOne test: batch 2 failed on purpose"),
             1,
             json!("2026-12-07T15:45:24.000+0000"),
         ));

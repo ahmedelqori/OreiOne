@@ -114,7 +114,7 @@ function fail(message: string, name = 'Error'): never {
   throw e;
 }
 
-/** One of mdivo-sf's own requests failed: advice to show, and the technical text behind it. */
+/** One of OreiOne's own requests failed: advice to show, and the technical text behind it. */
 function failNetwork(message: string, detail: string): never {
   const e: SfError = { kind: 'network', message, name: null, detail };
   throw e;
@@ -284,7 +284,7 @@ export function mockBackend(): Backend {
   };
   const pools = mockPools({ orgs: () => orgs, setOrgs: (next) => (orgs = next), find, day, fail });
   const sandboxes = mockSandboxes({ orgs: () => orgs, setOrgs: (next) => (orgs = next), find, fail });
-  /** Like the core: the org's own type decides, not the category picked in mdivo-sf. */
+  /** Like the core: the org's own type decides, not the category picked in OreiOne. */
   const productionCheck = async (o: MockOrg, confirmed: string | null, message: string) => {
     const host = String(o.instanceUrl ?? '').toLowerCase();
     const orgId = String(o.orgId ?? '');
@@ -403,7 +403,7 @@ export function mockBackend(): Backend {
       return r;
     },
     async cliInstall(onStep) {
-      // ?firstrun=1&download=blocked: Salesforce's site refuses mdivo-sf's own download,
+      // ?firstrun=1&download=blocked: Salesforce's site refuses OreiOne's own download,
       // as a Microsoft Store tester saw. The installer then "arrives" 6 s after the browser opens.
       if (p.get('download') === 'blocked') {
         onStep(0);
@@ -947,7 +947,7 @@ export function mockBackend(): Backend {
     },
     async saveFile(name, ext, content) {
       // The preview downloads the file the way a browser does.
-      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.${ext}`;
+      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.${ext}`;
       const type = ext === 'csv' ? 'text/csv' : ext === 'json' ? 'application/json' : ext === 'svg' ? 'image/svg+xml' : 'text/plain';
       const url = URL.createObjectURL(new Blob([content], { type }));
       const a = document.createElement('a');
@@ -958,7 +958,7 @@ export function mockBackend(): Backend {
       return file;
     },
     async savePng(name, data) {
-      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.png`;
+      const file = `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.png`;
       const a = document.createElement('a');
       a.href = `data:image/png;base64,${data}`;
       a.download = file;
@@ -966,7 +966,7 @@ export function mockBackend(): Backend {
       return file;
     },
     // The preview can't write workbooks; the app does that in its Rust core.
-    saveXlsx: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.xlsx`,
+    saveXlsx: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.xlsx`,
     revealSaved: async () => {},
     windowButtons: async () => null,
 
@@ -974,7 +974,7 @@ export function mockBackend(): Backend {
       await wait(password ? 1800 : 300);
       const jwt = new Set(orgs.filter((o) => o.usesJwt).map((o) => o.username));
       const withoutSignIn = password ? connections.filter((c) => jwt.has(c.username)).map((c) => c.username) : [];
-      return { file: `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'mdivo-sf'}.json`, withoutSignIn, leftOut: [] };
+      return { file: `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.json`, withoutSignIn, leftOut: [] };
     },
     async connectionsOpen(content, password) {
       await wait(password ? 900 : 150);
@@ -982,9 +982,9 @@ export function mockBackend(): Backend {
       try {
         file = JSON.parse(content);
       } catch {
-        return fail("This isn't an mdivo-sf connections file.");
+        return fail("This isn't an OreiOne connections file.");
       }
-      if (file.format !== 'mdivo-sf-connections' || !(file.connections || file.locked)) fail("This isn't an mdivo-sf connections file.");
+      if (file.format !== 'mdivo-sf-connections' || !(file.connections || file.locked)) fail("This isn't an OreiOne connections file.");
       if (file.locked) {
         if (password === null) return { locked: true, connections: [] };
         if (password !== MOCK_PASSWORD) fail("That password doesn't open this file.");

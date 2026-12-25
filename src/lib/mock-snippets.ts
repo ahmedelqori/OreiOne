@@ -126,7 +126,7 @@ export function mockSnippets(): Pick<Backend, 'snippetsList' | 'snippetSave' | '
     },
     async snippetSave(d) {
       await wait();
-      if (!KINDS.includes(d.kind)) fail('mdivo-sf saves SOQL queries, GraphQL queries and Apex scripts only.');
+      if (!KINDS.includes(d.kind)) fail('OreiOne saves SOQL queries, GraphQL queries and Apex scripts only.');
       const problem = nameProblem(d.name, d.kind, items, d.id ?? null) ?? textProblem(d.text);
       if (problem) fail(problem);
       const now = Date.now();
@@ -138,7 +138,7 @@ export function mockSnippets(): Pick<Backend, 'snippetsList' | 'snippetSave' | '
         items = items.map((x) => (x.id === s.id ? s : x));
         return { ...s };
       }
-      if (items.length >= MAX_SNIPPETS) fail('mdivo-sf keeps up to 500 saved items. Delete some you no longer need first.');
+      if (items.length >= MAX_SNIPPETS) fail('OreiOne keeps up to 500 saved items. Delete some you no longer need first.');
       const s: Snippet = { id: `s${(next++).toString(16).padStart(16, '0')}`, kind: d.kind, name: d.name.trim(), text: d.text, tooling, created: now, updated: now };
       items = [...items, s];
       return { ...s };

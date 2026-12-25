@@ -327,7 +327,7 @@ fn first_error(item: &Value) -> String {
 // Turning logging on for a user (trace flags)
 // ---------------------------------------------------------------------------
 
-/// How much a log records. Each is a debug level mdivo-sf adds to the org the first
+/// How much a log records. Each is a debug level OreiOne adds to the org the first
 /// time it's used, named so people can tell where it came from.
 pub struct Detail {
     pub name: &'static str,

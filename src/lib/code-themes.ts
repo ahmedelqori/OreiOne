@@ -46,7 +46,7 @@ const GITHUB_DARK: CodeColors = { comment: '#8b949e', string: '#a5d6ff', number:
 
 export const CODE_THEMES: Record<CodeThemeKey, Theme> = {
   mdivo: {
-    name: 'mdivo-sf',
+    name: 'OreiOne',
     light: p(false, null, null, '#8c959f', GITHUB_LIGHT),
     dark: p(true, null, null, '#6e7681', GITHUB_DARK),
   },

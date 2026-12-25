@@ -70,7 +70,7 @@ function Access({ o }: { o: Org }) {
       return (
         <>
           <Note>
-            {ask.org.orgId ? `${ask.org.orgName ?? o.name} is a production org` : `mdivo-sf couldn't check what kind of org ${o.name} is, so it treats it as production`}. Whoever gets this can change live data as you.
+            {ask.org.orgId ? `${ask.org.orgName ?? o.name} is a production org` : `OreiOne couldn't check what kind of org ${o.name} is, so it treats it as production`}. Whoever gets this can change live data as you.
           </Note>
           <div style={{ display: 'flex', gap: 8 }}>
             <PrimaryButton danger onClick={() => run(ask.what, ask.org.confirm)}>
@@ -124,7 +124,7 @@ function Access({ o }: { o: Org }) {
           </section>
         ))}
         <span style={{ fontSize: 12.5, color: t.text2 }}>
-          To take back a file or auth URL, revoke the Salesforce CLI in that org: Setup → Connected Apps OAuth Usage. That signs you out of it here too. Removing the connection in mdivo-sf doesn’t revoke it.
+          To take back a file or auth URL, revoke the Salesforce CLI in that org: Setup → Connected Apps OAuth Usage. That signs you out of it here too. Removing the connection in OreiOne doesn’t revoke it.
         </span>
       </div>
       <Footer>

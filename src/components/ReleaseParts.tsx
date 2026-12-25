@@ -147,7 +147,7 @@ export function Names({ items, onPick }: { items: readonly Ref[]; onPick?: (r: R
 export function ProductionNote({ ask, org, children }: { ask: ProductionOrg; org: Org; children: ReactNode }) {
   return (
     <Note tone="red">
-      <strong>{ask.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is, so it treats it as production.`}</strong> {ask.orgId && `Salesforce reports it as ${ask.orgName ?? 'this org'}${ask.edition ? ` (${ask.edition})` : ''}. `}
+      <strong>{ask.orgId ? `${org.name} is a production org.` : `OreiOne couldn’t check what kind of org ${org.name} is, so it treats it as production.`}</strong> {ask.orgId && `Salesforce reports it as ${ask.orgName ?? 'this org'}${ask.edition ? ` (${ask.edition})` : ''}. `}
       {children}
     </Note>
   );

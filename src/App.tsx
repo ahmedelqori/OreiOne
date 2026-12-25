@@ -183,7 +183,7 @@ function Shell() {
 
   // Command-R (Ctrl+R or F5 on Windows) presses the refresh button on screen, as a
   // browser reloads the page, also from a code editor or a field. The webview never
-  // gets these keys: on Windows it would reload mdivo-sf itself.
+  // gets these keys: on Windows it would reload OreiOne itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isRefreshShortcut(e, mac)) return;
@@ -238,7 +238,7 @@ function Shell() {
   const inspected = onConnections ? (s.orgs.find((o) => o.username === (s.inspect ?? (wide ? s.settings.activeUsername : null))) ?? null) : null;
   const hasSelection = onConnections && Object.values(s.selected).some(Boolean);
 
-  // In the app the window is the viewport. In a browser preview mdivo-sf draws a window on a
+  // In the app the window is the viewport. In a browser preview OreiOne draws a window on a
   // plain desk, so the design can be checked without building.
   const win = (
     <div
@@ -271,7 +271,7 @@ function Shell() {
       {fakeTitleBar && (
         <div aria-hidden style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, height: 44, paddingLeft: 16, color: t.sideText }}>
           <AppIcon size={18} />
-          <span style={{ fontSize: 12 }}>mdivo-sf</span>
+          <span style={{ fontSize: 12 }}>OreiOne</span>
           <span style={{ flex: 1 }} />
           <span style={{ display: 'flex', height: '100%' }}>
             {['M0.5 5h9', 'M0.5 0.5h9v9h-9z', 'M0.5 0.5l9 9M9.5 0.5l-9 9'].map((d) => (

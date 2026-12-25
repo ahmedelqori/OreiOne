@@ -31,7 +31,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, State};
 
-/// Largest CSV file mdivo-sf reads, and largest workbook. A workbook is compressed,
+/// Largest CSV file OreiOne reads, and largest workbook. A workbook is compressed,
 /// so the same size holds several times more rows.
 const MAX_CSV: u64 = 100 * 1024 * 1024;
 const MAX_BOOK: u64 = 50 * 1024 * 1024;
@@ -270,7 +270,7 @@ fn finish_table(
     }
     if extra {
         table.notes.push(
-            "Some rows have more values than the header has columns. mdivo-sf left the extra values out."
+            "Some rows have more values than the header has columns. OreiOne left the extra values out."
                 .into(),
         );
     }
@@ -468,11 +468,11 @@ fn load(path: &Path, sheet: Option<&str>) -> R<Loaded> {
     let excel = BOOK_KINDS.contains(&ext.as_str());
     if !excel && !CSV_KINDS.contains(&ext.as_str()) {
         return Err(invalid(
-            "mdivo-sf reads CSV files and Excel workbooks (.csv, .xlsx, .xls).",
+            "OreiOne reads CSV files and Excel workbooks (.csv, .xlsx, .xls).",
         ));
     }
     let meta = std::fs::metadata(path)
-        .map_err(|_| invalid("mdivo-sf couldn't open that file. It may have moved."))?;
+        .map_err(|_| invalid("OreiOne couldn't open that file. It may have moved."))?;
     if !meta.is_file() {
         return Err(invalid("Choose a file, not a folder."));
     }
@@ -495,9 +495,9 @@ fn load(path: &Path, sheet: Option<&str>) -> R<Loaded> {
         let (text, western) = decode(&bytes);
         let mut table = read_csv(&text)?;
         if western {
-            table.notes.push(
-                "The file isn't UTF-8, so mdivo-sf read it as Windows (Western) text.".into(),
-            );
+            table
+                .notes
+                .push("The file isn't UTF-8, so OreiOne read it as Windows (Western) text.".into());
         }
         (Vec::new(), None, table)
     };
@@ -548,7 +548,7 @@ pub async fn data_file_open(
 ) -> R<FileInfo> {
     let path = PathBuf::from(path);
     if !path.is_absolute() {
-        return Err(invalid("mdivo-sf couldn't open that file."));
+        return Err(invalid("OreiOne couldn't open that file."));
     }
     let loaded = tauri::async_runtime::spawn_blocking(move || load(&path, sheet.as_deref()))
         .await
@@ -2112,7 +2112,7 @@ pub async fn data_results_save(
                     .map_err(join_err)??;
             (friendly_columns(&columns), rows)
         }
-        _ => return Err(invalid("mdivo-sf doesn't save that.")),
+        _ => return Err(invalid("OreiOne doesn't save that.")),
     };
     if columns.is_empty() || rows.is_empty() {
         return Err(invalid("There are no rows to save."));
@@ -2294,7 +2294,7 @@ pub async fn data_export_finish(app: AppHandle, state: State<'_, AppState>, id: 
         .exports
         .get(&id)
         .cloned()
-        .ok_or_else(|| invalid("mdivo-sf lost track of this export. Export again."))?;
+        .ok_or_else(|| invalid("OreiOne lost track of this export. Export again."))?;
     let work = export
         .path
         .parent()

@@ -253,7 +253,7 @@ function Live({ live, org, onShow }: { live: Streams; org: Org; onShow: (name: s
             setAlert(!alerts);
           }}
           title="Tell me when a stream fails or goes quiet"
-          hint="Looks every 10 minutes while mdivo-sf is open, on any page. Quiet means nothing came for three times as long as usual, which it learns from the first few arrivals."
+          hint="Looks every 10 minutes while OreiOne is open, on any page. Quiet means nothing came for three times as long as usual, which it learns from the first few arrivals."
         />
       </div>
       <div style={{ flex: '1 0 auto', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'stretch' }}>

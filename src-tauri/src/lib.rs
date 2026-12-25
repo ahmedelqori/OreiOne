@@ -343,9 +343,9 @@ pub fn run() {
             }
             invoke
                 .resolver
-                .reject(sf::SfError::Invalid("Activate mdivo-sf first.".into()));
+                .reject(sf::SfError::Invalid("Activate OreiOne first.".into()));
             true
         })
         .run(tauri::generate_context!())
-        .expect("error while running mdivo-sf");
+        .expect("error while running OreiOne");
 }

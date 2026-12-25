@@ -63,8 +63,8 @@ describe('helpers', () => {
 
   it('names files by date', () => {
     const at = new Date(2026, 10, 30, 9, 5);
-    expect(transferName(false, at)).toBe('mdivo-sf connections 2026-11-30');
-    expect(transferName(true, at)).toBe('mdivo-sf connections with sign-ins 2026-11-30');
+    expect(transferName(false, at)).toBe('OreiOne connections 2026-11-30');
+    expect(transferName(true, at)).toBe('OreiOne connections with sign-ins 2026-11-30');
   });
 
   it('checks passwords', () => {

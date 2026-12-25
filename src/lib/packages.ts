@@ -222,11 +222,11 @@ export function sfTime(text: string | null, zone: 'utc' | 'local'): number | nul
 }
 export const installDone = (i: InstallInfo) => i.status === 'SUCCESS' || i.status === 'ERROR';
 
-/** A build the Packages page shows, with what mdivo-sf knows about it. */
+/** A build the Packages page shows, with what OreiOne knows about it. */
 export interface Followed extends BuildInfo {
   /** The Dev Hub it's in. */
   hub: string;
-  /** What the build dialog asked for, when mdivo-sf started it. */
+  /** What the build dialog asked for, when OreiOne started it. */
   requested: string | null;
   versionName: string | null;
   skipped: boolean | null;
@@ -241,7 +241,7 @@ export interface Followed extends BuildInfo {
 
 /**
  * Folds a Dev Hub's list of builds into the ones the page has: running builds it
- * didn't know about (started on the command line, in CI, or before mdivo-sf
+ * didn't know about (started on the command line, in CI, or before OreiOne
  * opened) join, and known ones move on. Also returns the builds that just ended,
  * and the ones that just became installable while validation still runs.
  */

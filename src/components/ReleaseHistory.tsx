@@ -257,7 +257,7 @@ function UndoDialog({ r, look, org, onClose, onUndone }: { r: Release; look: Loo
         )}
         {ask && <ProductionNote ask={ask} org={org}>Undoing changes it for everyone who uses it.</ProductionNote>}
         {error !== null && <RunError error={error} org={org} />}
-        <Hint>{nothing ? 'Nothing in this release can be undone from here.' : 'mdivo-sf saves what’s there now first, so you can undo the undo.'}</Hint>
+        <Hint>{nothing ? 'Nothing in this release can be undone from here.' : 'OreiOne saves what’s there now first, so you can undo the undo.'}</Hint>
       </div>
       <Footer>
         <SecondaryButton onClick={close} disabled={busy}>

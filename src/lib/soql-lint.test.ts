@@ -80,7 +80,7 @@ describe('SOQL checker', () => {
     for (const q of good) expect([q, marks(q)]).toEqual([q, []]);
   });
 
-  it('skips // comments, which mdivo-sf takes out before a run', () => {
+  it('skips // comments, which OreiOne takes out before a run', () => {
     expect(marks("// Recent ones\nSELECT Id,\n  // Nmae,, FORM\n  Name // the name\nFROM Account WHERE Name = 'https://acme.com'")).toEqual([]);
     // A comment doesn't hide a mistake on the next line.
     expect(marks('SELECT Id // ok\nFORM Account')[0]).toMatch(/^FORM: /);

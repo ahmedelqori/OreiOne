@@ -179,7 +179,7 @@ function Client({ visible, org }: { visible: boolean; org: Org }) {
                 ) : (
                   <>
                     <Pairs key="h" pairs={request.headers} names={['Header', 'Value']} onChange={(headers) => set({ headers })} />
-                    <p style={{ margin: '8px 0 0', fontSize: 12, color: t.text2 }}>mdivo-sf signs in for you and asks for JSON, unless you set Accept or Content-Type here.</p>
+                    <p style={{ margin: '8px 0 0', fontSize: 12, color: t.text2 }}>OreiOne signs in for you and asks for JSON, unless you set Accept or Content-Type here.</p>
                   </>
                 )}
               </div>

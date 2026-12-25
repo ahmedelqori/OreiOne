@@ -20,7 +20,7 @@ export interface UserRow {
   profile: string | null;
   role: string | null;
   lastLogin: string | null;
-  /** Null when mdivo-sf couldn't read it (it needs the Manage Users permission). */
+  /** Null when OreiOne couldn't read it (it needs the Manage Users permission). */
   frozen: boolean | null;
   locked: boolean | null;
 }
@@ -284,7 +284,7 @@ export const STATE_LABEL: Record<UserState, string> = { inactive: 'Inactive', fr
  * Users Salesforce makes and runs itself: Automated Process, Platform Integration,
  * Insights Integration, site guests and the like. Some have an ordinary user type,
  * but their usernames end in the org's ID, like insightsintegration@00d….ext.
- * Salesforce can refuse to freeze one again once it's unfrozen, so mdivo-sf leaves
+ * Salesforce can refuse to freeze one again once it's unfrozen, so OreiOne leaves
  * them alone.
  */
 export function isSystemUser(u: { username: string; type: string | null }): boolean {
@@ -295,7 +295,7 @@ export function isSystemUser(u: { username: string; type: string | null }): bool
 /** The short label for a user's kind, with Salesforce's own users as System. */
 export const kindLabel = (u: { username: string; type: string | null }) => (isSystemUser(u) ? 'System' : userTypeLabel(u.type));
 
-/** The connection's own user: mdivo-sf doesn't freeze, reset or log in as them. */
+/** The connection's own user: OreiOne doesn't freeze, reset or log in as them. */
 export const isSelf = (username: string, org: Org | null) => !!org && username.toLowerCase() === org.username.toLowerCase();
 
 /** Why an action can't be used for this user, or null when it can. */

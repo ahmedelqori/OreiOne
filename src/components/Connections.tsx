@@ -190,7 +190,7 @@ export function Notice() {
       )}
       <IconButton
         label="Dismiss"
-        title={reminders.length ? 'Dismiss. mdivo-sf reminds you again on the last day.' : undefined}
+        title={reminders.length ? 'Dismiss. OreiOne reminds you again on the last day.' : undefined}
         onClick={() => {
           if (expired.length) act.set({ bannerHidden: true });
           if (reminders.length) pools.dismissReminders();

@@ -938,7 +938,7 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
         {ahead > 0 && <Hint tone="amber">{ahead === 1 ? 'Another deployment is' : `${ahead} other deployments are`} running or waiting in {cmp.to.name}. This one waits its turn.</Hint>}
         {ask && <ProductionNote ask={ask} org={cmp.org}>Releasing changes it for everyone who uses it.</ProductionNote>}
         {error !== null && <RunError error={error} org={cmp.org} />}
-        <Hint>{check ? 'Salesforce tries everything and keeps nothing.' : `First mdivo-sf reads these components from ${cmp.to.name} again: it saves them for undo, and stops if someone changed one since you compared.`}</Hint>
+        <Hint>{check ? 'Salesforce tries everything and keeps nothing.' : `First OreiOne reads these components from ${cmp.to.name} again: it saves them for undo, and stops if someone changed one since you compared.`}</Hint>
       </div>
       <Footer>
         <SecondaryButton onClick={close} disabled={busy}>

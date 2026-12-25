@@ -536,7 +536,7 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
                 Unlock
               </SecondaryButton>
             )}
-            <SecondaryButton onClick={() => setDialog({ kind: 'login', change: freezeOrUnfreeze })} disabled={!!can.freeze || !d.login} title={can.freeze ?? (!d.login ? 'mdivo-sf couldn’t read their login settings.' : frozen ? 'Let them log in again' : 'Stop them logging in, without deactivating them')} style={{ height: 28 }}>
+            <SecondaryButton onClick={() => setDialog({ kind: 'login', change: freezeOrUnfreeze })} disabled={!!can.freeze || !d.login} title={can.freeze ?? (!d.login ? 'OreiOne couldn’t read their login settings.' : frozen ? 'Let them log in again' : 'Stop them logging in, without deactivating them')} style={{ height: 28 }}>
               {frozen ? <Sun size={14} strokeWidth={2} aria-hidden /> : <Snowflake size={14} strokeWidth={2} aria-hidden />}
               {frozen ? 'Unfreeze' : 'Freeze'}
             </SecondaryButton>
@@ -848,7 +848,7 @@ function ProdNote({ org, prod, consequence }: { org: Org; prod: ProductionOrg; c
         </>
       ) : (
         <>
-          <strong>mdivo-sf couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. {consequence}
+          <strong>OreiOne couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. {consequence}
         </>
       )}
     </Note>
@@ -937,7 +937,7 @@ function ResetDone({ name, email, password }: { name: string; email: string | nu
       </span>
       {password && (
         <>
-          <span>If the email doesn’t arrive, they can log in once with this temporary password and choose a new one. mdivo-sf doesn’t keep it.</span>
+          <span>If the email doesn’t arrive, they can log in once with this temporary password and choose a new one. OreiOne doesn’t keep it.</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: t.fieldRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
             <code style={{ flex: 1, fontFamily: t.mono, fontSize: 14, letterSpacing: '0.04em', userSelect: 'all', WebkitUserSelect: 'all' }}>{password}</code>
             <SecondaryButton onClick={() => copy(password, 'the temporary password')} style={{ height: 28, fontSize: 12.5 }}>
@@ -1096,7 +1096,7 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
             shown.map((x) => <GrantRow key={x.id} g={x} on={chosen.has(x.id)} onToggle={() => toggle(x.id)} />)
           )}
         </div>
-        {loaded?.groupsError && <Note>mdivo-sf couldn’t read the permission set groups, so only permission sets are listed: {loaded.groupsError}</Note>}
+        {loaded?.groupsError && <Note>OreiOne couldn’t read the permission set groups, so only permission sets are listed: {loaded.groupsError}</Note>}
         {failed.length > 0 && (
           <ErrorAlert>
             {failed.length === 1 ? `Couldn’t assign ${failed[0].label}: ${failed[0].message}` : `Couldn’t assign ${failed.length}:`}

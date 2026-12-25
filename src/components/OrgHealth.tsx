@@ -1,5 +1,5 @@
 // The Health Check tab of Org Info: Salesforce's Security Health Check score and
-// settings, and what mdivo-sf adds to it (who can change all data, idle users and
+// settings, and what OreiOne adds to it (who can change all data, idle users and
 // seats, limits, Apex coverage, API versions, Process Builder, failed jobs).
 
 import { ArrowDown, ArrowRight, ChevronDown, CircleAlert, CircleCheck, CircleSlash, ExternalLink, Info, TriangleAlert } from 'lucide-react';
@@ -73,7 +73,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
           value={open.length.toLocaleString()}
           tone={high ? 'red' : open.some((f) => f.level === 'medium') ? 'amber' : undefined}
           sub={(['high', 'medium', 'low'] as const).map((l) => [l, open.filter((f) => f.level === l).length] as const).filter(([, n]) => n).map(([l, n]) => `${n.toLocaleString()} ${l}`).join(' · ') || 'Nothing needs a look'}
-          title="Everything below that needs a look, from Salesforce’s settings and mdivo-sf’s own checks"
+          title="Everything below that needs a look, from Salesforce’s settings and OreiOne’s own checks"
         />
       </StatRow>
 
@@ -85,7 +85,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
             ))}
           </div>
         ) : (
-          <Muted>Nothing needs a look{missing.length ? ' in what mdivo-sf could read' : ''}.</Muted>
+          <Muted>Nothing needs a look{missing.length ? ' in what OreiOne could read' : ''}.</Muted>
         )}
         {passed.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

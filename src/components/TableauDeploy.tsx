@@ -1230,7 +1230,7 @@ function DeployDialog({ plan, todo, onClose, onGo }: { plan: Plan; todo: Planned
         {plan.workspaceExists && option('backUp', `Back up all of ${workspace.label} in ${to.name} first`)}
         {option('stopAtProblem', 'Stop at the first problem')}
       </div>
-      <Hint>Data, sharing and permissions aren’t deployed. mdivo-sf can’t delete what a deployment creates.</Hint>
+      <Hint>Data, sharing and permissions aren’t deployed. OreiOne can’t delete what a deployment creates.</Hint>
     </WriteDialog>
   );
 }
@@ -1268,7 +1268,7 @@ function UndoDialog({ d, org, say, onClose, onDone }: { d: Deployment; org: Org;
       <span>
         Puts back {assetsText(back)} as {back.length === 1 ? 'it was' : 'they were'} just before that deployment. Anything changed in {back.length === 1 ? 'it' : 'them'} since is replaced too, and saved in Backups first.
       </span>
-      {made > 0 && <Hint>{made === 1 ? 'The asset it created stays' : `The ${made} assets it created stay`}: mdivo-sf doesn’t delete assets. You can delete {made === 1 ? 'it' : 'them'} in Salesforce.</Hint>}
+      {made > 0 && <Hint>{made === 1 ? 'The asset it created stays' : `The ${made} assets it created stay`}: OreiOne doesn’t delete assets. You can delete {made === 1 ? 'it' : 'them'} in Salesforce.</Hint>}
     </WriteDialog>
   );
 }

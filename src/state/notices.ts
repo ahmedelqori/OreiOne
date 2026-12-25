@@ -1,4 +1,4 @@
-// Watches for what's worth telling while mdivo-sf is open: tasks that are due,
+// Watches for what's worth telling while OreiOne is open: tasks that are due,
 // Apex jobs that fail in the active org, and data streams that fail or go quiet in
 // the orgs picked on the Data Cloud page. In front it's a message in the
 // window; behind other apps, a system notification.

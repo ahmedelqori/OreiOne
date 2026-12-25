@@ -958,7 +958,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
                 </span>
               </>
             ) : (
-              <span>mdivo-sf couldn’t find the {kind === 'automatedProcess' ? 'Automated Process' : 'Platform Integration'} user in this org. You can still trace it from Setup → Debug Logs.</span>
+              <span>OreiOne couldn’t find the {kind === 'automatedProcess' ? 'Automated Process' : 'Platform Integration'} user in this org. You can still trace it from Setup → Debug Logs.</span>
             )}
           </div>
         )}
@@ -998,7 +998,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
             {traceTitle({ kind, name: pick.name })} already has a trace flag ({leftText(minutesLeft(existing))}). This replaces it.
           </p>
         )}
-        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: t.text2 }}>mdivo-sf adds a debug level named after your choice to the org the first time, so you can tell where it came from. Logs count toward the org’s 1,000 MB limit.</p>
+        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: t.text2 }}>OreiOne adds a debug level named after your choice to the org the first time, so you can tell where it came from. Logs count toward the org’s 1,000 MB limit.</p>
         {problem && <Note>{problem}</Note>}
       </div>
       <Footer>

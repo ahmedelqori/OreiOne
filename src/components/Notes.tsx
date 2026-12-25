@@ -58,9 +58,9 @@ function NoteList() {
     setSaid(checkedText(found, looked));
     setChecking(false);
   };
-  // macOS shows no banner while mdivo-sf is in front, so this one waits for you to leave.
+  // macOS shows no banner while OreiOne is in front, so this one waits for you to leave.
   const test = () => {
-    setSaid('Switch to another app now. A Mac notification comes in 5 seconds. If none does, allow mdivo-sf in System Settings → Notifications.');
+    setSaid('Switch to another app now. A Mac notification comes in 5 seconds. If none does, allow OreiOne in System Settings → Notifications.');
     window.setTimeout(() => {
       act.note({ ok: true, title: 'Notifications work', text: 'This is the test you asked for.', view: s.view });
       if (native) getBackend().then((b) => b.notice({ what: 'test' })).catch(() => {});

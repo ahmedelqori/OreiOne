@@ -62,13 +62,13 @@ export interface SfError {
   name: string | null;
   /** Set when kind is 'network': the technical text behind the message, for whoever helps out. */
   detail?: string;
-  /** Set when kind is 'production': Apex was about to run on a production org, or one mdivo-sf couldn't check. */
+  /** Set when kind is 'production': Apex was about to run on a production org, or one OreiOne couldn't check. */
   production?: ProductionOrg;
   /** Set when kind is 'portBusy': the port browser sign-ins wait on (1717) is taken. */
   portBusy?: PortBusy;
 }
 
-/** What holds the port a browser sign-in needs, when mdivo-sf could tell. */
+/** What holds the port a browser sign-in needs, when OreiOne could tell. */
 export interface PortBusy {
   port: number;
   holder: { pid: number; app: string; signIn: boolean } | null;
@@ -78,7 +78,7 @@ export interface PortBusy {
 export interface ProductionOrg {
   /** Passed back to run anyway. It names this exact org. */
   confirm: string;
-  /** Null when mdivo-sf couldn't ask the org. */
+  /** Null when OreiOne couldn't ask the org. */
   orgId: string | null;
   orgName: string | null;
   edition: string | null;
@@ -210,7 +210,7 @@ export function isSfError(e: unknown): e is SfError {
   return typeof e === 'object' && e !== null && 'message' in e && 'kind' in e;
 }
 
-/** The sign-in failed because an earlier sf sign-in still waits on the port, which mdivo-sf can stop. */
+/** The sign-in failed because an earlier sf sign-in still waits on the port, which OreiOne can stop. */
 export function canStopSignIn(e: unknown): boolean {
   return isSfError(e) && e.kind === 'portBusy' && !!e.portBusy?.holder?.signIn;
 }

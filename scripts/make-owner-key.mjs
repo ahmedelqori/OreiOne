@@ -1,5 +1,5 @@
 // Makes the owner's key pair for activation keys (src-tauri/src/activation.rs), once.
-// The private half goes to mdivo-sf's settings folder on this Mac and is never shown.
+// The private half goes to OreiOne's settings folder on this Mac and is never shown.
 // The public half goes into the app, which can only check keys with it, not make them.
 //
 //   node scripts/make-owner-key.mjs

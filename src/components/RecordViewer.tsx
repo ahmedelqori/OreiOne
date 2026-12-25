@@ -77,7 +77,7 @@ async function objectOf(act: Actions, org: Org, ref: RecordRef): Promise<{ objec
     const data = (await prefixesOf(act, org, false))[prefix];
     if (data) return { object: data, tooling: false };
   }
-  const e: SfError = { kind: 'invalid', message: `mdivo-sf couldn’t tell which object the id ${ref.id} belongs to.`, name: null };
+  const e: SfError = { kind: 'invalid', message: `OreiOne couldn’t tell which object the id ${ref.id} belongs to.`, name: null };
   throw e;
 }
 
@@ -847,7 +847,7 @@ function ReviewDialog({
               </>
             ) : (
               <>
-                <strong>mdivo-sf couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. Saving changes real data there.
+                <strong>OreiOne couldn’t check what kind of org {org.name} is,</strong> so it treats it as production. Saving changes real data there.
               </>
             )}
           </Note>

@@ -7,7 +7,7 @@ type Keys = Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shi
 /**
  * ⌘R on macOS; Ctrl+R or F5 on Windows and Linux, as in a browser. With Shift
  * (or Ctrl+F5), a browser's reload without its cache, it does the same. On
- * Windows the webview reloads itself on these keys, which would start mdivo-sf
+ * Windows the webview reloads itself on these keys, which would start OreiOne
  * over and lose every open page, so the app takes all of them.
  */
 export function isRefreshShortcut(e: Keys, mac: boolean): boolean {
