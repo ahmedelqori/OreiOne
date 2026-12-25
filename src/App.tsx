@@ -239,6 +239,7 @@ function Shell() {
   const win = (
     <div
       ref={winRef}
+      className="od-win"
       style={{
         position: 'relative',
         display: 'flex',
@@ -362,7 +363,7 @@ function Shell() {
   return (
     <UiProvider value={ui}>
       {preview ? (
-        <div style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' || s.settings.palette === 'aurora' ? (dark ? '#0c0c0d' : '#b9bbc0') : AURORA_PICTURE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
+        <div className="od-desk" style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '20px clamp(12px, 3vw, 40px)', background: t.popFilter === 'none' || s.settings.palette === 'aurora' ? (dark ? '#0c0c0d' : '#b9bbc0') : AURORA_PICTURE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{win}</div>
       ) : (
         win
       )}
