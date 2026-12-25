@@ -23,6 +23,7 @@ import { PageShell, Placeholder, RunError, useRemembered } from './Page';
 import { ago, SearchField, Select, Tabs } from './Panels';
 import { AreaPicker, JobPanel, Results, useComparison } from './Release';
 import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { SalesforceLogo } from './icons';
 
 const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 const MAX_ROWS = 400;
@@ -347,7 +348,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
                   <input type="checkbox" checked={!!stage} onChange={() => toggle(o)} aria-label={`Include ${o.name}`} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
                   <OrgTile org={o} size={32} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</span>
                     <EnvTag org={o} />
                   </span>
                   {stage && (
@@ -417,7 +418,7 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
               <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <OrgTile org={o} size={38} />
                 <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</strong>
+                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</strong>
                   <EnvTag org={o} />
                 </span>
               </span>

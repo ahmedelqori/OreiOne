@@ -11,6 +11,7 @@ import { useUi } from '../theme/theme';
 import { GAP } from './Sidebar';
 import { tilde } from './Analyzer';
 import { Chip, CloseButton, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle, srOnly } from './ui';
+import { SalesforceLogo } from './icons';
 
 function Fact({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   const { t } = useUi();
@@ -83,7 +84,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <OrgTile org={o} size={56} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</h2>
+            <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}><SalesforceLogo size={17} />{o.name}</h2>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
           </div>
           <CloseButton label="Close details" onClick={() => act.set({ inspect: null })} />
