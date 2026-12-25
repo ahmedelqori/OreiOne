@@ -39,6 +39,7 @@ mod settings;
 mod sf;
 mod snippets;
 mod tableau;
+mod tasks;
 mod transfer;
 mod users;
 mod xlsx;
@@ -265,6 +266,10 @@ pub fn run() {
             users::user_login_set,
             users::user_password_reset,
             users::user_open,
+            tasks::tasks_list,
+            tasks::tasks_save,
+            tasks::tasks_move,
+            tasks::tasks_delete,
             commands::settings_get,
             commands::settings_set,
             prod_lock::prod_lock,

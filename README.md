@@ -32,7 +32,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `pipeline`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `pipeline`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -86,6 +86,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
+| **Tasks** | Keep your own tasks on a board, like Jira's: To do, In progress, Testing and Done | |
 | **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
 
@@ -160,6 +161,12 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **See why a job failed**: Salesforce's error for the job, the class behind it one click away, and a shortcut to its debug logs.
 - **Abort jobs** that are waiting or running, or unschedule scheduled jobs, one or many at a time. A job that finished in the meantime is left as it was, and if Salesforce refuses one, mdivo-sf says which and why. Production orgs ask first.
 - **Auto refresh** checks again every 15 seconds while jobs run or wait. The page also shows how much of the org's daily async Apex allowance is used.
+
+### Tasks
+
+- **Your own board**, kept in `tasks.json` in mdivo-sf's settings folder. It isn't connected to Jira, and nobody else sees it.
+- Drag cards between the columns, or up and down to set their order. Each task has a number (T-12), a priority, notes, a due date and the org it's for.
+- Find a task by its number, title or notes on the page, or from anywhere with ⌘K.
 
 ### Production lock
 
@@ -324,6 +331,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/jobs.rs` | Apex jobs and scheduled jobs, and aborting them |
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
+| `src-tauri/src/tasks.rs` | The Tasks page's board: its file, its order and its numbers |
+| `src/lib/tasks.ts` | Finding tasks and counting the days until they're due |
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch, commits and pushes |

@@ -11,6 +11,7 @@ import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
 import type { Snippet, SnippetDraft } from './snippets';
+import type { Task, TaskDraft, TaskStatus } from './tasks';
 import type { Pool, PoolInput } from './pools';
 import type { ConfigInput, Project, ReportKind } from './analyzer';
 import type { CheckResult, ExportInput, FileInfo, Plan, SaveWhich } from './dataio';
@@ -187,6 +188,11 @@ export interface Backend {
   snippetSave(draft: SnippetDraft): Promise<Snippet>;
   snippetRename(id: string, name: string): Promise<Snippet>;
   snippetDelete(id: string): Promise<void>;
+  /** The Tasks page's board, in its order. Every change answers with all of it. */
+  tasksList(): Promise<Task[]>;
+  taskSave(id: number | null, draft: TaskDraft): Promise<Task[]>;
+  taskMove(id: number, status: TaskStatus, before: number | null): Promise<Task[]>;
+  taskDelete(id: number): Promise<Task[]>;
   /** Scratch org pools (src-tauri/src/pools.rs). Each call that changes them returns every pool. */
   poolsList(): Promise<Pool[]>;
   poolSave(pool: PoolInput): Promise<Pool[]>;
@@ -657,6 +663,10 @@ async function tauriBackend(): Promise<Backend> {
     snippetSave: (d) => invoke('snippets_save', { id: d.id ?? null, kind: d.kind, name: d.name, text: d.text, tooling: d.tooling }),
     snippetRename: (id, name) => invoke('snippets_rename', { id, name }),
     snippetDelete: (id) => invoke('snippets_delete', { id }),
+    tasksList: () => invoke('tasks_list'),
+    taskSave: (id, draft) => invoke('tasks_save', { id, draft }),
+    taskMove: (id, status, before) => invoke('tasks_move', { id, status, before }),
+    taskDelete: (id) => invoke('tasks_delete', { id }),
     poolsList: () => invoke('pools_list'),
     poolSave: (pool) => invoke('pool_save', { pool }),
     poolDelete: (id) => invoke('pool_delete', { id }),

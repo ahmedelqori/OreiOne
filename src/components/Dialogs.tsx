@@ -17,7 +17,8 @@ export function Modal({ children, onClose, labelledBy, width = 520 }: { children
       if (e.key === 'Escape') closeRef.current();
     };
     window.addEventListener('keydown', onKey);
-    box.current?.querySelector<HTMLElement>('button[role="radio"][aria-checked="true"], input:not([tabindex="-1"]), select, button:not([disabled])')?.focus();
+    // A field with autoFocus has it already.
+    if (!box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>('button[role="radio"][aria-checked="true"], input:not([tabindex="-1"]), select, button:not([disabled])')?.focus();
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
