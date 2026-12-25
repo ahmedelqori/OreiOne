@@ -157,6 +157,7 @@ const COMMENTS: Record<Lang, { line: string; block: boolean }> = {
   apex: { line: '//', block: true },
   soql: { line: '//', block: false },
   graphql: { line: '#', block: false },
+  sql: { line: '--', block: true },
 };
 
 export function CodeEditor({ id, label, value, onChange, onRun, placeholder, height, indent, lineNumbers, markLine, noWrap, complete, onNeed, opensOn, editorRef, toolbar, format, copyWhat, problems, problemsNote, onSave, lang, onSelection, style, panel }: Props) {

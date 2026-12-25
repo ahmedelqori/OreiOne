@@ -1,28 +1,37 @@
-// The Tableau Next page: copies dashboards, visualizations and semantic models from
+// The Tableau Next page. Its other tabs are in TableauExplore.tsx and TableauTools.tsx.
+// Move copies dashboards, visualizations and semantic models from
 // a workspace of the active connection to another org, with everything they need.
 // It checks both orgs first (only reading), then creates what's new and updates what
 // differs and is ticked, one asset at a time, after asking. The core does the work (src-tauri/src/tableau.rs).
 
 import { ArrowLeft, RefreshCw, Square } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getBackend } from '../lib/backend';
 import { KINDS } from '../lib/orgs';
 import { isSameOrg } from '../lib/orgcopy';
 import { refreshProps } from '../lib/refresh';
-import { addLine, ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, someNames, type LabeledAsset, type LogLine, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
-import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
+import { addLine, ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, type LabeledAsset, type LogLine, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
+import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { DialogTitle } from './BackupParts';
+import { CheckTab, Explore, useWorkspace, type Look } from './TableauExplore';
 import { TableauLog, type Say } from './TableauLog';
+import { AssetName, ChangeLines, Loading, WriteDialog } from './TableauParts';
+import { Backups, Numbers, SqlTab } from './TableauTools';
 import { Hint, Labeled, Note, Step, Steps, Block, flushTable } from './DataIO';
-import { Footer, Modal } from './Dialogs';
-import { ErrorAlert, needsSignIn, NoConnection, PageShell, Placeholder, RunError, ScrollSheets } from './Page';
-import { Badge, Meter, SearchField, Section, Select } from './Panels';
+import { needsSignIn, NoConnection, PageShell, Placeholder, RunError, ScrollSheets, useRemembered } from './Page';
+import { Badge, Meter, SearchField, Section, Select, Tabs } from './Panels';
 import { PrimaryButton, SecondaryButton, Spinner } from './ui';
 
-/** Production orgs confirmed this session, by username: they aren't asked about again. */
-const confirmedOrgs = new Map<string, ProductionOrg>();
+const TABS = [
+  { key: 'explore', label: 'Explore' },
+  { key: 'check', label: 'Check' },
+  { key: 'numbers', label: 'Numbers' },
+  { key: 'sql', label: 'SQL' },
+  { key: 'move', label: 'Move' },
+  { key: 'backups', label: 'Backups' },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
 
 interface Plan extends TableauPlan {
   from: Org;
@@ -57,25 +66,66 @@ export function TableauView({ visible }: { visible: boolean }) {
       stop?.();
     };
   }, []);
+  const [prefs, savePrefs] = useRemembered<{ tab: Tab; workspaces: Record<string, string> }>('mdivo-sf.tableau', (raw) => {
+    const r = (raw ?? {}) as { tab?: unknown; workspaces?: unknown };
+    return { tab: TABS.find((x) => x.key === r.tab)?.key ?? 'explore', workspaces: r.workspaces && typeof r.workspaces === 'object' ? (r.workspaces as Record<string, string>) : {} };
+  });
+  const { tab } = prefs;
   return (
     <PageShell
       visible={visible}
       title="Tableau Next"
       org={active}
-      sub={plan ? `Moving to ${plan.to.name}` : undefined}
+      sub={plan && tab === 'move' ? `Moving to ${plan.to.name}` : undefined}
       bare={!!active}
+      right={<Tabs items={[...TABS]} value={tab} onChange={(next) => savePrefs({ tab: next })} label="Tableau Next" />}
       foot={active && <TableauLog log={log} open={open} onOpen={setOpen} onClear={() => setLog((l) => l.filter((x) => x.state === 'running'))} />}
     >
       {active ? (
-        <ScrollSheets>
-          {/* The steps stay behind a plan, so going back finds everything still ticked. */}
-          <Setup key={active.username} visible={visible && !plan} org={active} onPlan={setPlan} say={say} />
-          {plan && <Checked visible={visible} plan={plan} onBack={() => setPlan(null)} say={say} />}
-        </ScrollSheets>
+        <>
+          <ScrollSheets style={{ display: tab === 'move' ? 'flex' : 'none' }}>
+            {/* The steps stay behind a plan, so going back finds everything still ticked. */}
+            <Setup key={active.username} visible={visible && tab === 'move' && !plan} org={active} onPlan={setPlan} say={say} />
+            {plan && <Checked visible={visible && tab === 'move'} plan={plan} onBack={() => setPlan(null)} say={say} />}
+          </ScrollSheets>
+          <WorkspaceTabs
+            key={active.username}
+            visible={visible}
+            tab={tab}
+            onTab={(next) => savePrefs({ tab: next })}
+            org={active}
+            name={prefs.workspaces[active.username] ?? ''}
+            onName={(name) => savePrefs((p) => ({ workspaces: { ...p.workspaces, [active.username]: name } }))}
+            say={say}
+          />
+        </>
       ) : (
-        <NoConnection what="move Tableau Next assets" />
+        <NoConnection what="work with Tableau Next" />
       )}
     </PageShell>
+  );
+}
+
+/** The tabs about one workspace. They stay mounted, so a long read or a result is still there after a look at another tab. */
+function WorkspaceTabs({ visible, tab, onTab, org, name, onName, say }: { visible: boolean; tab: Tab; onTab: (tab: Tab) => void; org: Org; name: string; onName: (name: string) => void; say: Say }) {
+  const ws = useWorkspace(org, visible && tab !== 'move', name, onName, say);
+  const [look, setLook] = useState<Look>({ picked: null, search: '' });
+  const on = (key: Tab) => visible && tab === key;
+  return (
+    <>
+      <Explore visible={on('explore')} ws={ws} look={look} onLook={setLook} />
+      <CheckTab
+        visible={on('check')}
+        ws={ws}
+        onShow={(next) => {
+          setLook(next);
+          onTab('explore');
+        }}
+      />
+      <Numbers visible={on('numbers')} ws={ws} />
+      <SqlTab visible={on('sql')} ws={ws} />
+      <Backups visible={on('backups')} ws={ws} />
+    </>
   );
 }
 
@@ -281,25 +331,6 @@ function Setup({ visible, org, onPlan, say }: { visible: boolean; org: Org; onPl
   );
 }
 
-function Loading({ children }: { children: ReactNode }) {
-  const { t } = useUi();
-  return (
-    <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
-      <Spinner size={13} />
-      {children}
-    </span>
-  );
-}
-
-function AssetName({ a }: { a: LabeledAsset }) {
-  const { t } = useUi();
-  return (
-    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      {a.label || a.name} <span style={{ fontSize: 12, color: t.text2 }}>{a.name}</span>
-    </span>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // What moving would do, then doing it
 // ---------------------------------------------------------------------------
@@ -482,16 +513,7 @@ function PlanRow({ i, first, result, now, ended, update, onUpdate }: { i: Planne
             <strong>{m.object}</strong> {m.fields ? `is missing ${m.fields.join(', ')}` : 'doesn’t exist there'}
           </span>
         ))}
-        {i.changes &&
-          !result &&
-          (['added', 'changed', 'removed'] as const).map(
-            (k) =>
-              i.changes![k].length > 0 && (
-                <span key={k} style={k === 'removed' ? { ...line, color: t.danger } : line}>
-                  <strong>{k === 'added' ? 'Adds' : k === 'changed' ? 'Changes' : 'Removes'}</strong> {someNames(i.changes![k])}
-                </span>
-              ),
-          )}
+        {i.changes && !result && <ChangeLines changes={i.changes} />}
         {!result && i.notes.map((n) => <span key={n} style={line}>{n}</span>)}
         {result?.problems.map((p, n) => (
           <span key={n} style={{ ...line, color: t.danger }}>
@@ -506,67 +528,31 @@ function PlanRow({ i, first, result, now, ended, update, onUpdate }: { i: Planne
 
 function ConfirmDialog({ plan, fresh, changed, onClose, onGo }: { plan: Plan; fresh: PlannedAsset[]; changed: PlannedAsset[]; onClose: () => void; onGo: (confirmed: string | null) => void }) {
   const { to, from, workspace } = plan;
-  const [prod, setProd] = useState<ProductionOrg | null>(() => confirmedOrgs.get(to.username) ?? null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const go = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const b = await getBackend();
-      // The workspace goes first, when something new needs it. This is also where a production org asks.
-      await b.tableauCreate({ from: from.target, to: to.target, workspace: workspace.name, asset: { kind: 'workspace', name: workspace.name }, update: !fresh.length, confirmed: prod?.confirm ?? null });
-      if (prod) confirmedOrgs.set(to.username, prod);
-      onClose();
-      onGo(prod?.confirm ?? null);
-    } catch (e) {
-      if (isSfError(e) && e.kind === 'production' && e.production) setProd(e.production);
-      else setError(e);
-      setBusy(false);
-    }
-  };
   const removed = changed.reduce((n, i) => n + (i.changes?.removed.length ?? 0), 0);
-  const about = prod ? [prod.edition, prod.orgId ? `org ID ${prod.orgId}` : null].filter(Boolean).join(', ') : '';
   return (
-    <Modal onClose={() => !busy && onClose()} labelledBy="od-tn-title" width={520}>
-      <DialogTitle id="od-tn-title" title={fresh.length ? `Move to ${to.name}?` : `Update ${to.name}?`} sub={`From ${workspace.label} in ${from.name}.`} onClose={() => !busy && onClose()} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 24px', fontSize: 13, lineHeight: 1.5 }}>
-        {fresh.length > 0 && (
-          <span>
-            Creates {assetsText(fresh)} in {to.name}.
-          </span>
-        )}
-        {changed.length > 0 && (
-          <span>
-            Replaces {assetsText(changed)} in {to.name} with the {changed.length === 1 ? 'version' : 'versions'} from {from.name}. Edits made only in {to.name} are lost{removed ? `, with ${removed.toLocaleString()} ${removed === 1 ? 'part' : 'parts'} that only it has` : ''}. {changed.length === 1 ? 'The current version is' : 'The current versions are'} saved to Downloads first, as JSON.
-          </span>
-        )}
-        <Hint>Data, sharing and permissions aren’t moved. mdivo-sf can’t undo this.</Hint>
-        {prod && (
-          <Note tone="amber">
-            {prod.orgId ? (
-              <>
-                <strong>{to.name} is a production org.</strong> Salesforce reports it as {prod.orgName ?? 'this org'}
-                {about ? ` (${about})` : ''}.
-              </>
-            ) : (
-              <>
-                <strong>mdivo-sf couldn’t check what kind of org {to.name} is,</strong> so it treats it as production.
-              </>
-            )}
-          </Note>
-        )}
-        {error !== null && <ErrorAlert>{errorText(error)}</ErrorAlert>}
-      </div>
-      <Footer>
-        <SecondaryButton onClick={onClose} disabled={busy}>
-          Cancel
-        </SecondaryButton>
-        <PrimaryButton danger={!!prod} onClick={go} disabled={busy}>
-          {busy && <Spinner size={13} color="#ffffff" />}
-          {busy ? 'Starting…' : `${fresh.length ? 'Move' : 'Update'}${prod ? ' to production' : ''}`}
-        </PrimaryButton>
-      </Footer>
-    </Modal>
+    <WriteDialog
+      title={fresh.length ? `Move to ${to.name}?` : `Update ${to.name}?`}
+      sub={`From ${workspace.label} in ${from.name}.`}
+      org={to}
+      action={fresh.length ? 'Move' : 'Update'}
+      onClose={onClose}
+      onGo={async (confirmed) => {
+        // The workspace goes first, when something new needs it. This is also where a production org asks.
+        await (await getBackend()).tableauCreate({ from: from.target, to: to.target, workspace: workspace.name, asset: { kind: 'workspace', name: workspace.name }, update: !fresh.length, confirmed });
+        onGo(confirmed);
+      }}
+    >
+      {fresh.length > 0 && (
+        <span>
+          Creates {assetsText(fresh)} in {to.name}.
+        </span>
+      )}
+      {changed.length > 0 && (
+        <span>
+          Replaces {assetsText(changed)} in {to.name} with the {changed.length === 1 ? 'version' : 'versions'} from {from.name}. Edits made only in {to.name} are lost{removed ? `, with ${removed.toLocaleString()} ${removed === 1 ? 'part' : 'parts'} that only it has` : ''}. {changed.length === 1 ? 'The current version is' : 'The current versions are'} saved to Downloads first, and Backups can put {changed.length === 1 ? 'it' : 'them'} back.
+        </span>
+      )}
+      <Hint>Data, sharing and permissions aren’t moved. mdivo-sf can’t delete what a move creates.</Hint>
+    </WriteDialog>
   );
 }
