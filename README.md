@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | `?accent=grape` | Start with that accent color |
 | `?code=dracula` | Start with those code colors |
 | `?firstrun=1` | Start as if the Salesforce CLI isn't installed |
-| `?activate=1` | Start as if this computer isn't activated (the key is `demo`; `?activate=owner` is the owner's computer) |
+| `?activate=1` | Start as if this computer isn't activated (the key is `demo`; `?activate=expired` had a key that ended; `?activate=owner` is the owner's computer) |
 | `?empty=1` | Start with no connections |
 | `?cmds=1` | Start with *Show sf commands* on |
 | `?group=org` | Start with Connections grouped by org (`type`, `org` or `none`) |
@@ -334,7 +334,7 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.
 - **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so mdivo-sf takes them out before a query runs.
 - **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
-- **Activation:** mdivo-sf does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. No server is involved.
+- **Activation:** mdivo-sf does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. The owner chooses how long: after its last day, mdivo-sf closes itself and shows a new code. No server is involved.
 - **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
 - **You always see which org you're in**: it stays at the top of the sidebar and under every page title, with a red badge when it's production.

@@ -151,18 +151,19 @@ export function mockBackend(): Backend {
     prodLockSet: async (on, pin) => (lock = { ...lock, on: on ?? lock.on, locked: on ?? lock.locked, hasPin: pin === null ? lock.hasPin : !!pin }),
   };
   // ?activate=1: not activated yet, and the key is "demo". ?activate=owner: the owner's computer.
-  let activation: Activation = { active: p.get('activate') !== '1', code: p.get('activate') === '1' ? '7K2M-Q9XT-4HBN-0WEC' : null, owner: p.get('activate') === 'owner' };
+  let activation: Activation = { active: p.get('activate') !== '1', code: p.get('activate') === '1' ? '7K2M-Q9XT-4HBN-0WEC' : null, owner: p.get('activate') === 'owner', expires: null, expired: null };
+  if (p.get('activate') === 'expired') activation = { ...activation, active: false, code: '7K2M-Q9XT-4HBN-0WEC', expired: '2026-12-24' };
   let issued: IssuedKey[] = [];
   const activationCalls: Pick<Backend, 'activation' | 'activate' | 'activationIssued' | 'activationIssue'> = {
     activation: async () => activation,
     async activate(key) {
       if (key.trim() !== 'demo') fail('This key isn’t for this code. A key works once, on the computer whose code it was made for. Send the code above to get a new one.');
-      return (activation = { ...activation, active: true, code: null });
+      return (activation = { ...activation, active: true, code: null, expires: '2027-01-24', expired: null });
     },
     activationIssued: async () => issued,
-    async activationIssue(name, code) {
+    async activationIssue(name, code, expires) {
       if (code.replace(/[^a-z0-9]/gi, '').length !== 16) fail('That isn’t a whole code. Copy it again from their screen.');
-      return (issued = [{ name, code: code.toUpperCase(), key: 'demo', at: new Date().toISOString() }, ...issued]);
+      return (issued = [{ name, code: code.toUpperCase(), key: 'demo', at: new Date().toISOString(), expires }, ...issued]);
     },
   };
   let appVersion = APP_VERSION;

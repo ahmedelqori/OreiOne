@@ -33,12 +33,18 @@ export interface Activation {
   code: string | null;
   /** Whether this computer can make keys. */
   owner: boolean;
+  /** The last day the key works (2027-01-31), if it ends. */
+  expires: string | null;
+  /** The last day of the key before, when that's why it isn't active. */
+  expired: string | null;
 }
 export interface IssuedKey {
   name: string;
   code: string;
   key: string;
   at: string;
+  /** The last day it works, or null when it doesn't end. */
+  expires: string | null;
 }
 
 export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw';
@@ -210,7 +216,7 @@ export interface Backend {
   activate(key: string): Promise<Activation>;
   /** The keys the owner gave out, newest first. */
   activationIssued(): Promise<IssuedKey[]>;
-  activationIssue(name: string, code: string): Promise<IssuedKey[]>;
+  activationIssue(name: string, code: string, expires: string | null): Promise<IssuedKey[]>;
 
   settingsGet(): Promise<Settings>;
   settingsSet(settings: Settings): Promise<Settings>;
@@ -734,7 +740,7 @@ async function tauriBackend(): Promise<Backend> {
     activation: () => invoke('activation'),
     activate: (key) => invoke('activate', { key }),
     activationIssued: () => invoke('activation_issued'),
-    activationIssue: (name, code) => invoke('activation_issue', { name, code }),
+    activationIssue: (name, code, expires) => invoke('activation_issue', { name, code, expires }),
     prodLock: () => invoke('prod_lock'),
     prodUnlock: (how, pin) => invoke('prod_unlock', { how, pin }),
     prodLockNow: () => invoke('prod_lock_now'),
