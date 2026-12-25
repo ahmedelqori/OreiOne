@@ -918,7 +918,7 @@ export function mockBackend(): Backend {
       } catch {
         return fail("This isn't an mdivo-sf connections file.");
       }
-      if (file.format !== 'sfdesk-connections' || !(file.connections || file.locked)) fail("This isn't an mdivo-sf connections file.");
+      if (file.format !== 'mdivo-sf-connections' || !(file.connections || file.locked)) fail("This isn't an mdivo-sf connections file.");
       if (file.locked) {
         if (password === null) return { locked: true, connections: [] };
         if (password !== MOCK_PASSWORD) fail("That password doesn't open this file.");

@@ -658,10 +658,9 @@ export function DefinitionFields({
   );
 }
 
-const UPSTREAM = 'https://github.com/iahmadezzat/sfdesk';
 const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 
-/** What mdivo-sf is, who made it, its version, and the notices its licence asks for. */
+/** What mdivo-sf is, who made it, and its version. The notices its licence asks for ship as NOTICE in the app. */
 export function AboutDialog() {
   const { s, act } = useStore();
   const { t } = useUi();
@@ -690,11 +689,7 @@ export function AboutDialog() {
         {fact('Salesforce CLI', s.cli?.version || 'Not found')}
       </dl>
       <p style={{ margin: 0, padding: '12px 20px 0', borderTop: `1px solid ${t.divider}`, fontSize: 11.5, lineHeight: 1.5, color: t.text2 }}>
-        © 2026 Ahmed EL Qori. Contains code from{' '}
-        <button type="button" onClick={() => act.openUrl(UPSTREAM)} style={link}>
-          sfDesk
-        </button>
-        , © 2026 sfDesk contributors. Both under the{' '}
+        © 2026 Ahmed EL Qori. Under the{' '}
         <button type="button" onClick={() => act.openUrl(LICENSE)} style={link}>
           Apache License 2.0
         </button>

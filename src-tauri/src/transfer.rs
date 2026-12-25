@@ -14,8 +14,9 @@ use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce};
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
 
-/// Still sfDesk's name, so connections files open in both apps.
-const FORMAT: &str = "sfdesk-connections";
+const FORMAT: &str = "mdivo-sf-connections";
+/// What files exported before 2026-12-26 say. They still open.
+const OLD_FORMAT: &str = "sfdesk-connections";
 const VERSION: u32 = 1;
 const KDF: &str = "argon2id";
 const CIPHER: &str = "xchacha20poly1305";
@@ -175,9 +176,9 @@ fn internal(e: impl std::fmt::Display) -> SfError {
 }
 
 /// The header fields a locked file is bound to, so changing any of them breaks it.
-fn header(cost: Cost) -> String {
+fn header(format: &str, cost: Cost) -> String {
     format!(
-        "{FORMAT}/{VERSION}/{KDF}/{}/{}/{}/{CIPHER}",
+        "{format}/{VERSION}/{KDF}/{}/{}/{}/{CIPHER}",
         cost.memory_kib, cost.passes, cost.lanes
     )
 }
@@ -209,6 +210,10 @@ pub fn list_file(connections: &[Connection]) -> Result<String, SfError> {
 
 /// The list with sign-ins, locked with `password`.
 pub fn locked_file(entries: &[Entry], password: &str, cost: Cost) -> Result<String, SfError> {
+    lock_as(FORMAT, entries, password, cost)
+}
+
+fn lock_as(format: &str, entries: &[Entry], password: &str, cost: Cost) -> Result<String, SfError> {
     check_password(password)?;
     let mut sealed = Sealed {
         connections: entries
@@ -233,7 +238,7 @@ pub fn locked_file(entries: &[Entry], password: &str, cost: Cost) -> Result<Stri
     getrandom::fill(&mut nonce).map_err(internal)?;
     let key = derive_key(password, &salt, cost)?;
     let cipher = XChaCha20Poly1305::new_from_slice(&key[..]).map_err(internal)?;
-    let aad = header(cost);
+    let aad = header(format, cost);
     let data = cipher
         .encrypt(
             &XNonce::from(nonce),
@@ -245,7 +250,7 @@ pub fn locked_file(entries: &[Entry], password: &str, cost: Cost) -> Result<Stri
         .map_err(internal)?;
 
     let file = File {
-        format: FORMAT.into(),
+        format: format.into(),
         version: VERSION,
         connections: None,
         locked: Some(Locked {
@@ -275,7 +280,7 @@ pub fn open(text: &str, password: Option<&str>) -> Result<Opened, SfError> {
         ));
     }
     let file: File = serde_json::from_str(text).map_err(|_| not_ours())?;
-    if file.format != FORMAT {
+    if file.format != FORMAT && file.format != OLD_FORMAT {
         return Err(not_ours());
     }
     if file.version > VERSION {
@@ -292,7 +297,7 @@ pub fn open(text: &str, password: Option<&str>) -> Result<Opened, SfError> {
                     entries: vec![],
                 });
             };
-            unlock(&locked, password)?
+            unlock(&file.format, &locked, password)?
         }
         (None, Some(list)) => list
             .into_iter()
@@ -322,7 +327,7 @@ pub fn open(text: &str, password: Option<&str>) -> Result<Opened, SfError> {
     })
 }
 
-fn unlock(locked: &Locked, password: &str) -> Result<Vec<Entry>, SfError> {
+fn unlock(format: &str, locked: &Locked, password: &str) -> Result<Vec<Entry>, SfError> {
     let c = locked.cost;
     let in_range = locked.kdf == KDF
         && locked.cipher == CIPHER
@@ -342,7 +347,7 @@ fn unlock(locked: &Locked, password: &str) -> Result<Vec<Entry>, SfError> {
 
     let key = derive_key(password, &salt, c)?;
     let cipher = XChaCha20Poly1305::new_from_slice(&key[..]).map_err(|_| not_ours())?;
-    let aad = header(c);
+    let aad = header(format, c);
     let plain = Zeroizing::new(
         cipher
             .decrypt(
@@ -406,7 +411,7 @@ mod tests {
     #[test]
     fn a_list_round_trips_without_sign_ins() {
         let text = list_file(&[conn("ahmad@acme.com", Some("acme-prod"))]).unwrap();
-        assert!(text.contains("\"sfdesk-connections\""));
+        assert!(text.contains("\"mdivo-sf-connections\""));
         let opened = open(&text, None).unwrap();
         assert!(!opened.locked);
         assert_eq!(opened.entries.len(), 1);
@@ -415,6 +420,18 @@ mod tests {
             Some("acme-prod")
         );
         assert!(opened.entries[0].sign_in.is_none());
+    }
+
+    #[test]
+    fn older_locked_files_still_open() {
+        let text = lock_as(OLD_FORMAT, &entries(), PASSWORD, TEST_COST).unwrap();
+        assert_eq!(
+            open(&text, Some(PASSWORD)).unwrap().entries.len(),
+            entries().len()
+        );
+        // The name is part of the lock.
+        let renamed = text.replace(OLD_FORMAT, FORMAT);
+        assert!(open(&renamed, Some(PASSWORD)).is_err());
     }
 
     #[test]
@@ -471,7 +488,7 @@ mod tests {
     fn refuses_files_that_arent_ours() {
         assert!(open("not json", None).is_err());
         assert!(open(r#"{"format":"other","version":1,"connections":[]}"#, None).is_err());
-        let newer = r#"{"format":"sfdesk-connections","version":9,"connections":[]}"#;
+        let newer = r#"{"format":"mdivo-sf-connections","version":9,"connections":[]}"#;
         assert!(open(newer, None)
             .err()
             .unwrap()
