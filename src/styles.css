@@ -461,15 +461,36 @@ button:active:not(:disabled) {
     opacity: 0;
   }
 }
-/* Mission Control's board: a new line flips into place. */
-@keyframes od-flap {
+/* Mission Control. */
+@keyframes od-slide {
   from {
     opacity: 0;
-    transform: perspective(500px) rotateX(-90deg);
+    transform: translateX(12px);
   }
 }
-.od-flap {
-  transform-origin: top;
-  animation: od-flap 0.35s ease-out backwards;
-  animation-delay: calc(var(--i, 0) * 35ms);
+/* The buttons go away while nobody touches the full screen. */
+.od-wall-tools {
+  transition: opacity 0.4s;
+}
+.od-wall-idle {
+  cursor: none;
+}
+.od-wall-idle .od-wall-tools:not(:focus-within) {
+  opacity: 0;
+}
+.od-wall-row {
+  transition: background-color 0.15s;
+}
+.od-wall-row:hover {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+/* Full screen in the browser preview: the pretend window fills the real one. */
+.od-full .od-desk {
+  padding: 0 !important;
+}
+.od-full .od-win {
+  max-width: none !important;
+  height: 100vh !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
