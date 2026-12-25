@@ -553,7 +553,7 @@ pub fn expiry_text(list: &[Expiring]) -> R<(String, String)> {
 #[tauri::command]
 pub fn expiry_notify(app: AppHandle, orgs: Vec<Expiring>) -> R<()> {
     let (title, body) = expiry_text(&orgs)?;
-    crate::backup::show(&app, &title, &body);
+    crate::backup::show(&app, crate::notices::Sound::Attention, &title, &body);
     Ok(())
 }
 

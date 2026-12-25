@@ -875,6 +875,7 @@ export function mockBackend(): Backend {
       return ran(`sf api request rest services/data/v68.0/tooling/jobs/query --method POST --target-org ${target} --json`, 2500, mockUsesReports(id));
     },
     notice: async () => {},
+    soundPlay: async () => {},
     onNote: async () => () => {},
     async jobsList(target) {
       needCli();

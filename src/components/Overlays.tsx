@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronUp, CircleAlert, Copy, ExternalLink, KeyRound, Search, SquareTerminal, Trash2, Upload, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CircleAlert, Copy, ExternalLink, KeyRound, Search, SquareTerminal, Trash2, Upload, X, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { canSignInAgain, isLiveScratch, KINDS, pickerGroups, recentOrgs, relTime, type PickerRow } from '../lib/orgs';
 import { commandsShortcut, highlightParts, openPickedShortcut } from '../lib/palette';
@@ -759,6 +759,12 @@ function LockSwitch() {
   );
 }
 
+const SOUNDS = [
+  { key: 'done', label: 'Done', hint: 'A deploy, check, release, backup or sandbox that went well, and tests that passed' },
+  { key: 'failed', label: 'Failed', hint: 'A deploy, check, release, test run, backup, sandbox copy, Apex job or data stream that failed' },
+  { key: 'attention', label: 'Needs attention', hint: 'Tasks that are due, scratch orgs that expire soon and data streams that went quiet' },
+] as const;
+
 export function SettingsPopover() {
   const { s, act } = useStore();
   const { t, seg, mac } = useUi();
@@ -803,7 +809,16 @@ export function SettingsPopover() {
             <Switch on={s.settings.notifyDone} onClick={() => act.updateSettings({ notifyDone: !s.settings.notifyDone })} title="When work ends" hint="Deploys, checks, releases, test runs and backups started here. The bell lists them either way" />
             <Switch on={s.settings.notifyJobs} onClick={() => act.updateSettings({ notifyJobs: !s.settings.notifyJobs })} title="When an Apex job fails" hint="Looks in the active org every 5 minutes, but not in a locked production org" />
             <Switch on={s.settings.notifyTasks} onClick={() => act.updateSettings({ notifyTasks: !s.settings.notifyTasks })} title="When tasks are due" hint="Once a day, for tasks due today or late" />
-            {mac && <Switch on={s.settings.notifySound} onClick={() => act.updateSettings({ notifySound: !s.settings.notifySound })} title="Play a sound" hint="With every Mac notification. To hear it, click the bell and Send a test" />}
+            {mac && <Switch on={s.settings.notifySound} onClick={() => act.updateSettings({ notifySound: !s.settings.notifySound })} title="Play a sound" hint="With every Mac notification, a different one for each kind. A Focus doesn’t mute them" />}
+            {mac && s.settings.notifySound && (
+              <div role="group" aria-label="Hear the sounds" style={{ display: 'flex', gap: 8, paddingTop: 4 }}>
+                {SOUNDS.map((x) => (
+                  <SecondaryButton key={x.key} onClick={() => getBackend().then((b) => b.soundPlay(x.key)).catch((e) => act.toast(errorText(e), 'error'))} title={x.hint} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+                    <Volume2 size={13} strokeWidth={2} aria-hidden /> {x.label}
+                  </SecondaryButton>
+                ))}
+              </div>
+            )}
           </div>
         </SettingGroup>
         <SettingGroup title="Production lock">

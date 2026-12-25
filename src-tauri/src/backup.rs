@@ -39,6 +39,7 @@ use crate::backup_meta::MetaStatus;
 use crate::backup_plan::Plan;
 use crate::commands::{args, get_sf, join_err, AppState, TempFile, R};
 use crate::dataio::{clean_error, private_dir, rest_body};
+use crate::notices::Sound;
 use crate::orginfo::data_api;
 use crate::records::http_error;
 use crate::sf::{self, Ran, Sf, SfError};
@@ -956,24 +957,23 @@ pub fn notify(app: &AppHandle, view: &str, org: Option<&str>, ok: bool, title: &
     );
     let state = app.state::<AppState>();
     if state.settings.lock().is_ok_and(|s| s.notify_done) {
-        show(app, title, body);
+        let sound = if ok { Sound::Done } else { Sound::Failed };
+        show(app, sound, title, body);
     }
 }
 
 /// A system notification, sent from here with text mdivo-sf wrote.
-pub fn show(app: &AppHandle, title: &str, body: &str) {
+pub fn show(app: &AppHandle, sound: Sound, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
-    let mut n = app.notification().builder().title(title).body(body);
+    let _ = app.notification().builder().title(title).body(body).show();
     let loud = app
         .state::<AppState>()
         .settings
         .lock()
         .is_ok_and(|s| s.notify_sound);
-    // One of macOS's own sounds. Windows plays its own.
-    if loud && cfg!(target_os = "macos") {
-        n = n.sound("Glass");
+    if loud {
+        sound.play(app);
     }
-    let _ = n.show();
 }
 
 /// Starts a backup of `target` with `plan` into a new folder inside the plan's
