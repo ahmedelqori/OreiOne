@@ -13,6 +13,7 @@ import type { TableSort } from './Page';
 import type { Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { RecordPanel } from './DataCloudRecord';
 import { Grid } from './Loyalty';
 import { DataTable, ErrorAlert, MenuButton, NoConnection, PageShell, PickHint, Placeholder, RunError, SHEETS, ScrollSheets, saveItems, useRemembered, useTableExport, useTableView } from './Page';
 import { SearchField, Section, Select, StatCard, StatRow, Tabs, ago } from './Panels';
@@ -316,8 +317,26 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
   const [beat, setBeat] = useState(0);
   const [sort, setSort] = useState<TableSort>(null);
   const [search, setSearch] = useState('');
+  // The row itself, so it stays while newer ones arrive.
+  const [open, setOpen] = useState<string | null>(null);
   const table = useTableExport(() => {});
   const view = useTableView(got?.rows ?? NONE, sort, search);
+  const record = useMemo(() => {
+    if (!open || !got) return null;
+    const row = JSON.parse(open) as Cell[];
+    return Object.fromEntries(got.columns.map((c, i) => [c, row[i]]));
+  }, [open, got?.columns.join()]);
+  const move = (by: 1 | -1) => {
+    const at = view.shown.findIndex((r) => JSON.stringify(r) === open);
+    const next = at < 0 ? undefined : view.shown[at + by];
+    return next ? () => setOpen(JSON.stringify(next)) : null;
+  };
+  useEffect(() => {
+    if (!visible || !open) return;
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && setOpen(null);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [visible, open]);
 
   useEffect(() => {
     let stop = false;
@@ -429,7 +448,7 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
           <RunError error={error} org={org} onRetry={() => setBeat((n) => n + 1)} />
         </div>
       ) : (
-        got && <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>{view.shown.length ? <DataTable columns={got.columns} rows={view.shown} max={ROWS} sort={sort} onSort={setSort} marks={view.terms} /> : <Placeholder>{view.searching ? 'No rows match.' : 'This stream has no rows yet.'}</Placeholder>}</div>
+        got && <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}><div style={{ flex: '1 1 0', minWidth: 0, overflow: 'auto' }}>{view.shown.length ? <DataTable columns={got.columns} rows={view.shown} max={ROWS} sort={sort} onSort={setSort} marks={view.terms} open={{ isOpen: (r) => open !== null && JSON.stringify(r) === open, onOpen: (r) => setOpen(JSON.stringify(r)) }} /> : <Placeholder>{view.searching ? 'No rows match.' : 'This stream has no rows yet.'}</Placeholder>}</div>{record && lake && <RecordPanel org={org} stream={stream} lake={lake} row={record} onMove={move} onClose={() => setOpen(null)} />}</div>
       )}
     </>
   );
