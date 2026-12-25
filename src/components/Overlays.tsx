@@ -18,6 +18,7 @@ import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
 import { GAP, PAGES, shownPageKeys, shownPages } from './Sidebar';
 import { APP_ICONS, EnvTag, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
+import { SalesforceLogo } from './icons';
 import { REMINDER_CHOICES } from '../lib/reminders';
 
 /** Re-renders every 30 seconds so "2 min ago" style text stays true. */
@@ -382,6 +383,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
         <OrgTile org={o} size={32} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <SalesforceLogo />
             {highlightParts(o.name, hits).map((p, k) =>
               p.hit ? (
                 <mark key={k} style={{ background: 'transparent', color: t.accentText, fontWeight: 600 }}>

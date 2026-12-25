@@ -8,6 +8,7 @@ import { refreshProps } from '../lib/refresh';
 import { devHubs, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Chip, EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
+import { SalesforceLogo } from './icons';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Select } from './Panels';
 import { MenuButton, HEADER_PAD, PageTitle, useTypeToSearch } from './Page';
@@ -249,7 +250,7 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
         <OrgTile org={o} size={36} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><SalesforceLogo />{o.name}</span>
             {s.settings.activeUsername === o.username && <Chip>Active</Chip>}
             {o.isDefault && s.settings.showCommands && <Chip>CLI default</Chip>}
             {o.isDevHubDefault && <Chip>Dev Hub</Chip>}

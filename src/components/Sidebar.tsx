@@ -1,7 +1,7 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, UserCog, Waypoints } from 'lucide-react';
-import { GraphqlIcon } from './icons';
+import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
 import { pageDigit, pageKeys, pageShortcut } from '../lib/page-keys';
@@ -256,7 +256,7 @@ function OrgCard() {
       >
         {org && <OrgTile org={org} size={38} />}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{org?.name ?? (s.orgs.length ? 'Choose an org' : 'No orgs yet')}</span>
+          <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{org && <SalesforceLogo />}{org?.name ?? (s.orgs.length ? 'Choose an org' : 'No orgs yet')}</span>
           {org && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.sideText2, whiteSpace: 'nowrap' }}>
               <StatusDot status={org.status} size={7} />
