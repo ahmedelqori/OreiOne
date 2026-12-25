@@ -47,6 +47,9 @@ Lightning Design System (https://github.com/salesforce-ux/design-system), versio
 Attribution-NoDerivatives 4.0 International License
 (https://creativecommons.org/licenses/by-nd/4.0/).
 
-The notification sounds (src-tauri/sounds) are confirmation_004, error_003 and
-question_002 from Interface Sounds 1.0 by Kenney (https://kenney.nl/assets/interface-sounds),
-under Creative Commons Zero (CC0 1.0).
+The notification sounds (src-tauri/sounds) are state-change_confirm-up,
+alert_error-01 and notification_simple-01 from Google's Material Design sound
+resources (https://m2.material.io/design/sound/sound-resources.html), under the
+Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). Changed: converted to mono WAV,
+with their volume evened out.
