@@ -346,6 +346,23 @@ fn takes_only_addresses_without_secrets() {
     }
 }
 
+#[tokio::test]
+async fn finds_the_site_behind_an_ssh_name() {
+    assert_eq!(
+        site_of("host work\nuser git\nhostname gitlab.com\nport 22\n"),
+        Some("gitlab.com")
+    );
+    assert_eq!(site_of("hostname work\n"), None);
+    assert_eq!(site_of("hostname a.b/evil\n"), None);
+    // Real sites and HTTPS addresses stay as they are.
+    for u in ["git@gitlab.com:a/b.git", "https://intranet/a/b"] {
+        let (url, web) = check_url(u).unwrap();
+        assert_eq!(real_web(&url, web.clone()).await, web);
+    }
+    let e = explain("git@gitlab.com: Permission denied (publickey).").to_string();
+    assert!(e.contains(".ssh/config"), "{e}");
+}
+
 #[test]
 fn knows_whose_file_it_is() {
     let is = |p: &str| component_of(p).map(|((k, n), t)| format!("{k}|{n}|{t}"));

@@ -81,6 +81,43 @@ fn check_url(url: &str) -> R<(String, String)> {
     Ok((url.into(), format!("https://{web_host}/{path}")))
 }
 
+/// The site behind a name from the person's own SSH settings (`Host work` with
+/// `HostName gitlab.com`), from what `ssh -G` prints.
+fn site_of(printed: &str) -> Option<&str> {
+    let host = printed.lines().find_map(|l| l.strip_prefix("hostname "))?;
+    let ok = host.contains('.')
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || ".-".contains(c));
+    ok.then_some(host)
+}
+
+/// The repository's web page, when its SSH address uses such a name.
+async fn real_web(url: &str, web: String) -> String {
+    let Some((host, path)) = web
+        .strip_prefix("https://")
+        .and_then(|w| w.split_once('/'))
+        .filter(|(h, _)| !url.starts_with("https://") && !h.contains('.'))
+    else {
+        return web;
+    };
+    let path_var = sf::search_path();
+    let out = sf::exec_with(
+        Path::new("ssh"),
+        &args(&["-G", host]),
+        None,
+        None,
+        Some(&path_var),
+        &[],
+        Duration::from_secs(10),
+    )
+    .await;
+    match out.as_ref().ok().and_then(|o| site_of(&o.stdout)) {
+        Some(site) => format!("https://{site}/{path}"),
+        None => web,
+    }
+}
+
 fn check_branch(name: &str) -> R<String> {
     let n = name.trim();
     let ok = !n.is_empty()
@@ -122,6 +159,8 @@ fn explain(stderr: &str) -> SfError {
             "not allowed to push",
         ]) {
             "The repository doesn’t let you push to this branch. Save to a new branch and open a merge request instead.".to_owned()
+        } else if has(&["(publickey"]) {
+            "The site didn’t accept your SSH key. If ~/.ssh/config has its own name for it (a Host line), use that name in the address, like git@my-gitlab:team/project.git. Otherwise add your key to your GitHub or GitLab account.".to_owned()
         } else if has(&[
             "Authentication failed",
             "could not read Username",
@@ -220,6 +259,7 @@ async fn plain(dir: &Path, a: &[&str]) -> R<String> {
 /// The app's own copy of the repository, made on first use.
 async fn repo(state: &AppState, url: &str) -> R<(PathBuf, String)> {
     let (url, web) = check_url(url)?;
+    let web = real_web(&url, web).await;
     let name: String = web
         .trim_start_matches("https://")
         .chars()
