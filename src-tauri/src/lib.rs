@@ -45,6 +45,7 @@ mod sf;
 mod snippets;
 mod tableau;
 mod tasks;
+mod terminal;
 mod transfer;
 mod users;
 mod uses;
@@ -112,6 +113,11 @@ pub fn run() {
             devtools::coverage_list,
             devtools::coverage_detail,
             jobs::jobs_list,
+            terminal::terminal_open,
+            terminal::terminal_write,
+            terminal::terminal_drawn,
+            terminal::terminal_resize,
+            terminal::terminal_close,
             loyalty::loyalty_read,
             loyalty::loyalty_processes,
             jobs::jobs_abort,
@@ -328,6 +334,7 @@ pub fn run() {
             }
             app.manage(activation::Activation::load(&dir));
             app.manage(AppState::new(dir, settings));
+            app.manage(terminal::Terminals::default());
             tableau::log_to(app.handle().clone());
             // Scheduled backups run while the app is open.
             backup_plan::start_clock(app.handle().clone());

@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -32,6 +32,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'data', label: 'Import & Export', group: 'Data', Icon: ArrowDownUp },
   { view: 'backup', label: 'Backup', group: 'Data', Icon: DatabaseBackup, keywords: 'backup back up export all data records attachments files documents metadata snapshot schedule daily weekly archive restore copy' },
   { view: 'apex', label: 'Anonymous Apex', group: 'Code', Icon: SquareCode },
+  { view: 'terminal', label: 'Terminal', group: 'Code', Icon: SquareTerminal, keywords: 'terminal shell console command line zsh bash sf cli git' },
   { view: 'tests', label: 'Apex Tests', group: 'Code', Icon: TestTubes },
   { view: 'logs', label: 'Debug Logs', group: 'Code', Icon: ScrollText },
   { view: 'jobs', label: 'Jobs', group: 'Code', Icon: CalendarClock, keywords: 'apex scheduled schedule cron batch queueable future async flex queue abort' },
@@ -61,7 +62,7 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time'];
+const LATER: View[] = ['wall', 'api', 'time', 'terminal'];
 const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 

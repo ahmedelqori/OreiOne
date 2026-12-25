@@ -21,7 +21,11 @@ sfDesk runs the Salesforce CLI, which is installed separately and is covered by
 its own license.
 
 The Drawings page contains Excalidraw (https://github.com/excalidraw/excalidraw),
-Copyright (c) 2020 Excalidraw, under the MIT License:
+Copyright (c) 2020 Excalidraw. The Terminal page contains xterm.js
+(https://github.com/xtermjs/xterm.js), Copyright (c) 2017-2019 The xterm.js
+authors, 2014-2016 SourceLair Private Company, 2012-2013 Christopher Jeffrey,
+and portable-pty (https://github.com/wezterm/wezterm), Copyright (c) 2018 Wez
+Furlong. All are under the MIT License:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

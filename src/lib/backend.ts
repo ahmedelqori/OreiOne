@@ -255,6 +255,14 @@ export interface Backend {
   snippetSave(draft: SnippetDraft): Promise<Snippet>;
   snippetRename(id: string, name: string): Promise<Snippet>;
   snippetDelete(id: string): Promise<void>;
+  /** Opens the person's shell in a folder (or their home). Answers its number, and whether `target` is sf's default org there: never when it's production or couldn't be checked. `onOutput` gets nothing at all once the shell ends. */
+  terminalOpen(input: { cols: number; rows: number; cwd: string | null; target: string | null }, onOutput: (bytes: Uint8Array) => void): Promise<[id: number, isDefault: boolean]>;
+  terminalWrite(id: number, data: string): Promise<void>;
+  /** Says how much output is drawn: the shell waits when too much isn't. */
+  terminalDrawn(id: number, bytes: number): Promise<void>;
+  terminalResize(id: number, cols: number, rows: number): Promise<void>;
+  /** False when a command still runs in it and `force` is off: it stays open. */
+  terminalClose(id: number, force: boolean): Promise<boolean>;
   /** Excalidraw drawings, kept in the app's config folder. */
   drawingsList(): Promise<Drawing[]>;
   /** What's in the drawing, as an Excalidraw file. */
@@ -671,7 +679,7 @@ export interface SourceLines {
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 async function tauriBackend(): Promise<Backend> {
-  const { invoke } = await import('@tauri-apps/api/core');
+  const { Channel, invoke } = await import('@tauri-apps/api/core');
   const { listen } = await import('@tauri-apps/api/event');
   const { getVersion } = await import('@tauri-apps/api/app');
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
@@ -802,6 +810,11 @@ async function tauriBackend(): Promise<Backend> {
     snippetSave: (d) => invoke('snippets_save', { id: d.id ?? null, kind: d.kind, name: d.name, text: d.text, tooling: d.tooling }),
     snippetRename: (id, name) => invoke('snippets_rename', { id, name }),
     snippetDelete: (id) => invoke('snippets_delete', { id }),
+    terminalOpen: (input, onOutput) => invoke('terminal_open', { ...input, output: new Channel<ArrayBuffer>((b) => onOutput(new Uint8Array(b))) }),
+    terminalWrite: (id, data) => invoke('terminal_write', { id, data }),
+    terminalDrawn: (id, bytes) => invoke('terminal_drawn', { id, bytes }),
+    terminalResize: (id, cols, rows) => invoke('terminal_resize', { id, cols, rows }),
+    terminalClose: (id, force) => invoke('terminal_close', { id, force }),
     drawingsList: () => invoke('drawings_list'),
     drawingOpen: (id) => invoke('drawings_open', { id }),
     drawingSave: (id, name, task, content) => invoke('drawings_save', { id, name, task, content }),

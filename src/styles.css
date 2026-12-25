@@ -494,3 +494,8 @@ button:active:not(:disabled) {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* The terminal shows the pane behind it: xterm paints its viewport black. */
+.xterm .xterm-viewport {
+  background-color: transparent !important;
+}
