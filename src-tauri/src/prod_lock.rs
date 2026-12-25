@@ -393,7 +393,7 @@ mod owner {
         })
     }
 
-    /// Shows macOS's own sheet and waits for it. `reason` follows "mdivo-sf is trying to".
+    /// Shows macOS's own sheet and waits for it. `reason` follows "OreiOne is trying to".
     pub fn ask(policy: isize, reason: &str) -> R<()> {
         ask_with(context(), policy, reason)
     }
@@ -448,9 +448,7 @@ mod owner {
             let c = context();
             // SAFETY: a BOOL property of LAContext.
             let _: () = unsafe { msg_send![&*c, setInteractionNotAllowed: Bool::YES] };
-            let e = ask_with(c, policy, "test mdivo-sf")
-                .unwrap_err()
-                .to_string();
+            let e = ask_with(c, policy, "test OreiOne").unwrap_err().to_string();
             assert!(!e.contains("Nobody answered"), "{e}");
         }
     }

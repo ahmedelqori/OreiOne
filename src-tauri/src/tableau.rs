@@ -460,7 +460,7 @@ fn data_objects(model: &Value) -> BTreeMap<(String, String), BTreeSet<String>> {
     out
 }
 
-/// Where an org describes a Data Cloud object; None for a kind mdivo-sf can't look up.
+/// Where an org describes a Data Cloud object; None for a kind OreiOne can't look up.
 fn object_path(kind: &str, name: &str) -> Option<String> {
     match kind {
         "Dlo" => Some(format!("ssot/data-lake-objects/{}", encode(name))),
@@ -480,7 +480,7 @@ fn object_fields(body: &Value) -> HashSet<String> {
 }
 
 /// Filled settings that aren't sent and that Salesforce doesn't just work out itself.
-/// A newer release can bring some that mdivo-sf doesn't know yet.
+/// A newer release can bring some that OreiOne doesn't know yet.
 fn left_out(kind: Kind, body: &Value) -> Option<String> {
     let mut known = vec![
         "id",
@@ -531,7 +531,7 @@ fn left_out(kind: Kind, body: &Value) -> Option<String> {
         .collect();
     (!names.is_empty()).then(|| {
         format!(
-            "mdivo-sf doesn't deploy these settings of it: {}. Set them in the other org yourself.",
+            "OreiOne doesn't deploy these settings of it: {}. Set them in the other org yourself.",
             names.join(", ")
         )
     })
@@ -586,7 +586,7 @@ fn notes(kind: Kind, body: &Value) -> Vec<String> {
         for (t, n) in data_objects(body).keys() {
             if object_path(t, n).is_none() {
                 out.push(format!(
-                    "mdivo-sf couldn't check that the other org has {n}."
+                    "OreiOne couldn't check that the other org has {n}."
                 ));
             }
         }
@@ -1201,7 +1201,7 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
                     Some("It needs a newer Salesforce release than the other org has.".into())
                 } else {
                     extends.then(|| {
-                        "It extends another model, which mdivo-sf can't deploy yet.".into()
+                        "It extends another model, which OreiOne can't deploy yet.".into()
                     })
                 },
                 needs,

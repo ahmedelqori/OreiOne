@@ -928,7 +928,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
         </div>
         {askProd ? (
           <Note>
-            <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Integrations and people may count on {n === 1 ? 'this job' : 'these jobs'}.
+            <strong>{askProd.orgId ? `${org.name} is a production org.` : `OreiOne couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} Integrations and people may count on {n === 1 ? 'this job' : 'these jobs'}.
           </Note>
         ) : (
           prod && (

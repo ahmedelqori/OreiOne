@@ -1,6 +1,6 @@
-<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="mdivo-sf app icon"></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="OreiOne app icon"></p>
 
-# mdivo-sf
+# OreiOne
 
 A Mac desktop app for Salesforce work: orgs, data, Apex, logs, jobs, deployments, packages, sandboxes, users and backups, using buttons instead of commands. It runs the official Salesforce CLI (`sf`).
 
@@ -26,7 +26,7 @@ npm run tauri build    # an app and a disk image for this Mac
 
 There are no published releases and the app doesn't update itself.
 
-To work on the interface without building the app, run `npm run dev` and open http://localhost:1420. In a plain browser mdivo-sf uses a pretend Salesforce CLI with sample orgs, so every button can be tried safely. These address options help when checking designs:
+To work on the interface without building the app, run `npm run dev` and open http://localhost:1420. In a plain browser OreiOne uses a pretend Salesforce CLI with sample orgs, so every button can be tried safely. These address options help when checking designs:
 
 | Option | Effect |
 | --- | --- |
@@ -64,7 +64,7 @@ cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings &
 
 ## What it does
 
-mdivo-sf shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick in the strip of orgs on the left.
+OreiOne shows every Salesforce org your computer is signed in to, and gives you a page for each everyday job. Most pages work on the **active connection** you pick in the strip of orgs on the left.
 
 | Page | What you do there | Shortcut |
 | --- | --- | --- |
@@ -100,15 +100,15 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 ### Connections
 
 - **Every org in one list**, grouped into Production, Developer orgs, Sandboxes and Scratch orgs. Each shows whether it's connected, needs sign-in, expires soon, expired, can't be reached or hasn't been used in a while.
-- **Group by org** to see each production org with its sandboxes and the scratch orgs it made as a Dev Hub. mdivo-sf matches them by My Domain, by username and by the production org's own list of sandboxes, and you can move a connection to another family in its details.
+- **Group by org** to see each production org with its sandboxes and the scratch orgs it made as a Dev Hub. OreiOne matches them by My Domain, by username and by the production org's own list of sandboxes, and you can move a connection to another family in its details.
 - **Just start typing** on the page to find a connection by its alias or username, with no need to click the search box first. Esc clears the search.
-- **Add a connection** with the **+** button. You sign in on Salesforce's own page in your browser, so your password never touches mdivo-sf.
+- **Add a connection** with the **+** button. You sign in on Salesforce's own page in your browser, so your password never touches OreiOne.
 - **Open an org**, its Setup or a private window with one click. Rename, sign out of several orgs at once, and clear out expired scratch orgs.
 - **Copy a login link** to open an org in another browser or profile: it's in the right-click menu, in the connection's details and in ⌘K. The link signs in as you and works once, so make a new one each time and share it with care. (Versions of the Salesforce CLI from before one-time links make one that works until its session ends.)
 - **Share access** to an org from its right-click menu, its details or ⌘K: copy a login link, the access token (for Postman and scripts) or the SFDX auth URL (for CI), or save a JSON login file someone can use with `sf org login sfdx-url --sfdx-url-file`. Each one signs in as you, so treat it like your password. For a production org, everything but the login link asks first.
 - **Tell orgs apart at a glance**: each org has its own picture, with an outline and a label for its environment (DEV, SIT, UAT, PREPROD or PROD), found from its name. In an org's details, pick another environment, upload a picture of your own, or press **Shuffle** for another pattern.
 - **Put orgs in your own order**: drag them up or down on Connections, or press ⌥↑ and ⌥↓. When the list is grouped by org, dragging the org that heads a family moves the whole family. The other lists of orgs follow the same order, and **My order** brings it back after sorting by a column.
-- **Choose the active connection** for mdivo-sf's pages with a click on its tile in the strip on the left, or click its name to search: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
+- **Choose the active connection** for OreiOne's pages with a click on its tile in the strip on the left, or click its name to search: your three most recent connections come first, so ↵ goes back to the last one, or type a few letters to find another. Hover a connection there and press ↗, or press ⌘↵, to open it in your browser without switching to it. Right-click one for the menu the active connection has, plus **Make active**. It's separate from the sf CLI's default org, which you can also set with a switch.
 - **Open the active connection in your browser** with **Open org** at the top, or with ⇧⌘O from any page. Right-click its tile, or press **…** next to its name, to open Setup or a private window, copy a login link or the username, or see its details. Right-click any connection on the Connections page for the same menu.
 - **A project folder for each connection.** Set it in the connection's details, and Deploy & Retrieve, Code Analyzer and Packages open that folder whenever the connection is active.
 - **Export and import.** A plain list of your connections is safe to share, since your team signs in with their own accounts. To move to another computer, include the sign-ins, locked with a password you choose.
@@ -116,9 +116,9 @@ The page shortcuts follow the sidebar's order until you pick your own in Setting
 ### Scratch orgs
 
 - **Create scratch orgs** from any Dev Hub: pick the edition, how many days it lasts and any of the 330 features, or use your project's definition file.
-- **Delete a scratch org** you're done with, not only its connection: right-click it on the Connections page, open its details, or tick several to delete them together. Salesforce deletes the org through its Dev Hub, so the Dev Hub has to be one of your connections, and mdivo-sf asks first.
+- **Delete a scratch org** you're done with, not only its connection: right-click it on the Connections page, open its details, or tick several to delete them together. Salesforce deletes the org through its Dev Hub, so the Dev Hub has to be one of your connections, and OreiOne asks first.
 - **Pools keep scratch orgs ready.** Describe a pool once and **Fill pool** makes the missing orgs, within your Dev Hub's limits. **Take one** hands you the org with the most days left.
-- **Expiry reminders** 1, 3 or 7 days before a scratch org expires: a banner, a dot in the sidebar, and a notification when mdivo-sf is in the background.
+- **Expiry reminders** 1, 3 or 7 days before a scratch org expires: a banner, a dot in the sidebar, and a notification when OreiOne is in the background.
 
 Don't use scratch orgs much? Hide pools in Settings → General.
 
@@ -128,15 +128,15 @@ Don't use scratch orgs much? Hide pools in Settings → General.
 - **Schema diagrams** draw the objects you tick as cards, with every lookup and master-detail as a line. Drag cards around, zoom, add an object's parents or children in one click, and save the picture as PNG or SVG, or copy it as Mermaid for a README or wiki.
 - **Query** has autocomplete for objects, fields, relationships, picklist values and dates (⌃Space opens it). Mistakes are underlined as you type, with one-click fixes (`Nmae` → `Name`). Press ⌘↵ to run.
 - **Results** sort and search (⌘F). Copy them for Excel, as CSV or as JSON, or save them to Downloads as a workbook, CSV or JSON file. Recent queries are one click away.
-- **Reading is the default.** Anything other than `SELECT` is refused. To delete records, tick them in the results and confirm; mdivo-sf lists any Salesforce refused, with the reason.
+- **Reading is the default.** Anything other than `SELECT` is refused. To delete records, tick them in the results and confirm; OreiOne lists any Salesforce refused, with the reason.
 - **Tooling API** queries metadata such as Apex classes, flows and debug logs.
 - **GraphQL** (UI API) shows records in the same table, with the full JSON one click away. Mutations are refused.
-- **Import** a CSV file or a sheet of an Excel workbook to insert, update, upsert or delete records with the Bulk API. mdivo-sf matches columns to fields by name, finds related records by an external ID (`Account.ERP_Id__c`), and checks every row first: rows with a bad date, number, email or picklist value are left out and can be saved to fix. It then follows the job and lists the rows Salesforce refused, with the reason.
+- **Import** a CSV file or a sheet of an Excel workbook to insert, update, upsert or delete records with the Bulk API. OreiOne matches columns to fields by name, finds related records by an external ID (`Account.ERP_Id__c`), and checks every row first: rows with a bad date, number, email or picklist value are left out and can be saved to fix. It then follows the job and lists the rows Salesforce refused, with the reason.
 - **Export** an object's records, or what a query selects, as CSV, Excel or JSON. The file goes to Downloads.
 - **Copy between orgs** takes records from a production org to one of its sandboxes, back the other way, or from one sandbox to another, and keeps their relationships:
   - **Pick an object** and, if you like, a condition or only the newest few, then tick the related records to bring: an account's contacts, its opportunities, their products, and so on.
   - **A check comes first, only reading.** It shows how many records are new, how many are there already, which ones differ and in which fields, and which lookups would stay blank.
-  - **Records already there aren't added twice.** mdivo-sf finds them by their Id (a sandbox keeps the Ids it was copied with), by a unique field or an external ID that only one record has, or because an earlier copy made them. They're updated only if you tick **Update**.
+  - **Records already there aren't added twice.** OreiOne finds them by their Id (a sandbox keeps the Ids it was copied with), by a unique field or an external ID that only one record has, or because an earlier copy made them. They're updated only if you tick **Update**.
   - **Lookups point at the right record.** Parents go in first and records that point to each other are joined up at the end. A parent you didn't pick comes along when the other org doesn't have it, or its lookup stays blank if you prefer.
   - **Users, queues and record types are never copied**: records use the ones the other org has. Email addresses going to a sandbox get `.invalid` after them unless you turn that off, so nothing there writes to a real person.
   - A copy takes up to 50,000 records, and files and attachments aren't copied yet. Production asks first. Each copy saves a log in Downloads: a CSV per object with every record's Id in both orgs and what happened.
@@ -144,7 +144,7 @@ Don't use scratch orgs much? Hide pools in Settings → General.
 
 ### API client
 
-- **Send any request** to the active connection's org: GET, POST, PATCH, PUT, DELETE or HEAD, with parameters, headers and a body. mdivo-sf signs in for you, and requests only go to that org. `{{version}}` becomes the org's newest API version.
+- **Send any request** to the active connection's org: GET, POST, PATCH, PUT, DELETE or HEAD, with parameters, headers and a body. OreiOne signs in for you, and requests only go to that org. `{{version}}` becomes the org's newest API version.
 - **Start from a list** of common requests, or press **Find them** to list the org's own Apex REST classes.
 - **Save requests**, go back to earlier ones, and copy one as cURL. The access token is never in it.
 - Production asks before anything that could change data, and before calling Apex REST.
@@ -171,26 +171,26 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Apex jobs** lists the batch, queueable and future jobs that are running, queued or waiting in the flex queue, then the ones that finished in the last 7 days. A batch job shows how many of its batches are done and how many had errors.
 - **Scheduled jobs** lists scheduled Apex, reports, dashboard refreshes, scheduled flows and data exports, with the schedule in plain words ("Weekdays at 6:00 AM", plus the time zone when it isn't yours), when each runs next and who scheduled it.
 - **See why a job failed**: Salesforce's error for the job, the class behind it one click away, and a shortcut to its debug logs.
-- **Abort jobs** that are waiting or running, or unschedule scheduled jobs, one or many at a time. A job that finished in the meantime is left as it was, and if Salesforce refuses one, mdivo-sf says which and why. Production orgs ask first.
+- **Abort jobs** that are waiting or running, or unschedule scheduled jobs, one or many at a time. A job that finished in the meantime is left as it was, and if Salesforce refuses one, OreiOne says which and why. Production orgs ask first.
 - **Auto refresh** checks again every 15 seconds while jobs run or wait. The page also shows how much of the org's daily async Apex allowance is used.
 
 ### Tasks
 
-- **Your own board**, kept in `tasks.json` in mdivo-sf's settings folder. It isn't connected to Jira, and nobody else sees it.
+- **Your own board**, kept in `tasks.json` in OreiOne's settings folder. It isn't connected to Jira, and nobody else sees it.
 - **Stories, tasks, bugs, subtasks and epics**, with a priority, story points, labels, an assignee, a due date, the org it's for, links like *Is blocked by*, comments and a history of changes. The assignee is only a name: nobody is told.
 - **Board** shows the running sprint, or everything when there's none. Drag cards between the columns, or up and down to set their order. **Backlog** plans sprints the same way.
 - **Epics** shows how far each one is, **List** sorts everything, and **Reports** has each sprint's burndown and velocity. The burndown counts what's in the sprint now, as if it was there from the start.
 - **Board settings** (under **…**) change the key (T-12), the columns and their limits. Work starts in the first column, and the last one means done.
 - **Import from Jira** adds the issues of a CSV file and keeps their keys. Importing again adds only new ones. Sprints, comments, history and links stay in Jira.
-- **Follow the work in git**, once a repository is connected in Pipeline: each task shows its branches, commits and merge requests, and which orgs' branches have all or some of it. mdivo-sf finds them by the task's key in branch names and commit messages, or by a branch you link. **Branches** lists those without a task.
+- **Follow the work in git**, once a repository is connected in Pipeline: each task shows its branches, commits and merge requests, and which orgs' branches have all or some of it. OreiOne finds them by the task's key in branch names and commit messages, or by a branch you link. **Branches** lists those without a task.
 - **Conflicts** warns when branches of different tasks change the same component, and whether git can merge them by itself. The task's card and window show it too. It compares work from the last 90 days that no org's branch has yet, and counts branches of one task, or with the same name for different orgs, as one.
-- A cherry-picked commit counts when it has the same author and subject. A merge request shows only as merged or not merged: its approvals and checks need GitLab's or GitHub's own page. mdivo-sf writes to the repository only when you press **Make it in GitLab** (or GitHub) for a new branch.
+- A cherry-picked commit counts when it has the same author and subject. A merge request shows only as merged or not merged: its approvals and checks need GitLab's or GitHub's own page. OreiOne writes to the repository only when you press **Make it in GitLab** (or GitHub) for a new branch.
 - Find a task by its key, title, notes, labels or assignee on the page, or from anywhere with ⌘K.
 
 ### Drawings
 
-- **Excalidraw inside mdivo-sf**, with its shapes, library and Mermaid import. It works without the internet, and nothing you draw is sent anywhere.
-- Drawings save themselves while you draw, as ordinary `.excalidraw` files in the `drawings` folder of mdivo-sf's settings folder. Drawing together live isn't included.
+- **Excalidraw inside OreiOne**, with its shapes, library and Mermaid import. It works without the internet, and nothing you draw is sent anywhere.
+- Drawings save themselves while you draw, as ordinary `.excalidraw` files in the `drawings` folder of OreiOne's settings folder. Drawing together live isn't included.
 - Give a drawing a task, or press **New drawing** in a task's window, and it shows in both places.
 - **Export** saves a PNG, an SVG or an `.excalidraw` file in Downloads. **Open a file…** brings in an `.excalidraw` file, or a PNG or SVG with a drawing inside.
 - Chinese, Japanese and Korean text uses your Mac's own font instead of Excalidraw's hand-drawn one.
@@ -198,8 +198,8 @@ Production orgs ask before the first Apex run and before saving a record edit.
 ### Production lock
 
 - **Production orgs start locked.** Touch ID, a PIN you set or your Mac's password opens them all at once.
-- They lock again after 15 minutes without using mdivo-sf, when you quit, or when you click the lock beside the org in the sidebar. A release or backup that already started isn't stopped halfway.
-- While they're locked, mdivo-sf still shows them in Connections, checks whether their sign-in works and what kind of org they are, and runs the backups you scheduled. Nothing else reaches them.
+- They lock again after 15 minutes without using OreiOne, when you quit, or when you click the lock beside the org in the sidebar. A release or backup that already started isn't stopped halfway.
+- While they're locked, OreiOne still shows them in Connections, checks whether their sign-in works and what kind of org they are, and runs the backups you scheduled. Nothing else reaches them.
 - Set the PIN, or turn the lock off, in Settings → General. Your Mac asks who you are first.
 
 ### Where Used
@@ -210,10 +210,10 @@ Production orgs ask before the first Apex run and before saving a record edit.
 
 ### Pipeline
 
-- **Connect a repository** by its HTTPS or SSH address, then pick a branch for each org, from development to production. mdivo-sf uses the git sign-in your computer already has, and refuses addresses with a password or token in them.
+- **Connect a repository** by its HTTPS or SSH address, then pick a branch for each org, from development to production. OreiOne uses the git sign-in your computer already has, and refuses addresses with a password or token in them.
 - **Save** compares an org with its branch, line by line. You pick what goes into the commit, and whether it goes to the org's branch or to a new one for review. What changed later in the branch than in the org starts unticked, so saving doesn't undo merged work.
 - **See what differs** between the branches, component by component, and how many commits wait to move on.
-- **Merge** opens the pull or merge request in your browser. mdivo-sf doesn't show its approvals or checks.
+- **Merge** opens the pull or merge request in your browser. OreiOne doesn't show its approvals or checks.
 - **Deploy** compares a branch with its org and works like Release: the same review, check, production question and undo. The undo is in Release → History.
 - Your own project folders are never touched, and nothing is force-pushed. If someone pushed since you compared, the save stops.
 
@@ -231,20 +231,20 @@ Production orgs ask before the first Apex run and before saving a record edit.
 ### Time Machine
 
 - **Pick a day** to see the components and settings that changed since, by day, with who changed them. Salesforce only tells the last change of each component, and keeps Setup's history for 180 days.
-- **Put a component back**: tick it, and mdivo-sf compares it with an earlier version, from the org's branch on the Pipeline page as it was that day, or from a backup with metadata. Then it's a release like any other: look at the difference, check it, release it and undo it. Production asks first. Salesforce keeps no earlier versions itself, so without a branch or a backup there's nothing to put back.
+- **Put a component back**: tick it, and OreiOne compares it with an earlier version, from the org's branch on the Pipeline page as it was that day, or from a backup with metadata. Then it's a release like any other: look at the difference, check it, release it and undo it. Production asks first. Salesforce keeps no earlier versions itself, so without a branch or a backup there's nothing to put back.
 - Profiles show, but can't be put back, because Salesforce only sends part of one.
 
 ### Deploy and retrieve
 
-- **Errors in plain words.** Under each error Salesforce gives, mdivo-sf says why it happened and what to do, when it's one it knows. On the Release and Pipeline pages it can also add the missing components and check again.
+- **Errors in plain words.** Under each error Salesforce gives, OreiOne says why it happened and what to do, when it's one it knows. On the Release and Pipeline pages it can also add the missing components and check again.
 
 - **Pick what to move** from your project or straight from the org, type by type, or open a `package.xml` from the project. Copy or save what you picked as a `package.xml`.
-- **Compare before anything changes.** mdivo-sf fetches the org's copy of what you picked and lists every file that is new, changed or only on one side, with a line-by-line diff. Nothing changes in the org or in your project.
+- **Compare before anything changes.** OreiOne fetches the org's copy of what you picked and lists every file that is new, changed or only on one side, with a line-by-line diff. Nothing changes in the org or in your project.
 - **Deploy or validate** with the tests you need: none, the ones you name, the relevant tests Salesforce picks (beta), local tests or all tests. Follow components and tests as they run, each in a ring with its count and errors, then see errors at their file and line, test failures and coverage warnings.
 - **Retrieve** writes the org's versions into your project and lists what was created and what changed.
-- **Edit an Apex class or trigger** from the project list, with completion for your org's objects and fields. Save writes the file; Save and deploy sends that file alone, with the same test choices. If the file changed on disk since you opened it, mdivo-sf asks before writing over it.
-- **A file sf can't read** (say, a field translation outside its object's folder) stops every deploy and retrieve in a project. mdivo-sf names it, says what's wrong, and can add it to the project's `.forceignore`.
-- **Deployment status** lists the org's recent deployments, from mdivo-sf, the CLI, change sets or any other tool, with who started each one, how long it took and what failed. The one running comes first, then the ones waiting their turn (Salesforce runs one at a time in an org), then the finished ones. It updates every 5 seconds while one runs or waits, and checks every 15 seconds otherwise, so a deploy started from your IDE shows up by itself. Cancel one that's running, or quick deploy a validation that passed with tests in the last 10 days.
+- **Edit an Apex class or trigger** from the project list, with completion for your org's objects and fields. Save writes the file; Save and deploy sends that file alone, with the same test choices. If the file changed on disk since you opened it, OreiOne asks before writing over it.
+- **A file sf can't read** (say, a field translation outside its object's folder) stops every deploy and retrieve in a project. OreiOne names it, says what's wrong, and can add it to the project's `.forceignore`.
+- **Deployment status** lists the org's recent deployments, from OreiOne, the CLI, change sets or any other tool, with who started each one, how long it took and what failed. The one running comes first, then the ones waiting their turn (Salesforce runs one at a time in an org), then the finished ones. It updates every 5 seconds while one runs or waits, and checks every 15 seconds otherwise, so a deploy started from your IDE shows up by itself. Cancel one that's running, or quick deploy a validation that passed with tests in the last 10 days.
 
 Production orgs ask before a deploy or quick deploy. Validating doesn't change anything, so it doesn't ask.
 
@@ -255,12 +255,12 @@ Production orgs ask before a deploy or quick deploy. Validating doesn't change a
 - **Results** group by file, rule, severity or engine, with the code around each problem, fixes to copy and a link to the rule's docs.
 - **Reports** save to Downloads as HTML, SARIF, CSV, JSON or XML.
 
-mdivo-sf installs the Code Analyzer plugin on first use, and tells you when an engine needs Java or Python.
+OreiOne installs the Code Analyzer plugin on first use, and tells you when an engine needs Java or Python.
 
 ### Packages
 
 - **See your Dev Hub's packages**, unlocked and managed, with every version's status and code coverage. Where there's no coverage number, hover to see why.
-- **New version** builds one from your project. **Versions being built**, from mdivo-sf, the command line or CI, lead the list with the step Salesforce is on and how long recent builds took. mdivo-sf tells you when they're done.
+- **New version** builds one from your project. **Versions being built**, from OreiOne, the command line or CI, lead the list with the step Salesforce is on and how long recent builds took. OreiOne tells you when they're done.
 - **Release** promotes a beta that's ready, or says why it isn't.
 - **Install** any version, or any package by its 04t ID, in the active connection. Copy install links for production and sandboxes.
 - **New package** creates one for a folder of your project and adds it to `sfdx-project.json`.
@@ -271,8 +271,8 @@ Packages are mostly for ISVs and teams that ship packages, so you can hide the p
 
 - **See a production org's sandboxes** with their type, when each was last copied and the connection that signs in to it, the same list as Setup. The page follows the active connection, or its production org when a sandbox is active, and says so when that production org isn't connected.
 - **New sandbox** creates a Developer, Developer Pro, Partial Copy or Full sandbox, or clones one of your sandboxes. Pick a sandbox template from the org's list for a Partial Copy or Full sandbox, and add a description, an Apex class to run after each copy, field history and Chatter where Salesforce allows them.
-- **Follow each copy** while Salesforce makes it, with its progress and how long it has taken so far, even from other pages. When a new sandbox is ready, mdivo-sf signs in to it and adds it to Connections, and tells you, with a system notification if you're in another app.
-- **Refresh** from production or another sandbox, and choose whether the new copy goes live as soon as it's ready or waits for you to **Activate** it. mdivo-sf warns when the type's refresh interval hasn't passed yet.
+- **Follow each copy** while Salesforce makes it, with its progress and how long it has taken so far, even from other pages. When a new sandbox is ready, OreiOne signs in to it and adds it to Connections, and tells you, with a system notification if you're in another app.
+- **Refresh** from production or another sandbox, and choose whether the new copy goes live as soon as it's ready or waits for you to **Activate** it. OreiOne warns when the type's refresh interval hasn't passed yet.
 - **Delete** a sandbox, and the connection that signed in to it. Refresh and delete ask you to type the sandbox's name first.
 
 You need a production org with sandbox licenses, and the Manage Sandboxes permission.
@@ -281,26 +281,26 @@ You need a production org with sandbox licenses, and the Manage Sandboxes permis
 
 - **Find anyone** by name, username or email, and show active, frozen, inactive or all users. Each tab shows how many users the org has of that kind. Each user has their profile, role, license and last login, with a badge when they're frozen, locked out, a partner or a system user.
 - **Edit** opens every field of the user in the same panel Query uses for a record, ready to change: name, email, username, profile, role, manager, time zone, locale, active and the rest. You see each change before it's saved.
-- **Permission sets and groups:** see what someone has, assign several at once or remove one. If Salesforce refuses one, for example because their license doesn't allow it, mdivo-sf says which and why and still assigns the rest.
+- **Permission sets and groups:** see what someone has, assign several at once or remove one. If Salesforce refuses one, for example because their license doesn't allow it, OreiOne says which and why and still assigns the rest.
 - **Reset password** sends Salesforce's reset email, as Setup does, and shows a temporary password once in case the email doesn't arrive. **Unlock** lets in someone locked out after too many wrong passwords.
 - **Freeze** stops someone logging in without deactivating them. **Unfreeze** lets them back in.
 - **Log in as** opens the org in your browser as that user, in a private window if you like. The org has to let admins log in as any user.
 - **Logins** lists their last 20 login attempts, with the result, app, browser and IP address.
 
-Every change asks first. On production, mdivo-sf checks with the org itself and says so before anything changes, as it does for Apex.
+Every change asks first. On production, OreiOne checks with the org itself and says so before anything changes, as it does for Apex.
 
 ### Backup
 
-- **Back up every record** of the active connection to a folder you choose. Each backup gets a folder of its own, with a CSV file for each object, exported with the Bulk API. mdivo-sf counts each object's records first, backs up everything that has some, and lets you leave out any object. Objects added to the org later are picked up by themselves.
+- **Back up every record** of the active connection to a folder you choose. Each backup gets a folder of its own, with a CSV file for each object, exported with the Bulk API. OreiOne counts each object's records first, backs up everything that has some, and lets you leave out any object. Objects added to the org later are picked up by themselves.
 - **Files are opt-in.** Turn them on to download attachments, documents and the latest version of every Salesforce File, with a list that says which record each belongs to. They're off unless you ask, since they can take hours and a lot of disk space.
 - **Metadata too, if you like:** objects, fields, flows, Apex, layouts, profiles and the rest, retrieved with the Metadata API in a format you can deploy back.
-- **Every day or every week** at a time you pick, while mdivo-sf is open (even in the background). A backup missed while it was closed runs when it opens, and a system notification says how it went.
+- **Every day or every week** at a time you pick, while OreiOne is open (even in the background). A backup missed while it was closed runs when it opens, and a system notification says how it went.
 - **Copy only what changed.** After a full backup, the next ones copy just the records created, changed or deleted since, which takes minutes instead of hours. A full backup is made again once a week.
 - **Keep the newest 3, 7, 14, 30 or 90** backups, or all of them. Older ones are deleted after a backup finishes, but the newest full backup and everything after it always stay.
 - **Zip each backup** into one `.zip` file if you like. Records shrink a lot zipped. History, comparing, copying only what changed and keeping the newest few all work the same with zipped backups.
 - **History** lists the backups in the folder with their size, records and how long they took. Open one to see what it copied object by object, or how many records each object gained or lost since the full backup before it.
 - **Follow a backup** from any page, and stop it when you like: what it copied so far stays. Objects Salesforce refuses, and files that wouldn't download, are listed with the reason.
-- **Restore** from any backup in History. Pick the org (the one backed up, or a sandbox copied from it) and the objects, and mdivo-sf compares the backup with the org first, only reading: how many records were deleted since, how many are still in the Recycle Bin, and how many changed, field by field. Then tick what to do per object:
+- **Restore** from any backup in History. Pick the org (the one backed up, or a sandbox copied from it) and the objects, and OreiOne compares the backup with the org first, only reading: how many records were deleted since, how many are still in the Recycle Bin, and how many changed, field by field. Then tick what to do per object:
   - **Put back** deleted records: ones still in the Recycle Bin are undeleted with their Ids; the rest are inserted again, parents first, with lookups pointed at the new records and their attachments and files attached again. They keep their Created By and Created Date when your user may set audit fields (Setup › User Interface › “Set Audit Fields upon Record Creation”, plus that permission); otherwise they show you and the restore's date.
   - **Roll back** changed records to the backup's values, in every field that differs or only the fields you pick.
 
@@ -322,12 +322,12 @@ Backups only read from the org; only a restore you confirm writes to it. Each ba
 - **Compare** a whole workspace, or only what you tick. It only reads, and shows each asset as new, changed, up to date, or not deployable because the other org lacks Data Cloud fields, listed by name. The button between the two orgs swaps them.
 - **See every change** before it goes: pick a changed asset for each value before and after, with formulas line by line.
 - **The map** draws which dashboard needs which visualization and model, and follows a deployment while it runs.
-- **Two Salesforce releases** can be compared too: each org's release shows on the route, both are read at the newest version they share, and what needs the newer release is marked as not deployable. Settings of an asset that mdivo-sf doesn't deploy are listed on it.
+- **Two Salesforce releases** can be compared too: each org's release shows on the route, both are read at the newest version they share, and what needs the newer release is marked as not deployable. Settings of an asset that OreiOne doesn't deploy are listed on it.
 - **Edited later in the other org?** Each asset shows when it was last edited in both orgs and by whom, with a warning before a later version is replaced.
-- **What's needed comes along** by itself when the other org doesn't have it, in the right order. If something needed is there in another version, mdivo-sf says so and offers to update it too.
+- **What's needed comes along** by itself when the other org doesn't have it, in the right order. If something needed is there in another version, OreiOne says so and offers to update it too.
 - **Updates replace the other org's version**, including fields and widgets only it has. That version is saved first, in *mdivo-sf Tableau Next backups* in Downloads. You can also back up the whole workspace first, or stop at the first problem.
 - **After deploying**, it compares again to check the result, can try what failed again, compare the numbers in both orgs, and save a report. If Salesforce refuses an asset, only what needs it is skipped. Production asks first.
-- **History** keeps the last 30 deployments on this Mac. **Undo** puts back the versions that were replaced. What a deployment created stays: mdivo-sf doesn't delete assets.
+- **History** keeps the last 30 deployments on this Mac. **Undo** puts back the versions that were replaced. What a deployment created stays: OreiOne doesn't delete assets.
 - **Not deployed:** the data itself, sharing, permissions, a dashboard's saved views, and the Lightning components a dashboard uses, which have to be there first.
 
 Both orgs need Tableau Next, on an API version that can read the assets (68.0 for recent ones).
@@ -336,7 +336,7 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 
 Works in any org with Data Cloud (Data 360), from the data streams that org lists.
 
-- **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. The first streams show while the rest are still read, and it reads them all again every 20 seconds while it shows, or less often when the org takes longer to answer. Turn on **Tell me when a stream fails or goes quiet** to have mdivo-sf look every 10 minutes while it's open. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
+- **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. The first streams show while the rest are still read, and it reads them all again every 20 seconds while it shows, or less often when the org takes longer to answer. Turn on **Tell me when a stream fails or goes quiet** to have OreiOne look every 10 minutes while it's open. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
 - **Data** shows a stream's newest 100 rows, by the date you pick. They're read again when something arrives, or every 10 seconds if you like. Every read is a Data Cloud query, which uses the org's credits.
 - **Click a row** to follow one record. **Payload** shows it with the field names its source uses, rebuilt from the stored row, because Salesforce doesn't keep the original request. **DLO to DMO** sets each field next to where it's mapped in the data model, looks the record up there (one query), and marks values that differ.
 - **Send a test event** to an Ingestion API stream, from the stream's rows. It starts from the newest record with a new key, can have Data Cloud only check it, and then looks for it in the data lake and the data model. It never sends to production. The connection has to come from a Connected App with the `api` and `cdp_ingest_api` scopes, which the Salesforce CLI's own sign-in doesn't have.
@@ -376,15 +376,15 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 
 - **⌘K** switches connection, opens an org, goes to a page, runs an action or loads something you saved.
 - **The bell** at the top of the sidebar lists what happened, newest first: deploys, checks, releases, test runs, scheduled or long backups, sandbox copies, failed Apex jobs, data streams that failed or went quiet, due tasks and scratch orgs that expire soon. A dot means something is new, red when something failed. Click one to open its page, in its org. It keeps the last 100, for 30 days, on your computer. **Check now** looks for failed Apex jobs and data streams with a problem right away, and **Send a test** shows whether Mac notifications get through.
-- **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. mdivo-sf has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Each kind has its own sound: done, failed, or needs attention. Turn each one, or the sounds, off in Settings → General, where you can also hear them.
+- **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. OreiOne has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Each kind has its own sound: done, failed, or needs attention. Turn each one, or the sounds, off in Settings → General, where you can also hear them.
 - **⌘1 to ⌘9 and ⌘0** open the pages you choose in Settings → Shortcuts, from the number row or the number keypad.
 - **⌘R** refreshes the page you're on, as in a browser: it presses the page's refresh button, or the record panel's when that's open.
-- **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: mdivo-sf, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
+- **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: OreiOne, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.
-- **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so mdivo-sf takes them out before a query runs.
+- **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so OreiOne takes them out before a query runs.
 - **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
-- **Activation:** mdivo-sf does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. The owner chooses how long: after its last day, mdivo-sf closes itself and shows a new code. No server is involved.
-- **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
+- **Activation:** OreiOne does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. The owner chooses how long: after its last day, OreiOne closes itself and shows a new code. No server is involved.
+- **First run:** if the Salesforce CLI isn't installed, OreiOne downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
 - **You always see which org you're in**: it stays at the top of the sidebar and under every page title, with a red badge when it's production.
 - **Your own look**: a Liquid Glass window your desktop shows through (a blur before macOS 26), light or dark, eight backgrounds, six accent colors, or your own colors for the background, the sidebar and the accent. Hide the sidebar with ⌃⌘S.
@@ -392,13 +392,13 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 
 ## How it works, and what it never does
 
-mdivo-sf is a thin, friendly layer over the official [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Actions on an org run a real `sf` command on your computer, and the Pipeline page runs `git`.
+OreiOne is a thin, friendly layer over the official [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). Actions on an org run a real `sf` command on your computer, and the Pipeline page runs `git`.
 
-- **No passwords or tokens are stored by mdivo-sf.** The Salesforce CLI keeps your sign-ins, encrypted, exactly as it does when you use it in Terminal. mdivo-sf removes tokens from sf's sign-in details before the window ever sees them.
+- **No passwords or tokens are stored by OreiOne.** The Salesforce CLI keeps your sign-ins, encrypted, exactly as it does when you use it in Terminal. OreiOne removes tokens from sf's sign-in details before the window ever sees them.
 - **Only a fixed list of commands can run.** The window can't ask for arbitrary commands; every button maps to one named action, and every value (aliases, usernames, sign-in addresses, object names, queries, scripts) is checked first. Commands run directly, never through a shell.
 - **Sign-in happens in your browser**, on Salesforce's own page.
-- **Sign-ins leave the Salesforce CLI only when you ask.** An export with sign-ins is locked with your password (Argon2id and XChaCha20-Poly1305), and nothing in it, not even the usernames, can be read without it. mdivo-sf never keeps the password.
-- **Nothing is sent anywhere else.** The only network calls mdivo-sf makes itself are the check for a newer Salesforce CLI (Salesforce's download site, or the npm registry) and the CLI installer from Salesforce's download site when you choose to install the CLI. If you connect a repository on the Pipeline page, `git` fetches from it, and pushes to it only when you save or make a branch.
+- **Sign-ins leave the Salesforce CLI only when you ask.** An export with sign-ins is locked with your password (Argon2id and XChaCha20-Poly1305), and nothing in it, not even the usernames, can be read without it. OreiOne never keeps the password.
+- **Nothing is sent anywhere else.** The only network calls OreiOne makes itself are the check for a newer Salesforce CLI (Salesforce's download site, or the npm registry) and the CLI installer from Salesforce's download site when you choose to install the CLI. If you connect a repository on the Pipeline page, `git` fetches from it, and pushes to it only when you save or make a branch.
 
 See [SECURITY.md](SECURITY.md) for details.
 
@@ -447,7 +447,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/backup_plan.rs`, `backup_meta.rs`, `backup_zip.rs` | Each connection's backup plan and schedule, history and retention, the metadata part of a backup, and zipped backups |
 | `src-tauri/src/restore.rs` | Restoring from a backup: comparing it with the org, undeleting, inserting again with new Ids, re-pointing lookups, rolling back fields, and the log |
 | `src-tauri/src/orginfo.rs` | Org details, limits, licenses, installed packages and Digital Wallet |
-| `src-tauri/src/health.rs` | The Health Check: Salesforce's score and settings, and the checks mdivo-sf adds |
+| `src-tauri/src/health.rs` | The Health Check: Salesforce's score and settings, and the checks OreiOne adds |
 | `src-tauri/src/records.rs` | Deleting the records picked in query results |
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
@@ -459,7 +459,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/tableau.rs` | Deploying Tableau Next assets to another org: how they compare, what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |
-| `src-tauri/src/net.rs` | The few web requests mdivo-sf makes itself: the CLI's latest version and its installer |
+| `src-tauri/src/net.rs` | The few web requests OreiOne makes itself: the CLI's latest version and its installer |
 
 ## License
 

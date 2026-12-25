@@ -280,7 +280,7 @@ describe('what a real org returns', () => {
   // Rows as a production org returned them for a new Developer sandbox (IDs changed):
   // Processing, then Activating at 95%, then Completed, with a 15-character org ID.
   const row = (status: string, progress: number, ended: string | null) => ({
-    sandboxes: [{ id: '0GQ5j000000AbCdGAK', name: 'sfdtest', type: 'DEVELOPER', description: 'mdivo-sf test sandbox', autoActivate: false, apexClassId: null, sourceId: null, historyDays: 0, copyChatter: false, created: '2026-12-07T15:48:51.000+0000' }],
+    sandboxes: [{ id: '0GQ5j000000AbCdGAK', name: 'sfdtest', type: 'DEVELOPER', description: 'OreiOne test sandbox', autoActivate: false, apexClassId: null, sourceId: null, historyDays: 0, copyChatter: false, created: '2026-12-07T15:48:51.000+0000' }],
     copies: [{ id: '0GR5j000000AbCdGAK', sandboxId: '0GQ5j000000AbCdGAK', name: 'sfdtest', type: 'DEVELOPER', status, progress, orgId: '00D5j000000TstQ', started: '2026-12-07T15:48:51.000+0000', ended, activated: ended, created: '2026-12-07T15:48:51.000+0000', sourceId: null }],
   });
   const processing = normalizeSandboxes(row('Processing', 74, null));
@@ -316,7 +316,7 @@ describe('following copies', () => {
     expect(endedCopies(list, list)).toEqual([]);
   });
 
-  it('shows a copy mdivo-sf started before the next read has it', () => {
+  it('shows a copy OreiOne started before the next read has it', () => {
     const started = normalizeCopy({ id: '0GR9', sandboxId: '0GQ7', name: 'uat2', status: 'Pending', progress: 0, created: '2026-12-07T09:00:00.000+0000' });
     const next = withStarted(list, started, { name: 'uat2', type: 'DEVELOPER' });
     const row = next.find((x) => x.name === 'uat2') as Sandbox;

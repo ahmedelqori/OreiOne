@@ -365,7 +365,7 @@ export function relationMatches(search: string, ...parts: (string | null | undef
 // ---------------------------------------------------------------------------
 
 /**
- * Characters of field names a query takes before mdivo-sf stops adding fields. sf sends
+ * Characters of field names a query takes before OreiOne stops adding fields. sf sends
  * the query in the URL, and Salesforce turns away addresses over about 16 KB.
  */
 export const FIELD_BUDGET = 10_000;

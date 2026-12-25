@@ -308,7 +308,7 @@ export function mapDifferences(here: readonly Mapping[], there: readonly Mapping
 // Alerts
 // ---------------------------------------------------------------------------
 
-/** When a stream's data came, as seen while mdivo-sf was open, and what was told about it. */
+/** When a stream's data came, as seen while OreiOne was open, and what was told about it. */
 export interface Watched {
   /** ISO times, oldest first. */
   runs: string[];

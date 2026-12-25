@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn a_display_category_cannot_skip_the_confirmation() {
-        // The person relabelled this production org "Developer" in mdivo-sf. The
+        // The person relabelled this production org "Developer" in OreiOne. The
         // check never sees that label: it reads the org's own record.
         let class = classify(&org(false, "Unlimited Edition", None));
         let target = "admin@acme.example";

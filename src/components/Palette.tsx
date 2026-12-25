@@ -187,7 +187,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     out.push({ id: 'action:updates', group: 'Actions', title: 'Check for updates', subtitle: 'The Salesforce CLI', keywords: 'upgrade version new', icon: icon(Download), run: () => act.checkUpdates() });
     out.push({ id: 'action:notes', group: 'Actions', title: 'Notifications', keywords: 'bell alerts what happened history', icon: icon(Bell), run: () => act.set({ pop: 'notes' }) });
     out.push({ id: 'action:settings', group: 'Actions', title: 'Settings', keywords: 'preferences options keyboard shortcuts keys', icon: icon(Gear), meta: kbd(mac ? '⌘,' : 'Ctrl+,'), run: () => act.set({ pop: 'settings' }) });
-    out.push({ id: 'action:about', group: 'Actions', title: 'About mdivo-sf', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
+    out.push({ id: 'action:about', group: 'Actions', title: 'About OreiOne', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
 
     out.push({ id: 'action:task', group: 'Actions', title: 'New task', subtitle: 'On your Tasks board', keywords: 'add create ticket issue bug story to do todo jira', icon: icon(SquareKanban), run: () => act.askPage({ what: 'newTask', view: 'tasks' }) });
     for (const x of s.board.tasks) {

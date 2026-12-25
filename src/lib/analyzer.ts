@@ -1,4 +1,4 @@
-// Code Analyzer: which engines and rules to run, the settings mdivo-sf passes as a
+// Code Analyzer: which engines and rules to run, the settings OreiOne passes as a
 // configuration file, and reading the results. The Rust core (analyzer.rs)
 // checks every value again before sf sees it.
 
@@ -882,7 +882,7 @@ export function loadAnalyzerPrefs(raw: unknown): AnalyzerPrefs {
   };
 }
 
-/** Rule changes made in mdivo-sf: rules added one by one, turned off, or with another severity. */
+/** Rule changes made in OreiOne: rules added one by one, turned off, or with another severity. */
 export function ruleChanges(p: Pick<AnalyzerPrefs, 'picked' | 'overrides' | 'custom'>): { added: number; off: number; severity: number; custom: number } {
   let off = 0;
   let severity = 0;

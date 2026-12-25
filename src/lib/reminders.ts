@@ -1,4 +1,4 @@
-// Reminders before scratch orgs expire. A scratch org can't be extended, so mdivo-sf
+// Reminders before scratch orgs expire. A scratch org can't be extended, so OreiOne
 // says ahead of time, once, and again on its last day. Pure functions only.
 
 import { nameList, parseDay } from './orgs';

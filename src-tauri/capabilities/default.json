@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the mdivo-sf window may do. sf commands are reached only through mdivo-sf's own named commands.",
+  "description": "What the OreiOne window may do. sf commands are reached only through OreiOne's own named commands.",
   "windows": ["main"],
   "permissions": [
     "core:default",

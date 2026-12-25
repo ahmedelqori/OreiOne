@@ -1,8 +1,8 @@
 //! Port 1717, where `sf org login web` waits for the browser to come back after
 //! a sign-in. Only one sign-in can wait there at a time. When the port is taken,
-//! mdivo-sf finds out what holds it: an earlier sf sign-in (from mdivo-sf, Terminal
-//! or an IDE), which the person can stop from mdivo-sf, or some other app, which
-//! mdivo-sf leaves alone and names.
+//! OreiOne finds out what holds it: an earlier sf sign-in (from OreiOne, Terminal
+//! or an IDE), which the person can stop from OreiOne, or some other app, which
+//! OreiOne leaves alone and names.
 
 use crate::sf::{exec, SfError};
 use serde::Serialize;
@@ -24,11 +24,11 @@ pub struct Holder {
     /// The program, like "node" or "Visual Studio Code".
     pub app: String,
     /// An sf (or sfdx) browser sign-in that is still waiting. Only these are
-    /// ever stopped by mdivo-sf.
+    /// ever stopped by OreiOne.
     pub sign_in: bool,
 }
 
-/// The message for a taken port, with what holds it when mdivo-sf could tell.
+/// The message for a taken port, with what holds it when OreiOne could tell.
 pub fn busy_message(port: u16, holder: Option<&Holder>) -> String {
     match holder {
         Some(h) if h.sign_in => format!(

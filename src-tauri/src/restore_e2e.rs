@@ -512,14 +512,14 @@ async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Re
         att = org
             .insert(
                 "Attachment",
-                vec![json!({ "Name": format!("{tag}.txt"), "ParentId": a, "Body": b64.encode(b"attachment from the mdivo-sf restore test") })],
+                vec![json!({ "Name": format!("{tag}.txt"), "ParentId": a, "Body": b64.encode(b"attachment from the OreiOne restore test") })],
             )
             .await?[0]
             .clone();
         let cv = org
             .insert(
                 "ContentVersion",
-                vec![json!({ "Title": format!("{tag} file"), "PathOnClient": "e2e.txt", "VersionData": b64.encode(b"a Salesforce File from the mdivo-sf restore test"), "FirstPublishLocationId": a })],
+                vec![json!({ "Title": format!("{tag} file"), "PathOnClient": "e2e.txt", "VersionData": b64.encode(b"a Salesforce File from the OreiOne restore test"), "FirstPublishLocationId": a })],
             )
             .await?[0]
             .clone();
@@ -746,8 +746,7 @@ async fn scenario(state: &AppState, org: &Org, stamp: &str, folder: &Path) -> Re
             "the attachment should be on A again"
         );
         ensure!(
-            num(&atts[0], "BodyLength")
-                == b"attachment from the mdivo-sf restore test".len() as u64,
+            num(&atts[0], "BodyLength") == b"attachment from the OreiOne restore test".len() as u64,
             "the attachment's body should be back"
         );
         let cvs = org

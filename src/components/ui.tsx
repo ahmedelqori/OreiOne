@@ -240,7 +240,7 @@ export const APP_ICONS: { key: Settings['appIcon']; label: string; src: string }
   { key: 'sf', label: 'sf', src: iconSf },
 ];
 
-/** mdivo-sf's icon, as picked in Settings. */
+/** OreiOne's icon, as picked in Settings. */
 export function AppIcon({ size = 26, style }: { size?: number; style?: CSSProperties }) {
   const { s } = useStore();
   const icon = APP_ICONS.find((i) => i.key === s.settings.appIcon) ?? APP_ICONS[0];

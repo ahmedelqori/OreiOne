@@ -30,7 +30,7 @@ const STILL_COPYING: i64 = 68;
 pub const LICENSES: &[&str] = &["Developer", "Developer_Pro", "Partial", "Full"];
 /// Days of field history a Full sandbox can copy: -1 is all of it.
 pub const HISTORY_DAYS: &[i64] = &[-1, 0, 10, 20, 30, 60, 90, 120, 150, 180];
-/// The placeholder shown for the definition file mdivo-sf writes.
+/// The placeholder shown for the definition file OreiOne writes.
 const DEF_SHOWN: &str = "sandbox-def.json";
 
 fn bad(m: impl Into<String>) -> SfError {
@@ -569,7 +569,7 @@ pub async fn sandbox_delete(state: State<'_, AppState>, target: String, id: Stri
 // Telling the person
 // ---------------------------------------------------------------------------
 
-/// A sandbox copy that ended while mdivo-sf was in the background.
+/// A sandbox copy that ended while OreiOne was in the background.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Ended {
@@ -578,7 +578,7 @@ pub struct Ended {
     pub outcome: String,
 }
 
-/// The notification's title and text. mdivo-sf writes them itself from checked
+/// The notification's title and text. OreiOne writes them itself from checked
 /// sandbox names, so the window can't put other words in a system notification.
 pub fn ended_text(items: &[Ended]) -> R<(String, String)> {
     if items.is_empty() || items.len() > 20 {
@@ -860,7 +860,7 @@ mod tests {
             "Id": "0GR5j000000AbCdGAK", "Status": "Pending", "SandboxName": "sfdtest",
             "SandboxInfoId": "0GQ5j000000AbCdGAK", "LicenseType": "DEVELOPER",
             "CreatedDate": "2026-12-07T15:48:51.000+0000", "CopyProgress": 0,
-            "SandboxOrganization": null, "SourceId": null, "Description": "mdivo-sf test sandbox",
+            "SandboxOrganization": null, "SourceId": null, "Description": "OreiOne test sandbox",
             "EndDate": null, "Features": null, "SandboxUsername": "admin@acme.com.sfdtest"
         }, "warnings": []});
         let row = copy_row(&out["result"]);

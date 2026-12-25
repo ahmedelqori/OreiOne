@@ -34,7 +34,7 @@ export const addNote = (n: NewNote, read: boolean) => save(keepNotes([{ ...n, id
 export const readNotes = () => notes.some((n) => !n.read) && save(notes.map((n) => ({ ...n, read: true })));
 export const clearNotes = () => save([]);
 
-/** What mdivo-sf looks at every few minutes, to look now. */
+/** What OreiOne looks at every few minutes, to look now. */
 const lookers = new Set<() => Promise<Looked[]>>();
 export const onCheck = (look: () => Promise<Looked[]>) => {
   lookers.add(look);

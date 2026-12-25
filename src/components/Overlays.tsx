@@ -580,7 +580,7 @@ export function UpdatesPopover() {
       ))}
       <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>
         Updating never changes your connections.{' '}
-        {s.settings.autoUpdateCheck ? 'mdivo-sf also checks once a day on its own.' : 'Automatic checks are off in Settings.'}
+        {s.settings.autoUpdateCheck ? 'OreiOne also checks once a day on its own.' : 'Automatic checks are off in Settings.'}
       </span>
     </Popover>
   );
@@ -615,7 +615,7 @@ const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
   { key: 'advanced', label: 'Advanced' },
 ];
 const KEYS_TAB = { key: 'keys', label: 'Keys' } as const;
-/** The tab Settings opens on: the one used last, while mdivo-sf is open. */
+/** The tab Settings opens on: the one used last, while OreiOne is open. */
 let lastSettingsTab: SettingsTab = 'general';
 
 /** A titled group of settings, in a rounded box as in System Settings. */
@@ -754,7 +754,7 @@ function LockSwitch() {
   };
   return (
     <div style={{ marginTop: -6 }}>
-      <Switch on={lock.on} onClick={flip} title="Lock production orgs" hint={`${lock.touchId ? 'Touch ID or a PIN' : 'A PIN or your Mac’s password'} opens them. They lock again after 15 minutes without using mdivo-sf, and when you quit`} />
+      <Switch on={lock.on} onClick={flip} title="Lock production orgs" hint={`${lock.touchId ? 'Touch ID or a PIN' : 'A PIN or your Mac’s password'} opens them. They lock again after 15 minutes without using OreiOne, and when you quit`} />
     </div>
   );
 }
@@ -897,7 +897,7 @@ export function SettingsPopover() {
               );
             })}
           </div>
-          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while mdivo-sf is open.' : 'Shows in the taskbar while mdivo-sf is open.'}</span>
+          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while OreiOne is open.' : 'Shows in the taskbar while OreiOne is open.'}</span>
         </SettingGroup>
       </>
     ),
@@ -917,10 +917,10 @@ export function SettingsPopover() {
         <SettingGroup title="Salesforce CLI">
           {s.cli?.path ? (
             <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>
-              mdivo-sf uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
+              OreiOne uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
             </span>
           ) : (
-            <span style={{ fontSize: 12.5, color: t.text2 }}>mdivo-sf hasn’t found the Salesforce CLI.</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>OreiOne hasn’t found the Salesforce CLI.</span>
           )}
         </SettingGroup>
       </>

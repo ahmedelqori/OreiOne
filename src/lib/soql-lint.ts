@@ -97,7 +97,7 @@ function tokenize(text: string): Tok[] {
       continue;
     }
     if (c === '/' && text[i + 1] === '/') {
-      // A comment: mdivo-sf takes it out before the query runs.
+      // A comment: OreiOne takes it out before the query runs.
       const eol = text.indexOf('\n', i);
       i = eol < 0 ? text.length : eol;
       continue;

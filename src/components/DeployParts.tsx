@@ -436,7 +436,7 @@ export function StatusIcon({ status, size = 16 }: { status: string; size?: numbe
  * Errors, test failures, coverage warnings and what deployed, for a finished
  * deploy. While one runs, the component errors and failed tests so far.
  */
-/** Salesforce's message in plain words, and what to do about it. Nothing when it isn't one mdivo-sf knows. */
+/** Salesforce's message in plain words, and what to do about it. Nothing when it isn't one OreiOne knows. */
 function Why({ advice }: { advice: Advice | null }) {
   const { t } = useUi();
   if (!advice) return null;
@@ -805,7 +805,7 @@ export function ProjectError({ error, org, project, onIgnored, onRetry }: { erro
         {why} Every deploy and retrieve in this project stops at it until it’s moved or ignored.
       </ErrorAlert>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <SecondaryButton onClick={ignore} disabled={busy} style={small} title="Adds it to the project’s .forceignore, so sf skips it everywhere, in mdivo-sf and in the terminal">
+        <SecondaryButton onClick={ignore} disabled={busy} style={small} title="Adds it to the project’s .forceignore, so sf skips it everywhere, in OreiOne and in the terminal">
           {busy && <Spinner size={12} />}
           Ignore this file
         </SecondaryButton>

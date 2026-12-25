@@ -543,7 +543,7 @@ pub fn org_login_cancel(state: State<'_, AppState>) -> R<()> {
     Ok(())
 }
 
-/// A file mdivo-sf writes for one sf run (a scratch org definition, a query), removed afterwards.
+/// A file OreiOne writes for one sf run (a scratch org definition, a query), removed afterwards.
 /// A path in the temporary folder that no other call in this run gets. The time alone
 /// isn't enough: parallel calls (a backup runs several exports at once) can read the
 /// same time, since macOS counts microseconds.
@@ -722,7 +722,7 @@ pub async fn org_delete_scratch(state: State<'_, AppState>, username: String) ->
 }
 
 /// Renames a connection: sets the new alias, then removes the old one. The new
-/// name follows mdivo-sf's own rules; the old one may have been made anywhere, so
+/// name follows OreiOne's own rules; the old one may have been made anywhere, so
 /// it only has to be a name sf can be given (like an org URL used as a name). Both
 /// are checked before anything runs, so a bad old name can't leave two behind.
 #[tauri::command]
@@ -762,7 +762,7 @@ pub async fn alias_set(
 }
 
 /// Sets or clears the sf CLI's global default org or Dev Hub. This is what sf
-/// uses in Terminal; it is separate from mdivo-sf's active connection.
+/// uses in Terminal; it is separate from OreiOne's active connection.
 #[tauri::command]
 pub async fn config_default(
     state: State<'_, AppState>,
@@ -889,7 +889,7 @@ pub async fn sobject_describe(
     })
 }
 
-/// Largest file mdivo-sf will write to Downloads.
+/// Largest file OreiOne will write to Downloads.
 const MAX_SAVE: usize = 256 * 1024 * 1024;
 
 /// Kinds of text file the app saves: query results, GraphQL responses, Apex logs,
@@ -914,7 +914,7 @@ pub fn download_file_name(name: &str, ext: &str, n: u32) -> String {
         .collect();
     base = base.trim_matches(|c: char| c == '.' || c == ' ').to_owned();
     if base.is_empty() {
-        base = "mdivo-sf".into();
+        base = "OreiOne".into();
     }
     if n > 1 {
         format!("{base} ({n}).{ext}")
@@ -935,7 +935,7 @@ pub async fn save_file(
 ) -> R<String> {
     if !SAVE_KINDS.contains(&ext.as_str()) {
         return Err(SfError::Invalid(
-            "mdivo-sf doesn't save that kind of file.".into(),
+            "OreiOne doesn't save that kind of file.".into(),
         ));
     }
     if content.len() > MAX_SAVE {
@@ -1490,7 +1490,7 @@ pub fn apex_cancel(state: State<'_, AppState>) -> R<()> {
 }
 
 // ---------------------------------------------------------------------------
-// mdivo-sf's own settings
+// OreiOne's own settings
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
@@ -1551,10 +1551,10 @@ mod tests {
         );
         assert_eq!(name("Account", "csv", 2), "Account (2).csv");
         assert_eq!(name("../../etc/passwd", "log", 1), "-..-etc-passwd.log");
-        assert_eq!(name("..", "csv", 1), "mdivo-sf.csv");
+        assert_eq!(name("..", "csv", 1), "OreiOne.csv");
         assert_eq!(name("a/b\\c:d", "json", 1), "a-b-c-d.json");
         assert_eq!(name("x.csv", "csv", 1), "x.csv");
-        assert_eq!(name("", "log", 1), "mdivo-sf.log");
+        assert_eq!(name("", "log", 1), "OreiOne.log");
         assert_eq!(name(&"y".repeat(200), "csv", 1).len(), 84);
     }
 

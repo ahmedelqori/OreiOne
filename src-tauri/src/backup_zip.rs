@@ -68,7 +68,7 @@ fn parse(mut entry: impl Read, size: u64) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
-/// backup.json in a zip: the first entry when mdivo-sf made the zip, or found
+/// backup.json in a zip: the first entry when OreiOne made the zip, or found
 /// through the zip's list when someone zipped the folder another way.
 fn manifest_in_zip(path: &Path) -> Option<Value> {
     if let Some(found) = first_entry_manifest(path) {

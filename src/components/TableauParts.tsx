@@ -91,7 +91,7 @@ export function WriteDialog({ title, sub, org, action, disabled, width = 520, on
               </>
             ) : (
               <>
-                <strong>mdivo-sf couldn’t check what kind of org {org.name} is,</strong> so it treats it as production.
+                <strong>OreiOne couldn’t check what kind of org {org.name} is,</strong> so it treats it as production.
               </>
             )}
           </Note>

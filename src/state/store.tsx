@@ -19,7 +19,7 @@ import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../
 
 /** Where Salesforce publishes the CLI installers (sf-x64.exe, sf-arm64.pkg and so on). */
 export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce-cli/sf/channels/stable/';
-/** 'browser': mdivo-sf couldn't download the installer itself, so the browser does, and mdivo-sf waits for sf to appear. */
+/** 'browser': OreiOne couldn't download the installer itself, so the browser does, and OreiOne waits for sf to appear. */
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
@@ -223,7 +223,7 @@ const initial: State = {
 
 const UPDATE_CHECK_KEY = 'mdivo-sf.lastUpdateCheck';
 
-/** mdivo-sf opens on Mission Control (or ?view= in a browser preview). */
+/** OreiOne opens on Mission Control (or ?view= in a browser preview). */
 function firstView(): View {
   try {
     const v = new URLSearchParams(window.location.search).get('view');
@@ -252,7 +252,7 @@ export function validInstanceUrl(url: string): boolean {
 }
 
 /** The commands shown when "Show sf commands" is on. They match what the Rust core runs. */
-/** Salesforce's newest REST API version when this was written; mdivo-sf asks each org for its own. */
+/** Salesforce's newest REST API version when this was written; OreiOne asks each org for its own. */
 const LATEST_API = '68.0';
 /** The API version each connection's REST calls last used, from the commands that ran. */
 const apiSeen = new Map<string, string>();
@@ -353,7 +353,7 @@ export interface Actions {
   toast(msg: string, tone?: 'ok' | 'error', action?: ToastAction): void;
   /** Adds to the bell's list. */
   note(n: NewNote): void;
-  /** A system notification, only when mdivo-sf is behind other apps. */
+  /** A system notification, only when OreiOne is behind other apps. */
   tell(n: Notice): void;
   refresh(): void;
   /** Reads the connection list again without status checks, after something added or removed an org. */
@@ -601,7 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    /** Notes that mdivo-sf just used a connection. `opened` puts it with the recent ones too. */
+    /** Notes that OreiOne just used a connection. `opened` puts it with the recent ones too. */
     const touch = (username: string, opened = false) => {
       const { lastUsed, recentConnections } = ref.current.settings;
       patchSettings({ lastUsed: { ...lastUsed, [username]: now() }, ...(opened ? { recentConnections: recentAfterUse(recentConnections, username) } : {}) });
@@ -1018,7 +1018,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           set((p) => ({ aliasDraft: null, orgs: p.orgs.map((x) => (x.username === o.username ? { ...x, alias: v, name: v, target: v } : x)) }));
           toast(
             o.alias && !old
-              ? `Renamed ${o.name} to ${v}. mdivo-sf can't remove the old name, so run sf alias unset ${shellArg(o.alias)} in Terminal.`
+              ? `Renamed ${o.name} to ${v}. OreiOne can't remove the old name, so run sf alias unset ${shellArg(o.alias)} in Terminal.`
               : `Renamed ${o.name} to ${v}`,
           );
         } catch (e) {
@@ -1177,7 +1177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           set({ cli: info, firstRun: 'done', installStep: 4, cliUpd: { state: 'idle' } });
         } catch (e) {
           const file = ref.current.cli?.installer;
-          // A network that refuses mdivo-sf's own download (a proxy, or a site that
+          // A network that refuses OreiOne's own download (a proxy, or a site that
           // turns away non-browsers) usually still lets the browser download it.
           if (reached === 0 && file) {
             set({ firstRun: 'browser', installError: errorText(e), installDetail: errorDetail(e) });
@@ -1479,7 +1479,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       async openImport(file) {
         if (file.size > MAX_FILE) {
-          toast('This file is too big to be an mdivo-sf connections file.', 'error');
+          toast('This file is too big to be an OreiOne connections file.', 'error');
           return;
         }
         let content: string;

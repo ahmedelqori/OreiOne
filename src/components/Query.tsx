@@ -140,7 +140,7 @@ export function QueryView({ visible }: { visible: boolean }) {
   const [held, setHeld] = useState<string | null>(null);
   const table = useTableExport(setSavedFile);
   const runId = useRef(0);
-  /** The query mdivo-sf wrote when an object was picked; it gets the name field once the fields load. */
+  /** The query OreiOne wrote when an object was picked; it gets the name field once the fields load. */
   const autoText = useRef<string | null>(null);
   const editor = useRef<HTMLTextAreaElement | null>(null);
   /** The saved query the editor's text came from, and the Saved menu, for ⌘S. */

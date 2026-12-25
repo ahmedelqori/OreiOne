@@ -429,7 +429,7 @@ export function Backups({ visible, ws }: { visible: boolean; ws: Ws }) {
       )}
       {saved && !saved.items.length && (
         <Block>
-          <Hint>No saved versions of {org.name} yet. mdivo-sf also saves one before each change it makes here.</Hint>
+          <Hint>No saved versions of {org.name} yet. OreiOne also saves one before each change it makes here.</Hint>
         </Block>
       )}
       {saved?.more && <Hint>Only the newest 500 are listed. The rest are in the folder.</Hint>}

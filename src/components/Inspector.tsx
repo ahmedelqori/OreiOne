@@ -47,7 +47,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
       key: 'active',
       label: isActive ? 'This is the active connection' : 'Make this the active connection',
       icon: <CircleDot size={16} strokeWidth={1.8} />,
-      cmd: 'mdivo-sf setting, no sf command',
+      cmd: 'OreiOne setting, no sf command',
       disabled: isActive || expired,
       run: () => act.setActive(o.username),
     },
@@ -243,7 +243,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
 
 /**
  * Which org family the connection is listed under when Connections groups by org:
- * the one mdivo-sf found, another production or Developer Edition org, or none.
+ * the one OreiOne found, another production or Developer Edition org, or none.
  */
 function FamilyPicker({ o }: { o: Org }) {
   const { s, act } = useStore();
@@ -396,7 +396,7 @@ function Look({ o }: { o: Org }) {
             );
           })}
         </div>
-        <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
+        <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. OreiOne still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
         <span id="od-picture" style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: t.text2 }}>
           Picture
         </span>

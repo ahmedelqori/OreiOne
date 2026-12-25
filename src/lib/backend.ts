@@ -28,7 +28,7 @@ import type { BackupPick, BackupPlan, BackupStatus } from './backup';
 import type { CopyChoice, CopyInput, CopyStatus } from './orgcopy';
 import type { RestoreChoice, RestoreStatus } from './restore';
 
-/** Whether this computer may use mdivo-sf (src-tauri/src/activation.rs). */
+/** Whether this computer may use OreiOne (src-tauri/src/activation.rs). */
 export interface Activation {
   active: boolean;
   /** What to send the owner for a key, while it isn't active. */
@@ -207,7 +207,7 @@ export interface Backend {
   /** Digital Wallet consumption cards: `{available, cards, message}`. */
   orgWallet(target: string): Promise<Ran>;
   /**
-   * Salesforce's Security Health Check (score and settings) and what mdivo-sf adds:
+   * Salesforce's Security Health Check (score and settings) and what OreiOne adds:
    * who can change all data, users who never signed in, Apex coverage, API versions
    * of code, active Process Builder processes and failed background jobs. Each part
    * is read on its own; `errors` says which couldn't be.
@@ -272,7 +272,7 @@ export interface Backend {
   poolDelete(id: string): Promise<Pool[]>;
   /** Hands out one of a pool's orgs: it leaves the pool. */
   poolTake(id: string, username: string): Promise<Pool[]>;
-  /** Drops orgs that expired or were deleted outside mdivo-sf from every pool. */
+  /** Drops orgs that expired or were deleted outside OreiOne from every pool. */
   poolForget(usernames: string[]): Promise<Pool[]>;
   /** Creates one org for a pool from its saved definition and adds it to the pool. `replacing` names a pool org about to expire. */
   poolCreateOrg(id: string, alias: string, replacing: string | null): Promise<Ran>;
@@ -339,7 +339,7 @@ export interface Backend {
   sandboxActivate(target: string, copyId: string, activate: boolean): Promise<Ran>;
   /** Deletes a sandbox and everything in it. */
   sandboxDelete(target: string, id: string): Promise<Ran>;
-  /** A system notification about copies that ended while mdivo-sf was in the background. */
+  /** A system notification about copies that ended while OreiOne was in the background. */
   sandboxNotify(items: { name: string; outcome: 'ready' | 'activate' | 'stopped' }[]): Promise<void>;
 
   /** The system's file picker, for a CSV file or a workbook. Null when cancelled. */
@@ -378,13 +378,13 @@ export interface Backend {
   /** A connection's plan: folder, objects left out, files, metadata, changes only, schedule, how many to keep. */
   backupPlanGet(target: string): Promise<BackupPlan>;
   backupPlanSet(target: string, plan: BackupPlan): Promise<BackupPlan>;
-  /** The backups mdivo-sf made in a folder, newest first. */
+  /** The backups OreiOne made in a folder, newest first. */
   backupHistory(folder: string): Promise<unknown[]>;
   /** One backup's backup.json. */
   backupManifest(path: string): Promise<unknown>;
   /** Shows a backup's folder in Finder or File Explorer. */
   backupReveal(path: string): Promise<void>;
-  /** Deletes a backup's folder (only one mdivo-sf made, and not one being written). */
+  /** Deletes a backup's folder (only one OreiOne made, and not one being written). */
   backupDelete(path: string): Promise<void>;
   /** What a backup holds for a restore: the backups it reads and their objects. */
   restoreSource(path: string): Promise<unknown>;
@@ -621,7 +621,7 @@ export interface SandboxCreateInput {
   /** Full sandboxes: days of field history, -1 for all. */
   historyDays: number | null;
   copyChatter: boolean;
-  /** The connection name the sandbox gets once mdivo-sf signs in to it. */
+  /** The connection name the sandbox gets once OreiOne signs in to it. */
   alias: string | null;
 }
 

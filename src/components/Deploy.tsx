@@ -578,7 +578,7 @@ export function DeployView({ visible }: { visible: boolean }) {
         <Centered>
           <Spinner size={22} width={3} />
           <strong style={{ fontSize: 14 }}>Getting {active.name}’s copies of {count.toLocaleString()} {count === 1 ? 'item' : 'items'}…</strong>
-          <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>mdivo-sf retrieves them into a temporary folder, not your project, and lines them up with your files. Big selections take a few minutes.</span>
+          <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>OreiOne retrieves them into a temporary folder, not your project, and lines them up with your files. Big selections take a few minutes.</span>
           <SecondaryButton onClick={() => getBackend().then((b) => b.deployCompareCancel())} style={{ height: 28, fontSize: 12.5 }}>
             <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
             Stop
@@ -948,7 +948,7 @@ function JobPanel({
           <Centered>
             <Spinner size={22} width={3} />
             <strong style={{ fontSize: 14 }}>Retrieving {job.count.toLocaleString()} {job.count === 1 ? 'item' : 'items'} from {org.name}…</strong>
-            <span style={{ fontSize: 12.5, color: t.text2 }}>mdivo-sf writes them into your project as they arrive.</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>OreiOne writes them into your project as they arrive.</span>
             <SecondaryButton onClick={onStopRetrieve} style={{ height: 28, fontSize: 12.5 }}>
               <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
               Stop
@@ -998,7 +998,7 @@ function JobPanel({
               </span>
             }
           />
-          {!deployFinished(info.status) && <span style={{ fontSize: 12.5, color: t.text2 }}>Salesforce deploys in the background. You can keep working, or close mdivo-sf: Deployment status shows it later.</span>}
+          {!deployFinished(info.status) && <span style={{ fontSize: 12.5, color: t.text2 }}>Salesforce deploys in the background. You can keep working, or close OreiOne: Deployment status shows it later.</span>}
           <DeployDetails info={info} detailsLoading={deployFinished(info.status) && !job.details} />
         </>
       )}
@@ -1117,7 +1117,7 @@ function DeployDialog({ org, project, items, count, version, prefs, savePrefs, c
         {s.settings.showCommands && <CmdLine>{line}</CmdLine>}
         {askProd && (
           <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
-            <strong>{askProd.orgId ? `${org.name} is a production org.` : `mdivo-sf couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} The deploy changes it for everyone who uses it. Validate only doesn’t need this.
+            <strong>{askProd.orgId ? `${org.name} is a production org.` : `OreiOne couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} The deploy changes it for everyone who uses it. Validate only doesn’t need this.
           </div>
         )}
         {nothing && <Note>Nothing to deploy: the project has no files for what’s picked.</Note>}

@@ -198,7 +198,7 @@ impl Activation {
         if !active {
             if self.device.is_empty() {
                 return Err(invalid(
-                    "mdivo-sf couldn't read this computer's ID, so it can't be activated here.",
+                    "OreiOne couldn't read this computer's ID, so it can't be activated here.",
                 ));
             }
             let mut saved = self.saved();
@@ -263,7 +263,7 @@ impl Activation {
     fn issue(&self, name: &str, code: &str, expires: Option<&str>) -> R<Vec<Issued>> {
         let pair = self
             .owner()
-            .ok_or_else(|| invalid("Only the owner of mdivo-sf can make keys."))?;
+            .ok_or_else(|| invalid("Only the owner of OreiOne can make keys."))?;
         let name: String = name.trim().chars().take(80).collect();
         if name.is_empty() {
             return Err(invalid("Say who the key is for."));

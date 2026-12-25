@@ -25,7 +25,7 @@ const TERMS = [
   { key: 'never', label: 'No end date' },
 ];
 
-/** Nothing of mdivo-sf loads until this computer is activated. The core refuses its commands too (src-tauri/src/activation.rs). */
+/** Nothing of OreiOne loads until this computer is activated. The core refuses its commands too (src-tauri/src/activation.rs). */
 export function ActivationGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ now: Activation | null; error: string; settings: Settings } | null>(null);
   useEffect(() => {
@@ -39,7 +39,7 @@ export function ActivationGate({ children }: { children: ReactNode }) {
       }
     })();
   }, []);
-  // A key that ends can do so while mdivo-sf is open.
+  // A key that ends can do so while OreiOne is open.
   const ends = !!state?.now?.active && !!state.now.expires;
   useEffect(() => {
     if (!ends) return;
@@ -86,7 +86,7 @@ function ActivateScreen({ code, expired, failed, settings, onDone }: { code: str
         <div style={{ width: 480, maxWidth: '100%', margin: 'auto', display: 'flex', flexDirection: 'column', gap: 16, animation: 'od-in 0.25s ease-out' }}>
           <img src={(APP_ICONS.find((i) => i.key === settings.appIcon) ?? APP_ICONS[0]).src} alt="" width={44} height={44} />
           <div>
-            <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Activate mdivo-sf</h1>
+            <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Activate OreiOne</h1>
             <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
               {expired && `Your key expired on ${showDay(expired)}. `}Send this code to Ahmed EL Qori for a {expired ? 'new ' : ''}key. It works once, on this {mac ? 'Mac' : 'computer'} only.
             </p>

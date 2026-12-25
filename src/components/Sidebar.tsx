@@ -221,7 +221,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
             <span style={{ flex: 1 }}>Settings</span>
           </NavItem>
         </div>
-        <SideButton label="About mdivo-sf" onClick={() => act.set({ dialog: 'about', pop: null })}>
+        <SideButton label="About OreiOne" onClick={() => act.set({ dialog: 'about', pop: null })}>
           <CircleHelp size={16} strokeWidth={1.9} aria-hidden />
         </SideButton>
       </div>

@@ -296,7 +296,7 @@ fn check_header(name: &str, value: &str) -> R<()> {
     ];
     if taken.contains(&name.to_ascii_lowercase().as_str()) {
         return Err(invalid(format!(
-            "mdivo-sf sets {name} itself. Remove that header."
+            "OreiOne sets {name} itself. Remove that header."
         )));
     }
     Ok(())

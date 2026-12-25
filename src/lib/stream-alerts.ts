@@ -1,4 +1,4 @@
-// Which orgs' data streams mdivo-sf watches, and what it saw of them. Kept on
+// Which orgs' data streams OreiOne watches, and what it saw of them. Kept on
 // this computer. The rules are `watch` in datacloud.ts.
 
 import type { Watched } from './datacloud';

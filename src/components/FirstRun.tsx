@@ -5,7 +5,7 @@ import { AppIcon, ErrorDetails, PrimaryButton, SecondaryButton, Spinner, fieldSt
 
 const OTHER_WAYS = 'https://developer.salesforce.com/tools/salesforcecli';
 
-/** Shown when mdivo-sf can't find the Salesforce CLI: offers to install it, or to point at it. */
+/** Shown when OreiOne can't find the Salesforce CLI: offers to install it, or to point at it. */
 export function FirstRun() {
   const { s, act } = useStore();
   const { t, mac } = useUi();
@@ -25,7 +25,7 @@ export function FirstRun() {
       <div style={{ width: 480, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 16, animation: 'od-in 0.25s ease-out' }}>
         <AppIcon size={44} />
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Welcome to mdivo-sf</h1>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Welcome to OreiOne</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
             Work with your Salesforce orgs, data, Apex, logs and packages using buttons instead of commands. Everything runs through the official Salesforce CLI on this {device}.
           </p>
@@ -47,7 +47,7 @@ export function FirstRun() {
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <strong style={{ fontSize: 14 }}>The Salesforce CLI isn't installed yet</strong>
-                  <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>mdivo-sf uses it to sign in to orgs and to run every action. It's free from Salesforce and takes about two minutes to install.</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>OreiOne uses it to sign in to orgs and to run every action. It's free from Salesforce and takes about two minutes to install.</span>
                 </div>
               </div>
               {s.installError && <span style={{ fontSize: 12.5, color: t.danger, overflowWrap: 'anywhere' }}>{s.installError}</span>}
@@ -134,12 +134,12 @@ export function FirstRun() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <strong style={{ fontSize: 14 }}>Finish the install from your browser</strong>
                 <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
-                  mdivo-sf couldn't download {installer} itself, so your browser is downloading it from Salesforce instead. When it's done, open it and follow the steps.
+                  OreiOne couldn't download {installer} itself, so your browser is downloading it from Salesforce instead. When it's done, open it and follow the steps.
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
                 <Spinner size={12} color={t.accent} />
-                <span>mdivo-sf carries on by itself once the Salesforce CLI is installed.</span>
+                <span>OreiOne carries on by itself once the Salesforce CLI is installed.</span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <SecondaryButton onClick={() => act.installInBrowser()}>Download it again</SecondaryButton>
@@ -169,7 +169,7 @@ export function FirstRun() {
             </>
           )}
         </div>
-        <span style={{ fontSize: 11.5, color: t.text2 }}>mdivo-sf is free and open source. It is not made by or affiliated with Salesforce.</span>
+        <span style={{ fontSize: 11.5, color: t.text2 }}>OreiOne is free and open source. It is not made by or affiliated with Salesforce.</span>
       </div>
     </div>
   );

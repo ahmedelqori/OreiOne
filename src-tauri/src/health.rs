@@ -1,5 +1,5 @@
 //! The Health Check tab of Org Info: Salesforce's own Security Health Check (the
-//! score and every setting it checks), plus checks mdivo-sf adds on top: who holds
+//! score and every setting it checks), plus checks OreiOne adds on top: who holds
 //! the most powerful permissions and whether they still sign in, people who were
 //! given a login and never used it, Apex code coverage, the API versions code is
 //! saved at, Process Builder processes still running, and background Apex jobs

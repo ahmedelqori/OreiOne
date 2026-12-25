@@ -85,7 +85,7 @@ fn new_id() -> R<String> {
 
 pub fn check_kind(kind: &str) -> R<&'static str> {
     KINDS.iter().find(|k| **k == kind).copied().ok_or_else(|| {
-        invalid("mdivo-sf saves SOQL queries, GraphQL queries and Apex scripts only.")
+        invalid("OreiOne saves SOQL queries, GraphQL queries and Apex scripts only.")
     })
 }
 
@@ -111,13 +111,13 @@ pub fn check_text(text: &str) -> R<()> {
     }
     if text.len() > MAX_TEXT {
         return Err(invalid(
-            "This is too long to save. mdivo-sf saves up to 100 KB of text.",
+            "This is too long to save. OreiOne saves up to 100 KB of text.",
         ));
     }
     Ok(())
 }
 
-/// An id mdivo-sf made: "s" and 16 hex digits.
+/// An id OreiOne made: "s" and 16 hex digits.
 pub fn check_id(id: &str) -> R<&str> {
     let ok = id.len() == 17
         && id.starts_with('s')
@@ -238,7 +238,7 @@ pub fn upsert(
     }
     if items.len() >= MAX_ITEMS {
         return Err(invalid(
-            "mdivo-sf keeps up to 500 saved items. Delete some you no longer need first.",
+            "OreiOne keeps up to 500 saved items. Delete some you no longer need first.",
         ));
     }
     let s = Snippet {

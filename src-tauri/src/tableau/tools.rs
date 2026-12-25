@@ -387,7 +387,7 @@ async fn duplicate(state: &AppState, input: DuplicateInput, folder: &Path) -> R<
     let mut source = side.needed(&input.asset).await?;
     if copy.kind == Kind::Model && source.get("baseModels").is_some_and(filled) {
         return Err(invalid(
-            "It extends another model, which mdivo-sf can't copy yet.",
+            "It extends another model, which OreiOne can't copy yet.",
         ));
     }
     if side.asset(&copy).await?.is_some() {

@@ -334,7 +334,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
             </span>
           )}
           {error !== null && <Note tone="red">{errorText(error)}</Note>}
-          <Hint>Git signs in with what your Mac already has saved, the same as in Terminal. mdivo-sf keeps its own copy of the repository and never touches your project folders.</Hint>
+          <Hint>Git signs in with what your Mac already has saved, the same as in Terminal. OreiOne keeps its own copy of the repository and never touches your project folders.</Hint>
           {repo && !providerOf(url) && (
             <Labeled label="What runs it">
               <Tabs label="What runs it" value={provider} onChange={setProvider} items={[{ key: 'gitlab', label: 'GitLab' }, { key: 'github', label: 'GitHub' }]} />

@@ -102,7 +102,7 @@ export function AddDialog() {
             <h2 id="od-dlg-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
               Add a connection
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>Your password goes only to Salesforce. mdivo-sf never sees or stores it.</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: t.text2 }}>Your password goes only to Salesforce. OreiOne never sees or stores it.</p>
           </div>
 
           {s.addPhase === 'form' && (
@@ -450,7 +450,7 @@ export function ScratchDialog() {
                 <>
                   <CmdLine>{line}</CmdLine>
                   <details style={{ fontSize: 12, color: t.text2 }}>
-                    <summary style={{ cursor: 'pointer' }}>Definition file mdivo-sf will use</summary>
+                    <summary style={{ cursor: 'pointer' }}>Definition file OreiOne will use</summary>
                     <pre style={{ margin: '6px 0 0', padding: '8px 10px', borderRadius: 6, background: t.codeBg, color: t.text, fontFamily: t.mono, fontSize: 11.5, whiteSpace: 'pre-wrap', userSelect: 'text' }}>
                       {JSON.stringify(buildDefinition(f.file, f.edition, f.features), null, 2)}
                     </pre>
@@ -660,7 +660,7 @@ export function DefinitionFields({
 
 const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 
-/** What mdivo-sf is, who made it, and its version. The notices its licence asks for ship as NOTICE in the app. */
+/** What OreiOne is, who made it, and its version. The notices its licence asks for ship as NOTICE in the app. */
 export function AboutDialog() {
   const { s, act } = useStore();
   const { t } = useUi();
@@ -678,7 +678,7 @@ export function AboutDialog() {
         <AppIcon size={48} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 id="about-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            mdivo-sf
+            OreiOne
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: 13, color: t.text2 }}>Made by Ahmed EL Qori</p>
         </div>

@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 const PROD: &str = "ann@acme.example";
 const UAT: &str = "ann@acme.example.uat";
 
-/// Two pretend orgs and an mdivo-sf that knows only them.
+/// Two pretend orgs and an OreiOne that knows only them.
 struct Pretend {
     dir: PathBuf,
     state: AppState,

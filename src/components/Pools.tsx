@@ -88,7 +88,7 @@ function PoolList({ onView, onClose }: { onView: (v: View) => void; onClose: () 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '18px 16px 8px', textAlign: 'left' }}>
             <strong style={{ fontSize: 15 }}>No pools yet</strong>
             <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
-              Pick a Dev Hub, a definition and how many orgs to keep. mdivo-sf makes them only when you click Fill pool, since each one counts against your Dev Hub’s limits.
+              Pick a Dev Hub, a definition and how many orgs to keep. OreiOne makes them only when you click Fill pool, since each one counts against your Dev Hub’s limits.
             </span>
           </div>
         )}
@@ -437,7 +437,7 @@ function FillView({ id, replacing, onBack }: { id: string; replacing: string | n
         <Title onBack={onBack}>{replacing ? `Replace ${old?.name ?? replacing}` : `Fill ${pool.name}`}</Title>
         {replacing ? (
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-            {old?.name ?? replacing} {old?.daysLeft === 0 ? 'expires today' : 'expires tomorrow'}, and scratch orgs can’t be extended. mdivo-sf makes <strong>{aliases[0]}</strong> for the pool first, then deletes{' '}
+            {old?.name ?? replacing} {old?.daysLeft === 0 ? 'expires today' : 'expires tomorrow'}, and scratch orgs can’t be extended. OreiOne makes <strong>{aliases[0]}</strong> for the pool first, then deletes{' '}
             <strong>{old?.name ?? replacing}</strong> from {hubName} for good. Anything in it is lost.
           </p>
         ) : (

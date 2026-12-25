@@ -107,7 +107,7 @@ fn api_version_ok(v: &str) -> bool {
     })
 }
 
-/// `services/data/v68.0`: where mdivo-sf's REST requests go, at the newest API
+/// `services/data/v68.0`: where OreiOne's REST requests go, at the newest API
 /// version the org offers. It's read once per org each run (Org Info reads it
 /// too), and API_FALLBACK stands in when it can't be read.
 pub(crate) async fn data_api(s: &Sf, target: &str) -> String {

@@ -31,7 +31,7 @@ const MAX_MEMBERS: usize = 10_000;
 const MAX_COMPARE: u64 = 20 * 1024 * 1024;
 /// Largest file the diff view shows.
 const MAX_SHOW: u64 = 2 * 1024 * 1024;
-/// Most files mdivo-sf lists in the project or the org's copy.
+/// Most files OreiOne lists in the project or the org's copy.
 const MAX_FILES: usize = 100_000;
 /// Reading the project, listing metadata or starting a deploy.
 const LIST: Duration = Duration::from_secs(5 * 60);
@@ -638,7 +638,7 @@ fn ignore_line(root: &Path, file: &str) -> R<String> {
             .any(|c| c.is_control() || matches!(c, '*' | '?' | '[' | ']' | '!' | '#' | '\\'));
     if !ok {
         return Err(bad(
-            "mdivo-sf can't add that file's name to .forceignore. Add it yourself.",
+            "OreiOne can't add that file's name to .forceignore. Add it yourself.",
         ));
     }
     Ok(rel)
@@ -657,7 +657,7 @@ fn with_ignored(text: &str, line: &str) -> Option<String> {
     if !out.is_empty() {
         out.push('\n');
     }
-    out.push_str("# sf couldn't read this file. Added by mdivo-sf.\n");
+    out.push_str("# sf couldn't read this file. Added by OreiOne.\n");
     out.push_str(line);
     out.push('\n');
     Some(out)
@@ -710,7 +710,7 @@ fn editable_kind(kind: &str) -> R<(&'static str, &'static str)> {
         .iter()
         .find(|(k, _, _)| *k == kind)
         .map(|(_, folder, ext)| (*folder, *ext))
-        .ok_or_else(|| bad("mdivo-sf edits Apex classes and triggers."))
+        .ok_or_else(|| bad("OreiOne edits Apex classes and triggers."))
 }
 
 /// An Apex name: a letter, then letters, digits and underscores.
@@ -2442,7 +2442,7 @@ fn missing_field(e: &SfError) -> bool {
 }
 
 /// The org's deployments of the last 30 days or so (what Salesforce keeps),
-/// newest first: running, queued, and finished ones, from mdivo-sf, sf, change
+/// newest first: running, queued, and finished ones, from OreiOne, sf, change
 /// sets or any other tool.
 #[tauri::command]
 pub async fn deploy_history(state: State<'_, AppState>, target: String) -> R<Ran> {
@@ -2973,7 +2973,7 @@ mod tests {
         let text = std::fs::read_to_string(root.join(".forceignore")).unwrap();
         assert_eq!(
             text,
-            format!("# sf couldn't read this file. Added by mdivo-sf.\n{line}\n")
+            format!("# sf couldn't read this file. Added by OreiOne.\n{line}\n")
         );
         let again = deploy_ignore_file(project.clone(), line.into()).unwrap();
         assert_eq!(again["added"], json!(false));
@@ -3061,11 +3061,11 @@ mod tests {
     fn adds_to_an_existing_forceignore() {
         assert_eq!(
             with_ignored("**/jsconfig.json", "a/b.xml").as_deref(),
-            Some("**/jsconfig.json\n\n# sf couldn't read this file. Added by mdivo-sf.\na/b.xml\n")
+            Some("**/jsconfig.json\n\n# sf couldn't read this file. Added by OreiOne.\na/b.xml\n")
         );
         assert_eq!(
             with_ignored("x\n", "a/b.xml").as_deref(),
-            Some("x\n\n# sf couldn't read this file. Added by mdivo-sf.\na/b.xml\n")
+            Some("x\n\n# sf couldn't read this file. Added by OreiOne.\na/b.xml\n")
         );
         assert_eq!(with_ignored("x\n  a/b.xml\n", "a/b.xml"), None);
     }

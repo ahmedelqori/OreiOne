@@ -63,7 +63,7 @@ const EXPORTS: usize = 3;
 const DOWNLOADS: usize = 4;
 /// Most objects one backup takes.
 const MAX_OBJECTS: usize = 3000;
-/// Minutes sf waits for one object's export job, and how long mdivo-sf waits for sf.
+/// Minutes sf waits for one object's export job, and how long OreiOne waits for sf.
 const EXPORT_WAIT: u64 = 12 * 60;
 pub(crate) const EXPORT_TIME: Duration = Duration::from_secs(EXPORT_WAIT * 60 + 10 * 60);
 const LIST_TIME: Duration = Duration::from_secs(3 * 60);
@@ -927,7 +927,7 @@ pub fn plan_objects(picks: &[Pick], files: bool) -> R<Vec<ObjectStatus>> {
     }
     if out.len() > MAX_OBJECTS {
         return Err(invalid(format!(
-            "mdivo-sf backs up to {MAX_OBJECTS} objects at a time. Leave some out."
+            "OreiOne backs up to {MAX_OBJECTS} objects at a time. Leave some out."
         )));
     }
     out.sort_by_key(|o| std::cmp::Reverse(o.expected.unwrap_or(u64::MAX)));
@@ -962,7 +962,7 @@ pub fn notify(app: &AppHandle, view: &str, org: Option<&str>, ok: bool, title: &
     }
 }
 
-/// A system notification, sent from here with text mdivo-sf wrote.
+/// A system notification, sent from here with text OreiOne wrote.
 pub fn show(app: &AppHandle, sound: Sound, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();

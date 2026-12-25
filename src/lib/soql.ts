@@ -158,7 +158,7 @@ export function isApiName(n: string): boolean {
 
 /**
  * Where the // comments are, outside quoted values: from the two slashes to the
- * end of the line. Salesforce has no comments in SOQL, so mdivo-sf takes them out
+ * end of the line. Salesforce has no comments in SOQL, so OreiOne takes them out
  * before a query runs (here and in the Rust core's check_soql).
  */
 export function soqlComments(q: string): { from: number; to: number }[] {

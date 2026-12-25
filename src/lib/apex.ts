@@ -179,7 +179,7 @@ export const linesLabel = (p: { first: number; last: number }) => (p.first === p
 /**
  * A log of a selection's run without the padding `selectedPart` added: the log
  * repeats the script at the top, one "Execute Anonymous:" line per line, and
- * the blank ones and the spaces in front of the first line are mdivo-sf's, not
+ * the blank ones and the spaces in front of the first line are OreiOne's, not
  * the person's.
  */
 export function unpadLog(log: string, part: Pick<ApexPart, 'padLines' | 'padFirst'>): string {

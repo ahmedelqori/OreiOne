@@ -23,10 +23,10 @@ const CIPHER: &str = "xchacha20poly1305";
 
 /// Shortest password for a locked file, in characters.
 pub const MIN_PASSWORD: usize = 12;
-/// Largest file mdivo-sf reads, and most connections in one.
+/// Largest file OreiOne reads, and most connections in one.
 pub const MAX_FILE: usize = 5 * 1024 * 1024;
 pub const MAX_CONNECTIONS: usize = 1000;
-/// Longest sign-in mdivo-sf accepts. Real ones are a few hundred characters.
+/// Longest sign-in OreiOne accepts. Real ones are a few hundred characters.
 const MAX_SIGN_IN: usize = 4096;
 
 const KINDS: &[&str] = &["prod", "dev", "sandbox", "scratch"];
@@ -40,7 +40,7 @@ pub struct Cost {
     pub lanes: u32,
 }
 
-/// What mdivo-sf writes: 64 MiB and three passes, about half a second on a laptop.
+/// What OreiOne writes: 64 MiB and three passes, about half a second on a laptop.
 pub const EXPORT_COST: Cost = Cost {
     memory_kib: 64 * 1024,
     passes: 3,
@@ -164,7 +164,7 @@ struct SealedEntry {
 }
 
 fn not_ours() -> SfError {
-    SfError::Invalid("This isn't an mdivo-sf connections file.".into())
+    SfError::Invalid("This isn't an OreiOne connections file.".into())
 }
 
 fn wrong_password() -> SfError {
@@ -276,7 +276,7 @@ pub struct Opened {
 pub fn open(text: &str, password: Option<&str>) -> Result<Opened, SfError> {
     if text.len() > MAX_FILE {
         return Err(SfError::Invalid(
-            "This file is too big to be an mdivo-sf connections file.".into(),
+            "This file is too big to be an OreiOne connections file.".into(),
         ));
     }
     let file: File = serde_json::from_str(text).map_err(|_| not_ours())?;
@@ -285,7 +285,7 @@ pub fn open(text: &str, password: Option<&str>) -> Result<Opened, SfError> {
     }
     if file.version > VERSION {
         return Err(SfError::Invalid(
-            "This file was made by a newer mdivo-sf. Update mdivo-sf, then try again.".into(),
+            "This file was made by a newer OreiOne. Update OreiOne, then try again.".into(),
         ));
     }
 
@@ -481,7 +481,7 @@ mod tests {
         let mut file: serde_json::Value = serde_json::from_str(&text).unwrap();
         file["locked"]["cost"]["memoryKib"] = (4u32 * 1024 * 1024).into();
         let e = open(&file.to_string(), Some(PASSWORD)).err().unwrap();
-        assert_eq!(e.to_string(), "This isn't an mdivo-sf connections file.");
+        assert_eq!(e.to_string(), "This isn't an OreiOne connections file.");
     }
 
     #[test]
@@ -493,7 +493,7 @@ mod tests {
             .err()
             .unwrap()
             .to_string()
-            .contains("newer mdivo-sf"));
+            .contains("newer OreiOne"));
     }
 
     #[test]

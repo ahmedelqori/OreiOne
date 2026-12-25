@@ -363,7 +363,7 @@ function BackupPanel({
         )}
         <Hint>Each backup gets a folder of its own in it, named after the connection and the time. An external drive, or a folder your cloud drive or {mac ? 'Time Machine' : 'File History'} also keeps, is a good place.</Hint>
         <div style={{ maxWidth: 620 }}>
-          <Switch on={plan.zip} onClick={() => update({ zip: !plan.zip })} title="Zip each backup" hint="Packs each finished backup into one .zip file instead of a folder. Records take far less space zipped; attachments and files barely shrink. mdivo-sf still lists, compares and cleans up zipped backups." />
+          <Switch on={plan.zip} onClick={() => update({ zip: !plan.zip })} title="Zip each backup" hint="Packs each finished backup into one .zip file instead of a folder. Records take far less space zipped; attachments and files barely shrink. OreiOne still lists, compares and cleans up zipped backups." />
         </div>
       </Step>
 
@@ -416,7 +416,7 @@ function BackupPanel({
                   : nothing
                     ? 'Pick at least one object, or turn on files or metadata.'
                     : counting
-                      ? `Copies every object with records${extras ? `, plus ${extras}` : ''}. mdivo-sf is still counting, so the backup counts them itself first.`
+                      ? `Copies every object with records${extras ? `, plus ${extras}` : ''}. OreiOne is still counting, so the backup counts them itself first.`
                       : `Copies ${recordsText(totals.records)} from ${objectsText(totals.objects)}${extras ? `, plus ${extras}` : ''}. It only reads from ${org.name}.`}
               </Hint>
             </div>
@@ -573,7 +573,7 @@ function ScheduleControls({ plan, update }: { plan: BackupPlan; update: (p: Part
               Next backup {whenText(next, new Date())}.{' '}
             </>
           ) : null}
-          mdivo-sf needs to be open for it, even in the background. A backup missed while it was closed runs when it opens.
+          OreiOne needs to be open for it, even in the background. A backup missed while it was closed runs when it opens.
         </Hint>
       )}
       <Switch on={plan.changes} onClick={() => update({ changes: !plan.changes })} title="Copy only what changed" hint="After a full backup, the next ones copy just the records created, changed or deleted since, which is much faster. A full backup is made again once a week, and objects without a change date are always copied whole." />
@@ -628,7 +628,7 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
         </div>
       )}
       <Hint>
-        {other ? `This is a backup of ${run.orgName}; one backup runs at a time. ` : ''}You can leave this page or work elsewhere in mdivo-sf while it runs. Stopping keeps what’s copied so far.
+        {other ? `This is a backup of ${run.orgName}; one backup runs at a time. ` : ''}You can leave this page or work elsewhere in OreiOne while it runs. Stopping keeps what’s copied so far.
       </Hint>
     </div>
   );
@@ -1088,7 +1088,7 @@ function DeleteDialog({ past, later, onClose, onDone }: { past: PastBackup; late
       <DialogTitle id="od-bkdel-title" title="Delete this backup?" sub={past.folderName} onClose={onClose} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 24px', fontSize: 13, lineHeight: 1.5 }}>
         <span>
-          mdivo-sf deletes {past.zipBytes !== null ? 'the zip' : 'the folder and everything in it'}: {recordsText(past.records)}, {formatBytes(past.zipBytes ?? past.bytes)}. It doesn’t go to the {navigator.userAgent.includes('Mac') ? 'Trash' : 'Recycle Bin'}, and it can’t be undone.
+          OreiOne deletes {past.zipBytes !== null ? 'the zip' : 'the folder and everything in it'}: {recordsText(past.records)}, {formatBytes(past.zipBytes ?? past.bytes)}. It doesn’t go to the {navigator.userAgent.includes('Mac') ? 'Trash' : 'Recycle Bin'}, and it can’t be undone.
         </span>
         {past.kind === 'full' && later > 0 && <Note tone="amber">{`${backupsText(later)} of changes came after it. Without a full backup before them, they only hold what changed.`}</Note>}
         {error !== null && <ErrorAlert>{errorText(error)}</ErrorAlert>}
