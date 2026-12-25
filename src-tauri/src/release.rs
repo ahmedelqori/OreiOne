@@ -1536,7 +1536,6 @@ pub(crate) async fn settle(state: &AppState, id: &str) -> R<(Release, bool)> {
 pub async fn release_settle(app: AppHandle, state: State<'_, AppState>, id: String) -> R<Release> {
     let (r, ended) = settle(&state, &id).await?;
     if ended {
-        use tauri_plugin_notification::NotificationExt;
         let what = if r.undoes.is_some() {
             "undo"
         } else {
@@ -1548,12 +1547,7 @@ pub async fn release_settle(app: AppHandle, state: State<'_, AppState>, id: Stri
             _ => format!("The {what} failed"),
         };
         // Only a courtesy: the page shows the same.
-        let _ = app
-            .notification()
-            .builder()
-            .title(title)
-            .body(&r.name)
-            .show();
+        crate::backup::notify(&app, &title, &r.name);
     }
     Ok(r)
 }

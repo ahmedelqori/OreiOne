@@ -1,12 +1,12 @@
 // What the Tasks page's views share: a task's marks and card, dragging, and
 // what the repository connected in Pipeline knows.
 
-import { Bookmark, Bug, CalendarDays, Check, ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, CircleSlash, CornerDownRight, Equal, GitBranch, SquareCheck, Zap, type LucideIcon } from 'lucide-react';
+import { Bookmark, Bug, CalendarDays, Check, ChevronDown, ChevronsDown, ChevronsUp, ChevronUp, CircleSlash, CornerDownRight, Equal, GitBranch, SquareCheck, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { getBackend } from '../lib/backend';
 import { formatDay, type ToneKey } from '../lib/orgs';
 import { envLabel, type Provider } from '../lib/pipeline';
-import { blockersOf, daysTo, epicOf, furthest, isDone, KINDS, PRIORITIES, taskKey, type Kind, type Priority, type Reach, type Task, type TaskBoard, type TaskChange, type TaskDraft, type Track } from '../lib/tasks';
+import { blockersOf, conflictsOf, daysTo, epicOf, furthest, isDone, KINDS, PRIORITIES, taskKey, type Conflict, type Kind, type Priority, type Reach, type Task, type TaskBoard, type TaskChange, type TaskDraft, type Track } from '../lib/tasks';
 import { errorText } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -21,6 +21,9 @@ export interface Git {
   stages: { label: string; branch: string }[];
   /** Null until it's read. */
   track: Track | null;
+  /** Null until they're worked out. */
+  conflicts: Conflict[] | null;
+  conflictsError: string;
   loading: boolean;
   error: string;
   refresh: (fresh: boolean) => Promise<void>;
@@ -94,7 +97,22 @@ export function useGit(b: TaskBoard, visible: boolean): Git | null {
     else if (shown) refresh(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
-  return ready ? { url, provider, stages, track: got?.from === `${url}\n${branches}` ? got.track : null, loading, error, refresh } : null;
+  // Conflicts come after, so nothing waits for them.
+  const [clashes, setClashes] = useState<{ from: string; list: Conflict[] | null; error: string } | null>(null);
+  useEffect(() => {
+    if (!shown || !got || loading) return;
+    let stop = false;
+    const from = `${url}\n${branches}`;
+    getBackend()
+      .then((x) => x.pipelineConflicts({ url, fresh: false, stages: branches.split('\n'), tasks: JSON.parse(wantedNow.current) }))
+      .then((list) => !stop && setClashes({ from, list, error: '' }))
+      .catch((e) => !stop && setClashes((c) => ({ from, list: c?.from === from ? c.list : null, error: errorText(e) })));
+    return () => {
+      stop = true;
+    };
+  }, [shown, got, loading, url, branches]);
+  const mine = clashes?.from === `${url}\n${branches}` ? clashes : null;
+  return ready ? { url, provider, stages, conflicts: mine?.list ?? null, conflictsError: mine?.error ?? '', track: got?.from === `${url}\n${branches}` ? got.track : null, loading, error, refresh } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +202,20 @@ export function ReachMark({ x }: { x: Task }) {
   ) : null;
 }
 
+/** On a task whose branch changes what another one changes too. */
+export function ConflictMark({ x }: { x: Task }) {
+  const { b, git } = useTasks();
+  const { tone } = useUi();
+  const mine = conflictsOf(git?.conflicts ?? [], git?.track?.tasks[taskKey(b, x)]?.branches ?? []);
+  if (!mine.length) return null;
+  const text = `Another branch changes ${mine.slice(0, 3).map((c) => c.name).join(', ')}${mine.length > 3 ? ` and ${mine.length - 3} more` : ''} too`;
+  return (
+    <span title={text} style={{ display: 'inline-flex', color: tone(mine.some((c) => c.clash) ? 'red' : 'amber')[1] }}>
+      <TriangleAlert size={13} strokeWidth={2.2} role="img" aria-label={text} />
+    </span>
+  );
+}
+
 export function Stages({ reach }: { reach: Reach[] }) {
   const { git } = useTasks();
   const { t, tone } = useUi();
@@ -248,6 +280,7 @@ export function Card({ x }: { x: Task }) {
         {kids.length > 0 && <span title="Subtasks done">{kids.filter((k) => isDone(b, k)).length}/{kids.length}</span>}
         <span style={{ flex: 1 }} />
         <DueMark due={x.due} done={done} />
+        <ConflictMark x={x} />
         <ReachMark x={x} />
         <Person name={x.assignee} />
       </span>

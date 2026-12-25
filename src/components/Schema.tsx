@@ -40,6 +40,7 @@ import { errorText, type Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { LinkButton } from './OrgInfoParts';
 import { NoConnection, PageShell, Placeholder, RunError, useCopy, useFindShortcut, useRemembered } from './Page';
 import { Badge, Select, Tabs } from './Panels';
 import { SchemaDiagram, type DiagramPrefs, type SavedDiagram, type Starter } from './SchemaDiagram';
@@ -1194,6 +1195,7 @@ const solid = (c: string) => c.replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\
 
 function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onOpen: (n: string) => void }) {
   const { t } = useUi();
+  const { act } = useStore();
   const copy = useCopy();
   const size = sizeText(f);
   const def = defaultText(f);
@@ -1227,6 +1229,11 @@ function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onO
         )}
         {master && <Fact label="When the parent is deleted">{f.cascadeDelete === false ? 'This record stays' : 'This record is deleted too'}</Fact>}
         {master && <Fact label="Moving to another parent">{f.updateable ? 'Allowed' : 'Not allowed'}</Fact>}
+        {f.custom && (
+          <Fact label="Used in">
+            <LinkButton onClick={() => act.askPage({ what: 'whereUsed', view: 'uses', name: `${object}.${f.name}` })}>See where it’s used</LinkButton>
+          </Fact>
+        )}
         {f.dependentPicklist && f.controllerName && <Fact label="Depends on">{f.controllerName}</Fact>}
         {f.restrictedPicklist && <Fact label="Other values">Not allowed</Fact>}
         {f.unique && <Fact label="Unique">Yes</Fact>}

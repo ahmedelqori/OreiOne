@@ -134,6 +134,10 @@ export interface Settings {
   customSidebar: string;
   showCommands: boolean;
   autoUpdateCheck: boolean;
+  /** System notifications: when work ends, when an Apex job fails in the active org, and when tasks are due. */
+  notifyDone: boolean;
+  notifyJobs: boolean;
+  notifyTasks: boolean;
   activeUsername: string | null;
   categories: Record<string, 'prod' | 'dev'>;
   sfPath: string | null;
@@ -176,6 +180,9 @@ export const DEFAULT_SETTINGS: Settings = {
   customSidebar: '#26314a',
   showCommands: false,
   autoUpdateCheck: true,
+  notifyDone: true,
+  notifyJobs: true,
+  notifyTasks: true,
   activeUsername: null,
   categories: {},
   sfPath: null,

@@ -505,3 +505,84 @@ fn finds_keys_in_names() {
     assert_eq!(k("feature/lsad-10-fix LS-6612"), "LSAD-10 LS-6612");
     assert_eq!(k("LS-1a 2026-12 -5 x- LS-12, é-3"), "LS-12");
 }
+
+#[tokio::test]
+async fn warns_when_two_branches_change_the_same_component() {
+    let r = Repo::new().await;
+    let git = |a: &[&str]| sh(&r.clone, a);
+    let start = |b: &str, from: &str| {
+        git(&["checkout", "-q", "-b", b, from]);
+    };
+    let class = |n: &str, text: &str| r.write(&format!("{CLASSES}/{n}.cls"), text);
+    // Two tasks on one class: git can't merge these.
+    start("feature/LS-1-rate", "main");
+    class("Same", "one");
+    r.push("feature/LS-1-rate", "Rate");
+    // The same task again, for another org, isn't a third side.
+    git(&["push", "-q", "origin", "HEAD:LS-1-uat"]);
+    start("LS-1-sit", "main");
+    class("Same", "one, for sit");
+    r.push("LS-1-sit", "Rate for sit");
+    start("feature/LS-2-tier", "main");
+    class("Same", "two");
+    class("util/Added", "2");
+    r.write("README.md", "two");
+    r.push("feature/LS-2-tier", "Tier");
+    // Built on LS-2, and adds its own to another class.
+    start("feature/LS-3-more", "feature/LS-2-tier");
+    class("Gone", "3");
+    r.push("feature/LS-3-more", "More");
+    // One bundle, other files: they merge, and still need a look.
+    let bundle = |f: &str| r.write(&format!("src/app/main/lwc/card/{f}"), "x");
+    start("feature/LS-4-card", "main");
+    bundle("card.js");
+    r.push("feature/LS-4-card", "Card");
+    start("card-style", "main");
+    bundle("card.css");
+    r.push("card-style", "Style");
+
+    let ask = async |linked: &[&str]| {
+        let input = track::TrackInput {
+            url: r.url.clone(),
+            fresh: false,
+            stages: ["dev", "uat", "main"].map(String::from).into(),
+            tasks: vec![track::Wanted {
+                key: "LS-4".into(),
+                branches: linked.iter().map(|x| x.to_string()).collect(),
+            }],
+        };
+        let all = conflicts::conflicts(&r.f.state, input).await.unwrap();
+        let row = |v: &Value| {
+            let of = |b: &Value| keys(b["name"].as_str().unwrap());
+            let mut b: Vec<String> = v["branches"].as_array().unwrap().iter().map(of).collect();
+            b.sort();
+            let name = v["name"].as_str().unwrap();
+            format!("{name} {} {}", v["clash"], b.join(","))
+        };
+        let rows: Vec<String> = all.as_array().unwrap().iter().map(row).collect();
+        rows
+    };
+    fn keys(name: &str) -> String {
+        track::keys_in(name).pop().unwrap_or(name.to_owned())
+    }
+    let (dir, _) = repo(&r.f.state, &r.url).await.unwrap();
+    fetch(&dir).await.unwrap();
+    let found = ask(&[]).await;
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found[0] == "Same true LS-1,LS-2" || found[0] == "Same true LS-1,LS-3",
+        "{found:?}"
+    );
+    assert_eq!(found[1], "card false LS-4,card-style");
+    let stem = |n: &str| conflicts::stem(n, &["env/qa".into(), "qa".into()]);
+    assert_eq!(
+        ["feature/Rate-uat", "rate_dev-qa", "dev"].map(stem),
+        ["rate", "rate", "dev"]
+    );
+    // Linked to the same task, the two branches are one piece of work.
+    assert_eq!(ask(&["card-style"]).await.len(), 1);
+    // Once a stage has it, it's no longer waiting.
+    git(&["push", "-q", "origin", "feature/LS-2-tier:dev"]);
+    fetch(&dir).await.unwrap();
+    assert_eq!(ask(&[]).await.len(), 1);
+}

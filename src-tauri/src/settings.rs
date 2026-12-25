@@ -23,6 +23,12 @@ pub struct Settings {
     pub show_commands: bool,
     /// Check for app and CLI updates once a day.
     pub auto_update_check: bool,
+    /// System notifications: when a deploy, check, test run or backup ends,
+    pub notify_done: bool,
+    /// when an Apex job fails in the active org,
+    pub notify_jobs: bool,
+    /// and when tasks are due.
+    pub notify_tasks: bool,
     /// The app-wide active connection, stored by username because aliases can change.
     /// This is separate from the sf CLI's own default org.
     pub active_username: Option<String>,
@@ -130,6 +136,9 @@ impl Default for Settings {
             custom_sidebar: "#26314a".into(),
             show_commands: false,
             auto_update_check: true,
+            notify_done: true,
+            notify_jobs: true,
+            notify_tasks: true,
             active_username: None,
             categories: BTreeMap::new(),
             sf_path: None,
@@ -367,6 +376,7 @@ mod tests {
         assert_eq!(odd.custom_sidebar, "#26314a");
         assert_eq!(odd.custom_accent, "#FFcc00");
         assert!(s.auto_update_check);
+        assert!(s.notify_done && s.notify_jobs && s.notify_tasks);
         assert_eq!(s.clone().sanitized().group_by.as_deref(), Some("type"));
         assert_eq!(s.app_icon, "mdivo");
         assert_eq!(s.code_theme, "mdivo");

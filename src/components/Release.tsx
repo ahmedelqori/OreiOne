@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowLeftRight, Check, EyeOff, FileDown, GitCommitHorizontal
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { deployFinished, deployRunning, normalizeHistory, parseTests, quickDeployable, TEST_LEVELS, typeLabel, validTestName, type TestLevel } from '../lib/deploy';
-import { KINDS } from '../lib/orgs';
+import { KINDS, noticeName } from '../lib/orgs';
 import { isSameOrg } from '../lib/orgcopy';
 import {
   AREAS, areaTypes, concerns, countStates, DEFAULT_AREAS, filterItems, lastRelease, NO_FILTER, NO_SCAN, packageTexts, peopleOf, pickRefs, readPackageXml, refKey, releaseRunning, splitPicks, STATE_WORDS, suggestedTests, TABLE_COLUMNS, tableRows, targetIsNewer, withoutFailures,
@@ -104,7 +104,11 @@ export function useComparison(visible: boolean) {
     const ok = j.info?.status === 'Succeeded';
     const words = { check: ['Checked: Salesforce would take it', 'The check failed'], release: [`Released to ${j.org.name}`, 'The release failed'], undo: [`Undone in ${j.org.name}`, 'The undo failed'] }[j.kind];
     act.toast(ok ? words[0] : j.info?.status === 'Canceled' ? 'It was cancelled. Nothing changed.' : words[1], ok || j.info?.status === 'Canceled' ? 'ok' : 'error');
-    if (!j.release) return;
+    // The core tells about releases and undos itself, once they're written down.
+    if (!j.release) {
+      if (j.info?.status !== 'Canceled') act.tell({ what: 'deploy', org: noticeName(j.org.name, j.org.username), check: true, ok });
+      return;
+    }
     const b = await getBackend();
     await b.releaseSettle(j.release.id).catch(() => null);
     reload();

@@ -39,7 +39,17 @@ pub async fn loyalty_read(
     target: String,
     queries: Vec<String>,
 ) -> R<Ran> {
-    let t = sf::check_target(&target)?;
+    read_many(&state, &target, &queries, false).await
+}
+
+/// Runs the queries and answers in their order. `tooling`: against the Tooling API.
+pub(crate) async fn read_many(
+    state: &State<'_, AppState>,
+    target: &str,
+    queries: &[String],
+    tooling: bool,
+) -> R<Ran> {
+    let t = sf::check_target(target)?;
     if queries.is_empty() || queries.len() > MOST {
         return Err(SfError::Invalid(format!("Send 1 to {MOST} queries.")));
     }
@@ -47,9 +57,9 @@ pub async fn loyalty_read(
         .iter()
         .map(|q| sf::check_soql(q))
         .collect::<Result<Vec<_>, _>>()?;
-    let s = get_sf(&state).await?;
+    let s = get_sf(state).await?;
     let started = Instant::now();
-    let shown = shown_query(&t, &queries[0], false);
+    let shown = shown_query(&t, &queries[0], tooling);
 
     let mut results: Vec<R<Vec<Value>>> = Vec::new();
     results.resize_with(queries.len(), || Ok(Vec::new()));
@@ -59,7 +69,7 @@ pub async fn loyalty_read(
         while running.len() < AT_ONCE {
             let Some((i, q)) = waiting.next() else { break };
             let (s, t) = (s.clone(), t.clone());
-            running.spawn(async move { (i, query(&s, &t, &q, false, QUICK).await) });
+            running.spawn(async move { (i, query(&s, &t, &q, tooling, QUICK).await) });
         }
         match running.join_next().await {
             Some(done) => {

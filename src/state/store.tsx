@@ -12,6 +12,7 @@ import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
+import type { Notice } from '../lib/notices';
 import { EMPTY_BOARD, type TaskBoard } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
@@ -21,8 +22,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org', 'tasks', 'drawings'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -102,6 +103,7 @@ export type PageAsk =
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }
   | { what: 'openTask'; view: 'tasks'; id: number }
+  | { what: 'whereUsed'; view: 'uses'; name: string }
   | { what: 'newDrawing'; view: 'drawings'; task: number | null }
   | { what: 'openDrawing'; view: 'drawings'; id: string };
 export type PageRequest = PageAsk & { n: number };
@@ -349,6 +351,8 @@ export interface ToastAction {
 export interface Actions {
   set(patch: Partial<State>): void;
   toast(msg: string, tone?: 'ok' | 'error', action?: ToastAction): void;
+  /** A system notification, only when mdivo-sf is behind other apps. */
+  tell(n: Notice): void;
   refresh(): void;
   /** Reads the connection list again without status checks, after something added or removed an org. */
   reloadOrgs(): Promise<void>;
@@ -1608,6 +1612,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
 
       askPage,
+
+      tell(n) {
+        const { notifyDone } = ref.current.settings;
+        const wanted = n.what === 'jobs' || n.what === 'tasks' || notifyDone;
+        if (wanted && !document.hasFocus()) b().notice(n).catch(() => {});
+      },
 
       // Used once at start.
       async boot() {

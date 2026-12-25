@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Flag, GitBranch, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { typeLabel } from '../lib/deploy';
 import { formatDay, plural } from '../lib/orgs';
 import { activeSprint, burndown, columnName, draftFromBranch, draftOf, epicOf, epics, isDone, KINDS, PRIORITIES, taskById, taskKey, type Burndown, type Sprint, type Task } from '../lib/tasks';
 import { useStore } from '../state/store';
@@ -348,6 +349,65 @@ export function Branches() {
       {!rows.length && <Hint>{q ? 'Nothing matches.' : show === 'without' ? 'Every branch has a task.' : 'No branches here.'}</Hint>}
       {rows.length > MAX_ROWS && <Hint>{(rows.length - MAX_ROWS).toLocaleString()} more. Search to see them.</Hint>}
       <Hint>A branch belongs to a task when its name has the task’s key, like feature/{b.prefix}-12-title, or when you link it. The orgs’ own branches aren’t listed.</Hint>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Conflicts
+// ---------------------------------------------------------------------------
+
+export function Conflicts() {
+  const { b, git, open } = useTasks();
+  const { t } = useUi();
+  const [find, setFind] = useState('');
+  if (!git) return <div style={scroll}><ConnectFirst /></div>;
+  const failed = git.conflictsError || git.error;
+  if (!git.conflicts) return <div style={scroll}>{failed ? <Note tone="red">{failed}</Note> : <Loading>Comparing the branches…</Loading>}</div>;
+  const q = find.trim().toLowerCase();
+  const rows = git.conflicts.filter((c) => !q || `${c.name} ${c.type} ${c.branches.map((x) => `${x.name} ${x.by}`).join(' ')}`.toLowerCase().includes(q));
+  return (
+    <div style={{ ...scroll, gap: 10 }}>
+      {failed && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {failed}</Note>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{plural(rows.length, 'component', 'components')} changed in more than one branch</span>
+        <SearchField value={find} onChange={setFind} placeholder="Find a component, branch or author" width={240} />
+      </div>
+      {rows.length > 0 && (
+        <div style={{ flex: '0 0 auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
+          {rows.slice(0, MAX_ROWS).map((c, i) => (
+            <div key={`${c.type} ${c.name}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '9px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span title={c.name} style={{ ...cut, fontSize: 13, fontWeight: 600, userSelect: 'text' }}>{c.name}</span>
+                <span style={{ flex: 1, fontSize: 12, color: t.text2 }}>{typeLabel(c.type)}</span>
+                {c.clash === null ? (
+                  <Badge tone="gray" title="Git couldn’t try this merge">Not checked</Badge>
+                ) : c.clash ? (
+                  <Badge tone="red" title="Both changed the same lines. Someone has to choose when the second one merges.">Won’t merge by itself</Badge>
+                ) : (
+                  <Badge tone="amber" title="Git can put both changes together, but check that they still work as one">Merges, check it</Badge>
+                )}
+              </span>
+              {c.branches.map((x) => (
+                <span key={x.name} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <span title={`${x.name}\n${x.subject}`} style={{ ...cut, flex: 1, fontSize: 12, color: t.text2 }}>
+                    <span style={{ fontFamily: t.mono, color: t.text }}>{x.name}</span> {x.by}, {ago(x.at)}: {x.subject}
+                  </span>
+                  {b.tasks.filter((y) => git.track?.tasks[taskKey(b, y)]?.branches.includes(x.name)).map((y) => (
+                    <SecondaryButton key={y.id} onClick={() => open(y.id)} title={y.title} style={{ height: 24, fontSize: 12 }}>
+                      <KindMark kind={y.kind} size={12} />
+                      {taskKey(b, y)}
+                    </SecondaryButton>
+                  ))}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {!rows.length && <Hint>{q ? 'Nothing matches.' : 'No two branches change the same component.'}</Hint>}
+      {rows.length > MAX_ROWS && <Hint>{(rows.length - MAX_ROWS).toLocaleString()} more. Search to see them.</Hint>}
+      <Hint>This compares work no org’s branch has yet, from the last 90 days. Branches of the same task, or with the same name for different orgs, count as one.</Hint>
     </div>
   );
 }

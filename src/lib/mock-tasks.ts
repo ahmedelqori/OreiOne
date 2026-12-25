@@ -40,7 +40,7 @@ function sample(): TaskBoard {
   return b;
 }
 
-export function mockTasksCalls(fail: (message: string) => never): Pick<Backend, 'tasksBoard' | 'tasksChange' | 'pipelineTrack'> {
+export function mockTasksCalls(fail: (message: string) => never): Pick<Backend, 'tasksBoard' | 'tasksChange' | 'pipelineTrack' | 'pipelineConflicts'> {
   let b = sample();
   let other = 40;
   const copy = () => structuredClone(b);
@@ -86,6 +86,15 @@ export function mockTasksCalls(fail: (message: string) => never): Pick<Backend, 
       }
       settle();
       return copy();
+    },
+    async pipelineConflicts() {
+      const by = (name: string, h: number, who: string, subject: string) => ({ name, by: who, at: new Date(Date.now() - h * HOUR).toISOString(), subject });
+      const market = by('feature/ACME-112-days-on-market', 3, 'Dana Whitfield', 'Show days on market in the listing');
+      const calculator = by('feature/ACME-120-mortgage-calculator', 20, 'Priya Raman', 'ACME-120 First version of the calculator');
+      return [
+        { type: 'ApexClass', name: 'PropertyController', clash: true, branches: [market, calculator] },
+        { type: 'FlexiPage', name: 'Property_Record_Page', clash: false, branches: [market, calculator, by('broker-filters-cleanup', 90, 'Sam Okafor', 'Remove unused filters')] },
+      ];
     },
     async pipelineTrack({ stages, tasks, fresh }) {
       await new Promise((r) => setTimeout(r, fresh ? 500 : 100));

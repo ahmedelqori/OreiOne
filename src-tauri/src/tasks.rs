@@ -804,6 +804,17 @@ fn change(dir: &Path, c: Change) -> R<Board> {
     Ok(b)
 }
 
+/// The key and title of each of these tasks that's there, for a notification.
+pub fn titles(dir: &Path, ids: &[u32]) -> R<Vec<(String, String)>> {
+    let b = load(dir)?;
+    let of = |t: &Task| (b.key(t), t.what.title.clone());
+    Ok(b.tasks
+        .iter()
+        .filter(|t| ids.contains(&t.id))
+        .map(of)
+        .collect())
+}
+
 #[tauri::command]
 pub fn tasks_board(state: State<'_, AppState>) -> R<Board> {
     load(&state.dir)

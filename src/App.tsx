@@ -18,6 +18,7 @@ import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { LoyaltyView } from './components/Loyalty';
+import { UsesView } from './components/Uses';
 import { PipelineView } from './components/Pipeline';
 import { ReleaseView } from './components/Release';
 import { DrawingsView } from './components/Drawings';
@@ -40,12 +41,13 @@ import { isProd, useProdLock } from './lib/prod-lock';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
+import { useNotices } from './state/notices';
 import { PoolsProvider } from './state/pools';
 import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'org']);
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'org', 'uses']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -64,6 +66,7 @@ function Shell() {
   const ui = useMemo(() => makeUi(platform, lookOf(s.settings, chosen), accentOf(s.settings)), [platform, chosen, s.settings]);
   const wide = useWide(native ? 1220 : 1280);
   const { t, mac, dark } = ui;
+  useNotices();
 
   // Native window chrome (title bar buttons, scrollbars) follows the theme.
   useEffect(() => {
@@ -317,6 +320,7 @@ function Shell() {
                 {opened.current.has('drawings') && <DrawingsView visible={view === 'drawings'} />}
                 {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
                 {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
+                {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
                 {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
                 {covered && (
                   <PageShell visible title={PAGES.find((p) => p.view === s.view)?.label ?? ''} org={active}>

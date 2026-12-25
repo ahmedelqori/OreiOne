@@ -245,6 +245,18 @@ export interface Track {
   tasks: Record<string, TaskTrack>;
 }
 
+/** A component that branches of different tasks both change, none of them merged yet. */
+export interface Conflict {
+  type: string;
+  name: string;
+  /** Whether git can't merge the branches by itself. Null when that wasn't checked. */
+  clash: boolean | null;
+  /** The newest first, each with its last change to the component. */
+  branches: { name: string; by: string; at: string; subject: string }[];
+}
+/** The ones a task's branches are in. */
+export const conflictsOf = (all: readonly Conflict[], branches: readonly string[]) => all.filter((c) => c.branches.some((x) => branches.includes(x.name)));
+
 /** The furthest stage that has any of it, or null. */
 export function furthest(stages: readonly Reach[]): { at: number; part: boolean } | null {
   for (let at = stages.length - 1; at >= 0; at--) if (stages[at] === 'all' || stages[at] === 'some') return { at, part: stages[at] === 'some' };

@@ -791,6 +791,13 @@ export function SettingsPopover() {
             })}
           </div>
         </SettingGroup>
+        <SettingGroup title="Notifications">
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
+            <Switch on={s.settings.notifyDone} onClick={() => act.updateSettings({ notifyDone: !s.settings.notifyDone })} title="When work ends" hint="Deploys, checks, releases, test runs and backups started here" />
+            <Switch on={s.settings.notifyJobs} onClick={() => act.updateSettings({ notifyJobs: !s.settings.notifyJobs })} title="When an Apex job fails" hint="Looks in the active org every 5 minutes, but not in a locked production org" />
+            <Switch on={s.settings.notifyTasks} onClick={() => act.updateSettings({ notifyTasks: !s.settings.notifyTasks })} title="When tasks are due" hint="Once a day, for tasks due today or late" />
+          </div>
+        </SettingGroup>
         <SettingGroup title="Production lock">
           <LockSwitch />
           <PinSettings />
