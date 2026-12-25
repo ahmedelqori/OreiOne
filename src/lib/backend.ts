@@ -5,6 +5,7 @@
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
 import type { Board, Repo, Saved } from './pipeline';
 import type { Look, Release, ReleaseStart, Scan, Started } from './release';
@@ -402,6 +403,8 @@ export interface Backend {
   /** What moving assets to another org would do (only reads). */
   tableauCheck(input: { from: string; to: string; workspace: string; items: Asset[] }): Promise<TableauPlan>;
   tableauCheckStop(): Promise<void>;
+  /** Both orgs' versions of what differs in one asset (only reads). */
+  tableauCompare(input: { from: string; to: string; asset: Asset }): Promise<PartDiff[]>;
   /** Every request the Tableau Next page makes, as it starts and ends. Returns a function that stops listening. */
   onTableauLog(cb: (line: Omit<LogLine, 'at'>) => void): Promise<() => void>;
   /** Creates one asset, or the workspace, in the other org, or replaces its version with `update`. Production asks first (SfError kind production). */
@@ -834,6 +837,7 @@ async function tauriBackend(): Promise<Backend> {
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
     tableauCheck: (input) => invoke('tableau_check', { input }),
     tableauCheckStop: () => invoke('tableau_check_stop'),
+    tableauCompare: (input) => invoke('tableau_compare', { input }),
     onTableauLog: (cb) => listen<Omit<LogLine, 'at'>>('tableau-log', (e) => cb(e.payload)),
     tableauCreate: (input) => invoke('tableau_create', { input }),
     tableauRead: (target, workspace) => invoke('tableau_read', { target, workspace }),

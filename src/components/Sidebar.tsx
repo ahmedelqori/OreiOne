@@ -20,6 +20,8 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'org', label: 'Org Info', group: 'Org', Icon: Gauge },
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
+  { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
+  { view: 'loyalty', label: 'Loyalty', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
   { view: 'graphql', label: 'GraphQL', group: 'Data', Icon: GraphqlIcon },
@@ -37,8 +39,6 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
   { view: 'drawings', label: 'Drawings', group: 'Apps', Icon: PenTool, keywords: 'excalidraw draw drawing diagram whiteboard sketch flowchart architecture mermaid' },
-  { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
-  { view: 'loyalty', label: 'Loyalty', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
 ];
 
 /** The pages the sidebar shows: Packages can be turned off in Settings. */
@@ -55,11 +55,12 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
-const views = (pages: typeof PAGES) => pages.map((p) => p.view);
+/** The order the shortcuts follow. The clouds come last, so showing them near the top moved nobody's Command-5. */
+export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => p.group !== 'Salesforce Clouds'), ...pages.filter((p) => p.group === 'Salesforce Clouds')].map((p) => p.view);
 
 /** The page behind each of Command-1 to 9 and 0, as picked in Settings or in the sidebar's order. */
 export function shownPageKeys(settings: Pick<Settings, 'showPackages' | 'pageShortcuts'>): (View | '')[] {
-  return pageKeys(settings.pageShortcuts, views(shownPages(settings)), views(PAGES));
+  return pageKeys(settings.pageShortcuts, keyOrder(shownPages(settings)), keyOrder(PAGES));
 }
 
 /** The keyboard shortcut that collapses or expands the sidebar: Control-Command-S on macOS, Ctrl+B on Windows. */

@@ -36,7 +36,13 @@ interface Run {
   running: boolean;
 }
 
-export function Numbers({ visible, ws }: { visible: boolean; ws: Ws }) {
+/** What Deploy asks to compare. A new one each time. */
+export interface NumbersPreset {
+  model: string;
+  other: string;
+}
+
+export function Numbers({ visible, ws, preset }: { visible: boolean; ws: Ws; preset: NumbersPreset | null }) {
   const { s } = useStore();
   const { t } = useUi();
   const { org } = ws;
@@ -44,6 +50,11 @@ export function Numbers({ visible, ws }: { visible: boolean; ws: Ws }) {
   const [name, setName] = useState('');
   const [other, setOther] = useState('');
   const [typed, setTyped] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!preset) return;
+    setName(preset.model);
+    setOther(preset.other);
+  }, [preset]);
   const [run, setRun] = useState<Run | null>(null);
   const [saved, setSaved] = useState(false);
   const { save } = useTableExport(() => setSaved(true));
@@ -98,7 +109,7 @@ export function Numbers({ visible, ws }: { visible: boolean; ws: Ws }) {
   const table = () => measures.map((m): Cell[] => [m.label, m.name, ...(result?.orgs.map((_, i) => ((x) => (!x ? null : 'value' in x ? x.value : `Error: ${x.error}`))(result.answers[m.key]?.[i])) ?? []), ...(two ? [gap(m.key)] : [])]);
   const number = { flex: '0 0 150px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', userSelect: 'text' } as const;
   return (
-    <ScrollSheets style={{ display: visible ? 'flex' : 'none' }}>
+    <ScrollSheets className="od-pane" style={{ display: visible ? 'flex' : 'none' }}>
       <Block>
         <WorkspaceBar ws={ws} />
         {ws.items && !models.length && <Hint>No model in this workspace has a calculated measure.</Hint>}
@@ -156,7 +167,7 @@ export function Numbers({ visible, ws }: { visible: boolean; ws: Ws }) {
                     {result.orgs.map((o, i) => {
                       const x = row[i];
                       return (
-                        <span key={o.username} style={{ ...number, color: x && 'error' in x ? t.danger : t.text }}>
+                        <span key={`${o.username} ${!!x}`} className={x && 'od-pop'} style={{ ...number, color: x && 'error' in x ? t.danger : t.text }}>
                           {x ? ('value' in x ? valueText(x.value) : 'Failed') : result.running ? '…' : ''}
                         </span>
                       );
@@ -235,7 +246,7 @@ export function SqlTab({ visible, ws }: { visible: boolean; ws: Ws }) {
     void getBackend().then((b) => b.tableauSqlStop());
   };
   return (
-    <div style={{ ...SHEETS, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
+    <div className="od-pane" style={{ ...SHEETS, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       <div style={{ flex: '0 0 auto' }}>
         <CodeEditor
           panel
@@ -348,7 +359,7 @@ export function Backups({ visible, ws }: { visible: boolean; ws: Ws }) {
   };
   const groups = useMemo(() => savedGroups(saved?.items ?? []), [saved]);
   const row = (v: SavedVersion, first: boolean, time: boolean) => (
-    <div key={v.id} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '7px 18px', borderTop: first ? 0 : `1px solid ${t.divider}`, fontSize: 13 }}>
+    <div key={v.id} className="od-rise" style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '7px 18px', borderTop: first ? 0 : `1px solid ${t.divider}`, fontSize: 13 }}>
       <span style={{ flex: '1 1 auto', minWidth: 0 }}>
         <AssetName a={v} />
       </span>
@@ -364,7 +375,7 @@ export function Backups({ visible, ws }: { visible: boolean; ws: Ws }) {
   const sets = groups.filter((g) => g.set !== null);
   const replaced = groups.filter((g) => g.set === null).flatMap((g) => g.items);
   return (
-    <ScrollSheets style={{ display: visible ? 'flex' : 'none' }}>
+    <ScrollSheets className="od-pane" style={{ display: visible ? 'flex' : 'none' }}>
       <Block>
         <WorkspaceBar ws={ws} />
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>

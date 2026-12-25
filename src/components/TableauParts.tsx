@@ -1,14 +1,27 @@
 // What the Tableau Next page's tabs share: small pieces, and the dialog before anything is written to an org.
 
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { someNames, type LabeledAsset, type PlannedAsset } from '../lib/tableau';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
+import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Note } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { ErrorAlert } from './Page';
 import { PrimaryButton, SecondaryButton, Spinner } from './ui';
+
+/** Its place in a list whose rows come in one after another (od-rise). Long lists don't keep anyone waiting. */
+export const later = (i: number) => ({ '--i': Math.min(i, 14) }) as CSSProperties;
+
+/** Opens an asset in the browser, signed in to that org. */
+export function useOpenAsset() {
+  const { act } = useStore();
+  return (org: Org, a: LabeledAsset) => {
+    act.toast(`Opening ${a.label} in your browser`);
+    act.tool(org, cmd.openRecord(org.target, `tableau/${a.kind === 'model' ? 'sdm' : a.kind}/${a.name}/edit`), (b, target) => b.orgOpen(target, 'tableau', false, `${a.kind}/${a.name}`)).catch((e) => act.toast(`Couldn’t open ${a.label}: ${errorText(e)}`, 'error'));
+  };
+}
 
 export function Loading({ children }: { children: ReactNode }) {
   const { t } = useUi();

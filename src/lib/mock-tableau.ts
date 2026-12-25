@@ -14,7 +14,7 @@ interface Host {
   fail(message: string, name?: string): never;
 }
 
-type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCreate' | 'onTableauLog' | ToolCall>;
+type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCompare' | 'tableauCreate' | 'onTableauLog' | ToolCall>;
 type ToolCall = Extract<keyof Backend, `tableau${'Read' | 'Measure' | 'Sql' | 'Formula' | 'Duplicate' | 'AddWorkspace' | 'BackUp' | 'Saved' | 'Restore' | 'ShowSaved'}${string}`>;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -101,7 +101,8 @@ const VALUES: Record<string, number> = { Pipeline_clc: 8421300.5, Won_Amount_clc
 const RANK = ['model', 'visualization', 'dashboard'];
 
 export function mockTableauCalls(host: Host): Calls {
-  const moved = new Map<string, Set<string>>();
+  // UAT starts with some of it, so there's something to update.
+  const moved = new Map<string, Set<string>>([['admin@acme.example.uat', new Set(['workspace:Sales_Analytics', 'model:Sales_Model', 'visualization:Win_Rate', 'visualization:Pipeline_by_Stage', 'dashboard:Pipeline_Overview'])]]);
   const updated = new Set<string>();
   const has = (target: string, a: Asset) => moved.get(host.signedIn(target).username)?.has(assetKey(a)) ?? false;
   let stop: (() => void) | null = null;
@@ -177,8 +178,8 @@ export function mockTableauCalls(host: Host): Calls {
           picked: picked.has(assetKey(a)),
           state: service ? 'blocked' : !exists ? 'new' : changed ? 'changed' : 'same',
           exists,
-          changes: changed ? { added: ['Margin_clc'], changed: ['Points_clc'], removed: ['Old_Total_clc'] } : null,
-          why: !service ? null : a.kind === 'model' ? 'The other org doesn’t have all the Data Cloud fields it uses.' : 'It needs Service Model, which can’t be moved.',
+          changes: changed ? { added: ['Margin_clc'], changed: ['Won_Amount_clc'], removed: ['Old_Total_clc'] } : null,
+          why: !service ? null : a.kind === 'model' ? 'The other org doesn’t have all the Data Cloud fields it uses.' : 'It needs Service Model, which can’t be deployed.',
           missing: service && a.kind === 'model' ? [{ object: 'Case_Home__dll', fields: ['Channel_c__c', 'First_Reply_c__c'] }] : [],
           notes: !exists && a.name === 'Pipeline_Overview' ? ['Uses the component c:exportButton. Deploy it to the other org first.'] : [],
         });
@@ -190,6 +191,17 @@ export function mockTableauCalls(host: Host): Calls {
     async tableauCheckStop() {
       stop?.();
     },
+    async tableauCompare({ to, asset }) {
+      await request(host.signedIn(to).username, 'GET', `${PATHS[asset.kind]}/${asset.name}`, 500);
+      if (updated.has(`${to} ${assetKey(asset)}`) || asset.kind === 'visualization') return [];
+      if (asset.kind === 'dashboard') return [{ name: 'Region (region)', before: null, after: { type: 'filter', label: 'Region' } }, { name: 'Layout, filters and formatting', before: { layouts: [{ columnCount: 24 }] }, after: { layouts: [{ columnCount: 48 }] } }];
+      const won = (since: string) => ({ label: 'Won amount', decimalPlace: since ? 2 : 0, expression: `SUM(IF [Opportunities].[Stage] = "Closed Won"\n${since}  THEN [Opportunities].[Amount]\nEND)` });
+      return [
+        { name: 'Margin_clc', before: null, after: { label: 'Margin', expression: 'SUM([Opportunities].[Amount]) - SUM([Opportunities].[Cost])' } },
+        { name: 'Old_Total_clc', before: { label: 'Old total', expression: 'SUM([Opportunities].[Amount])' }, after: null },
+        { name: 'Won_Amount_clc', before: won(''), after: won('  AND [Opportunities].[Close_Date] >= [Parameters].[Start_Date_prm]\n') },
+      ];
+    },
     async tableauCreate({ to, asset, update, confirmed }) {
       const org = host.signedIn(to);
       await host.productionCheck(org, confirmed, 'This is a production org.');
@@ -199,12 +211,15 @@ export function mockTableauCalls(host: Host): Calls {
       if (update ? asset.kind !== 'workspace' : !has(to, asset)) await request(org.username, !update ? 'POST' : asset.kind === 'model' ? 'PUT' : 'PATCH', update ? `${path}/${asset.name}` : path, 600, refused);
       if (update && asset.kind !== 'workspace') {
         updated.add(`${to} ${assetKey(asset)}`);
-        return { state: 'updated', problems: [] };
+        const a = assetsIn(to).find((x) => assetKey(x) === assetKey(asset))!;
+        save(to, a, null);
+        return { state: 'updated', problems: [], kept: savedIn(to)[0].id };
       }
-      if (update || has(to, asset)) return { state: 'exists', problems: [] };
+      if (update || has(to, asset)) return { state: 'exists', problems: [], kept: null };
       if (refused) host.fail(refused, 'INVALID_INPUT');
       moved.set(org.username, (moved.get(org.username) ?? new Set()).add(assetKey(asset)));
-      return { state: 'created', problems: [] };
+      updated.add(`${to} ${assetKey(asset)}`);
+      return { state: 'created', problems: [], kept: null };
     },
     async tableauRead(target, workspace) {
       const org = host.signedIn(target).username;
@@ -252,7 +267,7 @@ export function mockTableauCalls(host: Host): Calls {
       await request(host.signedIn(target).username, 'POST', PATHS[asset.kind], 600);
       const from = structuredClone(all.find((a) => assetKey(a) === assetKey(asset))!);
       all.push({ ...from, name, label });
-      return { state: 'created', problems: [] };
+      return { state: 'created', problems: [], kept: null };
     },
     async tableauAddWorkspace({ target, name, label, confirmed }) {
       await asks(target, confirmed);
@@ -292,7 +307,8 @@ export function mockTableauCalls(host: Host): Calls {
         save(target, there, null);
         there.body = structuredClone(v.body);
       }
-      return { state: there ? 'updated' : 'created', problems: [] };
+      updated.delete(`${target} ${assetKey(v)}`);
+      return { state: there ? 'updated' : 'created', problems: [], kept: null };
     },
     async tableauShowSaved() {},
   };

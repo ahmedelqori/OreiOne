@@ -411,7 +411,7 @@ fn notes(kind: Kind, body: &Value) -> Vec<String> {
             ));
         }
         if body.get("customViews").is_some_and(filled) {
-            out.push("Its saved views aren't moved.".into());
+            out.push("Its saved views aren't deployed.".into());
         }
     }
     if kind == Kind::Model {
@@ -722,6 +722,51 @@ fn changes(kind: Kind, source: &Value, there: &Value) -> Option<Changes> {
     Some(out)
 }
 
+/// One named part that differs. `before` is the other org's.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PartDiff {
+    pub name: String,
+    pub before: Option<Value>,
+    pub after: Option<Value>,
+}
+
+/// What's left of an asset without its named parts: its layout, filters and formatting.
+fn rest(kind: Kind, v: &Value) -> Value {
+    let mut v = v.clone();
+    if let Some(o) = v.as_object_mut() {
+        o.retain(|k, _| match kind {
+            Kind::Model => !k.starts_with("semantic") || k == "semanticModelFilters",
+            Kind::Dashboard => k != "widgets",
+            _ => k != "fields",
+        });
+    }
+    v
+}
+
+/// Each part that updating would add, change or remove, with both versions.
+fn part_diffs(kind: Kind, source: &Value, there: Option<&Value>) -> Vec<PartDiff> {
+    let new = comparable(kind, source);
+    let old = there.map(|t| comparable(kind, t)).unwrap_or(json!({}));
+    let (mut a, mut b) = (parts(kind, &new), parts(kind, &old));
+    if there.is_some() {
+        let name = "Layout, filters and formatting";
+        a.insert(name.into(), rest(kind, &new));
+        b.insert(name.into(), rest(kind, &old));
+    }
+    let names: BTreeSet<String> = a.keys().chain(b.keys()).cloned().collect();
+    names
+        .into_iter()
+        .filter_map(|name| {
+            let (after, before) = (a.remove(&name), b.remove(&name));
+            (after != before).then_some(PartDiff {
+                name,
+                before,
+                after,
+            })
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
@@ -831,7 +876,7 @@ fn block(items: &mut [Planned]) {
         // What's there already has all it needs, in some version.
         if i.why.is_none() && !i.exists {
             let label = i.needs.iter().find_map(|n| stuck.get(n));
-            i.why = label.map(|l| format!("It needs {l}, which can't be moved."));
+            i.why = label.map(|l| format!("It needs {l}, which can't be deployed."));
         }
         if i.why.is_some() {
             i.state = "blocked";
@@ -908,7 +953,7 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
                 exists: there.is_some(),
                 changes,
                 why: extends
-                    .then(|| "It extends another model, which mdivo-sf can't move yet.".into()),
+                    .then(|| "It extends another model, which mdivo-sf can't deploy yet.".into()),
                 needs,
                 missing: Vec::new(),
                 notes: if state == "same" {
@@ -980,6 +1025,26 @@ pub fn tableau_check_stop(state: State<'_, AppState>) -> R<()> {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct CompareInput {
+    pub from: String,
+    pub to: String,
+    pub asset: Asset,
+}
+
+async fn compare(state: &AppState, input: CompareInput) -> R<Vec<PartDiff>> {
+    check_name(&input.asset.name)?;
+    let (from, to) = sides(state, &input.from, &input.to).await?;
+    let (source, there) = tokio::try_join!(from.needed(&input.asset), to.asset(&input.asset))?;
+    Ok(part_diffs(input.asset.kind, &source, there.as_ref()))
+}
+
+/// Both orgs' versions of what differs in one asset. Only reads.
+#[tauri::command]
+pub async fn tableau_compare(state: State<'_, AppState>, input: CompareInput) -> R<Vec<PartDiff>> {
+    compare(&state, input).await
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct CreateInput {
     pub from: String,
     pub to: String,
@@ -999,6 +1064,8 @@ pub struct Created {
     pub state: &'static str,
     /// Parts of it that Salesforce refused.
     pub problems: Vec<String>,
+    /// The saved version it replaced, by its path in the backups folder.
+    pub kept: Option<String>,
 }
 
 /// Marks a saved version with what it is and the org it's from, for Backups.
@@ -1013,7 +1080,7 @@ fn marked(asset: &Asset, org_id: Option<&str>, body: &Value) -> Value {
 }
 
 /// Saves the org's version before it's replaced.
-fn keep(to: Saved, target: &str, asset: &Asset, body: &Value) -> R<()> {
+fn keep(to: Saved, target: &str, asset: &Asset, body: &Value) -> R<String> {
     let failed = |e: std::io::Error| {
         invalid(format!(
             "Couldn't save the org's version first, so nothing was changed: {e}"
@@ -1024,7 +1091,8 @@ fn keep(to: Saved, target: &str, asset: &Asset, body: &Value) -> R<()> {
     std::fs::create_dir_all(folder).map_err(failed)?;
     let time = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
     let file = download_file_name(&format!("{time} {name} {target}"), "json", 1);
-    std::fs::write(folder.join(file), format!("{body:#}")).map_err(failed)
+    std::fs::write(folder.join(&file), format!("{body:#}")).map_err(failed)?;
+    Ok(file)
 }
 
 /// The dashboard's widgets that Salesforce couldn't make sense of.
@@ -1057,14 +1125,20 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
         let confirm = org.key(&to.target);
         return Err(SfError::Production { org, confirm });
     }
-    let done = |state, problems| Ok(Created { state, problems });
+    let exists = || {
+        Ok(Created {
+            state: "exists",
+            problems: Vec::new(),
+            kept: None,
+        })
+    };
     if asset.kind == Kind::Workspace && input.update {
-        return done("exists", Vec::new());
+        return exists();
     }
     // Looked up again right before, so nothing is replaced without being asked to.
     let there = to.asset(&asset).await?;
     let there = match (there, input.update) {
-        (Some(_), false) => return done("exists", Vec::new()),
+        (Some(_), false) => return exists(),
         (None, true) => {
             return Err(invalid(format!(
                 "{} isn't in the other org anymore. Check again.",
@@ -1117,6 +1191,7 @@ async fn place(
     let (Home::Named(workspace) | Home::Id(workspace)) = home;
     let path = asset.kind.path();
     let mut later = Vec::new();
+    let mut kept = None;
     // An updated asset stays in the workspace it's in.
     let body = match asset.kind {
         Kind::Workspace => pick(source, &["name", "label", "description"]).into(),
@@ -1169,7 +1244,7 @@ async fn place(
             if body.get("description").is_none() && t.get("description").is_some_and(filled) {
                 body["description"] = json!("");
             }
-            keep(saved, &to.target, asset, t)?;
+            kept = Some(keep(saved, &to.target, asset, t)?);
             // Models have no PATCH for their fields; the others have no PUT.
             let method = if asset.kind == Kind::Model {
                 "PUT"
@@ -1195,7 +1270,11 @@ async fn place(
     } else {
         "created"
     };
-    Ok(Created { state, problems })
+    Ok(Created {
+        state,
+        problems,
+        kept,
+    })
 }
 
 /// Adds or updates one asset, or adds the workspace, in the other org. Production
@@ -1467,6 +1546,21 @@ mod tests {
             ["Region (new)"]
         );
 
+        let of = |i: &Planned| CompareInput {
+            from: UAT.into(),
+            to: DEV.into(),
+            asset: i.asset.clone(),
+        };
+        let d = compare(&p.state, of(&plan.items[0])).await.unwrap();
+        let names: Vec<_> = d.iter().map(|x| x.name.as_str()).collect();
+        assert_eq!(names, ["Theirs_prm", "Won_clc"]);
+        assert!(d[0].after.is_none());
+        assert_eq!(d[1].after.as_ref().unwrap()["expression"], "SUM(2)");
+        assert!(compare(&p.state, of(&plan.items[1]))
+            .await
+            .unwrap()
+            .is_empty());
+
         for i in [&plan.items[0], &plan.items[2]] {
             let input = CreateInput {
                 from: UAT.into(),
@@ -1479,6 +1573,7 @@ mod tests {
             let made = create(&p.state, input, &p.dir.join("kept")).await.unwrap();
             assert_eq!(made.state, "updated");
             assert!(made.problems.is_empty(), "{made:?}");
+            assert!(p.dir.join("kept").join(made.kept.unwrap()).is_file());
         }
         // Each request logged that it started, then how it ended, under one id.
         let lines = LINES.lock().unwrap().clone();
@@ -1531,7 +1626,7 @@ mod tests {
         );
         assert_eq!(
             plan.items[1].why.as_deref(),
-            Some("It needs Sales & Orders, which can't be moved.")
+            Some("It needs Sales & Orders, which can't be deployed.")
         );
     }
 

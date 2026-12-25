@@ -100,9 +100,9 @@ export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: num
 export const SHEETS: CSSProperties = { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', gap: GAP, padding: `0 ${GAP}px ${GAP}px 0` };
 
 /** A column of panels that scrolls as one. Its corners are as round as the panels', so nothing is cut square. */
-export function ScrollSheets({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function ScrollSheets({ children, style, className }: { children: ReactNode; style?: CSSProperties; className?: string }) {
   const { t } = useUi();
-  return <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP, margin: `0 ${GAP}px ${GAP}px 0`, borderRadius: t.paneRadius, overflowY: 'auto', ...style }}>{children}</div>;
+  return <div className={className} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP, margin: `0 ${GAP}px ${GAP}px 0`, borderRadius: t.paneRadius, overflowY: 'auto', ...style }}>{children}</div>;
 }
 
 /** The small text a panel shows until something in the list beside it is picked. */

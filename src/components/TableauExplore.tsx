@@ -9,7 +9,7 @@ import { refreshProps } from '../lib/refresh';
 import { ASSET_KINDS, assetKey, assetsText, someNames, type Asset, type LabeledAsset, type Workspace } from '../lib/tableau';
 import { checkWorkspace, dataObjects, fieldTable, fieldUsers, kindWord, metricsOf, nameFrom, parametersOf, partsOf, relationsOf, searchWorkspace, usedBy, usesOf, type Part, type WholeAsset } from '../lib/tableau-workspace';
 import { errorText, isSfError, type Org } from '../lib/types';
-import { cmd, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Block, flushTable, Hint, Note } from './DataIO';
 import { Field } from './Dialogs';
@@ -17,7 +17,7 @@ import { useListKeys } from './Jobs';
 import { MenuButton, PickHint, Placeholder, RunError, saveItems, ScrollSheets, SHEETS, ToolButton, useCopy, useTableExport } from './Page';
 import { Badge, SearchField, Section, Select, Tabs } from './Panels';
 import type { Say } from './TableauLog';
-import { AssetName, Loading, WriteDialog } from './TableauParts';
+import { AssetName, later, Loading, useOpenAsset, WriteDialog } from './TableauParts';
 import { fieldStyle, IconButton, listRow, sheet, Spinner } from './ui';
 
 // ---------------------------------------------------------------------------
@@ -206,7 +206,7 @@ export function Explore({ visible, ws, look, onLook }: { visible: boolean; ws: W
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, look.picked, pick);
   const picked = items.find((a) => assetKey(a) === look.picked);
   return (
-    <div style={{ ...SHEETS, display: visible ? 'flex' : 'none' }}>
+    <div className="od-pane" style={{ ...SHEETS, display: visible ? 'flex' : 'none' }}>
       <div style={{ ...sheet(t), flex: '0 1 320px', minWidth: 220 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
           <WorkspaceBar ws={ws} narrow />
@@ -257,10 +257,7 @@ function Details({ ws, a, all, search, onPick }: { ws: Ws; a: WholeAsset; all: W
   const uses = useMemo(() => usesOf(a), [a]);
   const users = useMemo(() => usedBy(a, all), [a, all]);
   const { org } = ws;
-  const open = () => {
-    act.toast(`Opening ${a.label} in your browser`);
-    act.tool(org, cmd.openRecord(org.target, `tableau/${a.kind === 'model' ? 'sdm' : a.kind}/${a.name}/edit`), (b, target) => b.orgOpen(target, 'tableau', false, `${a.kind}/${a.name}`)).catch((e) => act.toast(`Couldn’t open ${a.label}: ${errorText(e)}`, 'error'));
-  };
+  const open = useOpenAsset();
   const table = fieldTable([a]);
   return (
     <>
@@ -273,7 +270,7 @@ function Details({ ws, a, all, search, onPick }: { ws: Ws; a: WholeAsset; all: W
             </span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            <ToolButton Icon={ExternalLink} onClick={open}>
+            <ToolButton Icon={ExternalLink} onClick={() => open(org, a)}>
               Open in Salesforce
             </ToolButton>
             <MenuButton
@@ -561,7 +558,7 @@ export function CheckTab({ visible, ws, onShow }: { visible: boolean; ws: Ws; on
   const clean = checks.filter((c) => !c.found.length);
   const all = useMemo(() => fieldTable(items ?? NONE), [items]);
   return (
-    <ScrollSheets style={{ display: visible ? 'flex' : 'none' }}>
+    <ScrollSheets className="od-pane" style={{ display: visible ? 'flex' : 'none' }}>
       <Block>
         <WorkspaceBar ws={ws} />
         {!items && !ws.reading && !ws.error && <Hint>Pick a workspace to look for broken formulas, missing fields and assets nobody uses.</Hint>}
@@ -586,7 +583,7 @@ export function CheckTab({ visible, ws, onShow }: { visible: boolean; ws: Ws; on
           </div>
           <div style={flushTable(t)}>
             {c.found.map((f, i) => (
-              <button key={i} type="button" className="od-row" onClick={() => onShow({ picked: assetKey(f.asset), search: f.search ?? '' })} title="Show in Explore" style={{ display: 'flex', gap: 14, padding: '8px 18px', border: 0, borderTop: i ? `1px solid ${t.divider}` : 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+              <button key={i} type="button" className="od-row od-rise" onClick={() => onShow({ picked: assetKey(f.asset), search: f.search ?? '' })} title="Show in Explore" style={{ ...later(i), display: 'flex', gap: 14, padding: '8px 18px', border: 0, borderTop: i ? `1px solid ${t.divider}` : 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
                 <span style={{ flex: '0 1 260px', minWidth: 0, overflowWrap: 'anywhere' }}>{f.asset.label}</span>
                 <span style={{ flex: '1 1 0', minWidth: 0, fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>{f.text}</span>
               </button>
