@@ -1,14 +1,14 @@
 // A task's window: what it is, its subtasks, links, comments and history, and
 // what git knows about it.
 
-import { Copy, GitBranch, GitCommitHorizontal, GitPullRequest, Plus, Trash2, X } from 'lucide-react';
+import { Copy, GitBranch, GitCommitHorizontal, GitPullRequest, PenTool, Plus, Trash2, X } from 'lucide-react';
 import { useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { formatDay, relTime } from '../lib/orgs';
 import { requestUrl, requestWord } from '../lib/pipeline';
 import { branchFor, columnName, draftOf, gitUrl, isDone, KINDS, newDraft, PRIORITIES, switchCommand, taskById, taskKey, type Kind, type LinkKind, type Task, type TaskDraft } from '../lib/tasks';
 import { errorText } from '../lib/types';
-import { useStore } from '../state/store';
+import { useStore, type PageAsk } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Hint, Labeled, Note } from './DataIO';
@@ -123,6 +123,7 @@ export function TaskDialog({ id, from, onClose }: { id: number | null; from: Tas
             </Labeled>
             {x && x.kind !== 'subtask' && <Children x={x} onOpen={(to) => leave(() => open(to))} />}
             <Links id={id} d={d} put={put} blockedBy={blockedBy} setBlockedBy={setBlockedBy} onOpen={(to) => leave(() => open(to))} />
+            {x && <Drawings x={x} go={(ask) => leave(() => { onClose(); act.askPage(ask); })} />}
             {x && x.kind !== 'epic' && <GitPart x={x} d={d} put={put} />}
             {x && <Talk x={x} />}
           </div>
@@ -275,6 +276,27 @@ function Links({ id, d, put, blockedBy, setBlockedBy, onOpen }: { id: number | n
           <Select label="Kind of link" value={way} onChange={setWay} options={LINK_WAYS} width="100%" plain />
         </span>
         <Select label="Task to link" value="" onChange={(v) => v && add(Number(v))} options={[{ value: '', label: 'Pick a task' }, ...others.map((y) => ({ value: String(y.id), label: `${taskKey(b, y)} ${y.title}` }))]} width="100%" plain />
+      </span>
+    </Section>
+  );
+}
+
+function Drawings({ x, go }: { x: Task; go: (ask: PageAsk) => void }) {
+  const { s } = useStore();
+  const { t } = useUi();
+  return (
+    <Section title="Drawings">
+      {s.drawings.filter((d) => d.task === x.id).map((d) => (
+        <button key={d.id} type="button" onClick={() => go({ what: 'openDrawing', view: 'drawings', id: d.id })} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 26, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, textAlign: 'left' }}>
+          <PenTool size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
+          <span style={cut}>{d.name}</span>
+        </button>
+      ))}
+      <span>
+        <SecondaryButton onClick={() => go({ what: 'newDrawing', view: 'drawings', task: x.id })}>
+          <Plus size={13} strokeWidth={2.2} aria-hidden />
+          New drawing
+        </SecondaryButton>
       </span>
     </Section>
   );

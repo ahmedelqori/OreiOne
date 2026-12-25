@@ -10,6 +10,7 @@ mod commands;
 mod dataio;
 mod deploy;
 mod devtools;
+mod drawings;
 mod guard;
 mod health;
 mod icon;
@@ -267,6 +268,10 @@ pub fn run() {
             users::user_login_set,
             users::user_password_reset,
             users::user_open,
+            drawings::drawings_list,
+            drawings::drawings_open,
+            drawings::drawings_save,
+            drawings::drawings_delete,
             tasks::tasks_board,
             tasks::tasks_change,
             commands::settings_get,

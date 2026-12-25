@@ -32,7 +32,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `pipeline`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -87,6 +87,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
+| **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
 | **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
 
@@ -173,6 +174,14 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Follow the work in git**, once a repository is connected in Pipeline: each task shows its branches, commits and merge requests, and which orgs' branches have all or some of it. mdivo-sf finds them by the task's key in branch names and commit messages, or by a branch you link. **Branches** lists those without a task.
 - A cherry-picked commit counts when it has the same author and subject. A merge request shows only as merged or not merged: its approvals and checks need GitLab's or GitHub's own page. mdivo-sf writes to the repository only when you press **Make it in GitLab** (or GitHub) for a new branch.
 - Find a task by its key, title, notes, labels or assignee on the page, or from anywhere with ⌘K.
+
+### Drawings
+
+- **Excalidraw inside mdivo-sf**, with its shapes, library and Mermaid import. It works without the internet, and nothing you draw is sent anywhere.
+- Drawings save themselves while you draw, as ordinary `.excalidraw` files in the `drawings` folder of mdivo-sf's settings folder. Drawing together live isn't included.
+- Give a drawing a task, or press **New drawing** in a task's window, and it shows in both places.
+- **Export** saves a PNG, an SVG or an `.excalidraw` file in Downloads. **Open a file…** brings in an `.excalidraw` file, or a PNG or SVG with a drawing inside.
+- Chinese, Japanese and Korean text uses your Mac's own font instead of Excalidraw's hand-drawn one.
 
 ### Production lock
 
@@ -338,6 +347,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
 | `src-tauri/src/tasks.rs` | The Tasks page's board: its file, sprints, history and import |
+| `src-tauri/src/drawings.rs` | The Drawings page's files and their list |
+| `src/components/DrawingEditor.tsx` | Excalidraw itself, loaded when a drawing opens. Its fonts are bundled in `vite.config.ts` |
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |

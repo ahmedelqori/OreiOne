@@ -23,7 +23,17 @@ import type { BackupPick, BackupPlan, BackupStatus } from './backup';
 import type { CopyChoice, CopyInput, CopyStatus } from './orgcopy';
 import type { RestoreChoice, RestoreStatus } from './restore';
 
-export type SaveKind = 'csv' | 'json' | 'log' | 'svg';
+export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw';
+
+/** A drawing on the Drawings page, without what's in it. */
+export interface Drawing {
+  id: string;
+  name: string;
+  /** The number of the task it belongs to. */
+  task: number | null;
+  created: number;
+  updated: number;
+}
 
 export interface Backend {
   native: boolean;
@@ -188,6 +198,13 @@ export interface Backend {
   snippetSave(draft: SnippetDraft): Promise<Snippet>;
   snippetRename(id: string, name: string): Promise<Snippet>;
   snippetDelete(id: string): Promise<void>;
+  /** Excalidraw drawings, kept in the app's config folder. */
+  drawingsList(): Promise<Drawing[]>;
+  /** What's in the drawing, as an Excalidraw file. */
+  drawingOpen(id: string): Promise<string>;
+  /** Saves a new one, or changes the one with `id`. Without `content` only its name and task change. */
+  drawingSave(id: string | null, name: string, task: number | null, content: string | null): Promise<Drawing>;
+  drawingDelete(id: string): Promise<void>;
   /** The Tasks page's board. Every change answers with all of it. */
   tasksBoard(): Promise<TaskBoard>;
   tasksChange(change: TaskChange): Promise<TaskBoard>;
@@ -663,6 +680,10 @@ async function tauriBackend(): Promise<Backend> {
     snippetSave: (d) => invoke('snippets_save', { id: d.id ?? null, kind: d.kind, name: d.name, text: d.text, tooling: d.tooling }),
     snippetRename: (id, name) => invoke('snippets_rename', { id, name }),
     snippetDelete: (id) => invoke('snippets_delete', { id }),
+    drawingsList: () => invoke('drawings_list'),
+    drawingOpen: (id) => invoke('drawings_open', { id }),
+    drawingSave: (id, name, task, content) => invoke('drawings_save', { id, name, task, content }),
+    drawingDelete: (id) => invoke('drawings_delete', { id }),
     tasksBoard: () => invoke('tasks_board'),
     tasksChange: (change) => invoke('tasks_change', { change }),
     poolsList: () => invoke('pools_list'),
