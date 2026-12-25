@@ -407,7 +407,7 @@ function httpMessage(res: Response): string {
 }
 
 /** JSON text with keys, strings, numbers and literals in different colours. */
-function JsonView({ text }: { text: string }) {
+export function JsonView({ text }: { text: string }) {
   const { t, dark } = useUi();
   const shown = text.length > SHOW_JSON ? text.slice(0, SHOW_JSON) : text;
   const parts = useMemo(() => {

@@ -247,7 +247,20 @@ impl Sf {
         self.run_raw_opt(args, Some(cwd), timeout).await
     }
 
+    /// The production lock's answer for a request that doesn't go through sf.
+    pub async fn may_reach(&self, target: &str) -> Result<(), SfError> {
+        let a = ["api", "request", "rest", "", "--target-org", target];
+        self.may_run(&a.map(str::to_owned)).await
+    }
+
     async fn may_run(&self, args: &[String]) -> Result<(), SfError> {
+        if args
+            .iter()
+            .take(2)
+            .any(|a| matches!(a.as_str(), "alias" | "login" | "logout"))
+        {
+            crate::direct::forget();
+        }
         match &self.pass {
             Some(p) => p.allow(self, args).await,
             None => Ok(()),

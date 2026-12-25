@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, modelSql, noDataCloud, payload, rowsSql, sameValue, schedule, stored, streamState, type Lake, type Path, type Stream } from './datacloud';
+import { arrivals, connectorName, coverage, eventsOf, isQuiet, mapDifferences, readStreams, sentSql, template, watch, dateFields, inOrder, inWords, lastRuns, modelSql, noDataCloud, payload, rowsSql, sameValue, schedule, stored, streamState, type Lake, type Path, type Stream } from './datacloud';
 
-const stream = (over: Partial<Stream> = {}): Stream => ({ name: 'Orders', label: 'Orders', table: 'Orders__dll', category: 'Engagement', space: 'default', connector: 'IngestApi', source: '', mode: 'UPSERT', every: 'BATCH', status: 'ACTIVE', run: 'SUCCESS', at: '2026-12-25T10:00:00.000Z', added: 5, processed: 5, total: 100, direct: false, ...over });
+const stream = (over: Partial<Stream> = {}): Stream => ({ name: 'Orders', label: 'Orders', table: 'Orders__dll', category: 'Engagement', space: 'default', connector: 'IngestApi', connection: 'Bank', fields: [], source: '', mode: 'UPSERT', every: 'BATCH', status: 'ACTIVE', run: 'SUCCESS', at: '2026-12-25T10:00:00.000Z', added: 5, processed: 5, total: 100, direct: false, ...over });
 const NOW = '2026-12-25T10:05:00.000Z';
 
 describe('Data Cloud', () => {
@@ -37,7 +37,7 @@ describe('Data Cloud', () => {
 
   it('follows a row from its source to the data model', () => {
     const row = { id__c: "O'1", billing_city__c: 'Dubai', key__c: 'k', DataSource__c: 'Bank', KQ_id__c: null };
-    const maps = [{ target: 'ssot__Account__dlm', status: 'ACTIVE', fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'DataSource__c', to: 'ssot__DataSourceId__c' }] }];
+    const maps = [{ source: 'Orders__dll', target: 'ssot__Account__dlm', status: 'ACTIVE', fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'DataSource__c', to: 'ssot__DataSourceId__c' }] }];
     const path: Path = { sent: ['Id', 'Billing.City', 'key', 'DataSource'], formulas: [{ to: 'key__c', formula: 'UUID()' }], sourceError: null, maps, mapsError: null };
     const fields = stored(row, path);
     // What a formula or Data Cloud fills didn't come from the source.
@@ -58,5 +58,69 @@ describe('Data Cloud', () => {
     expect(noDataCloud({ name: 'FUNCTIONALITY_NOT_ENABLED', message: '' })).toBe(true);
     expect(noDataCloud({ name: 'Error', message: 'This feature is not currently enabled for this user type or org: [CdpDataStreams]' })).toBe(true);
     expect(noDataCloud({ name: 'Error', message: 'fetch failed' })).toBe(false);
+  });
+
+  it('reads the streams a page at a time, and all of them', async () => {
+    const all = Array.from({ length: 34 }, (_, i) => stream({ name: `S${i}` }));
+    const run = async (total: (n: number) => number | null, past?: unknown, breakAt = -1) => {
+      const shown: number[] = [];
+      const got = await readStreams(
+        async (offset, limit) => {
+          if (offset === breakAt) throw { message: 'fetch failed' };
+          if (past && offset >= all.length) throw past;
+          return { streams: all.slice(offset, offset + limit), total: total(Math.min(limit, all.length - offset)) };
+        },
+        (list) => shown.push(list.length),
+        () => false,
+      );
+      expect(shown[0]).toBe(10);
+      return got.length;
+    };
+    expect(await run(() => 34)).toBe(34);
+    expect(await run((page) => page)).toBe(34);
+    expect(await run(() => null, { message: 'offset is out of range' })).toBe(34);
+    // Half a list isn't passed off as the whole one.
+    await expect(run(() => 34, null, 20)).rejects.toEqual({ message: 'fetch failed' });
+    await expect(run(() => null, null, 10)).rejects.toEqual({ message: 'fetch failed' });
+    // An org with exactly one page.
+    expect((await readStreams(async (o) => { if (o) throw { message: 'Invalid offset' }; return { streams: all.slice(0, 10), total: null }; }, () => {}, () => false)).length).toBe(10);
+  });
+
+  it('finds fields that go nowhere, and what another org maps differently', () => {
+    const maps = [{ source: 'orders__dll', target: 'ssot__SalesOrder__dlm', status: '', fields: [{ from: 'Id__c', to: 'ssot__Id__c' }] }];
+    const all = coverage([stream({ fields: ['id__c', 'amount__c', 'KQ_id__c', 'cdp_sys_SourceVersion__c'] }), stream({ name: 'B', table: 'B__dll', fields: ['x__c'] })], maps);
+    expect(all.map((c) => [c.stream.name, c.targets.length, c.unmapped])).toEqual([['B', 0, ['x__c']], ['Orders', 1, ['amount__c']]]);
+    const other = [{ ...maps[0], fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'amount__c', to: 'ssot__Total__c' }] }];
+    expect(mapDifferences(maps, maps)).toEqual([]);
+    expect(mapDifferences(maps, other)).toEqual([{ source: 'orders__dll', target: 'ssot__SalesOrder__dlm', here: [], there: [{ from: 'amount__c', to: 'ssot__Total__c' }] }]);
+  });
+
+  it('tells once when a stream fails or goes quiet', () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 11, 25, 0, m)).toISOString();
+    const T = (m: number) => Date.parse(at(m));
+    const runs = [0, 20, 40, 60, 80].map(at);
+    expect([isQuiet(runs, T(130)), isQuiet(runs, T(141)), isQuiet(runs.slice(1), T(999))]).toEqual([false, true, false]);
+    // The first look only learns.
+    const first = watch(null, [stream({ run: 'FAILURE' })], T(0));
+    expect([first.failed, first.quiet]).toEqual([[], []]);
+    expect(watch(first.next, [stream({ run: 'FAILURE' })], T(0)).failed).toEqual([]);
+    const good = watch(first.next, [stream()], T(0));
+    expect(watch(good.next, [stream({ run: 'FAILURE' })], T(0)).failed).toHaveLength(1);
+    const known = { Orders: { runs, failed: false, quiet: false } };
+    const quiet = watch(known, [stream({ at: at(80) })], T(200));
+    expect(quiet.quiet).toHaveLength(1);
+    expect(watch(quiet.next, [stream({ at: at(80) })], T(210)).quiet).toEqual([]);
+  });
+
+  it('checks a test event and looks for it by its key', () => {
+    expect(eventsOf('{"id":1}')).toEqual([{ id: 1 }]);
+    expect(() => eventsOf('[]')).toThrow();
+    expect(() => eventsOf('[1]')).toThrow();
+    const lake: Lake = { event: '', modified: '', fields: [{ name: 'eventId__c', label: '', type: 'Text', key: true }, { name: 'KQ_eventId__c', label: '', type: 'Text', key: true }] };
+    expect(sentSql('O__dll', lake, { event_id: "a'1" })).toBe(`SELECT * FROM "O__dll" WHERE CAST("eventId__c" AS VARCHAR) = 'a''1' LIMIT 1`);
+    expect(sentSql('O__dll', lake, { other: 1 })).toBeNull();
+    // Sent as it is, it adds a record instead of replacing the newest.
+    expect(JSON.parse(template([], { eventId: 'real', amount: 5 }, lake, 7))).toEqual({ eventId: 'test-7', amount: 5 });
+    expect(JSON.parse(template(['event_id', 'amount'], null, lake, 7))).toEqual({ event_id: 'test-7', amount: '' });
   });
 });

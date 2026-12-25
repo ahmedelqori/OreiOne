@@ -145,6 +145,8 @@ struct Side {
     api: String,
     /// The org's own newest version.
     own: String,
+    /// Requests go straight to the org, without an sf process for each.
+    quick: bool,
 }
 
 impl Side {
@@ -156,6 +158,7 @@ impl Side {
             target,
             own: api.clone(),
             api,
+            quick: false,
         })
     }
 
@@ -195,6 +198,31 @@ impl Side {
 
     async fn request(&self, path: &str, write: Option<(&str, &Value)>) -> R<Value> {
         let path = format!("{}/{path}", self.api);
+        if self.quick {
+            let request = crate::direct::Request {
+                method: write.map_or("GET", |w| w.0).into(),
+                path: format!("/{path}"),
+                headers: write
+                    .map(|_| ("Content-Type".into(), "application/json".into()))
+                    .into_iter()
+                    .collect(),
+                body: write.map(|(_, b)| b.to_string().into_bytes()),
+            };
+            match crate::direct::call(&self.sf, &self.target, request).await {
+                Ok(r) if r.status < 300 => return Ok(r.json()),
+                Ok(r) => {
+                    let (message, name) =
+                        crate::records::http_error(&r.json(), u64::from(r.status));
+                    return Err(SfError::Command {
+                        message: unescape(&message),
+                        name,
+                    });
+                }
+                // No token to use, or a network only sf gets through: sf asks.
+                Err(SfError::Invalid(_) | SfError::Network { .. }) => {}
+                Err(e) => return Err(e),
+            }
+        }
         let file = write
             .map(|(_, b)| TempFile::write("tableau", "json", &b.to_string()))
             .transpose()?;

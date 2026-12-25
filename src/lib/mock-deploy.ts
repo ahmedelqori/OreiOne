@@ -554,6 +554,7 @@ export function mockStartDeploy(org: string, user: string, items: Item[], checkO
   if (!components.length) return { id: '', status: 'Nothing to deploy' };
   const broken = components.find((c) => c.type === 'ApexClass' && c.name === 'SampleDataController');
   const geo = components.some((c) => c.name === 'GeocodingService');
+  const lacking = components.some((c) => c.name === 'daysOnMarket') && !components.some((c) => c.name === 'Property__c.Days_On_Market__c');
   const runs = testCount(testLevel, tests);
   const d: MockDeploy = {
     id: newId(),
@@ -566,7 +567,7 @@ export function mockStartDeploy(org: string, user: string, items: Item[], checkO
     createdBy: user,
     components,
     tests: runs,
-    fail: broken ? { type: 'ApexClass', name: 'SampleDataController', problem: 'Variable does not exist: brokerList', line: 23 } : null,
+    fail: broken ? { type: 'ApexClass', name: 'SampleDataController', problem: 'Variable does not exist: brokerList', line: 23 } : lacking ? { type: 'LightningComponentBundle', name: 'daysOnMarket', problem: "No such column 'Days_On_Market__c' on entity 'Property__c'.", line: 4 } : null,
     testFail: !broken && geo && runs ? { name: 'GeocodingServiceTest', method: 'returnsErrorOnBadAddress', message: 'System.AssertException: Assertion Failed: Expected: 0, Actual: 1' } : null,
     canceled: null,
   };
@@ -662,7 +663,7 @@ function info(d: MockDeploy, details: boolean) {
     tests: { total: d.tests, completed: Math.max(0, s.testsDone - s.testErrors), errors: s.testErrors },
     failures:
       details && d.fail && s.errors
-        ? [{ type: d.fail.type, name: d.fail.name, file: `classes/${d.fail.name}.cls`, problem: d.fail.problem, problemType: 'Error', line: d.fail.line, column: 17 }]
+        ? [{ type: d.fail.type, name: d.fail.name, file: componentFiles(d.org, d.fail.type, d.fail.name)[0]?.path.replace(/^.*?main\/default\//, '') ?? `classes/${d.fail.name}.cls`, problem: d.fail.problem, problemType: 'Error', line: d.fail.line, column: 17 }]
         : [],
     successes: details && done ? d.components.filter((c) => !(d.fail && c.name === d.fail.name)).slice(0, s.deployed).map((c) => ({ type: c.type, name: c.name, file: componentFiles(d.org, c.type, c.name)[0]?.path.replace(/^.*?main\/default\//, '') ?? '', created: NEW.has(key(c.type, c.name)), changed: !NEW.has(key(c.type, c.name)), deleted: false })) : [],
     // Salesforce lists failed tests only once the deploy is over, even with details.

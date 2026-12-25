@@ -29,6 +29,12 @@ pub enum Notice {
         org: String,
         classes: Vec<String>,
     },
+    /// Data streams that failed, or went quiet.
+    Streams {
+        org: String,
+        failed: Vec<String>,
+        quiet: Vec<String>,
+    },
     /// Tasks that are due, by number. Their words come from the saved board.
     Tasks {
         ids: Vec<u32>,
@@ -93,6 +99,24 @@ fn words(dir: &Path, n: &Notice) -> R<(String, String)> {
             names.sort();
             names.dedup();
             (title, few(&names))
+        }
+        Notice::Streams { org, failed, quiet } => {
+            let ok = |n: &&String| {
+                !n.is_empty() && n.chars().count() <= 100 && !n.chars().any(char::is_control)
+            };
+            let all: Vec<&String> = failed.iter().chain(quiet).collect();
+            if all.is_empty() || all.len() > 1000 || !all.iter().all(ok) {
+                return Err(nothing());
+            }
+            let org = org_name(org)?;
+            let title = match (failed.len(), quiet.len()) {
+                (0, 1) => format!("A data stream went quiet in {org}"),
+                (0, n) => format!("{n} data streams went quiet in {org}"),
+                (1, 0) => format!("A data stream failed in {org}"),
+                (n, 0) => format!("{n} data streams failed in {org}"),
+                (f, q) => format!("{f} data streams failed and {q} went quiet in {org}"),
+            };
+            (title, few(&all.into_iter().cloned().collect::<Vec<_>>()))
         }
         Notice::Tasks { ids } => {
             let due = crate::tasks::titles(dir, ids)?;

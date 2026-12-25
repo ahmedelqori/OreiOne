@@ -81,8 +81,12 @@ function answer(q: string): Row[] {
         .filter((j) => (!status || j.status === status) && (!q.includes("Status IN ('Error'") || /Error/.test(j.status)) && (!member || !!ids || j.m.id === member))
         .filter((j) => !ids || ids.includes(sid('0lV', j.i)) || (q.includes('RelatedJournalId IN') && j.parent !== null && ids.includes(sid('0lV', j.parent))))
         .map(journalRow)
-        .filter((r) => !text || String(r.Name).startsWith(text) || (r.Member as Row).Name === text)
+        .filter((r) => !text || (/^EVT-\d/.test(text) && r.Id === sid('0lV', 8)) || String(r.Name).startsWith(text) || (r.Member as Row).Name === text)
         .slice(0, limit);
+    }
+    case 'SetupAuditTrail': {
+      const since = Date.parse(/CreatedDate >= (\S+)/.exec(q)?.[1] ?? '');
+      return ([[3, 'Dana Whitfield', 'Manage Users', 'Assigned the permission set dreamhouse to Sam Okafor'], [26, 'Priya Raman', 'Session Settings', 'Changed the session timeout from 2 hours to 4 hours'], [75, 'Alex Morgan', 'Remote Access', 'Created the connected app Payments Gateway'], [300, null, 'Certificates', 'Renewed the certificate acme_2026']] as const).filter(([h]) => Date.parse(at(h)) >= since).map(([h, by, Section, Display], i) => ({ Id: sid('0Ym', i), CreatedDate: at(h), CreatedBy: by ? { Name: by } : null, Section, Display }));
     }
     case 'Promotion':
       return ([['Double points weekend', true, '2026-01-10', null], ['Welcome bonus', true, '2025-06-01', null], ['Summer travel', true, '2026-06-01', '2026-08-31'], ['Refer a friend', false, '2025-01-01', null]] as const).map(([Name, IsActive, StartDate, EndDate], i) => ({ Id: sid('0c8', i), Name, Status: null, IsActive, LoyaltyPromotionType: 'Standard', StartDate, EndDate, LoyaltyProgram: { Name: 'Acme Rewards' } }));

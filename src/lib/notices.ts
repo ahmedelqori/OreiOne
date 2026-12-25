@@ -7,6 +7,8 @@ export type Notice =
   | { what: 'deploy'; org: string; check: boolean; ok: boolean }
   | { what: 'tests'; org: string; failed: number; total: number }
   | { what: 'jobs'; org: string; classes: string[] }
+  /** Data streams, by their labels. */
+  | { what: 'streams'; org: string; failed: string[]; quiet: string[] }
   | { what: 'tasks'; ids: number[] };
 
 /** Open tasks that are due today or late. */

@@ -4,6 +4,7 @@
 
 import { ChevronDown, ChevronRight, CircleCheck, CircleSlash, CircleX, FileDiff, FilePlus2, FileMinus2, FileText, Hourglass, Pencil, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { advise, adviseTest, type Advice } from '../lib/deploy-doctor';
 import {
   fileProblem,
   inProject,
@@ -435,6 +436,17 @@ export function StatusIcon({ status, size = 16 }: { status: string; size?: numbe
  * Errors, test failures, coverage warnings and what deployed, for a finished
  * deploy. While one runs, the component errors and failed tests so far.
  */
+/** Salesforce's message in plain words, and what to do about it. Nothing when it isn't one mdivo-sf knows. */
+function Why({ advice }: { advice: Advice | null }) {
+  const { t } = useUi();
+  if (!advice) return null;
+  return (
+    <span style={{ marginTop: 3, paddingLeft: 10, borderLeft: `2px solid ${t.divider}`, overflowWrap: 'anywhere' }}>
+      {advice.why} <span style={{ color: t.text2 }}>{advice.fix}</span>
+    </span>
+  );
+}
+
 export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; detailsLoading: boolean }) {
   const { t, tone } = useUi();
   const [showAll, setShowAll] = useState(false);
@@ -474,6 +486,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
                   {f.problemType === 'Warning' && <Badge tone="amber">Warning</Badge>}
                 </span>
                 <span style={{ color: f.problemType === 'Warning' ? t.text : redFg, overflowWrap: 'anywhere' }}>{f.problem}</span>
+                <Why advice={advise(f)} />
               </div>
             ))}
           </div>
@@ -486,6 +499,7 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
               <div key={i} style={itemStyle(i)}>
                 <strong style={{ fontWeight: 600 }}>{f.name ? `${f.name}.${f.method}` : f.method}</strong>
                 <span style={{ color: redFg, overflowWrap: 'anywhere' }}>{f.message}</span>
+                <Why advice={adviseTest(f)} />
                 {f.stack && <code style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text2, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{f.stack}</code>}
               </div>
             ))}

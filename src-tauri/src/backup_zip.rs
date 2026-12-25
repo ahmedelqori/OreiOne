@@ -163,6 +163,39 @@ impl BackupFiles {
     }
 }
 
+/// A backup's `metadata` folder: its own, or a zip's unpacked into `out`. None when it has none.
+pub fn metadata_folder(path: &Path, out: &Path) -> std::io::Result<Option<PathBuf>> {
+    let (mut archive, top) = match BackupFiles::open(path)? {
+        BackupFiles::Dir(root) => {
+            return Ok(Some(root.join("metadata")).filter(|p| p.is_dir()));
+        }
+        BackupFiles::Zip { archive, top } => (archive, top),
+    };
+    let mut any = false;
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        // Never outside `out`, whatever the zip says.
+        let Some(name) = entry.enclosed_name() else {
+            continue;
+        };
+        let Ok(rel) = name.strip_prefix(&top) else {
+            continue;
+        };
+        if !rel.starts_with("metadata") || entry.is_dir() {
+            continue;
+        }
+        let to = out.join(rel);
+        if let Some(dir) = to.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::io::copy(&mut entry, &mut File::create(to)?)?;
+        any = true;
+    }
+    Ok(any.then(|| out.join("metadata")))
+}
+
 /// Deletes a backup: its folder, or its zip.
 pub fn remove_backup(path: &Path) -> std::io::Result<()> {
     if path.is_dir() {

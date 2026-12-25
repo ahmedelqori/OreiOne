@@ -1,6 +1,7 @@
-//! The few HTTPS requests mdivo-sf makes itself: the Salesforce CLI's latest
-//! version (Salesforce's download site, or the npm registry for npm installs)
-//! and the CLI installer (Salesforce's download site).
+//! The HTTPS requests mdivo-sf makes itself: the Salesforce CLI's latest
+//! version (Salesforce's download site, or the npm registry for npm installs),
+//! the CLI installer (Salesforce's download site), an org's own API
+//! (`direct.rs`) and MuleSoft's Anypoint Platform (`mule.rs`).
 //!
 //! They trust what the computer trusts (the macOS keychain, the Windows
 //! certificate store), the same as the mdivo-sf updater and the browser. A list of
@@ -31,6 +32,25 @@ pub fn agent(timeout: Option<Duration>) -> Agent {
                 .build(),
         )
         .timeout_global(timeout)
+        .build()
+        .into()
+}
+
+/// The same, for an API: it answers with whatever status came, and follows no
+/// redirect, so a token never goes to another address.
+pub fn raw_agent(timeout: Duration) -> Agent {
+    Agent::config_builder()
+        .user_agent(USER_AGENT)
+        .tls_config(
+            TlsConfig::builder()
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .timeout_global(Some(timeout))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .max_redirects_will_error(false)
+        .allow_non_standard_methods(true)
         .build()
         .into()
 }

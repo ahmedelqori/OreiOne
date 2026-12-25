@@ -10,9 +10,8 @@ Made by Ahmed EL Qori. Not made by, endorsed by or affiliated with Salesforce.
 
 None of these exist yet:
 
-- **Data Cloud:** browse objects and run queries.
 - **Tableau Next:** building semantic models and dashboards. (Looking into them, editing formulas and deploying them to another org work today.)
-- **MuleSoft:** Anypoint sign-in, then API and MUnit testing.
+- **MuleSoft:** API and MUnit testing. (Finding an ID in the logs of CloudHub 2.0 and Runtime Fabric apps works today, on the Data Cloud page.)
 
 ## Build and run
 
@@ -32,7 +31,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `time`, `api` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -76,6 +75,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Query** | Run SOQL, then sort, search, copy, save or delete the results | ⌘5 |
 | **Schema** | Browse objects, fields, relationships and record types, or draw a diagram of how objects connect | ⌘6 |
 | **GraphQL** | Run read-only GraphQL queries | ⌘7 |
+| **API Client** | Send requests to any of the org’s APIs, its own Apex REST classes too | |
 | **Import & Export** | Load CSV or Excel files into an object, export records, and copy records between production and its sandboxes | ⌘8 |
 | **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | ⌘9 |
 | **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘0 |
@@ -86,13 +86,14 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
+| **Time Machine** | See what changed in an org since a day and who changed it, and put components back as they were | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
 | **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and deploy or back up all of it | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
-| **Data Cloud** | See what every data stream receives as it arrives, the newest rows, and what Data Cloud makes of them. It only reads | |
+| **Data Cloud** | See what every data stream receives as it arrives, the newest rows, and what Data Cloud makes of them. Follow one ID from MuleSoft to the loyalty ledger, find fields that aren’t mapped, and send test events to a sandbox | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
 
@@ -140,6 +141,13 @@ Don't use scratch orgs much? Hide pools in Settings → General.
   - **Users, queues and record types are never copied**: records use the ones the other org has. Email addresses going to a sandbox get `.invalid` after them unless you turn that off, so nothing there writes to a real person.
   - A copy takes up to 50,000 records, and files and attachments aren't copied yet. Production asks first. Each copy saves a log in Downloads: a CSV per object with every record's Id in both orgs and what happened.
 - **Open any record** by clicking its Id: every field in a side panel, with lookups you can follow. **Edit** shows exactly what will change, and in which org, before it saves.
+
+### API client
+
+- **Send any request** to the active connection's org: GET, POST, PATCH, PUT, DELETE or HEAD, with parameters, headers and a body. mdivo-sf signs in for you, and requests only go to that org. `{{version}}` becomes the org's newest API version.
+- **Start from a list** of common requests, or press **Find them** to list the org's own Apex REST classes.
+- **Save requests**, go back to earlier ones, and copy one as cURL. The access token is never in it.
+- Production asks before anything that could change data, and before calling Apex REST.
 
 ### Apex and tests
 
@@ -220,7 +228,15 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **What undo can't do:** new flows and record types stay in the org, files that hold many entries (such as custom labels) go back only in part, and a deleted field comes back without its data.
 - **Left out:** profiles and translations, because Salesforce only sends part of them, and components from installed packages.
 
+### Time Machine
+
+- **Pick a day** to see the components and settings that changed since, by day, with who changed them. Salesforce only tells the last change of each component, and keeps Setup's history for 180 days.
+- **Put a component back**: tick it, and mdivo-sf compares it with an earlier version, from the org's branch on the Pipeline page as it was that day, or from a backup with metadata. Then it's a release like any other: look at the difference, check it, release it and undo it. Production asks first. Salesforce keeps no earlier versions itself, so without a branch or a backup there's nothing to put back.
+- Profiles show, but can't be put back, because Salesforce only sends part of one.
+
 ### Deploy and retrieve
+
+- **Errors in plain words.** Under each error Salesforce gives, mdivo-sf says why it happened and what to do, when it's one it knows. On the Release and Pipeline pages it can also add the missing components and check again.
 
 - **Pick what to move** from your project or straight from the org, type by type, or open a `package.xml` from the project. Copy or save what you picked as a `package.xml`.
 - **Compare before anything changes.** mdivo-sf fetches the org's copy of what you picked and lists every file that is new, changed or only on one side, with a line-by-line diff. Nothing changes in the org or in your project.
@@ -320,13 +336,16 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 
 Works in any org with Data Cloud (Data 360), from the data streams that org lists.
 
-- **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. It reads the streams every 20 seconds while it shows. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
+- **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. The first streams show while the rest are still read, and it reads them all again every 20 seconds while it shows, or less often when the org takes longer to answer. Turn on **Tell me when a stream fails or goes quiet** to have mdivo-sf look every 10 minutes while it's open. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
 - **Data** shows a stream's newest 100 rows, by the date you pick. They're read again when something arrives, or every 10 seconds if you like. Every read is a Data Cloud query, which uses the org's credits.
 - **Click a row** to follow one record. **Payload** shows it with the field names its source uses, rebuilt from the stored row, because Salesforce doesn't keep the original request. **DLO to DMO** sets each field next to where it's mapped in the data model, looks the record up there (one query), and marks values that differ.
+- **Send a test event** to an Ingestion API stream, from the stream's rows. It starts from the newest record with a new key, can have Data Cloud only check it, and then looks for it in the data lake and the data model. It never sends to production. The connection has to come from a Connected App with the `api` and `cdp_ingest_api` scopes, which the Salesforce CLI's own sign-in doesn't have.
+- **Trace** takes an ID, like a correlation ID or an order or member number, and shows each place it reached with the time and values: MuleSoft's logs, the data lake, the data model, Salesforce records and the loyalty ledger. The place it didn't get to is in red. It looks for the exact value, in the fields that look like IDs of up to five streams you pick, and only when you press **Trace**. For the logs, sign in with a Connected App from Anypoint Platform; its secret is kept in the Mac's Keychain.
+- **Mappings** lists the fields of each stream that go to no data model object, and what another org maps differently.
 - **Processing** lists identity resolution rulesets, calculated insights and segments, with their last run.
 - **SQL** queries any stream's table.
 
-It never starts a stream or changes anything.
+Apart from test events, it never starts a stream or changes anything.
 
 ### Org Info
 
@@ -412,8 +431,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
 | `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
-| `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs and due tasks |
-| `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch, commits and pushes |
+| `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs, data streams and due tasks |
+| `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch or an earlier version, commits and pushes |
 | `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |
 | `src/lib/release.ts` | The Release page's rules: filters, warnings, missing dependencies, suggested tests and `package.xml` |
@@ -431,7 +450,10 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
 | `src-tauri/src/tableau/tools.rs` | The other Tableau Next tabs: reading a workspace, measures, Data Cloud SQL, formulas, duplicates and saved versions. `src/lib/tableau-workspace.ts` has the checks and the search, `src/lib/tableau-deploy.ts` the order, the map and the history of Deploy |
-| `src-tauri/src/tableau/datacloud.rs` | The Data Cloud page: streams, a data lake object's fields, rows and processing. `src/lib/datacloud.ts` has its rules |
+| `src-tauri/src/tableau/datacloud.rs` | The Data Cloud page: streams, a data lake object's fields, rows, mappings, test events and processing. `src/lib/datacloud.ts` has its rules, `src/lib/trace.ts` those of Trace |
+| `src-tauri/src/direct.rs` | Requests straight to an org, without starting `sf` each time: the API Client page and Data Cloud. `src/lib/api-client.ts` has the page's rules |
+| `src-tauri/src/mule.rs` | The Anypoint sign-in and searching the logs of Mule apps |
+| `src/lib/time-machine.ts`, `src/lib/deploy-doctor.ts` | What changed in an org since a day, and what a deploy's errors mean |
 | `src-tauri/src/tableau.rs` | Deploying Tableau Next assets to another org: how they compare, what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |
