@@ -193,7 +193,8 @@ const SHOW_ROWS = 500;
 const NO_ROWS: Cell[][] = [];
 const STARTER = '-- Pick a table of the workspace, or write a Data Cloud query here.\nSELECT 1 AS test';
 
-export function SqlTab({ visible, ws }: { visible: boolean; ws: Ws }) {
+/** `tables`: lists them instead of the workspace's; `onPick` gives the query to start from. */
+export function SqlTab({ visible, ws, tables: given }: { visible: boolean; ws: Pick<Ws, 'org' | 'items'>; tables?: { label: string; items: { label: string; onPick: () => string }[] }[] }) {
   const { t } = useUi();
   const { org } = ws;
   const [text, setText] = useRemembered<{ sql: string }>('mdivo-sf.tableau-sql', (raw) => {
@@ -212,12 +213,13 @@ export function SqlTab({ visible, ws }: { visible: boolean; ws: Ws }) {
   const view = useTableView(got?.rows ?? NO_ROWS, sort, search);
   const tables = useMemo(
     () =>
+      given?.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, onPick: () => setText({ sql: i.onPick() }) })) })) ??
       (ws.items ?? []).flatMap((a) => {
         const seen = new Map(dataObjects(a).map((o) => [o.table, o]));
         return seen.size ? [{ label: a.label, items: [...seen.values()].map((o) => ({ label: `${o.label} (${o.table})`, onPick: () => setText({ sql: `SELECT ${o.fields.slice(0, 12).map((f) => `"${f.column}"`).join(',\n  ') || '*'}\nFROM ${o.table}\nLIMIT 100` }) })) }] : [];
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ws.items],
+    [ws.items, given],
   );
   const run = async () => {
     if (running) return;
@@ -299,7 +301,7 @@ export function SqlTab({ visible, ws }: { visible: boolean; ws: Ws }) {
         {!error && (
           <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
             {!got ? (
-              <Placeholder>{running ? 'Waiting for Data Cloud…' : ws.items ? 'Pick a table under Tables, or write a query, then press Run.' : 'Write a query, then press Run. After you pick a workspace in Explore, its tables are listed here.'}</Placeholder>
+              <Placeholder>{running ? 'Waiting for Data Cloud…' : ws.items || given ? 'Pick a table under Tables, or write a query, then press Run.' : 'Write a query, then press Run. After you pick a workspace in Explore, its tables are listed here.'}</Placeholder>
             ) : !view.shown.length ? (
               <Placeholder>{view.searching ? 'No rows match.' : 'No rows.'}</Placeholder>
             ) : (

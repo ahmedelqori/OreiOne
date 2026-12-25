@@ -10,11 +10,13 @@ use crate::commands::join_err;
 /// Rows of an SQL answer that go to the window.
 const MAX_ROWS: usize = 10_000;
 const MAX_SQL: usize = 100_000;
+/// Times a running query is asked about, 10 seconds each.
+const MAX_LOOKS: usize = 30;
 /// Saved versions listed, newest first.
 const MAX_SAVED: usize = 500;
 const MAX_FILE: u64 = 50 * 1024 * 1024;
 
-async fn side(state: &AppState, target: &str) -> R<Side> {
+pub(super) async fn side(state: &AppState, target: &str) -> R<Side> {
     Side::new(&get_sf(state).await?, target).await
 }
 
@@ -206,9 +208,42 @@ fn check_sql(sql: &str) -> R<&str> {
     }
 }
 
-async fn run_sql(side: &Side, sql: &str) -> R<Rows> {
+/// `space`: the data space, or '' for the default one.
+pub(super) async fn run_sql(side: &Side, sql: &str, space: &str) -> R<Rows> {
     let body = json!({ "sql": check_sql(sql)? });
-    let mut got = side.send("ssot/query-sql", Some(("POST", &body))).await?;
+    let space = encode(if space.is_empty() { "default" } else { space });
+    let path = format!("ssot/query-sql?dataspace={space}");
+    let mut got = side.send(&path, Some(("POST", &body))).await?;
+    // A long query answers before it has rows. Its Id comes encoded already.
+    let id = got.pointer("/status/queryId").and_then(Value::as_str);
+    let id = id.unwrap_or("").to_owned();
+    let running = |v: &Value| v["completionStatus"] == "Running";
+    if running(&got["status"]) && !id.is_empty() {
+        let mut looks = 0;
+        let status = loop {
+            let path = format!("ssot/query-sql/{id}?dataspace={space}&waitTimeMs=10000");
+            let status = side.send(&path, None).await?;
+            if !running(&status) {
+                break status;
+            }
+            looks += 1;
+            if looks == MAX_LOOKS {
+                return Err(invalid(
+                    "Data Cloud is still running this query after 5 minutes. Try a smaller one.",
+                ));
+            }
+        };
+        if status["rowCount"].as_u64() != Some(0) {
+            let path =
+                format!("ssot/query-sql/{id}/rows?dataspace={space}&offset=0&rowLimit={MAX_ROWS}");
+            let page = side.send(&path, None).await?;
+            got["data"] = page["data"].clone();
+            if list(&got, "metadata").is_empty() {
+                got["metadata"] = page["metadata"].clone();
+            }
+        }
+        got["status"] = status;
+    }
     let columns = list(&got, "metadata")
         .iter()
         .map(|c| text(c, "name").to_owned())
@@ -231,7 +266,7 @@ async fn run_sql(side: &Side, sql: &str) -> R<Rows> {
 pub async fn tableau_sql(state: State<'_, AppState>, target: String, sql: String) -> R<Rows> {
     check_sql(&sql)?;
     cancellable(&state.tableau_sql_cancel, async {
-        run_sql(&side(&state, &target).await?, &sql).await
+        run_sql(&side(&state, &target).await?, &sql, "").await
     })
     .await
 }
@@ -864,6 +899,6 @@ mod tests {
         if let Some((m, f)) = found {
             println!("{m}.{f}: {:?}", measure(&side, &m, &f, &[]).await);
         }
-        println!("{:?}", run_sql(&side, "SELECT 1 AS n;").await);
+        println!("{:?}", run_sql(&side, "SELECT 1 AS n;", "").await);
     }
 }

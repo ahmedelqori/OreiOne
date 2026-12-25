@@ -205,7 +205,7 @@ function Part({ title, aside, answer, empty, panel, children }: { panel?: boolea
 }
 
 /** A plain table: names and dates on the left, `right` columns are numbers. */
-function Grid({ head, right = [], rows }: { head: string[]; right?: number[]; rows: { key: string; cells: ReactNode[]; onClick?: () => void; on?: boolean }[] }) {
+export function Grid({ head, right = [], rows }: { head: string[]; right?: number[]; rows: { key: string; cells: ReactNode[]; onClick?: () => void; on?: boolean }[] }) {
   const { t } = useUi();
   const align = (i: number) => (right.includes(i) ? 'right' : 'left') as 'right' | 'left';
   return (

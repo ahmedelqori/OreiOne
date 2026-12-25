@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::task::JoinSet;
 
+pub mod datacloud;
 pub mod tools;
 
 const READ: Duration = Duration::from_secs(90);

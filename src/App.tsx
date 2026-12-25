@@ -17,6 +17,7 @@ import { OrgInfoView } from './components/OrgInfo';
 import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
+import { DataCloudView } from './components/DataCloud';
 import { LoyaltyView } from './components/Loyalty';
 import { UsesView } from './components/Uses';
 import { PipelineView } from './components/Pipeline';
@@ -49,7 +50,7 @@ import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'org', 'uses']);
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -324,6 +325,7 @@ function Shell() {
                   {opened.current.has('drawings') && <DrawingsView visible={view === 'drawings'} />}
                   {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
                   {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
+                  {opened.current.has('datacloud') && <DataCloudView visible={view === 'datacloud'} />}
                   {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
                   {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
                   {covered && (
