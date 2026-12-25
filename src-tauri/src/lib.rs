@@ -11,6 +11,7 @@ mod commands;
 mod dataio;
 mod deploy;
 mod devtools;
+mod direct;
 mod drawings;
 mod guard;
 mod health;
@@ -20,6 +21,7 @@ mod jobs;
 mod latest;
 mod login_port;
 mod loyalty;
+mod mule;
 mod net;
 mod notices;
 mod orgcopy;
@@ -212,6 +214,16 @@ pub fn run() {
             tableau::datacloud::datacloud_object,
             tableau::datacloud::datacloud_rows,
             tableau::datacloud::datacloud_path,
+            tableau::datacloud::datacloud_maps,
+            tableau::datacloud::datacloud_ingest,
+            direct::api_send,
+            mule::mule_signed_in,
+            mule::mule_sign_in,
+            mule::mule_sign_out,
+            mule::mule_environments,
+            mule::mule_apps,
+            mule::mule_find,
+            release::pipeline::time_compare,
             tableau::datacloud::datacloud_processing,
             tableau::tools::tableau_read,
             tableau::tools::tableau_read_stop,

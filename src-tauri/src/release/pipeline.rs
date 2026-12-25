@@ -968,6 +968,124 @@ pub(crate) async fn compare_branch(state: &AppState, input: BranchInput) -> R<Va
     }
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TimeInput {
+    pub org: String,
+    pub types: Vec<String>,
+    /// A branch as it was at a time (RFC 3339).
+    pub branch: Option<Past>,
+    /// Or a backup's folder or zip.
+    pub backup: Option<String>,
+}
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Past {
+    pub url: String,
+    pub branch: String,
+    pub at: String,
+}
+
+/// The branch's newest commit at a time.
+async fn commit_at(dir: &Path, tip: &str, at: &str) -> R<Option<String>> {
+    let at = chrono::DateTime::parse_from_rfc3339(at)
+        .map_err(|_| bad("That isn't a date."))?
+        .timestamp();
+    let before = format!("--before={at}");
+    let sha = plain(dir, &["rev-list", "-1", "--first-parent", &before, tip]).await?;
+    Ok(Some(sha.trim().to_owned()).filter(|s| !s.is_empty()))
+}
+
+/// An org's components as a backup has them.
+async fn read_backup(
+    cli: &Sf,
+    path: &str,
+    types: &[String],
+    version: &str,
+    work: &Path,
+) -> R<Read> {
+    let (path, _) = crate::backup_plan::backup_dir(path)?;
+    let root = work.join("backup");
+    project(&root, version)?;
+    let root = sf::real_path(&root)?;
+    let out = work.join("unpacked");
+    let md = tauri::async_runtime::spawn_blocking(move || {
+        crate::backup_zip::metadata_folder(&path, &out)
+    })
+    .await
+    .map_err(join_err)??
+    .ok_or_else(|| bad("That backup has no metadata. Pick one that does."))?;
+    let (tags, _) = deploy::to_source(cli, &root, &md, &root.join("force-app")).await?;
+    let mut copy = OrgCopy {
+        files: index(&root, &tags),
+        root,
+        ..Default::default()
+    };
+    copy.files.retain(|k, _| types.contains(&k.0) && ours(k));
+    let listed = copy
+        .files
+        .keys()
+        .map(|k| (k.clone(), Seen::default()))
+        .collect();
+    Ok((listed, copy, vec![]))
+}
+
+/// How an org was, from its branch or a backup, against how it is now. What's
+/// picked goes back through the Release page's own check, deploy and undo.
+pub(crate) async fn compare_past(state: &AppState, input: TimeInput) -> R<Value> {
+    let org = sf::check_target(&input.org)?;
+    let types = wanted_types(&input.types)?;
+    let cli = get_sf(state).await?;
+    state.release.lock().map_err(join_err)?.progress.clear();
+    let work = WorkDir::new("time")?;
+    let job = async {
+        let class = org_class(state, &cli, &org).await?;
+        let v = crate::orginfo::data_api(&cli, &org).await;
+        let version = v.rsplit('v').next().unwrap_or("").to_owned();
+        let at = work.path().join("org");
+        let then = async {
+            match (&input.branch, &input.backup) {
+                (Some(b), None) => {
+                    let name = check_branch(&b.branch)?;
+                    let (dir, _) = repo(state, &b.url).await?;
+                    fetch(&dir).await?;
+                    let tip = must_tip(&dir, &name).await?;
+                    let sha = commit_at(&dir, &tip, &b.at).await?.ok_or_else(|| {
+                        bad(format!(
+                            "The branch {name} has nothing from before that date."
+                        ))
+                    })?;
+                    let on = |_: String| {};
+                    read_branch(&cli, &dir, Some(&sha), &types, &version, work.path(), &on).await
+                }
+                (None, Some(path)) => read_backup(&cli, path, &types, &version, work.path()).await,
+                _ => Err(bad("Pick a branch or a backup.")),
+            }
+        };
+        let (then, now) = tokio::try_join!(
+            then,
+            read_org(state, &cli, "target", &org, &types, &version, &at)
+        )?;
+        Ok((class, version, then, now))
+    };
+    let (class, version, then, now) = cancellable(&state.release_cancel, job).await?;
+    let sides = Sides {
+        page: "time",
+        branch: None,
+        work,
+        source_org: "An earlier version".into(),
+        target_org: org,
+        version,
+        production: class.production,
+    };
+    keep(state, sides, then, now).await
+}
+
+#[tauri::command]
+pub async fn time_compare(state: State<'_, AppState>, input: TimeInput) -> R<Value> {
+    compare_past(&state, input).await
+}
+
 #[tauri::command]
 pub async fn pipeline_compare(state: State<'_, AppState>, input: BranchInput) -> R<Ran> {
     let started = Instant::now();

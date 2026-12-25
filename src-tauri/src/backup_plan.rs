@@ -444,7 +444,7 @@ pub fn read_history(folder: &Path) -> Vec<Past> {
 }
 
 /// A backup mdivo-sf made: a real folder, or a zip, with mdivo-sf's backup.json.
-fn backup_dir(path: &str) -> R<(PathBuf, Value)> {
+pub(crate) fn backup_dir(path: &str) -> R<(PathBuf, Value)> {
     let p = PathBuf::from(path);
     let gone = || invalid("That backup isn't there any more.");
     if !p.is_absolute() {

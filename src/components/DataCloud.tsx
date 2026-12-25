@@ -3,26 +3,33 @@
 // (src/lib/datacloud.ts) and works from what the org lists, so nothing here is
 // about one org's objects.
 
-import { Download, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw, Send } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
-import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, noDataCloud, plain, rowsSql, ROWS, schedule, stateOf, streamState, type Arrival, type Lake, type Processing, type State, type Stream, type Worked } from '../lib/datacloud';
+import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, noDataCloud, plain, readStreams, rowsSql, ROWS, schedule, stateOf, streamState, takesEvents, type Arrival, type Lake, type Processing, type State, type Stream, type Worked } from '../lib/datacloud';
 import { refreshProps } from '../lib/refresh';
 import type { Cell } from '../lib/soql';
 import type { TableSort } from './Page';
 import type { Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { MappingsTab } from './DataCloudMappings';
 import { RecordPanel } from './DataCloudRecord';
+import { SendEvent } from './DataCloudSend';
+import { TraceTab } from './DataCloudTrace';
 import { Grid } from './Loyalty';
 import { DataTable, ErrorAlert, MenuButton, NoConnection, PageShell, PickHint, Placeholder, RunError, SHEETS, ScrollSheets, saveItems, useRemembered, useTableExport, useTableView } from './Page';
+import { isProd } from '../lib/prod-lock';
+import { alertsOn, setAlerts } from '../lib/stream-alerts';
 import { SearchField, Section, Select, StatCard, StatRow, Tabs, ago } from './Panels';
 import { SqlTab } from './TableauTools';
-import { IconButton, Spinner, sheet } from './ui';
+import { IconButton, SecondaryButton, Spinner, Switch, sheet } from './ui';
 
 const TABS = [
   { key: 'live', label: 'Live' },
   { key: 'data', label: 'Data' },
+  { key: 'trace', label: 'Trace' },
+  { key: 'mappings', label: 'Mappings' },
   { key: 'processing', label: 'Processing' },
   { key: 'sql', label: 'SQL' },
 ] as const;
@@ -105,6 +112,8 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
       <div role="tabpanel" aria-label="Data" style={{ flex: '1 1 auto', minHeight: 0, display: on('data') ? 'flex' : 'none' }}>
         <Data visible={on('data')} live={live} org={org} tick={tick} picked={picked} onPick={setPicked} follow={prefs.follow} onFollow={(follow) => savePrefs({ follow })} />
       </div>
+      <TraceTab visible={on('trace')} org={org} streams={live.streams} error={live.error} onShow={show} />
+      <MappingsTab visible={on('mappings')} org={org} streams={live.complete ? live.streams : null} error={live.error} tick={tick} />
       <ProcessingTab visible={on('processing')} org={org} tick={tick} />
       <SqlTab visible={on('sql')} ws={{ org, items: null }} tables={tables} />
     </PageShell>
@@ -113,6 +122,9 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
 
 interface Streams {
   streams: Stream[] | null;
+  /** False while the first read still goes on, and how many there will be. */
+  complete: boolean;
+  total: number | null;
   /** The last read, and why the one after it failed. */
   at: number;
   error: unknown;
@@ -122,34 +134,46 @@ interface Streams {
   since: { at: number; rows: number };
   again: () => void;
 }
-/** Reads the streams every 20 seconds while they show, and says what came in between. */
+/** What each org had when it was last looked at, while the app runs. */
+const seenBefore = new Map<string, Omit<Streams, 'again' | 'reading'>>();
+/** Reads the streams again and again while they show, and says what came in between. */
 function useStreams(org: Org, on: boolean): Streams {
-  const [got, setGot] = useState<Omit<Streams, 'again' | 'reading'>>({ streams: null, at: 0, error: null, feed: [], since: { at: 0, rows: 0 } });
+  const [got, setGot] = useState<Omit<Streams, 'again' | 'reading'>>(() => seenBefore.get(org.username) ?? { streams: null, complete: false, total: null, at: 0, error: null, feed: [], since: { at: 0, rows: 0 } });
   const [reading, setReading] = useState(false);
   const [kick, setKick] = useState(0);
   const last = useRef(got);
   last.current = got;
   useEffect(() => {
+    if (got.complete) seenBefore.set(org.username, got);
+  }, [got, org.username]);
+  useEffect(() => {
     if (!on) return;
     let stop = false;
     let timer = 0;
     const step = async () => {
+      let took = 0;
       // With the window hidden nobody looks.
       if (document.visibilityState !== 'hidden') {
         setReading(true);
         try {
-          const streams = await (await getBackend()).datacloudStreams(org.target);
+          const b = await getBackend();
+          const began = Date.now();
+          const partly = (streams: Stream[], total: number | null) => !last.current.complete && setGot((g) => ({ ...g, streams, total, at: Date.now(), since: g.since.at ? g.since : { at: Date.now(), rows: 0 } }));
+          const streams = await readStreams((offset, limit) => b.datacloudStreams(org.target, offset, limit), partly, () => stop, last.current.complete ? last.current.streams?.length : undefined);
           if (stop) return;
           const at = Date.now();
+          took = at - began;
           const was = last.current;
-          const fresh = was.streams ? arrivals(was.streams, streams, new Date(at).toISOString()) : lastRuns(streams);
+          const fresh = was.complete && was.streams ? arrivals(was.streams, streams, new Date(at).toISOString()) : lastRuns(streams);
           const seen = new Set(was.feed.map((a) => a.key));
           setGot({
             streams,
+            complete: true,
+            total: streams.length,
             at,
             error: null,
             feed: [...fresh.filter((a) => !seen.has(a.key)).sort((a, b) => b.at.localeCompare(a.at)), ...was.feed].slice(0, FEED),
-            since: was.streams ? { at: was.since.at, rows: was.since.rows + fresh.reduce((n, a) => n + (a.rows ?? 0), 0) } : { at, rows: 0 },
+            since: was.complete ? { at: was.since.at, rows: was.since.rows + fresh.reduce((n, a) => n + (a.rows ?? 0), 0) } : { at, rows: 0 },
           });
         } catch (error) {
           if (stop) return;
@@ -159,7 +183,8 @@ function useStreams(org: Org, on: boolean): Streams {
         }
         setReading(false);
       }
-      timer = window.setTimeout(step, EVERY);
+      // An org that takes long to answer isn't asked all the time.
+      timer = window.setTimeout(step, Math.max(EVERY, took));
     };
     void step();
     return () => {
@@ -192,6 +217,7 @@ function Live({ live, org, onShow }: { live: Streams; org: Org; onShow: (name: s
   const [search, setSearch] = useState('');
   const [from, setFrom] = useState('all');
   const [only, setOnly] = useState<'all' | 'failed' | 'running'>('all');
+  const [alerts, setAlert] = useState(() => alertsOn(org.username));
   const { streams, feed } = live;
   if (!streams) return <div style={{ ...sheet(t), flex: '1 1 auto', margin: '0 8px 8px 0', padding: live.error ? 14 : 0 }}>{live.error ? <Failed error={live.error} org={org} /> : <Placeholder>Reading the data streams…</Placeholder>}</div>;
 
@@ -214,8 +240,19 @@ function Live({ live, org, onShow }: { live: Streams; org: Org; onShow: (name: s
         <StatCard label="Rows in all streams" value={known.length ? known.reduce((n, s) => n + (s.total ?? 0), 0).toLocaleString() : '–'} />
       </StatRow>
       <span role="status" style={{ flex: '0 0 auto', padding: '0 4px', fontSize: 12, color: live.error ? tone('red')[1] : t.text2 }}>
-        {live.error ? `No answer since ${clock(new Date(live.at).toISOString())}. Trying again every 20 seconds.` : `Read at ${new Date(live.at).toLocaleTimeString()}, and again every 20 seconds while this page shows.`}
+        {live.error ? `${live.complete ? `No answer since ${clock(new Date(live.at).toISOString())}` : 'Not all the streams could be read'}. Trying again soon.` : !live.complete ? `Reading the rest: ${streams.length} of ${live.total ?? 'more'}…` : `Read at ${new Date(live.at).toLocaleTimeString()}. It reads again by itself while this page shows.`}
       </span>
+      <div style={{ ...sheet(t), flex: '0 0 auto', padding: '10px 18px' }}>
+        <Switch
+          on={alerts}
+          onClick={() => {
+            setAlerts(org.username, !alerts);
+            setAlert(!alerts);
+          }}
+          title="Tell me when a stream fails or goes quiet"
+          hint="Looks every 10 minutes while mdivo-sf is open, on any page. Quiet means nothing came for three times as long as usual, which it learns from the first few arrivals."
+        />
+      </div>
       <div style={{ flex: '1 0 auto', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'stretch' }}>
         <section style={{ ...sheet(t), flex: '3 1 520px', minWidth: 0, padding: '14px 18px 12px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 8 }}>
@@ -319,6 +356,7 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
   const [search, setSearch] = useState('');
   // The row itself, so it stays while newer ones arrive.
   const [open, setOpen] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const table = useTableExport(() => {});
   const view = useTableView(got?.rows ?? NONE, sort, search);
   const record = useMemo(() => {
@@ -435,11 +473,28 @@ function Rows({ visible, org, stream, tick, follow, onFollow }: { visible: boole
             !error && 'Reading the newest rows…'
           )}
         </span>
+        {takesEvents(stream) && !isProd(org) && lake && (
+          <SecondaryButton onClick={() => setSending(true)} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+            <Send size={13} strokeWidth={2} aria-hidden /> Send a test event
+          </SecondaryButton>
+        )}
         {dates.length > 0 && <Select plain label="Newest by" value={by ?? ''} onChange={setChosen} options={dates.map((f) => ({ value: f.name, label: `Newest by ${label(f.name)}` }))} />}
         <Select plain label="Read again" value={follow} onChange={onFollow} options={FOLLOWS} />
         {got && got.rows.length > 0 && <SearchField value={search} onChange={setSearch} placeholder="Find in rows" width={140} />}
         {got && got.rows.length > 0 && <MenuButton Icon={Download} label="Save" items={saveItems((as) => void table.save(as, stream.name, got.columns, view.matching))} />}
       </div>
+      {sending && lake && (
+        <SendEvent
+          org={org}
+          stream={stream}
+          lake={lake}
+          newest={got?.rows[0] ? Object.fromEntries(got.columns.map((c, i) => [c, got.rows[0][i]])) : null}
+          onClose={() => {
+            setSending(false);
+            setBeat((n) => n + 1);
+          }}
+        />
+      )}
       {follow === 'often' && <div style={{ flex: '0 0 auto', padding: '7px 18px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>Each read is a Data Cloud query and uses your org’s credits. It stops when you leave this page.</div>}
       {!stream.table ? (
         <Placeholder>Salesforce doesn’t say where this stream’s rows are.</Placeholder>

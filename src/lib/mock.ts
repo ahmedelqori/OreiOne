@@ -33,6 +33,7 @@ import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
 import { mockPipelineCalls } from './mock-pipeline';
 import { mockReleaseCalls } from './mock-release';
+import { mockApiCalls } from './mock-api';
 import { mockDataCloudCalls } from './mock-datacloud';
 import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
@@ -331,7 +332,16 @@ export function mockBackend(): Backend {
     productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
     fail,
   });
+  const apiCalls = mockApiCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
+    productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
+    release: releaseCalls,
+  });
   const dataCloudCalls = mockDataCloudCalls({
+    production: (target) => !signedIn(target).scratch && !signedIn(target).isSandbox,
     signedIn: (target) => {
       needCli();
       return signedIn(target);
@@ -1024,6 +1034,7 @@ export function mockBackend(): Backend {
     ...mockPipelineCalls(releaseCalls, (m) => fail(m)),
     ...tableauCalls,
     ...dataCloudCalls,
+    ...apiCalls,
 
     homeDir: async () => MOCK_HOME,
     async pickFolder(title) {

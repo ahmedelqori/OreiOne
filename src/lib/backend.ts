@@ -4,12 +4,13 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
-import type { Lake, Path, Processing, Stream } from './datacloud';
+import type { ApiAnswer, ApiRequest } from './api-client';
+import type { Lake, Mapping, Path, Processing, Row, StreamPage } from './datacloud';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { OrgRelease, PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
 import type { Board, Repo, Saved } from './pipeline';
-import type { Look, Release, ReleaseStart, Scan, Started } from './release';
+import type { Compared, Look, Release, ReleaseStart, Scan, Started } from './release';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
@@ -58,6 +59,15 @@ export interface Drawing {
   task: number | null;
   created: number;
   updated: number;
+}
+
+export type MuleRegion = 'us' | 'eu' | 'gov';
+export interface MuleLogs {
+  app: string;
+  lines: string[];
+  /** Whether there was more. */
+  cut: boolean;
+  error: string | null;
 }
 
 export interface Backend {
@@ -397,6 +407,8 @@ export interface Backend {
   copyReveal(): Promise<void>;
 
   /** Compares two orgs, by metadata type; only reads. `releaseProgress` says what each side is doing. */
+  /** An earlier version of the org, from a branch at a time or a backup, beside what it has now. The release calls work on it. */
+  timeCompare(input: { org: string; types: string[]; branch: { url: string; branch: string; at: string } | null; backup: string | null }): Promise<Compared>;
   releaseCompare(input: { source: string; target: string; types: string[] }): Promise<Ran>;
   releaseProgress(): Promise<{ source?: string; target?: string }>;
   /** Stops a comparison, or reading an org for `releaseLook`. */
@@ -451,14 +463,28 @@ export interface Backend {
   /** Data Cloud SQL, only reading. `total` is how many rows it found, when not all came. */
   tableauSql(target: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
   tableauSqlStop(): Promise<void>;
-  /** Every data stream, with its last run. */
-  datacloudStreams(target: string): Promise<Stream[]>;
+  /** Some of the data streams, with their last runs. */
+  datacloudStreams(target: string, offset: number, limit: number): Promise<StreamPage>;
   datacloudObject(target: string, name: string): Promise<Lake>;
   /** Like tableauSql, in a data space. It doesn't stop the query before it. */
   datacloudRows(target: string, space: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
   /** Where a stream's rows come from and go to. */
   datacloudPath(target: string, stream: string, table: string, space: string): Promise<Path>;
   datacloudProcessing(target: string): Promise<Processing>;
+  /** Every mapping from a data lake object to a data model object. */
+  datacloudMaps(target: string, spaces: string[]): Promise<Mapping[]>;
+  /** Sends records through the Ingestion API, or only has them checked. Never to production. */
+  datacloudIngest(target: string, source: string, object: string, records: Row[], check: boolean): Promise<void>;
+  /** Sends a request to the org's own address. What could change production asks first. */
+  apiSend(target: string, input: ApiRequest & { confirmed: string | null }): Promise<ApiAnswer>;
+  /** The Anypoint sign-in is kept in the Mac's Keychain. */
+  muleSignedIn(): Promise<boolean>;
+  muleSignIn(region: MuleRegion, id: string, secret: string): Promise<void>;
+  muleSignOut(): Promise<void>;
+  muleEnvironments(): Promise<{ org: string; id: string; name: string }[]>;
+  muleApps(org: string, env: string): Promise<{ id: string; name: string }[]>;
+  /** The log lines that have the text, per app. */
+  muleFind(org: string, env: string, apps: [id: string, name: string][], text: string): Promise<MuleLogs[]>;
   /** Changes a calculated field's formula, unless it isn't `was` anymore. Saves the model first. This and the next two ask first in production. */
   tableauFormula(input: { target: string; model: string; measure: boolean; field: string; was: string; formula: string; confirmed: string | null }): Promise<void>;
   /** Copies an asset under another name, in its own workspace. */
@@ -861,6 +887,7 @@ async function tauriBackend(): Promise<Backend> {
     copyClear: () => invoke('copy_clear'),
     copyStart: (input) => invoke('copy_start', { input }),
     copyReveal: () => invoke('copy_reveal'),
+    timeCompare: (input) => invoke('time_compare', { input }),
     releaseCompare: (input) => invoke('release_compare', { input }),
     releaseProgress: () => invoke('release_progress'),
     releaseCancel: () => invoke('release_cancel'),
@@ -895,11 +922,20 @@ async function tauriBackend(): Promise<Backend> {
     tableauMeasure: (input) => invoke('tableau_measure', input),
     tableauSql: (target, sql) => invoke('tableau_sql', { target, sql }),
     tableauSqlStop: () => invoke('tableau_sql_stop'),
-    datacloudStreams: (target) => invoke('datacloud_streams', { target }),
+    datacloudStreams: (target, offset, limit) => invoke('datacloud_streams', { target, offset, limit }),
     datacloudObject: (target, name) => invoke('datacloud_object', { target, name }),
     datacloudRows: (target, space, sql) => invoke('datacloud_rows', { target, space, sql }),
     datacloudPath: (target, stream, table, space) => invoke('datacloud_path', { target, stream, table, space }),
     datacloudProcessing: (target) => invoke('datacloud_processing', { target }),
+    datacloudMaps: (target, spaces) => invoke('datacloud_maps', { target, spaces }),
+    datacloudIngest: (target, source, object, records, check) => invoke('datacloud_ingest', { target, source, object, records, check }),
+    apiSend: (target, input) => invoke('api_send', { target, input }),
+    muleSignedIn: () => invoke('mule_signed_in'),
+    muleSignIn: (region, id, secret) => invoke('mule_sign_in', { region, id, secret }),
+    muleSignOut: () => invoke('mule_sign_out'),
+    muleEnvironments: () => invoke('mule_environments'),
+    muleApps: (org, env) => invoke('mule_apps', { org, env }),
+    muleFind: (org, env, apps, text) => invoke('mule_find', { org, env, apps, text }),
     tableauFormula: (input) => invoke('tableau_formula', { input }),
     tableauDuplicate: (input) => invoke('tableau_duplicate', { input }),
     tableauAddWorkspace: (input) => invoke('tableau_add_workspace', input),

@@ -2,11 +2,12 @@
 // you watch. Developer orgs have no Data Cloud.
 
 import type { Backend } from './backend';
-import type { Stream } from './datacloud';
+import type { Mapping, Row, Stream } from './datacloud';
 import type { Cell } from './soql';
 
 interface Host {
   signedIn(target: string): { username: string };
+  production(target: string): boolean;
   fail(message: string, name?: string): never;
 }
 const BORN = Date.now();
@@ -45,24 +46,32 @@ const MODEL = [
   { from: 'eventtime__c', to: 'ssot__PurchaseOrderDate__c' },
   { from: 'DataSource__c', to: 'ssot__DataSourceId__c' },
 ];
+const mapsOf = (s: { name: string; connector: string }, thin = false): Mapping[] =>
+  s.name === 'Partner_Orders' || s.name === 'Store_Visits'
+    ? []
+    : [
+        { source: `${s.name}__dll`, target: 'ssot__SalesOrder__dlm', status: 'ACTIVE', fields: MODEL.filter((m) => !(thin && m.from === 'channel__c')) },
+        ...(s.connector === 'SalesforceDotCom' && !thin ? [] : [{ source: `${s.name}__dll`, target: 'ssot__Individual__dlm', status: 'ACTIVE', fields: [{ from: 'customer__c', to: 'ssot__FirstName__c' }] }]),
+      ];
 const made: Record<string, Cell[]> = {};
 
 const beats = (s: (typeof SOURCES)[number]) => (s.every ? Math.floor((Date.now() - BORN) / 1000 / s.every) : 0);
 const lastAt = (s: (typeof SOURCES)[number]) => (beats(s) ? BORN + beats(s) * s.every * 1000 : BORN - s.last * 60_000);
 
-export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams' | 'datacloudObject' | 'datacloudRows' | 'datacloudPath' | 'datacloudProcessing'> {
+export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams' | 'datacloudObject' | 'datacloudRows' | 'datacloudPath' | 'datacloudProcessing' | 'datacloudMaps' | 'datacloudIngest'> {
   const has = async (target: string, ms: number) => {
     await wait(ms);
     if (/dev/.test(host.signedIn(target).username)) host.fail('This feature is not currently enabled for this user type or org: [CdpDataStreams]', 'FUNCTIONALITY_NOT_ENABLED');
   };
   return {
-    async datacloudStreams(target) {
+    async datacloudStreams(target, offset, limit) {
       await has(target, 500);
-      return SOURCES.map((s): Stream => {
+      const streams = SOURCES.map((s): Stream => {
         const n = beats(s);
         const added = s.size + (s.every ? (n * 7) % 23 : 0);
-        return { name: s.name, label: s.label, table: `${s.name}__dll`, category: s.category, space: 'default', connector: s.connector, source: s.source, mode: s.mode, every: s.freq, status: 'ACTIVE', run: s.run ?? 'SUCCESS', at: iso(lastAt(s)), added, processed: added, total: s.total + n * s.size, direct: false };
+        return { name: s.name, label: s.label, table: `${s.name}__dll`, category: s.category, space: 'default', connector: s.connector, connection: s.source.replace(/\W+/g, '_'), fields: FIELDS.map((f) => f[0]), source: s.source, mode: s.mode, every: s.freq, status: 'ACTIVE', run: s.run ?? 'SUCCESS', at: iso(lastAt(s)), added, processed: added, total: s.total + n * s.size, direct: false };
       });
+      return { streams: streams.slice(offset, offset + limit), total: streams.length };
     },
     async datacloudObject(target) {
       await has(target, 300);
@@ -70,7 +79,7 @@ export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams'
     },
     async datacloudRows(target, _space, sql) {
       await has(target, 600);
-      const key = /^SELECT \* FROM "ssot__.* WHERE "[^"]+" = 'EVT-(\d+)'/.exec(sql);
+      const key = /^SELECT \* FROM "ssot__.* WHERE "[^"]+" = '(?:EVT-)?([^']+)'/.exec(sql);
       if (key) {
         const at = MODEL.map((m) => FIELDS.findIndex((f) => f[0] === m.from));
         const row = made[key[1]];
@@ -78,6 +87,12 @@ export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams'
         return { columns: MODEL.map((m) => m.to), rows: row && Date.now() - Date.parse(String(row[5])) > 8_000 ? [at.map((i) => row[i])] : [], total: 1 };
       }
       const s = SOURCES.find((x) => sql.includes(`"${x.name}__dll"`)) ?? host.fail('That table isn’t in Data Cloud.');
+      const columns = FIELDS.map((f) => f[0]);
+      const one = /WHERE .*?AS VARCHAR\) = '([^']*)'/.exec(sql);
+      if (one) {
+        const row = made[one[1].replace('EVT-', '')] ?? (s.name === 'Card_Transactions' && /^EVT-\d+$/.test(one[1]) ? (made[one[1].slice(4)] = [one[1], 'Layla Haddad', 312.5, 'AED', 'App', iso(Date.now() - 48_000), iso(Date.now() - 48_000), s.source, '1700001']) : undefined);
+        return { columns, rows: row && row[7] === s.source && Date.now() - Date.parse(String(row[5])) > 3_000 ? [row] : [], total: 1 };
+      }
       const first = beats(s) * 3;
       const rows = Array.from({ length: 100 }, (_, i): Cell[] => {
         const n = first - i;
@@ -87,18 +102,30 @@ export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams'
       });
       return { columns: FIELDS.map((f) => f[0]), rows, total: 100 };
     },
-    async datacloudPath(target) {
+    async datacloudPath(target, _stream, table) {
       await has(target, 900);
       return {
         sent: ['eventId', 'customer', 'amount', 'currency', 'channel', 'eventTime'],
         formulas: [{ to: 'createddate__c', formula: 'NOW()' }],
         sourceError: null,
-        maps: [
-          { target: 'ssot__SalesOrder__dlm', status: 'ACTIVE', fields: [...MODEL] },
-          { target: 'ssot__Individual__dlm', status: 'ACTIVE', fields: [{ from: 'customer__c', to: 'ssot__FirstName__c' }] },
-        ],
+        maps: mapsOf({ name: table.replace(/__dll$/, ''), connector: '' }),
         mapsError: null,
       };
+    },
+    async datacloudMaps(target) {
+      await has(target, 1200);
+      const thin = /uat/.test(host.signedIn(target).username);
+      return SOURCES.flatMap((s) => mapsOf(s, thin));
+    },
+    async datacloudIngest(target, source, _object, records: Row[], check) {
+      await has(target, 600);
+      if (host.production(target)) host.fail('Test events only go to sandboxes and developer orgs. This one is production, or couldn’t be checked.');
+      for (const r of records) {
+        if (typeof r.eventId !== 'string' || !r.eventId) host.fail('Error at record 0: "eventId" is required.', 'BAD_REQUEST');
+        const at = iso(Date.now());
+        const label = SOURCES.find((s) => s.source.replace(/\W+/g, '_') === source)?.source ?? source;
+        if (!check) made[String(r.eventId).replace('EVT-', '')] = [r.eventId, r.customer ?? null, r.amount ?? null, r.currency ?? null, r.channel ?? null, at, at, label, '1700002'];
+      }
     },
     async datacloudProcessing(target) {
       await has(target, 700);

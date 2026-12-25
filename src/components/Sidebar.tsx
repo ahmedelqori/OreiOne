@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -27,6 +27,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
   { view: 'graphql', label: 'GraphQL', group: 'Data', Icon: GraphqlIcon },
+  { view: 'api', label: 'API Client', group: 'Data', Icon: Braces, keywords: 'api client rest request http postman endpoint apex rest curl json get post patch delete tooling composite' },
   { view: 'data', label: 'Import & Export', group: 'Data', Icon: ArrowDownUp },
   { view: 'backup', label: 'Backup', group: 'Data', Icon: DatabaseBackup, keywords: 'backup back up export all data records attachments files documents metadata snapshot schedule daily weekly archive restore copy' },
   { view: 'apex', label: 'Anonymous Apex', group: 'Code', Icon: SquareCode },
@@ -37,6 +38,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'uses', label: 'Where Used', group: 'Code', Icon: Waypoints, keywords: 'where is this used dependency dependencies impact references field class flow report layout' },
   { view: 'pipeline', label: 'Pipeline', group: 'Release', Icon: GitBranch, keywords: 'pipeline git github gitlab branch branches commit push merge pull request stages dev sit uat preprod prod promote' },
   { view: 'release', label: 'Release', group: 'Release', Icon: Rocket, keywords: 'release compare two orgs move changes undo roll back rollback promote difference history' },
+  { view: 'time', label: 'Time Machine', group: 'Release', Icon: History, keywords: 'time machine history what changed since who changed audit trail earlier version restore put back revert' },
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
@@ -57,8 +59,9 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
-/** The order the shortcuts follow. The clouds and Mission Control come last, so showing them near the top moved nobody's Command-5. */
-const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || p.view === 'wall';
+/** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
+const LATER: View[] = ['wall', 'api', 'time'];
+const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 
 /** The page behind each of Command-1 to 9 and 0, as picked in Settings or in the sidebar's order. */

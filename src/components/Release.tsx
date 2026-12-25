@@ -5,6 +5,7 @@
 import { ArrowLeft, ArrowLeftRight, Check, EyeOff, FileDown, GitCommitHorizontal, ListChecks, Rocket, ShieldCheck, Square, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
+import { missingFrom } from '../lib/deploy-doctor';
 import { deployFinished, deployRunning, normalizeHistory, parseTests, quickDeployable, TEST_LEVELS, typeLabel, validTestName, type TestLevel } from '../lib/deploy';
 import { KINDS, noticeName } from '../lib/orgs';
 import { isSameOrg } from '../lib/orgcopy';
@@ -418,6 +419,8 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   const [saved, setSaved] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const running = !!job && !job.details;
+  /** What the errors say is missing, and this comparison has. */
+  const absent = useMemo(() => (job?.info ? pickRefs(cmp.items, missingFrom(job.info.failures)).found.filter((k) => !job.picked.has(k)) : []), [cmp.items, job]);
   const hidden = useMemo(() => new Set(prefs.hidden), [prefs.hidden]);
   const set = (patch: Partial<Filter>) => setFilter((f) => ({ ...f, ...patch }));
 
@@ -666,6 +669,18 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                         <PrimaryButton style={small} onClick={() => setDialog('release')}>
                           <Rocket size={13} strokeWidth={2.2} aria-hidden />
                           Release it…
+                        </PrimaryButton>
+                      )}
+                      {job.info.status === 'Failed' && absent.length > 0 && (
+                        <PrimaryButton
+                          style={small}
+                          title={absent.join('\n')}
+                          onClick={() => {
+                            setPicked(() => new Set([...job.picked, ...absent]));
+                            setDialog('check');
+                          }}
+                        >
+                          Add {absent.length === 1 ? absent[0].split(':')[1] : `the ${absent.length} missing ones`} and check again
                         </PrimaryButton>
                       )}
                       {job.info.status === 'Failed' && withoutFailures(job.picked, job.info) && (

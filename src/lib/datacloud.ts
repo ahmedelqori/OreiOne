@@ -13,6 +13,10 @@ export interface Stream {
   category: string;
   space: string;
   connector: string;
+  /** The connection it comes through: an Ingestion API source's name. */
+  connection: string;
+  /** Its data lake object's fields. */
+  fields: string[];
   source: string;
   mode: string;
   every: string;
@@ -42,8 +46,14 @@ export interface Path {
   sent: string[];
   formulas: { to: string; formula: string }[];
   sourceError: string | null;
-  maps: { target: string; status: string; fields: { from: string; to: string }[] }[];
+  maps: Mapping[];
   mapsError: string | null;
+}
+export interface Mapping {
+  source: string;
+  target: string;
+  status: string;
+  fields: { from: string; to: string }[];
 }
 /** Something Data Cloud works out from the data, or why the list couldn't be read. */
 export interface Worked {
@@ -193,3 +203,164 @@ export const noDataCloud = (e: unknown): boolean => {
   const { name = '', message = '' } = (e ?? {}) as { name?: string; message?: string };
   return /FUNCTIONALITY_NOT_ENABLED|FEATURE_NOT_ENABLED|NOT_FOUND|INSUFFICIENT_ACCESS|API_DISABLED_FOR_ORG/.test(name) || /not (currently |been )?(enabled|provisioned)|CdpDataStreams|requested resource does not exist/i.test(message);
 };
+
+// ---------------------------------------------------------------------------
+// Reading the streams a few at a time
+// ---------------------------------------------------------------------------
+
+export interface StreamPage {
+  streams: Stream[];
+  /** How many the org has, when it says so. */
+  total: number | null;
+}
+/** Salesforce takes longer for each stream it's asked for, so small pages show the first ones soon. */
+export const PAGE = 10;
+/** Side by side. More, and Salesforce starts refusing. */
+const AT_ONCE = 4;
+/** shortcut: streams after the first 2,000 aren't read; add a search in the org when one has more. */
+const MOST = 2000;
+
+/** Every stream. `show` gets what's there after each page, `stopped` ends it early, and `likely` is how many there were the last time. */
+export async function readStreams(page: (offset: number, limit: number) => Promise<StreamPage>, show: (sofar: Stream[], total: number | null) => void, stopped: () => boolean, likely = MOST): Promise<Stream[]> {
+  const pages: Stream[][] = [];
+  const failed: { at: number; error: unknown }[] = [];
+  let next = 0;
+  let end = MOST;
+  let total: number | null = null;
+  // A stream can move to the next page while they're read.
+  const all = () => [...new Map(pages.flat().map((s) => [s.name, s])).values()];
+  const real = () => failed.filter((f) => f.at < end).sort((a, b) => a.at - b.at)[0];
+  const work = async () => {
+    while (next < end && !stopped() && !real()) {
+      const at = next;
+      next += PAGE;
+      try {
+        const got = await page(at, PAGE);
+        pages[at / PAGE] = got.streams;
+        // Some answers count only their own page.
+        if (got.total !== null && got.total > at + got.streams.length) total = got.total;
+        if (total !== null) end = Math.min(end, total);
+        if (got.streams.length < PAGE) end = Math.min(end, at + got.streams.length);
+        if (!stopped()) show(all(), total);
+      } catch (error) {
+        failed.push({ at, error });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, Math.ceil((likely + 1) / PAGE)) }, work));
+  // Asking past the last page can be an error of its own.
+  const e = real();
+  const past = e && total === null && e.at > 0 && e.at === all().length && /offset|not.?found|out of range/i.test(`${(e.error as { name?: string }).name} ${(e.error as { message?: string }).message}`);
+  if (e && !past) throw e.error;
+  return all();
+}
+
+// ---------------------------------------------------------------------------
+// Mappings
+// ---------------------------------------------------------------------------
+
+export interface Coverage {
+  stream: Stream;
+  targets: string[];
+  /** Fields that go nowhere. Salesforce's own aren't counted. */
+  unmapped: string[];
+  fields: number;
+}
+/** Per stream, what isn't mapped to any data model object. Those with the most first. */
+export function coverage(streams: readonly Stream[], maps: readonly Mapping[]): Coverage[] {
+  return streams
+    .filter((s) => s.table)
+    .map((stream) => {
+      const mine = maps.filter((m) => m.source.toLowerCase() === stream.table.toLowerCase());
+      const mapped = new Set(mine.flatMap((m) => m.fields.map((f) => bare(f.from))));
+      const fields = stream.fields.filter((f) => !SYSTEM.test(f));
+      return { stream, targets: mine.map((m) => m.target), unmapped: fields.filter((f) => !mapped.has(bare(f))), fields: fields.length };
+    })
+    .sort((a, b) => Number(!!a.targets.length) - Number(!!b.targets.length) || b.unmapped.length - a.unmapped.length || a.stream.label.localeCompare(b.stream.label));
+}
+
+export interface MapDifference {
+  source: string;
+  target: string;
+  /** Pairs only one of the two orgs has. */
+  here: { from: string; to: string }[];
+  there: { from: string; to: string }[];
+}
+export function mapDifferences(here: readonly Mapping[], there: readonly Mapping[]): MapDifference[] {
+  const key = (m: Mapping) => `${m.source}\n${m.target}`.toLowerCase();
+  const pair = (f: { from: string; to: string }) => `${f.from}\n${f.to}`.toLowerCase();
+  const [a, b] = [here, there].map((x) => new Map(x.map((m) => [key(m), m])));
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .map((k) => {
+      const [x, y] = [a.get(k), b.get(k)];
+      const only = (p?: Mapping, o?: Mapping) => (p?.fields ?? []).filter((f) => !o?.fields.some((g) => pair(g) === pair(f)));
+      return { source: (x ?? y)!.source, target: (x ?? y)!.target, here: only(x, y), there: only(y, x) };
+    })
+    .filter((d) => d.here.length || d.there.length)
+    .sort((p, r) => p.source.localeCompare(r.source) || p.target.localeCompare(r.target));
+}
+
+// ---------------------------------------------------------------------------
+// Alerts
+// ---------------------------------------------------------------------------
+
+/** When a stream's data came, as seen while mdivo-sf was open, and what was told about it. */
+export interface Watched {
+  /** ISO times, oldest first. */
+  runs: string[];
+  failed: boolean;
+  quiet: boolean;
+}
+const HALF_HOUR = 30 * 60_000;
+/** Quiet: nothing for three times as long as usual. It takes five arrivals to know what's usual. */
+export function isQuiet(runs: readonly string[], now: number): boolean {
+  if (runs.length < 5) return false;
+  const at = runs.map((r) => Date.parse(r));
+  const gaps = at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b);
+  return now - at[at.length - 1] > Math.max(3 * gaps[Math.floor(gaps.length / 2)], HALF_HOUR);
+}
+/** What's new since the last look: streams that failed or went quiet, once each until they're fine again. */
+export function watch(before: Record<string, Watched> | null, streams: readonly Stream[], now: number): { next: Record<string, Watched>; failed: Stream[]; quiet: Stream[] } {
+  const next: Record<string, Watched> = {};
+  const failed: Stream[] = [];
+  const quiet: Stream[] = [];
+  for (const s of streams) {
+    const was = before?.[s.name];
+    const runs = [...(was?.runs ?? [])];
+    if (s.at && s.at !== runs[runs.length - 1]) runs.push(s.at);
+    const now1 = { runs: runs.slice(-12), failed: streamState(s) === 'failed', quiet: isQuiet(runs.slice(-12), now) };
+    // The first look only learns.
+    if (before && now1.failed && !was?.failed) failed.push(s);
+    if (before && now1.quiet && !was?.quiet && !now1.failed) quiet.push(s);
+    next[s.name] = now1;
+  }
+  return { next, failed, quiet };
+}
+
+// ---------------------------------------------------------------------------
+// Test events
+// ---------------------------------------------------------------------------
+
+export const takesEvents = (s: Stream) => connectorName(s.connector) === 'Ingestion API';
+/** A record to start from: the newest one's fields, or the ones the stream reads. Its key is a new one: the same key would replace that record. */
+export function template(sent: readonly string[], newest: Row | null, lake: Lake, now: number): string {
+  const keys = new Set(lake.fields.filter((f) => f.key && !SYSTEM.test(f.name)).map((f) => loose(f.name)));
+  const all = Object.entries(newest ?? Object.fromEntries(sent.map((n) => [n, ''])));
+  return JSON.stringify(Object.fromEntries(all.map(([k, v]) => [k, !keys.has(loose(k)) ? v : typeof v === 'number' ? now : `test-${now}`])), null, 2);
+}
+/** The records typed: one, or a list. */
+export function eventsOf(text: string): Row[] {
+  const v: unknown = JSON.parse(text);
+  const list = Array.isArray(v) ? v : [v];
+  if (!list.length || !list.every((x) => x && typeof x === 'object' && !Array.isArray(x))) throw new Error('Write one record in { }, or a list of them in [ ].');
+  return list as Row[];
+}
+/** Finds a sent record in the stream's data lake object, by its key. Null when the key isn't in it. */
+export function sentSql(table: string, lake: Lake, event: Row): string | null {
+  const keys = lake.fields.filter((f) => f.key && !SYSTEM.test(f.name));
+  const parts = keys.map((f) => {
+    const v = Object.entries(event).find(([k]) => loose(k) === loose(f.name))?.[1];
+    return v === undefined || v === null || v === '' ? null : `CAST(${q(f.name)} AS VARCHAR) = '${String(v).replaceAll("'", "''")}'`;
+  });
+  return parts.length && !parts.includes(null) ? `SELECT * FROM ${q(table)} WHERE ${parts.join(' AND ')} LIMIT 1` : null;
+}
