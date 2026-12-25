@@ -8,7 +8,6 @@ import { canSignInAgain, formatDay, isLiveScratch, KINDS, relTime, slug } from '
 import { errorText, type Org } from '../lib/types';
 import { cmd, liveStatus, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { GAP } from './Sidebar';
 import { tilde } from './Analyzer';
 import { Chip, CloseButton, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, Switch, fieldStyle, srOnly } from './ui';
 
@@ -73,18 +72,17 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         flexDirection: 'column',
         gap: 14,
         padding: '12px 16px 16px',
-        background: overlay ? t.contentBg : t.paneFill,
-        border: t.paneBorder,
-        borderRadius: t.paneRadius,
+        background: t.contentBg,
+        borderLeft: `1px solid ${t.divider}`,
         color: t.text,
-        ...(overlay ? { position: 'absolute', right: GAP, top: 0, bottom: GAP, zIndex: 4, boxShadow: t.glassShadow } : { margin: `0 ${GAP}px ${GAP}px 0`, boxShadow: t.paneShadow }),
+        ...(overlay ? { position: 'absolute', right: 0, top: 0, bottom: 0, zIndex: 4, boxShadow: t.glassShadow } : {}),
       }}
     >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <OrgTile org={o} size={56} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</h2>
-            <p style={{ margin: '2px 0 0', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
           </div>
           <CloseButton label="Close details" onClick={() => act.set({ inspect: null })} />
         </div>
@@ -104,7 +102,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
           )}
         </div>
         {showCmds && (
-          <code style={{ marginTop: -6, padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{primary.cmd}</code>
+          <code style={{ marginTop: -6, padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 12, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{primary.cmd}</code>
         )}
 
         <div role="group" aria-label="More actions" style={{ display: 'flex', flexDirection: 'column', gap: 1, margin: '0 -8px' }}>
@@ -130,7 +128,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
 
         <Look key={o.username} o={o} />
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.5, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
           <Fact label="Type">
             {KINDS[o.kind].label}
             {o.sub && o.sub !== o.instanceHost ? ` · ${o.sub}` : ''}
@@ -164,7 +162,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
               onChange={(e) => act.set({ aliasDraft: e.target.value })}
               style={{ ...fieldStyle(t), flex: 1, height: 28 }}
             />
-            <SecondaryButton type="submit" disabled={aliasUnchanged} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+            <SecondaryButton type="submit" disabled={aliasUnchanged} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
               {o.alias ? 'Rename' : 'Save'}
             </SecondaryButton>
           </form>
@@ -187,7 +185,7 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
               <option value="prod">Production</option>
               <option value="dev">Developer org</option>
             </select>
-            <span style={{ fontSize: 11.5, color: t.text2 }}>Detected from the org's domain. Change it if the guess is wrong.</span>
+            <span style={{ fontSize: 12, color: t.text2 }}>Detected from the org's domain. Change it if the guess is wrong.</span>
           </div>
         )}
 
@@ -217,13 +215,13 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
               <SecondaryButton danger onClick={() => act.askDeleteScratch([o.username])} style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px' }}>
                 Delete scratch org…
               </SecondaryButton>
-              <span style={{ marginBottom: 8, fontSize: 11.5, color: t.text2 }}>Deletes the org itself, with everything in it.</span>
+              <span style={{ marginBottom: 8, fontSize: 12, color: t.text2 }}>Deletes the org itself, with everything in it.</span>
             </>
           )}
           <SecondaryButton danger onClick={() => act.askRemove([o.username])} style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px' }}>
             Remove connection…
           </SecondaryButton>
-          <span style={{ fontSize: 11.5, color: t.text2 }}>Signs you out on this computer only. The org itself is not deleted.</span>
+          <span style={{ fontSize: 12, color: t.text2 }}>Signs you out on this computer only. The org itself is not deleted.</span>
         </div>
     </aside>
   );
@@ -268,7 +266,7 @@ function FamilyPicker({ o }: { o: Org }) {
         ))}
         {(!canHead(o) || chosen === '') && <option value="none">On its own</option>}
       </select>
-      <span style={{ fontSize: 11.5, color: t.text2 }}>{linkHint(o, link, parent)}</span>
+      <span style={{ fontSize: 12, color: t.text2 }}>{linkHint(o, link, parent)}</span>
     </div>
   );
 }
@@ -319,21 +317,21 @@ function ProjectFolder({ o }: { o: Org }) {
         {busy ? <Spinner size={14} /> : <FolderOpen size={15} strokeWidth={1.8} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }} title={path ?? undefined}>
           <span style={{ fontSize: 13, fontWeight: path ? 600 : 400, color: path ? t.text : t.text2 }}>{path ? folderName(path) : 'None'}</span>
-          {path && <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tilde(path, home)}</span>}
+          {path && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tilde(path, home)}</span>}
         </span>
         {path && (
           <IconButton label="Forget this folder" onClick={() => act.setProjectFolder(o, null)} style={{ width: 26, height: 26 }}>
             <X size={14} strokeWidth={2} />
           </IconButton>
         )}
-        <SecondaryButton onClick={choose} disabled={busy} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+        <SecondaryButton onClick={choose} disabled={busy} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
           {path ? 'Change…' : 'Choose…'}
         </SecondaryButton>
       </div>
       {error ? (
-        <span style={{ fontSize: 11.5, color: t.danger }}>{error}</span>
+        <span style={{ fontSize: 12, color: t.danger }}>{error}</span>
       ) : (
-        <span style={{ fontSize: 11.5, color: t.text2 }}>Deploy & Retrieve, Code Analyzer and Packages open it while this is the active connection.</span>
+        <span style={{ fontSize: 12, color: t.text2 }}>Deploy & Retrieve, Code Analyzer and Packages open it while this is the active connection.</span>
       )}
     </div>
   );
@@ -347,7 +345,7 @@ function Look({ o }: { o: Org }) {
   const [error, setError] = useState<string | null>(null);
   const look = s.settings.orgLooks[o.username];
   const guess = guessEnv(o);
-  const small = { height: 26, padding: '0 10px', fontSize: 12.5 };
+  const small = { height: 26, padding: '0 10px', fontSize: 13 };
   const upload = async (f: File) => {
     setError(null);
     try {
@@ -379,7 +377,7 @@ function Look({ o }: { o: Org }) {
           );
         })}
       </div>
-      <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
+      <span style={{ fontSize: 12, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
       <span id="od-picture" style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: t.text2 }}>
         Picture
       </span>
@@ -412,7 +410,7 @@ function Look({ o }: { o: Org }) {
           </SecondaryButton>
         )}
       </div>
-      {error && <span role="alert" style={{ fontSize: 11.5, color: t.danger }}>{error}</span>}
+      {error && <span role="alert" style={{ fontSize: 12, color: t.danger }}>{error}</span>}
     </div>
   );
 }

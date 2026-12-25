@@ -1,6 +1,10 @@
-// Design tokens, after macOS 26: a tinted window with rounded panes on it, capsule
-// controls, and the person's accent. Every colour follows from the window's look:
-// its background, its sidebar and whether it's light or dark.
+// Design tokens. The window is a quiet frame that holds the sidebar, with one solid sheet
+// on it for the page. Colour is kept for what means something: the accent on the main
+// action, an org's environment, and status. Every shade follows from the window's look:
+// its page, its frame and whether it's light or dark.
+//
+// The scale: text is 11, 12, 13, 14, 15, 16, 18 or 20 px; controls are 28 px high (24 inside
+// another one); corners go 5 for tags, 7 for controls, 10 for cards, 12 for sheets and menus.
 
 import type { ToneKey } from '../lib/orgs';
 import type { Settings } from '../lib/types';
@@ -42,24 +46,26 @@ export function accentOf(s: Pick<Settings, 'accent' | 'customAccent'>): Accent {
 /** What the whole window is coloured from. */
 export interface Look {
   theme: Theme;
+  /** What the page's sheet is tinted with. */
   bg: string;
+  /** The frame around it, with the sidebar. */
   side: string;
-  /** The desktop shows through the window, its panes and its popovers. */
+  /** The desktop shows through the frame and the popovers. The page stays solid, as in macOS's own apps. */
   glass: boolean;
   /** The app's own picture is behind the glass, not the desktop. */
   aurora?: boolean;
 }
 
-/** Ready-made backgrounds: [window, sidebar] in light and dark. */
+/** Ready-made backgrounds: [page, frame] in light and dark. */
 export const PALETTES: Record<Exclude<PaletteKey, 'custom'>, { name: string; light: [string, string]; dark: [string, string] }> = {
   aurora: { name: 'Aurora', light: ['#f2f2f4', '#fafafb'], dark: ['#1d1d1f', '#2a2a2d'] },
-  system: { name: 'macOS', light: ['#f2f2f4', '#fafafb'], dark: ['#1d1d1f', '#2a2a2d'] },
-  graphite: { name: 'Graphite', light: ['#dcdee2', '#e9eaed'], dark: ['#121315', '#1f2124'] },
-  sky: { name: 'Sky', light: ['#d6e6f6', '#e8f1fa'], dark: ['#0e1b29', '#182a3d'] },
-  lavender: { name: 'Lavender', light: ['#e3dcf6', '#f0ecfb'], dark: ['#19142b', '#262040'] },
-  blush: { name: 'Blush', light: ['#f6dce4', '#fbecf0'], dark: ['#26131a', '#391f29'] },
-  mint: { name: 'Mint', light: ['#d5ebdd', '#e8f5ec'], dark: ['#0f2018', '#1a3125'] },
-  sand: { name: 'Sand', light: ['#ece2cd', '#f6f0e3'], dark: ['#1f1a11', '#302819'] },
+  system: { name: 'Neutral', light: ['#fbfbfc', '#f1f1f3'], dark: ['#161618', '#0f0f11'] },
+  graphite: { name: 'Graphite', light: ['#e9eaed', '#dcdee2'], dark: ['#1a1b1e', '#0e0f11'] },
+  sky: { name: 'Sky', light: ['#e8f1fa', '#d6e6f6'], dark: ['#122338', '#0b1622'] },
+  lavender: { name: 'Lavender', light: ['#f0ecfb', '#e3dcf6'], dark: ['#1f1935', '#130f21'] },
+  blush: { name: 'Blush', light: ['#fbecf0', '#f6dce4'], dark: ['#301822', '#1c0e13'] },
+  mint: { name: 'Mint', light: ['#e8f5ec', '#d5ebdd'], dark: ['#14281d', '#0b1811'] },
+  sand: { name: 'Sand', light: ['#f6f0e3', '#ece2cd'], dark: ['#272014', '#17130c'] },
 };
 
 export function lookOf(s: Pick<Settings, 'palette' | 'glass' | 'customBackground' | 'customSidebar'>, theme: Theme): Look {
@@ -85,9 +91,9 @@ export function rgba(rgb: string, a: number): string {
 }
 
 /** How much of its own colour each glass surface keeps; the rest is the desktop, blurred by macOS. */
-export const GLASS = { win: 0.66, side: 0.7, pane: 0.88, pop: 0.88 };
+export const GLASS = { win: 0.72, pop: 0.9 };
 /** Aurora's own colours are bright, so its glass can be clearer. */
-export const AURORA_GLASS = { light: { win: 0.42, side: 0.5, pane: 0.76, pop: 0.8 }, dark: { win: 0.62, side: 0.62, pane: 0.8, pop: 0.84 } };
+export const AURORA_GLASS = { light: { win: 0.55, pop: 0.86 }, dark: { win: 0.66, pop: 0.88 } };
 export const AURORA = ['#ff8f37', '#4d8cff', '#00e7a6', '#8e41ff'];
 const [orange, blue, green, purple] = AURORA;
 export const AURORA_PICTURE = `radial-gradient(circle at 12% 15%, ${orange}, transparent 45%), radial-gradient(circle at 88% 10%, ${blue}, transparent 50%), radial-gradient(circle at 70% 95%, ${green}, transparent 50%), ${purple}`;
@@ -102,17 +108,17 @@ export function tokens(platform: Platform, look: Look, a: Accent) {
   const clear = aurora ? AURORA_GLASS[theme] : GLASS;
   const behind = aurora ? AURORA : [DESKTOP[theme]];
   const dark = theme === 'dark';
-  // The panes: nearly white, or a step up from a dark window, with a hint of its colour.
+  // The page: nearly white, or a step up from a dark window, with a hint of its colour.
   const content = dark ? mix(mix(bg, '#17171a', 0.35), '#ffffff', 0.035) : mix(bg, '#ffffff', 0.9);
   const raised = dark ? mix(content, '#ffffff', 0.07) : '#ffffff';
   // On glass, text has to read whatever is behind it.
   const over = (color: string, share: number) => (glass ? [color, ...behind.map((b) => mix(b, color, share))] : [color]);
   const fill = (color: string, share: number) => (glass ? rgba(rgbOf(color), share) : color);
-  const ground = [...over(bg, clear.win), ...over(content, clear.pane)];
+  const ground = [content, bg, ...over(raised, clear.pop)];
   const text = readable(dark ? '#f2f2f4' : '#1d1d1f', ground);
   const text2 = readable(dark ? '#a5a5ac' : '#6a6a70', ground);
-  const line = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.12 : 0.1);
-  const fieldLine = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.2 : 0.18);
+  const line = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.1 : 0.085);
+  const fieldLine = mix(content, dark ? '#ffffff' : '#000000', dark ? 0.18 : 0.16);
   const sideDark = isDark(side);
   return {
     font: mac ? "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif" : "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
@@ -122,79 +128,78 @@ export function tokens(platform: Platform, look: Look, a: Accent) {
     text2,
     divider: line,
     dashed: fieldLine,
-    codeBg: mix(content, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.045),
-    h1: '15px',
-    h1w: '700',
+    codeBg: mix(content, dark ? '#ffffff' : '#000000', dark ? 0.06 : 0.035),
 
-    winBg: bg,
     contentBg: content,
-    /** The same surfaces as drawn: see-through on glass. */
-    winFill: aurora ? `linear-gradient(${fill(bg, clear.win)}, ${fill(bg, clear.win)}), ${AURORA_PICTURE}` : fill(bg, clear.win),
-    paneFill: fill(content, clear.pane),
-    sideFill: fill(side, clear.side),
+    /** The frame as drawn: see-through on glass. */
+    winFill: aurora ? `linear-gradient(${fill(side, clear.win)}, ${fill(side, clear.win)}), ${AURORA_PICTURE}` : fill(side, clear.win),
     popFilter: glass ? 'blur(28px) saturate(180%)' : 'none',
     /** Around a pane: the page's, the sidebar, the log. */
-    paneBorder: glass ? `1px solid ${dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.75)'}` : `1px solid ${mix(bg, dark ? '#ffffff' : '#000000', dark ? 0.14 : 0.1)}`,
-    // Glass catches the light along its top edge.
-    paneShadow: `${dark ? '0 1px 3px rgba(0,0,0,0.35)' : '0 1px 3px rgba(0,0,0,0.07)'}${glass ? `, 0 6px 22px rgba(0,0,0,${dark ? 0.22 : 0.08}), inset 0 1px 0 rgba(255,255,255,${dark ? 0.12 : 0.8})` : ''}`,
-    paneRadius: '16px',
+    paneBorder: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
+    paneShadow: dark ? '0 1px 3px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.05)',
+    paneRadius: '12px',
 
     sideBg: side,
-    sideText: readable(sideDark ? '#f2f2f4' : '#1d1d1f', over(side, clear.side)),
-    sideText2: readable(sideDark ? '#a5a5ac' : '#6a6a70', over(side, clear.side)),
-    sideField: sideDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.055)',
-    navH: '28px',
-    navRadius: '8px',
+    sideText: readable(sideDark ? '#f2f2f4' : '#1d1d1f', over(side, clear.win)),
+    sideText2: readable(sideDark ? '#a5a5ac' : '#6a6a70', over(side, clear.win)),
+    sideField: sideDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.6)',
+    sideLine: sideDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)',
+    /** The open page's row and its icon. */
+    navOn: sideDark ? 'rgba(255,255,255,0.11)' : 'rgba(0,0,0,0.07)',
+    navIcon: readable(a.fill, over(side, clear.win), 3),
+    navH: '26px',
+    navRadius: '7px',
 
     accent: a.fill,
-    accentText: readable(dark ? mix(a.fill, '#ffffff', 0.35) : a.fill, over(content, clear.pane)),
+    accentText: readable(dark ? mix(a.fill, '#ffffff', 0.35) : a.fill, [content, ...over(raised, clear.pop)]),
     chipBg: rgba(a.rgb, dark ? 0.28 : 0.1),
     okColor: TONES.green[theme][1],
     danger: dark ? '#ff8f86' : '#b3261e',
     dangerFill: '#c4271e',
 
-    btnRadius: '14px',
-    fieldRadius: '8px',
-    searchRadius: '14px',
-    pillRadius: '7px',
-    rowRadius: '10px',
-    cardRadius: '12px',
-    avatarRadius: '6px',
+    btnRadius: '7px',
+    fieldRadius: '7px',
+    searchRadius: '7px',
+    pillRadius: '5px',
+    rowRadius: '8px',
+    cardRadius: '10px',
+    avatarRadius: '5px',
 
     btnBg: raised,
     btnBorder: `1px solid ${fieldLine}`,
     fieldBg: raised,
     fieldBorder: `1px solid ${fieldLine}`,
-    segTrack: dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+    /** Under a button: it sits a hair above the page. */
+    btnShadow: dark ? '0 1px 1px rgba(0,0,0,0.3)' : '0 1px 1px rgba(0,0,0,0.04)',
+    segTrack: dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)',
     segThumb: dark ? mix(content, '#ffffff', 0.24) : '#ffffff',
-    segShadow: '0 1px 2px rgba(0,0,0,0.18)',
+    segShadow: '0 0 0 0.5px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.1)',
     segPad: '2px',
-    segRadius: '15px',
-    segItemRadius: '13px',
+    segRadius: '7px',
+    segItemRadius: '5px',
 
     // Menus, popovers and the bars that float over a page.
     glassBg: fill(raised, clear.pop),
     glassBgStrong: fill(raised, clear.pop),
     glassBorder: `1px solid ${fieldLine}`,
     glassShadow: dark ? '0 10px 34px rgba(0,0,0,0.5)' : '0 10px 34px rgba(0,0,0,0.18)',
-    glassRadius: '16px',
-    popRadius: '18px',
+    glassRadius: '10px',
+    popRadius: '12px',
 
-    bannerRadius: '12px',
+    bannerRadius: '8px',
     bannerBg: dark ? '#332c1a' : '#fbf5e3',
     bannerBorder: `1px solid ${dark ? '#554827' : '#e6d6a8'}`,
     bannerIcon: dark ? '#e6c56a' : '#8a5f00',
 
     scrim: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.28)',
-    dlgRadius: '24px',
+    dlgRadius: '14px',
     dlgBg: raised,
     dlgBorder: `1px solid ${fieldLine}`,
     dlgShadow: '0 16px 48px rgba(0,0,0,0.28)',
     dlgFootBorder: `1px solid ${line}`,
-    dlgFootSticky: raised,
-    /** A list's header: rows scroll under a sticky one, so that stays solid, in the pane's average colour. */
-    headFill: glass ? 'transparent' : raised,
-    headBg: glass ? mix(aurora ? mix(mix(orange, blue, 0.5), mix(green, purple, 0.5), 0.5) : content, content, clear.pane) : raised,
+    dlgFootSticky: mix(raised, '#000000', dark ? 0.12 : 0.02),
+    /** A list's header. Rows scroll under it, so it's solid. */
+    headBg: mix(content, dark ? '#ffffff' : '#000000', dark ? 0.03 : 0.02),
     dlgBtnFlex: '0 0 auto',
   };
 }

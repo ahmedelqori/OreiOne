@@ -476,7 +476,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
                 </Note>
               ))}
               <div role="table" aria-label="Columns and fields" style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg }}>
-                <div role="row" style={{ ...GRID, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
+                <div role="row" style={{ ...GRID, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, fontWeight: 600, color: t.text2 }}>
                   <span role="columnheader">Column in the file</span>
                   <span role="columnheader">Example values</span>
                   <span role="columnheader">Goes to</span>
@@ -493,7 +493,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
                       <span role="cell" style={{ paddingTop: 6, fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>
                         {col}
                       </span>
-                      <span role="cell" title={examples.join('\n')} style={{ paddingTop: 7, fontSize: 12.5, color: examples.length ? t.text2 : t.dashed, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span role="cell" title={examples.join('\n')} style={{ paddingTop: 7, fontSize: 13, color: examples.length ? t.text2 : t.dashed, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {examples.length ? examples.join(', ') : 'Empty'}
                       </span>
                       <div role="cell" style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
@@ -687,8 +687,8 @@ function DropZone({ dragging, opening, native, onChoose }: { dragging: boolean; 
     >
       {opening && <Spinner size={16} />}
       <span style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <strong style={{ fontSize: 13.5 }}>{opening ? 'Reading the file…' : native ? 'Drop a CSV or Excel file here' : 'Choose a CSV or Excel file'}</strong>
-        <span style={{ fontSize: 12.5, color: t.text2 }}>The first row names the columns. Excel files can have several sheets.</span>
+        <strong style={{ fontSize: 13 }}>{opening ? 'Reading the file…' : native ? 'Drop a CSV or Excel file here' : 'Choose a CSV or Excel file'}</strong>
+        <span style={{ fontSize: 13, color: t.text2 }}>The first row names the columns. Excel files can have several sheets.</span>
       </span>
       <SecondaryButton onClick={onChoose} disabled={opening}>
         Choose file…
@@ -709,10 +709,10 @@ function FileCard({ file, opening, onSheet, onReload, reloadKey, onChoose, onFor
           {opening ? <Spinner size={15} /> : <Icon size={18} strokeWidth={2} />}
         </span>
         <span style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <strong title={file.path} style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <strong title={file.path} style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {file.name}
           </strong>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12.5, color: t.text2 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 13, color: t.text2 }}>
             {rowsText(file.rows)} · {file.columns.length} {file.columns.length === 1 ? 'column' : 'columns'}
             {file.sheets.length > 1 && file.sheet ? (
               <>
@@ -727,17 +727,17 @@ function FileCard({ file, opening, onSheet, onReload, reloadKey, onChoose, onFor
           </span>
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <SecondaryButton onClick={onPreview} style={{ height: 28, fontSize: 12.5 }} aria-pressed={preview}>
+          <SecondaryButton onClick={onPreview} style={{ height: 28, fontSize: 13 }} aria-pressed={preview}>
             {preview ? 'Hide rows' : 'Show rows'}
           </SecondaryButton>
-          <SecondaryButton onClick={onReload} disabled={opening} {...(reloadKey ? refreshProps(mac, 'Read the file again, after changing it', { what: 'Read the file again' }) : { title: 'Read the file again, after changing it' })} style={{ height: 28, fontSize: 12.5 }}>
+          <SecondaryButton onClick={onReload} disabled={opening} {...(reloadKey ? refreshProps(mac, 'Read the file again, after changing it', { what: 'Read the file again' }) : { title: 'Read the file again, after changing it' })} style={{ height: 28, fontSize: 13 }}>
             <RotateCw size={13} strokeWidth={2} aria-hidden />
             Read again
           </SecondaryButton>
-          <SecondaryButton onClick={onChoose} disabled={opening} style={{ height: 28, fontSize: 12.5 }}>
+          <SecondaryButton onClick={onChoose} disabled={opening} style={{ height: 28, fontSize: 13 }}>
             Choose another…
           </SecondaryButton>
-          <SecondaryButton onClick={onForget} disabled={opening} style={{ height: 28, fontSize: 12.5 }} title="Close the file">
+          <SecondaryButton onClick={onForget} disabled={opening} style={{ height: 28, fontSize: 13 }} title="Close the file">
             Close
           </SecondaryButton>
         </span>
@@ -778,12 +778,12 @@ function CheckSummary({ result, excel, onSave }: { result: CheckResult; excel: b
       </ul>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {result.problems.length > shown.length && (
-          <button type="button" className="od-act" onClick={() => setAll(true)} style={{ height: 28, padding: '0 8px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+          <button type="button" className="od-act" onClick={() => setAll(true)} style={{ height: 28, padding: '0 8px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.accentText, fontSize: 13 }}>
             Show all {result.problems.length} problems
           </button>
         )}
         {onSave && (
-          <SecondaryButton onClick={onSave} style={{ height: 28, fontSize: 12.5 }}>
+          <SecondaryButton onClick={onSave} style={{ height: 28, fontSize: 13 }}>
             Save the rows left out
           </SecondaryButton>
         )}
@@ -803,24 +803,24 @@ function Progress({ run, onStop, onRetry }: { run: Extract<Run, Load>; onStop: (
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {run.at !== 'lost' && <Spinner size={13} />}
         <span style={{ flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-          <strong style={{ fontSize: 13.5 }}>{title}</strong>
-          <span style={{ fontSize: 12.5, color: t.text2 }}>
+          <strong style={{ fontSize: 13 }}>{title}</strong>
+          <span style={{ fontSize: 13, color: t.text2 }}>
             {run.at === 'reading' ? 'Reading the results…' : run.at === 'stopping' ? 'Stopping…' : run.at === 'lost' ? `On ${run.org.name}` : job ? `${jobStateText(job)} On ${run.org.name}.` : `Sent to ${run.org.name}. Waiting for Salesforce…`}
           </span>
         </span>
         {run.at === 'running' && (
-          <SecondaryButton onClick={onStop} style={{ height: 28, fontSize: 12.5 }}>
+          <SecondaryButton onClick={onStop} style={{ height: 28, fontSize: 13 }}>
             Stop
           </SecondaryButton>
         )}
         {run.at === 'lost' && (
-          <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 12.5 }}>
+          <SecondaryButton onClick={onRetry} style={{ height: 28, fontSize: 13 }}>
             Check again
           </SecondaryButton>
         )}
       </div>
       <Meter value={run.total ? processed / run.total : 0} tone="accent" label="Records processed" />
-      <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
         {processed.toLocaleString()} of {run.total.toLocaleString()} processed{failed ? ` · ${failed.toLocaleString()} failed` : ''}
       </span>
       {run.at === 'lost' && <RunError error={run.error} org={run.org} />}
@@ -886,7 +886,7 @@ function Finished({
       )}
       {r && r.failures.rows.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {r.failures.total > r.failures.rows.length && <span style={{ fontSize: 12.5, color: t.text2 }}>The first {r.failures.rows.length.toLocaleString()} of {r.failures.total.toLocaleString()} failed rows. Save them to see all.</span>}
+          {r.failures.total > r.failures.rows.length && <span style={{ fontSize: 13, color: t.text2 }}>The first {r.failures.rows.length.toLocaleString()} of {r.failures.total.toLocaleString()} failed rows. Save them to see all.</span>}
           <div style={{ maxHeight: 320, overflow: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
             <DataTable columns={r.failures.columns} rows={r.failures.rows as Cell[][]} max={500} sort={sort} onSort={setSort} />
           </div>

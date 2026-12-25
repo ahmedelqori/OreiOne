@@ -57,6 +57,22 @@ export function matches(o: Org, f: FilterKey): boolean {
   return o.kind === f;
 }
 
+/** What most of these orgs' states come to, in a few words: the ones to look at first, or "All connected". */
+export function statusNote(states: StatusKey[]): string {
+  const n = (...keys: StatusKey[]) => states.filter((k) => keys.includes(k)).length;
+  const parts = [
+    [n('relogin'), 'to sign in'],
+    [n('expired'), 'expired'],
+    [n('down'), 'unreachable'],
+    [n('expiring'), 'expiring'],
+  ].filter(([count]) => count);
+  if (parts.length) return parts.slice(0, 2).map((p) => p.join(' ')).join(', ');
+  if (n('checking', 'signing')) return 'Checking…';
+  const ok = n('connected');
+  if (!states.length || ok === states.length) return 'All connected';
+  return ok ? `${ok} connected` : n('stale') ? `${n('stale')} unused lately` : 'Not checked';
+}
+
 /** Makes typed text into a valid sf alias: letters, digits, dot, dash, underscore. */
 export function slug(v: string | null | undefined): string {
   return (v ?? '').trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '').slice(0, 80);

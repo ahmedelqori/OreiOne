@@ -33,7 +33,7 @@ export function Backlog({ found, filtering, onSprint, onComplete }: { found: Tas
   const dragged = drag && taskById(b, drag.id);
 
   const row = (x: Task, epic = epicOf(b, x)) => (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, padding: '4px 10px', boxSizing: 'border-box', fontSize: 12.5 }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, padding: '4px 10px', boxSizing: 'border-box', fontSize: 13 }}>
       <KindMark kind={x.kind} />
       <span style={{ flex: '0 0 auto', minWidth: 62, color: t.text2 }}>{taskKey(b, x)}</span>
       <span style={{ ...cut, flex: '1 1 auto', fontSize: 13, color: isDone(b, x) ? t.text2 : t.text }}>{x.title}</span>
@@ -49,10 +49,10 @@ export function Backlog({ found, filtering, onSprint, onComplete }: { found: Tas
   const block = (id: number, title: string, mine: Task[], total: Task[], aside: ReactNode, buttons: ReactNode, empty: string) => {
     const here = drag?.drop?.zone === String(id) ? drag.drop : null;
     return (
-      <section key={id} data-zone={id} aria-label={title} style={{ flex: '0 0 auto', borderRadius: t.cardRadius, background: t.sideField, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2, padding: '0 8px 8px' }}>
+      <section key={id} data-zone={id} aria-label={title} style={{ flex: '0 0 auto', borderRadius: t.cardRadius, background: t.codeBg, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2, padding: '0 8px 8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 0 0 4px' }}>
-          <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</h2>
-          <span style={{ ...cut, flex: 1, fontSize: 12.5, color: t.text2 }}>
+          <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</h2>
+          <span style={{ ...cut, flex: 1, fontSize: 13, color: t.text2 }}>
             {filtering && mine.length !== total.length ? `${mine.length} of ${total.length}` : plural(total.length, 'task', 'tasks')}
             {sum(total) > 0 && `, ${plural(sum(total), 'point', 'points')}`}
             {aside}
@@ -70,7 +70,7 @@ export function Backlog({ found, filtering, onSprint, onComplete }: { found: Tas
           ))}
           {here && here.before === null && line}
           {mine.length > MAX_ROWS && <Hint>{(mine.length - MAX_ROWS).toLocaleString()} more. Search to see them.</Hint>}
-          {!mine.length && !here && <span style={{ padding: '2px 4px 6px', fontSize: 12.5, color: t.text2 }}>{total.length ? 'Nothing matches' : empty}</span>}
+          {!mine.length && !here && <span style={{ padding: '2px 4px 6px', fontSize: 13, color: t.text2 }}>{total.length ? 'Nothing matches' : empty}</span>}
         </div>
       </section>
     );
@@ -154,7 +154,7 @@ export function Epics({ onPick }: { onPick: (id: number) => void }) {
   return (
     <div style={scroll}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>An epic groups the stories, tasks and bugs of one bigger goal.</span>
+        <span style={{ flex: 1, fontSize: 13, color: t.text2 }}>An epic groups the stories, tasks and bugs of one bigger goal.</span>
         <SecondaryButton onClick={() => create({ kind: 'epic' })}>
           <Plus size={13} strokeWidth={2.2} aria-hidden />
           New epic
@@ -165,8 +165,8 @@ export function Epics({ onPick }: { onPick: (id: number) => void }) {
           {all.map(({ epic, tasks, done, points }, i) => (
             <div key={epic.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(120px, 240px) 170px auto', alignItems: 'center', gap: 14, minHeight: 54, padding: '6px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                <button type="button" onClick={() => open(epic.id)} style={{ ...cut, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13.5, fontWeight: 600, textAlign: 'left' }}>{epic.title}</button>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: t.text2 }}>
+                <button type="button" onClick={() => open(epic.id)} style={{ ...cut, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, fontWeight: 600, textAlign: 'left' }}>{epic.title}</button>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: t.text2 }}>
                   <KindMark kind="epic" size={12} />
                   {taskKey(b, epic)}
                   <DueMark due={epic.due} done={isDone(b, epic)} />
@@ -174,7 +174,7 @@ export function Epics({ onPick }: { onPick: (id: number) => void }) {
                 </span>
               </span>
               <Bar share={tasks ? done / tasks : 0} label={`${done} of ${tasks} done`} />
-              <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
                 {tasks ? `${done} of ${tasks} done` : 'No tasks yet'}
                 {points > 0 && `, ${plural(points, 'point', 'points')}`}
               </span>
@@ -229,7 +229,7 @@ export function List({ found }: { found: Task[] }) {
     <div style={{ ...scroll, gap: 8 }}>
       <Hint>{plural(rows.length, 'task', 'tasks')}{sum(rows) > 0 && `, ${plural(sum(rows), 'point', 'points')}`}</Hint>
       <div style={{ flex: '0 0 auto', overflowX: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr>
               {HEADS.map(([key, label]) => {
@@ -315,7 +315,7 @@ export function Branches() {
     <div style={{ ...scroll, gap: 10 }}>
       {git.error && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {git.error}</Note>}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{plural(rows.length, 'branch', 'branches')}</span>
+        <span style={{ flex: 1, fontSize: 13, color: t.text2 }}>{plural(rows.length, 'branch', 'branches')}</span>
         <SearchField value={find} onChange={setFind} placeholder="Find a branch or author" width={200} />
         <Select label="Show" value={show} onChange={setShow} plain options={[{ value: 'without', label: 'Without a task' }, { value: 'with', label: 'With a task' }, { value: 'all', label: 'Every branch' }]} />
       </div>
@@ -324,8 +324,8 @@ export function Branches() {
           {rows.slice(0, MAX_ROWS).map(({ x, tasks }, i) => (
             <div key={x.name} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, padding: '5px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span title={x.name} style={{ ...cut, fontFamily: t.mono, fontSize: 12.5, userSelect: 'text' }}>{x.name}</span>
-                <span title={x.subject} style={{ ...cut, fontSize: 11.5, color: t.text2 }}>{x.by}, {ago(x.at)}: {x.subject}</span>
+                <span title={x.name} style={{ ...cut, fontFamily: t.mono, fontSize: 13, userSelect: 'text' }}>{x.name}</span>
+                <span title={x.subject} style={{ ...cut, fontSize: 12, color: t.text2 }}>{x.by}, {ago(x.at)}: {x.subject}</span>
               </span>
               {tasks.map((y) => (
                 <SecondaryButton key={y.id} onClick={() => open(y.id)} title={y.title}>
@@ -370,7 +370,7 @@ export function Conflicts() {
     <div style={{ ...scroll, gap: 10 }}>
       {failed && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {failed}</Note>}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{plural(rows.length, 'component', 'components')} changed in more than one branch</span>
+        <span style={{ flex: 1, fontSize: 13, color: t.text2 }}>{plural(rows.length, 'component', 'components')} changed in more than one branch</span>
         <SearchField value={find} onChange={setFind} placeholder="Find a component, branch or author" width={240} />
       </div>
       {rows.length > 0 && (
@@ -450,7 +450,7 @@ export function Reports() {
             {closed.map((x) => {
               const [done, all] = of(x);
               return (
-                <div key={x.id} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 130px', alignItems: 'center', gap: 12, fontSize: 12.5 }}>
+                <div key={x.id} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 130px', alignItems: 'center', gap: 12, fontSize: 13 }}>
                   <span title={x.name} style={cut}>{x.name}</span>
                   <span style={{ width: `${(all / most) * 100}%` }}>
                     <Bar share={all ? done / all : 0} label={`${x.name}: ${one(done)} of ${one(all)} ${unit} done`} />
@@ -466,7 +466,7 @@ export function Reports() {
       </section>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 760 }}>
         <h2 style={h2}>Not done yet</h2>
-        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 22px', fontSize: 12.5, color: t.text2 }}>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 22px', fontSize: 13, color: t.text2 }}>
           {KINDS.filter((k) => k.value !== 'epic').map((k) => (
             <span key={k.value} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <KindMark kind={k.value} />
@@ -538,7 +538,7 @@ function BurndownChart({ d, name }: { d: Burndown; name: string }) {
         )}
       </div>
       <figcaption style={{ fontSize: 12, color: t.text2 }}>The line is the {d.unit} left at the end of each day. The dashed one is an even pace.</figcaption>
-      <details style={{ fontSize: 12.5 }}>
+      <details style={{ fontSize: 13 }}>
         <summary style={{ color: t.text2 }}>Show the numbers</summary>
         <table style={{ marginTop: 6, borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums' }}>
           <thead>

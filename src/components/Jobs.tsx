@@ -52,7 +52,7 @@ import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
 import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useCopy, useRemembered } from './Page';
 import { Badge, Meter, SearchField, Select, StatCard, Tabs, ago, limitTone, stamp } from './Panels';
-import { CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, SwitchTrack } from './ui';
+import { Skeleton, EmptyState, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, SwitchTrack } from './ui';
 
 /** While something runs or waits, the list is read again this often; otherwise once a minute. */
 const BUSY_MS = 15_000;
@@ -180,7 +180,7 @@ export function JobsView({ visible }: { visible: boolean }) {
         aria-checked={prefs.auto}
         onClick={() => savePrefs({ auto: !prefs.auto })}
         title="Read the jobs again every 15 seconds while some are running or waiting, and every minute otherwise, while this page is open"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 13 }}
       >
         <SwitchTrack on={prefs.auto} sw={switchStyle(prefs.auto)} />
         Auto refresh
@@ -211,7 +211,7 @@ export function JobsView({ visible }: { visible: boolean }) {
   return (
     <PageShell visible={visible} title="Jobs" org={active} right={right}>
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))', gap: 10 }}>
           <StatCard label="Running" value={data?.jobs ? stats.running.toLocaleString() : '–'} tone={stats.running ? 'green' : undefined} sub={data?.jobs ? stats.runningTypes || 'Nothing running now' : loadingText || ' '} />
           <StatCard
             label="Waiting"
@@ -262,7 +262,7 @@ export function JobsView({ visible }: { visible: boolean }) {
           <div style={{ flex: '0 1 420px', minWidth: 260, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
             {tab === 'apex' ? (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
                   <SearchField value={search} onChange={setSearch} placeholder="Search class, user or error" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={type} onChange={(v) => setType(v as JobType | 'all')} options={[{ value: 'all', label: 'All types' }, ...JOB_TYPES.map((k) => ({ value: k.key, label: k.label }))]} />
@@ -308,13 +308,13 @@ export function JobsView({ visible }: { visible: boolean }) {
                     checked={checked}
                     onPick={setPicked}
                     onCheck={toggle(setChecked)}
-                    empty={!data ? loadingText : !jobs.length ? 'No batch, queueable or future jobs ran in this org in the last 7 days.' : 'No jobs match these filters.'}
+                    empty={!data ? loadingText && <Skeleton rows={8} label={loadingText} /> : !jobs.length ? 'No batch, queueable or future jobs ran in this org in the last 7 days.' : 'No jobs match these filters.'}
                   />
                 )}
               </>
             ) : (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
                   <SearchField value={sSearch} onChange={setSSearch} placeholder="Search name, class or schedule" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={group} onChange={(v) => setGroup(v as ScheduledGroup | 'all')} options={[{ value: 'all', label: 'All types' }, ...SCHEDULED_GROUPS.map((g) => ({ value: g.key, label: g.label }))]} />
@@ -359,7 +359,7 @@ export function JobsView({ visible }: { visible: boolean }) {
                     checked={sChecked}
                     onPick={setSPicked}
                     onCheck={toggle(setSChecked)}
-                    empty={!data ? loadingText : !scheduled.length ? 'Nothing is scheduled in this org.' : 'No scheduled jobs match these filters.'}
+                    empty={!data ? loadingText && <Skeleton rows={8} label={loadingText} /> : !scheduled.length ? 'Nothing is scheduled in this org.' : 'No scheduled jobs match these filters.'}
                   />
                 )}
               </>
@@ -372,14 +372,11 @@ export function JobsView({ visible }: { visible: boolean }) {
             ) : tab === 'scheduled' && sched ? (
               <ScheduledDetail key={sched.id} row={sched} org={active} onUnschedule={() => setAsked({ kind: 'scheduled', ids: [sched.id] })} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
-                <strong style={{ fontSize: 14, color: t.text }}>{tab === 'apex' ? 'Pick a job to see how it went' : 'Pick a scheduled job to see when it runs'}</strong>
-                <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>
-                  {tab === 'apex'
-                    ? 'You’ll see its progress, its first error, who started it and how long it took. Running and waiting jobs can be aborted.'
-                    : 'You’ll see its schedule in plain words, its next and last run, and the Apex class it runs. Unschedule the ones you no longer need.'}
-                </span>
-              </div>
+              <EmptyState Icon={CalendarClock} title={tab === 'apex' ? 'Pick a job to see how it went' : 'Pick a scheduled job to see when it runs'}>
+                {tab === 'apex'
+                  ? 'You’ll see its progress, its first error, who started it and how long it took. Running and waiting jobs can be aborted.'
+                  : 'You’ll see its schedule in plain words, its next and last run, and the Apex class it runs. Unschedule the ones you no longer need.'}
+              </EmptyState>
             )}
           </div>
         </div>
@@ -414,15 +411,15 @@ export function JobsView({ visible }: { visible: boolean }) {
 function ListBar({ all, canCheck, onAll, allLabel, count, filtered, onClear, action, disabled, title, onAction }: { all: boolean; canCheck: boolean; onAll: () => void; allLabel: string; count: string; filtered: boolean; onClear: () => void; action: string; disabled: boolean; title?: string; onAction: () => void }) {
   const { t } = useUi();
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 13, color: t.text2 }}>
       <input type="checkbox" aria-label={allLabel} checked={all} disabled={!canCheck} onChange={onAll} style={{ margin: 0, accentColor: t.accent }} />
       <span style={{ flex: 1 }}>{count}</span>
       {filtered && (
-        <button type="button" className="od-act" onClick={onClear} style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+        <button type="button" className="od-act" onClick={onClear} style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13 }}>
           Clear filters
         </button>
       )}
-      <SecondaryButton danger onClick={onAction} disabled={disabled} title={title} style={{ height: 26, padding: '0 10px', fontSize: 12.5, opacity: disabled ? 0.55 : 1 }}>
+      <SecondaryButton danger onClick={onAction} disabled={disabled} title={title} style={{ height: 26, padding: '0 10px', fontSize: 13, opacity: disabled ? 0.55 : 1 }}>
         <Ban size={13} strokeWidth={2} aria-hidden />
         {action}
       </SecondaryButton>
@@ -473,7 +470,7 @@ export function useListKeys<R extends { id: string }>(rows: R[], picked: string 
   return { box, count, onKeyDown, onScroll };
 }
 
-function JobList({ rows, picked, checked, onPick, onCheck, empty }: { rows: JobRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
+function JobList({ rows, picked, checked, onPick, onCheck, empty }: { rows: JobRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: ReactNode }) {
   const { t, tone, selBg } = useUi();
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
   if (!rows.length) return <Placeholder>{empty || 'No jobs.'}</Placeholder>;
@@ -545,8 +542,8 @@ function Detail({ label, children, mono, title }: { label: string; children: Rea
   const { t } = useUi();
   return (
     <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <dt style={{ fontSize: 11.5, color: t.text2 }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 12.5, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }} title={title ?? (typeof children === 'string' ? children : undefined)}>
+      <dt style={{ fontSize: 12, color: t.text2 }}>{label}</dt>
+      <dd style={{ margin: 0, fontSize: 13, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }} title={title ?? (typeof children === 'string' ? children : undefined)}>
         {children}
       </dd>
     </div>
@@ -579,7 +576,7 @@ function Banner({ tone: key, children }: { tone: 'red' | 'amber'; children: Reac
   const { t, tone } = useUi();
   const [bg, fg] = tone(key);
   return (
-    <div role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: t.bannerRadius, background: bg, color: fg, fontSize: 12.5, lineHeight: 1.45 }}>
+    <div role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: t.bannerRadius, background: bg, color: fg, fontSize: 13, lineHeight: 1.45 }}>
       {key === 'red' ? <CircleX size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} /> : <TriangleAlert size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />}
       <span style={{ minWidth: 0, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{children}</span>
     </div>
@@ -618,7 +615,7 @@ function JobDetail({ job, org, askedAt, onAbort }: { job: JobRow; org: Org; aske
               Copy ID
             </ToolButton>
             {canAbort(job) && (
-              <SecondaryButton danger onClick={onAbort} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+              <SecondaryButton danger onClick={onAbort} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
                 <Ban size={13} strokeWidth={2} aria-hidden />
                 Abort
               </SecondaryButton>
@@ -632,11 +629,11 @@ function JobDetail({ job, org, askedAt, onAbort }: { job: JobRow; org: Org; aske
           You asked Salesforce to abort this job {ago(new Date(askedAt).toISOString())}. A running batch job stops after the batch it’s on. If it’s still running a minute from now, abort it again.
         </Banner>
       )}
-      {info.hint && <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>{info.hint}</p>}
+      {info.hint && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{info.hint}</p>}
 
       {batch && job.total > 0 && progress !== null && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12.5 }}>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13 }}>
             <strong style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{Math.round(progress * 100)}%</strong>
             <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
               {job.processed.toLocaleString()} of {job.total.toLocaleString()} batches{job.errors ? ` · ${job.errors.toLocaleString()} failed` : ''}
@@ -667,7 +664,7 @@ function JobDetail({ job, org, askedAt, onAbort }: { job: JobRow; org: Org; aske
       </dl>
 
       {(st === 'failed' || st === 'partial') && (
-        <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: t.text2 }}>
+        <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: t.text2 }}>
           If logging was on for {job.user}, its debug logs show what happened.
           <ToolButton Icon={ScrollText} onClick={() => act.showView('logs')}>
             Debug Logs
@@ -680,7 +677,7 @@ function JobDetail({ job, org, askedAt, onAbort }: { job: JobRow; org: Org; aske
 
 const KIND_ICONS: Record<string, LucideIcon> = { '3': LayoutDashboard, '4': ChartColumn, '6': Workflow, '7': Braces, '8': ChartColumn, '9': Braces, A: ChartColumn };
 
-function ScheduledList({ rows, picked, checked, onPick, onCheck, empty }: { rows: ScheduledRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
+function ScheduledList({ rows, picked, checked, onPick, onCheck, empty }: { rows: ScheduledRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: ReactNode }) {
   const { t, selBg } = useUi();
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
   if (!rows.length) return <Placeholder>{empty || 'Nothing scheduled.'}</Placeholder>;
@@ -768,14 +765,14 @@ function ScheduledDetail({ row, org, onUnschedule }: { row: ScheduledRow; org: O
             <ToolButton Icon={Copy} onClick={() => copy(row.id, 'the job ID')}>
               Copy ID
             </ToolButton>
-            <SecondaryButton danger onClick={onUnschedule} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+            <SecondaryButton danger onClick={onUnschedule} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
               <Ban size={13} strokeWidth={2} aria-hidden />
               Unschedule
             </SecondaryButton>
           </>
         }
       />
-      {st === 'error' ? <Banner tone="red">{info.hint}</Banner> : st === 'paused' || st === 'blocked' ? <Banner tone="amber">{info.hint}</Banner> : info.hint ? <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>{info.hint}</p> : null}
+      {st === 'error' ? <Banner tone="red">{info.hint}</Banner> : st === 'paused' || st === 'blocked' ? <Banner tone="amber">{info.hint}</Banner> : info.hint ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{info.hint}</p> : null}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
         <span aria-hidden style={{ display: 'inline-flex', color: t.accentText }}>
@@ -784,14 +781,14 @@ function ScheduledDetail({ row, org, onUnschedule }: { row: ScheduledRow; org: O
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <strong style={{ fontSize: 14 }}>{words ?? 'Custom schedule'}</strong>
           <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>
-            <code style={{ fontFamily: t.mono, fontSize: 11.5, userSelect: 'text', WebkitUserSelect: 'text' }}>{row.cron || '–'}</code>
+            <code style={{ fontFamily: t.mono, fontSize: 12, userSelect: 'text', WebkitUserSelect: 'text' }}>{row.cron || '–'}</code>
             {row.timeZone && ` · ${zoneNote(row.timeZone, '') ?? row.timeZone}`}
           </span>
         </span>
         <span style={{ flex: 1 }} />
         {row.next && (st === 'waiting' || st === 'running') && (
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, flex: '0 0 auto' }}>
-            <span style={{ fontSize: 11.5, color: t.text2 }}>Next run</span>
+            <span style={{ fontSize: 12, color: t.text2 }}>Next run</span>
             <strong style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>{until(row.next)}</strong>
           </span>
         )}
@@ -871,20 +868,20 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
   };
 
   const box = { maxHeight: 190, overflow: 'auto', padding: '2px 12px', borderRadius: t.cardRadius, background: t.fieldBg, border: t.fieldBorder } as const;
-  const idText = { fontFamily: t.mono, fontSize: 11.5, color: t.text2, flex: '0 0 auto' } as const;
+  const idText = { fontFamily: t.mono, fontSize: 12, color: t.text2, flex: '0 0 auto' } as const;
   const preview = items.slice(0, 5);
 
   if (report) {
     return (
       <Modal onClose={onClose} labelledBy="od-jobs-abort">
-        <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
             {report.aborted.length ? `${apex ? 'Aborted' : 'Unscheduled'} ${report.aborted.length.toLocaleString()} of ${n.toLocaleString()}` : `Couldn’t ${verb.toLowerCase()} ${n === 1 ? 'this job' : 'these jobs'}`}
           </h2>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{report.failed.length === 1 ? 'This one wasn’t' : `These ${report.failed.length.toLocaleString()} weren’t`} {apex ? 'aborted' : 'unscheduled'}:</p>
           <div style={box}>
             {report.failed.map((f, i) => (
-              <div key={f.id} style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '8px 0', borderBottom: i < report.failed.length - 1 ? `1px solid ${t.divider}` : 0, fontSize: 12.5 }}>
+              <div key={f.id} style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '8px 0', borderBottom: i < report.failed.length - 1 ? `1px solid ${t.divider}` : 0, fontSize: 13 }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <strong style={{ fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(f.id)}</strong>
                   <span style={idText}>{f.id}</span>
@@ -905,7 +902,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
 
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="od-jobs-abort" width={520}>
-      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="od-jobs-abort" style={{ margin: 0, fontSize: 18, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {verb} {what}
           {onProd ? ' in production?' : '?'}
@@ -928,7 +925,7 @@ function AbortDialog({ org, kind, items, onClose, onDone }: { org: Org; kind: Ta
               <span style={idText}>{it.id}</span>
             </div>
           ))}
-          {n > preview.length && <div style={{ padding: '7px 0', fontSize: 12.5, color: t.text2 }}>and {(n - preview.length).toLocaleString()} more</div>}
+          {n > preview.length && <div style={{ padding: '7px 0', fontSize: 13, color: t.text2 }}>and {(n - preview.length).toLocaleString()} more</div>}
         </div>
         {askProd ? (
           <Note>

@@ -49,9 +49,9 @@ import { useWidth } from './AnalyzerResults';
 import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, PageHead, PageTitle, Pane, useRemembered } from './Page';
 import { Badge, SearchField, Tabs, ago } from './Panels';
-import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
+import { Skeleton, CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
 /** How often running builds are checked, and how long a failed check waits at most. */
 const POLL_MS = 10_000;
@@ -352,7 +352,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   const wide = width >= 900;
 
   const header = (
-    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
+    <PageHead>
       <PageTitle
         title="Packages"
         sub={
@@ -367,7 +367,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
                 <span className="od-hubpick" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 3, minWidth: 0, maxWidth: 260, height: 22, padding: '0 5px', margin: '0 -5px', borderRadius: 6, color: t.text }}>
                   <strong style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hub.name}</strong>
                   <ChevronsUpDown size={12} strokeWidth={2.2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
-                  <select aria-label="Dev Hub" value={hub.username} onChange={(e) => pickHub(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 12.5 }}>
+                  <select aria-label="Dev Hub" value={hub.username} onChange={(e) => pickHub(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 13 }}>
                     {hubs.map((o) => (
                       <option key={o.username} value={o.username}>
                         {o.name}
@@ -414,7 +414,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
           )}
         </div>
       )}
-    </div>
+    </PageHead>
   );
 
   let body: ReactNode;
@@ -451,7 +451,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   } else {
     const listPane = (
       <div style={{ flex: wide ? '0 0 320px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+        <div style={{ padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search packages" width="100%" />
         </div>
         <div role="listbox" aria-label="Packages" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
@@ -460,10 +460,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
               <RunError error={error} org={hub} />
             </div>
           ) : !packages || packages.hub !== hubName ? (
-            <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
-              <Spinner size={12} />
-              Reading {hub.name}’s packages…
-            </span>
+            <Skeleton rows={8} label={`Reading ${hub.name}’s packages…`} />
           ) : !packages.list.length ? (
             <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
               No packages in {hub.name} yet.
@@ -525,8 +522,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
 
   return (
     <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
-      {header}
-      <Pane>{body}</Pane>
+      <Pane head={header}>{body}</Pane>
       {dialog?.kind === 'build' && hub && (
         <BuildDialog
           hub={hub}
@@ -615,7 +611,7 @@ function IdChip({ label, id }: { label: string; id: string | null }) {
   return (
     <button type="button" onClick={() => copy(id, `the ${label.toLowerCase()}`)} title={`Copy ${id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, padding: '0 8px', borderRadius: 6, border: `1px solid ${t.divider}`, background: t.fieldBg, color: t.text, fontSize: 12 }}>
       <span style={{ color: t.text2 }}>{label}</span>
-      <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{id}</span>
+      <span style={{ fontFamily: t.mono, fontSize: 12 }}>{id}</span>
       <Copy size={11} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />
     </button>
   );
@@ -676,11 +672,11 @@ function PackageDetail({
   // Builds show while versions are still being read, or couldn't be.
   const table = (withVersions: boolean) =>
     !withVersions && !live.length ? null : (
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
           <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
             {['Version', 'Status', 'Coverage', 'Built', ...(showId ? ['Version ID'] : []), ''].map((h, i) => (
-              <th key={i} scope="col" style={{ padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', paddingLeft: i === 0 ? 16 : 10 }}>
+              <th key={i} scope="col" style={{ padding: '7px 10px', borderBottom: `1px solid ${t.divider}`, textAlign: 'left', fontSize: 12, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', paddingLeft: i === 0 ? 16 : 10 }}>
                 {h}
               </th>
             ))}
@@ -708,7 +704,7 @@ function PackageDetail({
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{pkg.name}</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{pkg.name}</h2>
               <TypeBadge type={pkg.type} />
               {pkg.namespace && <Badge tone="slate">{pkg.namespace}</Badge>}
               {pkg.orgDependent && (
@@ -757,7 +753,7 @@ function PackageDetail({
           ]}
         />
         {running.length > 0 && show === 'released' && (
-          <button type="button" onClick={() => onShow('beta')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
+          <button type="button" onClick={() => onShow('beta')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13 }}>
             <Spinner size={11} />
             {running.length === 1 ? 'A version is building' : `${running.length} versions are building`}
           </button>
@@ -779,7 +775,7 @@ function PackageDetail({
         ) : !versions ? (
           <>
             {table(false)}
-            <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
+            <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 13, color: t.text2 }}>
               <Spinner size={12} />
               Reading versions and their code coverage…
             </span>
@@ -980,7 +976,7 @@ function VersionRow({ v, active, showId, orgDependent, validating, onPromote, on
       </td>
       {showId && (
         <td style={cell}>
-          <button type="button" onClick={() => copy(v.versionId, `${v.version ?? 'the version'}’s ID`)} title="Copy" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.text, fontFamily: t.mono, fontSize: 11.5 }}>
+          <button type="button" onClick={() => copy(v.versionId, `${v.version ?? 'the version'}’s ID`)} title="Copy" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.text, fontFamily: t.mono, fontSize: 12 }}>
             {v.versionId}
             <Copy size={11} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />
           </button>
@@ -1082,7 +1078,7 @@ function ProjectField({ project, opening, error, onOpen, recent }: { project: Pr
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 600 }}>Project</span>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>Project</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: t.fieldRadius, border: t.fieldBorder, background: t.fieldBg }}>
         {opening ? <Spinner size={14} /> : <FolderOpen size={16} strokeWidth={1.8} aria-hidden style={{ color: t.accentText, flex: '0 0 auto' }} />}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -1092,7 +1088,7 @@ function ProjectField({ project, opening, error, onOpen, recent }: { project: Pr
         {recent.filter((r) => r !== project?.path).length > 0 && (
           <MenuButton iconOnly Icon={Ellipsis} label="Recent projects" items={recent.filter((r) => r !== project?.path).map((r) => ({ label: `${folderName(r)}  ·  ${tilde(r, home)}`, onPick: () => onOpen(r) }))} />
         )}
-        <SecondaryButton onClick={choose} style={{ height: 28, padding: '0 10px', fontSize: 12.5 }}>
+        <SecondaryButton onClick={choose} style={{ height: 28, padding: '0 10px', fontSize: 13 }}>
           Choose…
         </SecondaryButton>
       </div>
@@ -1105,7 +1101,7 @@ function Labeled({ id, label, hint, children }: { id: string; label: string; hin
   const { t } = useUi();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-      <label htmlFor={id} style={{ fontSize: 12.5, fontWeight: 600 }}>
+      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
         {label}
       </label>
       {children}
@@ -1119,10 +1115,10 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -1215,7 +1211,7 @@ function BuildDialog({ hub, pkg, prefs, savePrefs, onClose, onStarted }: { hub: 
         )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           <Labeled id="od-b-num" label="Version number" hint="NEXT picks the next build number">
-            <input id="od-b-num" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="1.0.0.NEXT" spellCheck={false} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }} />
+            <input id="od-b-num" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="1.0.0.NEXT" spellCheck={false} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }} />
           </Labeled>
           <Labeled id="od-b-name" label="Version name">
             <input id="od-b-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Spring" style={fieldStyle(t)} />
@@ -1226,7 +1222,7 @@ function BuildDialog({ hub, pkg, prefs, savePrefs, onClose, onStarted }: { hub: 
         </Labeled>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>Installation key</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Installation key</span>
           <Tabs
             label="Installation key"
             value={useKey ? 'key' : 'none'}
@@ -1394,12 +1390,12 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
           {run.status === 'SUCCESS' ? <ShieldCheck size={34} strokeWidth={1.7} style={{ color: tone('green')[1] }} /> : run.status === 'ERROR' ? <TriangleAlert size={34} strokeWidth={1.7} style={{ color: tone('red')[1] }} /> : <Spinner size={28} width={3} />}
           <strong style={{ fontSize: 15 }}>{run.status === 'SUCCESS' ? `Installed in ${org?.name}` : run.status === 'ERROR' ? 'The install failed' : `Installing in ${org?.name}…`}</strong>
           {!installDone(run) && (
-            <span style={{ fontSize: 12.5, color: t.text2 }}>
+            <span style={{ fontSize: 13, color: t.text2 }}>
               {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')} · Salesforce installs it in the background; you can close this.
             </span>
           )}
           {run.errors.length > 0 && (
-            <ul style={{ alignSelf: 'stretch', margin: 0, paddingLeft: 18, textAlign: 'left', fontSize: 12.5, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' }}>
+            <ul style={{ alignSelf: 'stretch', margin: 0, paddingLeft: 18, textAlign: 'left', fontSize: 13, lineHeight: 1.45, userSelect: 'text', WebkitUserSelect: 'text' }}>
               {run.errors.map((e, i) => (
                 <li key={i}>{e}</li>
               ))}
@@ -1410,7 +1406,7 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 24px' }}>
           {!v && (
             <Labeled id="od-i-id" label="Package version ID" hint="From the developer or the AppExchange listing: 15 or 18 characters, starting with 04t.">
-              <input id="od-i-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="04t…" spellCheck={false} autoComplete="off" style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }} />
+              <input id="od-i-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="04t…" spellCheck={false} autoComplete="off" style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }} />
             </Labeled>
           )}
           {(!v || v.passwordProtected) && (
@@ -1419,13 +1415,13 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
             </Labeled>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600 }}>Who gets access</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>Who gets access</span>
             <Tabs label="Who gets access" value={security} onChange={setSecurity} items={[{ key: 'AdminsOnly', label: 'Admins only' }, { key: 'AllUsers', label: 'All users' }]} style={{ alignSelf: 'flex-start' }} />
             <span style={{ fontSize: 12, color: t.text2 }}>{security === 'AdminsOnly' ? 'Only System Administrators can use it at first. Give others access with permission sets.' : 'Every profile gets access to the package’s components.'}</span>
           </div>
           {unlocked && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>When upgrading, components removed from the package</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>When upgrading, components removed from the package</span>
               <Tabs
                 label="Removed components"
                 value={upgrade}
@@ -1441,7 +1437,7 @@ function InstallDialog({ org, pkg, v, onClose }: { org: Org | null; pkg: Package
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600 }}>Compile Apex</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>Compile Apex</span>
             <Tabs label="Compile Apex" value={compile} onChange={setCompile} items={[{ key: 'all', label: 'All Apex in the org' }, { key: 'package', label: 'Only the package’s' }]} style={{ alignSelf: 'flex-start' }} />
           </div>
           {s.settings.showCommands && org && idOk && <CmdLine>{line}</CmdLine>}
@@ -1517,7 +1513,7 @@ function CreateDialog({ hub, prefs, savePrefs, onClose, onCreated }: { hub: Org;
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 24px' }}>
         <ProjectField project={project} opening={opening} error={projectError} onOpen={open} recent={prefs.recent} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>Type</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Type</span>
           <Tabs label="Package type" value={kind} onChange={setKind} items={[{ key: 'Unlocked', label: 'Unlocked' }, { key: 'Managed', label: 'Managed' }]} style={{ alignSelf: 'flex-start' }} />
           <span style={{ fontSize: 12, lineHeight: 1.45, color: t.text2 }}>{kind === 'Unlocked' ? 'For your own orgs: admins can see and change what it installs. Most teams start here.' : `For AppExchange partners: the code is hidden and upgrades are protected. Uses the project’s namespace${ns ? ` (${ns})` : ', so set one in sfdx-project.json first'}. This can’t be changed later.`}</span>
         </div>
@@ -1527,7 +1523,7 @@ function CreateDialog({ hub, prefs, savePrefs, onClose, onCreated }: { hub: Org;
           </Labeled>
           <Labeled id="od-c-path" label="Folder" hint={free.length ? 'From the project’s package folders' : 'A folder inside the project'}>
             {free.length ? (
-              <select id="od-c-path" value={path} onChange={(e) => setPath(e.target.value)} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }}>
+              <select id="od-c-path" value={path} onChange={(e) => setPath(e.target.value)} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }}>
                 {free.map((d) => (
                   <option key={d.path} value={d.path}>
                     {d.path}
@@ -1535,7 +1531,7 @@ function CreateDialog({ hub, prefs, savePrefs, onClose, onCreated }: { hub: Org;
                 ))}
               </select>
             ) : (
-              <input id="od-c-path" value={path} onChange={(e) => setPath(e.target.value)} placeholder="force-app" spellCheck={false} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }} />
+              <input id="od-c-path" value={path} onChange={(e) => setPath(e.target.value)} placeholder="force-app" spellCheck={false} style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }} />
             )}
           </Labeled>
         </div>

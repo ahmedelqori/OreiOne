@@ -46,7 +46,7 @@ import { useLinkedProject, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { EngineOptionsDialog, RulesDialog } from './AnalyzerDialogs';
 import { ResultsPanel, useWidth, type Finished, type LeftOut } from './AnalyzerResults';
-import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
+import { ErrorAlert, RunButton, PageHead, PageTitle, Pane, useRemembered } from './Page';
 import { Badge, Tabs } from './Panels';
 import { IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
@@ -292,7 +292,7 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   // ---------------------------------------------------------------------------
 
   const header = (
-    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
+    <PageHead>
       <PageTitle
         title="Code Analyzer"
         sub={
@@ -317,14 +317,14 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
           <RunButton running={running} onRun={start} onStop={stop} disabled={!!problem} label="Scan" title={problem ?? undefined} />
         </div>
       )}
-    </div>
+    </PageHead>
   );
 
   let body: ReactNode;
   if (!tools) {
     body = toolsError ? (
       <Centered>
-        <ErrorAlert action={<SecondaryButton onClick={checkTools} style={{ height: 28, margin: '-4px -4px -4px 0', fontSize: 12.5 }}>Try again</SecondaryButton>}>Couldn’t check for Code Analyzer: {errorText(toolsError)}</ErrorAlert>
+        <ErrorAlert action={<SecondaryButton onClick={checkTools} style={{ height: 28, margin: '-4px -4px -4px 0', fontSize: 13 }}>Try again</SecondaryButton>}>Couldn’t check for Code Analyzer: {errorText(toolsError)}</ErrorAlert>
       </Centered>
     ) : (
       <Centered>
@@ -412,8 +412,7 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
 
   return (
     <div ref={pageRef} style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
-      {header}
-      <Pane>{body}</Pane>
+      <Pane head={header}>{body}</Pane>
       {dragging && <DropOverlay />}
       {optionsFor && (
         <EngineOptionsDialog
@@ -514,7 +513,7 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
           {onCancel && (
             <div style={{ alignSelf: 'stretch', display: 'flex' }}>
-              <SecondaryButton onClick={onCancel} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+              <SecondaryButton onClick={onCancel} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
                 Cancel
               </SecondaryButton>
             </div>
@@ -528,7 +527,7 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
             {picking || opening ? <Spinner size={13} color="#ffffff" /> : <FolderOpen size={15} strokeWidth={2} aria-hidden />}
             {opening ? 'Opening…' : 'Choose folder…'}
           </PrimaryButton>
-          <span style={{ fontSize: 12.5, color: t.text2 }}>or drop the project folder here</span>
+          <span style={{ fontSize: 13, color: t.text2 }}>or drop the project folder here</span>
         </div>
 
         <form
@@ -538,11 +537,11 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
           }}
           style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
         >
-          <label htmlFor="od-an-path" style={{ fontSize: 12.5, fontWeight: 600 }}>
+          <label htmlFor="od-an-path" style={{ fontSize: 13, fontWeight: 600 }}>
             Or paste its path
           </label>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input id="od-an-path" value={path} onChange={(e) => setPath(e.target.value)} placeholder={mac ? '/Users/you/Projects/my-app' : 'C:\\Users\\you\\Projects\\my-app'} spellCheck={false} autoComplete="off" style={{ ...fieldStyle(t), flex: 1, fontFamily: t.mono, fontSize: 12.5 }} />
+            <input id="od-an-path" value={path} onChange={(e) => setPath(e.target.value)} placeholder={mac ? '/Users/you/Projects/my-app' : 'C:\\Users\\you\\Projects\\my-app'} spellCheck={false} autoComplete="off" style={{ ...fieldStyle(t), flex: 1, fontFamily: t.mono, fontSize: 13 }} />
             <SecondaryButton type="submit" disabled={!path.trim() || !!opening}>
               Open
             </SecondaryButton>
@@ -553,7 +552,7 @@ function ProjectPicker({ recent, home, opening, error, onOpen, onForget, onCance
 
         {recent.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: t.text2 }}>
+            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: t.text2 }}>
               <History size={13} strokeWidth={2} aria-hidden />
               Recent projects
             </h3>
@@ -628,7 +627,7 @@ function ChipToggle({ on, onClick, children, title, dot }: { on: boolean; onClic
         border: `1px solid ${on ? t.accent : t.divider}`,
         background: on ? selBg : t.fieldBg,
         color: on ? t.accentText : t.text,
-        fontSize: 12.5,
+        fontSize: 13,
         fontWeight: on ? 600 : 500,
         whiteSpace: 'nowrap',
       }}
@@ -691,7 +690,7 @@ function SetupPanel({
         first
         title="Project"
         action={
-          <SecondaryButton onClick={onChange} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
+          <SecondaryButton onClick={onChange} style={{ height: 26, padding: '0 10px', fontSize: 13 }}>
             Change…
           </SecondaryButton>
         }
@@ -701,7 +700,7 @@ function SetupPanel({
             <FileCode2 size={19} strokeWidth={1.8} />
           </span>
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <strong style={{ fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.name}</strong>
+            <strong style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.name}</strong>
             <span title={project.path} style={{ fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {tilde(project.path, home)}
             </span>
@@ -795,7 +794,7 @@ function SetupPanel({
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <SecondaryButton onClick={onRules} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+          <SecondaryButton onClick={onRules} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
             <SlidersHorizontal size={13} strokeWidth={2} aria-hidden />
             Choose rules…
           </SecondaryButton>
@@ -878,7 +877,7 @@ function EngineRow({ e, on, onToggle, missing, versionText, changed, onOptions, 
             </Badge>
           )}
           {e.needs && !missing && versionText && (
-            <span title={e.needs === 'org' ? 'Runs in the active connection' : undefined} style={{ fontSize: 11.5, color: t.text2 }}>
+            <span title={e.needs === 'org' ? 'Runs in the active connection' : undefined} style={{ fontSize: 12, color: t.text2 }}>
               {e.needs === 'org' ? `Uses ${versionText}` : versionText}
             </span>
           )}
@@ -914,7 +913,7 @@ function ReportRow({ kind, label, hint, on, onToggle }: { kind: ReportKind; labe
   return (
     <label htmlFor={id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 6 }}>
       <input id={id} type="checkbox" checked={on} onChange={onToggle} style={{ flex: '0 0 auto', margin: 0, width: 15, height: 15, accentColor: t.accent }} />
-      <span style={{ flex: '0 0 44px', fontSize: 12.5, fontWeight: 600 }}>{label}</span>
+      <span style={{ flex: '0 0 44px', fontSize: 13, fontWeight: 600 }}>{label}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: t.text2 }}>{hint}</span>
     </label>
   );

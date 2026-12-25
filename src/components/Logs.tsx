@@ -3,7 +3,7 @@
 // category filters, download and delete, and trace flags on users, Apex classes
 // and triggers.
 
-import { Braces, CircleAlert, CircleCheck, Copy, Download, Radio, RefreshCw, Square, Trash2, TriangleAlert, Zap } from 'lucide-react';
+import { ScrollText, Braces, CircleAlert, CircleCheck, Copy, Download, Radio, RefreshCw, Square, Trash2, TriangleAlert, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { parseLog, type LogEntry } from '../lib/apex';
 import {
@@ -56,7 +56,7 @@ import { Field, Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
 import { NoConnection, PageShell, Placeholder, RunError, ShowSaved, ToolButton, useCopy, useRemembered } from './Page';
 import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, limitTone, stamp } from './Panels';
-import { IconButton, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, fieldStyle } from './ui';
+import { Skeleton, EmptyState, IconButton, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, fieldStyle } from './ui';
 
 const LIST_LIMIT = 500;
 const SHOW_ENTRIES = 5000;
@@ -227,7 +227,7 @@ export function LogsView({ visible }: { visible: boolean }) {
         aria-checked={prefs.auto}
         onClick={() => savePrefs({ auto: !prefs.auto })}
         title="Check for new logs every 20 seconds while this page is open"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 6px', border: 0, background: 'transparent', color: t.text, fontSize: 13 }}
       >
         <SwitchTrack on={prefs.auto} sw={switchStyle(prefs.auto)} />
         Auto refresh
@@ -263,7 +263,7 @@ export function LogsView({ visible }: { visible: boolean }) {
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
           {/* The list */}
           <div style={{ flex: '0 1 400px', minWidth: 300, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
               <SearchField value={search} onChange={setSearch} placeholder="Search operation, user or error" width="100%" />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                 <Select label="User" value={user} onChange={setUser} options={[{ value: 'all', label: 'All users' }, ...users.map(([id, name]) => ({ value: id, label: name }))]} />
@@ -282,7 +282,7 @@ export function LogsView({ visible }: { visible: boolean }) {
                 />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto', height: 34, padding: '0 8px 0 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 13, color: t.text2 }}>
               <input
                 type="checkbox"
                 aria-label="Select all shown logs"
@@ -303,12 +303,12 @@ export function LogsView({ visible }: { visible: boolean }) {
                     setStatus('all');
                     savePrefs({ since: 'all' });
                   }}
-                  style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5 }}
+                  style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13 }}
                 >
                   Clear filters
                 </button>
               )}
-              <SecondaryButton danger onClick={() => setToDelete(checkedShown.length ? checkedShown : shown.map((l) => l.id))} disabled={!shown.length} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
+              <SecondaryButton danger onClick={() => setToDelete(checkedShown.length ? checkedShown : shown.map((l) => l.id))} disabled={!shown.length} style={{ height: 26, padding: '0 10px', fontSize: 13 }}>
                 <Trash2 size={13} strokeWidth={2} aria-hidden />
                 {checkedShown.length ? 'Delete' : filtered ? 'Delete shown' : 'Delete all'}
               </SecondaryButton>
@@ -326,7 +326,7 @@ export function LogsView({ visible }: { visible: boolean }) {
                   return n;
                 })
               }
-              empty={!data ? (loading ? 'Loading debug logs…' : '') : !logs.length ? 'No debug logs in this org yet. Turn on logging for a user, then do what you want to check.' : 'No logs match these filters.'}
+              empty={!data ? (loading ? <Skeleton rows={8} label="Loading debug logs…" /> : '') : !logs.length ? 'No debug logs in this org yet. Turn on logging for a user, then do what you want to check.' : 'No logs match these filters.'}
             />
           </div>
 
@@ -335,10 +335,9 @@ export function LogsView({ visible }: { visible: boolean }) {
             {row ? (
               <LogDetail key={row.id} row={row} body={body && body.id === row.id ? body : null} org={active} tab={prefs.tab} setTab={(tab) => savePrefs({ tab })} cats={prefs.cats} setCats={(cats) => savePrefs({ cats })} onDelete={() => setToDelete([row.id])} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
-                <strong style={{ fontSize: 14, color: t.text }}>Pick a log to see what happened</strong>
-                <span style={{ maxWidth: 360, fontSize: 12.5, lineHeight: 1.5 }}>You’ll get its queries, DML, limits and errors at a glance, and the full log with filters for debug lines, SOQL, DML and more.</span>
-              </div>
+              <EmptyState Icon={ScrollText} title="Pick a log to see what happened">
+                You’ll get its queries, DML, limits and errors at a glance, and the full log with filters for debug lines, SOQL, DML and more.
+              </EmptyState>
             )}
           </div>
         </div>
@@ -382,14 +381,14 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {!logging && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 13, color: t.text2 }}>
           <Radio size={15} strokeWidth={2} aria-hidden />
           <span style={{ flex: 1 }}>
             {flags.length
               ? 'Logging is off for everyone, so the class and trigger flags below don’t save logs yet. Turn it on for a user too.'
               : 'Logging is off. Salesforce saves debug logs only for the users you turn it on for, for up to 24 hours at a time.'}
           </span>
-          <button type="button" className="od-act" onClick={onStart} style={{ height: 26, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
+          <button type="button" className="od-act" onClick={onStart} style={{ height: 26, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
             Turn on
           </button>
         </div>
@@ -400,7 +399,7 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
             const code = !makesLogs(f.kind);
             const color = code && !logging ? idle : dot;
             return (
-              <div key={f.id} title={code ? 'Changes how much detail logs record inside this code. It doesn’t save logs by itself.' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '6px 6px 6px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 12.5 }}>
+              <div key={f.id} title={code ? 'Changes how much detail logs record inside this code. It doesn’t save logs by itself.' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '6px 6px 6px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 13 }}>
                 {code ? (
                   f.kind === 'trigger' ? <Zap size={13} strokeWidth={2.2} color={color} aria-hidden style={{ flex: '0 0 auto' }} /> : <Braces size={13} strokeWidth={2.2} color={color} aria-hidden style={{ flex: '0 0 auto' }} />
                 ) : (
@@ -417,10 +416,10 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
                   </span>
                 </span>
                 <span style={{ display: 'flex', gap: 2 }}>
-                  <button type="button" className="od-act" onClick={() => onExtend(f)} title="Change how long or what it records" style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
+                  <button type="button" className="od-act" onClick={() => onExtend(f)} title="Change how long or what it records" style={{ height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
                     Change
                   </button>
-                  <button type="button" className="od-act" onClick={() => onStop(f)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.text, fontSize: 12.5 }}>
+                  <button type="button" className="od-act" onClick={() => onStop(f)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.text, fontSize: 13 }}>
                     <Square size={10} strokeWidth={2.4} fill="currentColor" aria-hidden />
                     Stop
                   </button>
@@ -434,7 +433,7 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
   );
 }
 
-function LogList({ logs, selected, checked, onSelect, onCheck, empty }: { logs: LogRow[]; selected: string | null; checked: Set<string>; onSelect: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
+function LogList({ logs, selected, checked, onSelect, onCheck, empty }: { logs: LogRow[]; selected: string | null; checked: Set<string>; onSelect: (id: string) => void; onCheck: (id: string) => void; empty: ReactNode }) {
   const { t, tone, selBg } = useUi();
   const box = useRef<HTMLDivElement | null>(null);
   const [visibleCount, setVisibleCount] = useState(150);
@@ -506,8 +505,8 @@ function Detail({ label, children, mono }: { label: string; children: ReactNode;
   const { t } = useUi();
   return (
     <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <dt style={{ fontSize: 11.5, color: t.text2 }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 12.5, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }} title={typeof children === 'string' ? children : undefined}>
+      <dt style={{ fontSize: 12, color: t.text2 }}>{label}</dt>
+      <dd style={{ margin: 0, fontSize: 13, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }} title={typeof children === 'string' ? children : undefined}>
         {children}
       </dd>
     </div>
@@ -572,7 +571,7 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
           </IconButton>
         </div>
         {bad && (
-          <div role="note" style={{ padding: '7px 10px', borderRadius: t.bannerRadius, background: badBg, color: badFg, fontSize: 12.5, lineHeight: 1.45, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>
+          <div role="note" style={{ padding: '7px 10px', borderRadius: t.bannerRadius, background: badBg, color: badFg, fontSize: 13, lineHeight: 1.45, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>
             {row.status}
           </div>
         )}
@@ -590,7 +589,7 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
         </dl>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
         <Tabs
           label="Show"
           value={tab}
@@ -619,7 +618,7 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
 
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
         {!body || body.state === 'loading' ? (
-          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 16, fontSize: 12.5, color: t.text2 }}>
+          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 16, fontSize: 13, color: t.text2 }}>
             <Spinner size={12} />
             Reading the log from {org.name}…
           </span>
@@ -653,10 +652,10 @@ function Chip({ on, onClick, label, count, danger }: { on: boolean; onClick: () 
       aria-pressed={on}
       onClick={onClick}
       className={on ? undefined : 'od-act'}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: 4, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 500 }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: 4, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 13, fontWeight: on ? 600 : 500 }}
     >
       {label}
-      <span style={{ fontSize: 11.5, color: danger && count ? red : on ? t.accentText : t.text2, fontWeight: danger && count ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{count.toLocaleString()}</span>
+      <span style={{ fontSize: 12, color: danger && count ? red : on ? t.accentText : t.text2, fontWeight: danger && count ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{count.toLocaleString()}</span>
     </button>
   );
 }
@@ -675,13 +674,13 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: 14 }}>
       {x.exceptions.map((e) => (
-        <div key={e.n} role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 10px 9px 12px', borderRadius: t.bannerRadius, background: badBg, color: badFg, fontSize: 12.5, lineHeight: 1.45 }}>
+        <div key={e.n} role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 10px 9px 12px', borderRadius: t.bannerRadius, background: badBg, color: badFg, fontSize: 13, lineHeight: 1.45 }}>
           <CircleAlert size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 2 }} />
           <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>
             <strong>{e.fatal ? 'Stopped with ' : 'Threw '}</strong>
             {e.text.split('\n')[0]}
             {e.line !== null && <span style={{ opacity: 0.85 }}> · line {e.line}</span>}
-            {e.text.includes('\n') && <span style={{ display: 'block', marginTop: 3, fontFamily: t.mono, fontSize: 11.5, whiteSpace: 'pre-wrap' }}>{e.text.split('\n').slice(1).join('\n').trim()}</span>}
+            {e.text.includes('\n') && <span style={{ display: 'block', marginTop: 3, fontFamily: t.mono, fontSize: 12, whiteSpace: 'pre-wrap' }}>{e.text.split('\n').slice(1).join('\n').trim()}</span>}
           </span>
           <button type="button" onClick={() => onShow(e.n)} style={{ flex: '0 0 auto', height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'rgba(127,127,127,0.16)', color: 'inherit', fontSize: 12, fontWeight: 600 }}>
             Show in log
@@ -689,7 +688,7 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
         </div>
       ))}
       {loops.map((q) => (
-        <div key={q.text} role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 12.5, lineHeight: 1.45 }}>
+        <div key={q.text} role="note" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
           <TriangleAlert size={15} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 2 }} />
           <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <strong>
@@ -714,7 +713,7 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '10px 18px' }}>
             {limits.map((l) => (
               <div key={`${l.namespace}|${l.name}`} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ display: 'flex', gap: 8, fontSize: 12.5 }}>
+                <span style={{ display: 'flex', gap: 8, fontSize: 13 }}>
                   <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={l.namespace === '(default)' ? l.name : `${l.name} (${l.namespace})`}>
                     {l.name.replace(/^Number of /, '').replace(/^Maximum /, '').replace(/^./, (c) => c.toUpperCase())}
                   </span>
@@ -752,7 +751,7 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
         <Section title="DML">
           <div style={box(t)}>
             {x.dmlOps.map((d, i) => (
-              <div key={d.text} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 12.5 }}>
+              <div key={d.text} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', borderTop: i ? `1px solid ${t.divider}` : 0, fontSize: 13 }}>
                 <Badge tone="slate">×{d.count}</Badge>
                 <span style={{ flex: 1 }}>{d.text}</span>
                 <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
@@ -769,7 +768,7 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {x.units.slice(0, 8).map((u) => (
               <div key={u.n} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ display: 'flex', gap: 10, fontSize: 12.5 }}>
+                <span style={{ display: 'flex', gap: 10, fontSize: 13 }}>
                   <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={u.name}>
                     {u.name}
                   </span>
@@ -818,7 +817,7 @@ function DeleteDialog({ org, ids, onClose, onDeleted }: { org: Org; ids: string[
   };
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="od-logs-del">
-      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="od-logs-del" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
           {one ? 'Delete this debug log?' : `Delete ${ids.length.toLocaleString()} debug logs?`}
         </h2>
@@ -906,7 +905,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
 
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="od-logging-title" width={600}>
-      <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <h2 id="od-logging-title" style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
             Turn on debug logs
@@ -915,7 +914,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span id="od-logging-kind" style={{ fontSize: 12.5, fontWeight: 600 }}>
+          <span id="od-logging-kind" style={{ fontSize: 13, fontWeight: 600 }}>
             Trace
           </span>
           <div role="radiogroup" aria-labelledby="od-logging-kind" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack, alignSelf: 'flex-start' }}>
@@ -929,7 +928,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
                   setKind(k.key);
                   setProblem(null);
                 }}
-                style={{ height: 28, padding: '0 11px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(kind === k.key) }}
+                style={{ height: 28, padding: '0 11px', border: 0, borderRadius: t.segItemRadius, fontSize: 13, ...seg(kind === k.key) }}
               >
                 {k.label}
               </button>
@@ -942,7 +941,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         ) : kind === 'class' || kind === 'trigger' ? (
           <CodePicker key={kind} org={org} kind={kind} flags={flags} pick={pick} onPick={choose} onProblem={setProblem} />
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '7px 10px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '7px 10px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, fontSize: 13, color: t.text2 }}>
             {special === null ? (
               <>
                 <Spinner size={12} />
@@ -965,12 +964,12 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span id="od-logging-time" style={{ fontSize: 12.5, fontWeight: 600 }}>
+          <span id="od-logging-time" style={{ fontSize: 13, fontWeight: 600 }}>
             For how long
           </span>
           <div role="radiogroup" aria-labelledby="od-logging-time" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack, alignSelf: 'flex-start' }}>
             {DURATIONS.map((d) => (
-              <button key={d.minutes} type="button" role="radio" aria-checked={minutes === d.minutes} onClick={() => setMinutes(d.minutes)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(minutes === d.minutes) }}>
+              <button key={d.minutes} type="button" role="radio" aria-checked={minutes === d.minutes} onClick={() => setMinutes(d.minutes)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: t.segItemRadius, fontSize: 13, ...seg(minutes === d.minutes) }}>
                 {d.label}
               </button>
             ))}
@@ -978,7 +977,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span id="od-logging-level" style={{ fontSize: 12.5, fontWeight: 600 }}>
+          <span id="od-logging-level" style={{ fontSize: 13, fontWeight: 600 }}>
             What to record
           </span>
           <div role="radiogroup" aria-labelledby="od-logging-level" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
@@ -987,7 +986,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
               return (
                 <button key={l.key} type="button" role="radio" aria-checked={level === l.key} onClick={() => setLevel(l.key)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '10px 11px', borderRadius: t.cardRadius, border: c.border, background: c.background, color: t.text, textAlign: 'left' }}>
                   <strong style={{ fontSize: 13 }}>{l.label}</strong>
-                  <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{l.hint}</span>
+                  <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{l.hint}</span>
                 </button>
               );
             })}
@@ -995,7 +994,7 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
         </div>
 
         {existing && pick && (
-          <p style={{ margin: 0, fontSize: 12.5, color: t.text2 }}>
+          <p style={{ margin: 0, fontSize: 13, color: t.text2 }}>
             {traceTitle({ kind, name: pick.name })} already has a trace flag ({leftText(minutesLeft(existing))}). This replaces it.
           </p>
         )}
@@ -1016,17 +1015,17 @@ function LoggingDialog({ org, flags, preset, onClose, onStarted }: { org: Org; f
 }
 
 /** A scrolling list of radio rows for picking a user, class or trigger. */
-function PickRows({ label, rows, pick, onPick, loading, empty }: { label: string; rows: { id: string; name: string; sub: string; lead: ReactNode; badges: ReactNode }[]; pick: Picked | null; onPick: (p: Picked) => void; loading: string | null; empty: string }) {
+function PickRows({ label, rows, pick, onPick, loading, empty }: { label: string; rows: { id: string; name: string; sub: string; lead: ReactNode; badges: ReactNode }[]; pick: Picked | null; onPick: (p: Picked) => void; loading: string | null; empty: ReactNode }) {
   const { t, choice, selBg } = useUi();
   return (
     <div role="radiogroup" aria-label={label} style={{ height: 196, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
       {loading ? (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 12, fontSize: 12.5, color: t.text2 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 12, fontSize: 13, color: t.text2 }}>
           <Spinner size={12} />
           {loading}
         </span>
       ) : !rows.length ? (
-        <span style={{ display: 'block', padding: 12, fontSize: 12.5, color: t.text2 }}>{empty}</span>
+        <span style={{ display: 'block', padding: 12, fontSize: 13, color: t.text2 }}>{empty}</span>
       ) : (
         rows.map((r, i) => {
           const on = r.id === pick?.id;

@@ -249,7 +249,7 @@ export function Card({ x }: { x: Task }) {
   const parent = x.kind === 'subtask' ? b.tasks.find((y) => y.id === x.parent) : undefined;
   const kids = b.tasks.filter((y) => y.kind === 'subtask' && y.parent === x.id);
   const waits = done ? [] : blockersOf(b, x.id);
-  const small = { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 11.5, color: t.text2 } as const;
+  const small = { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 12, color: t.text2 } as const;
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: '9px 10px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
       {parent && <span style={{ ...small, ...cut, display: 'block' }}>{taskKey(b, parent)} {parent.title}</span>}

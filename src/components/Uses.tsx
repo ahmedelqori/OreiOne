@@ -1,7 +1,7 @@
 // The Where Used page: find a field, class or another component of the active
 // org, and see everything that uses it. It only reads (src/lib/uses.ts).
 
-import { Copy, ExternalLink } from 'lucide-react';
+import { Waypoints, Copy, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Answer } from '../lib/loyalty';
 import { plural } from '../lib/orgs';
@@ -11,10 +11,10 @@ import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
 import { Loading } from './OrgInfoParts';
-import { NoConnection, PageShell, Placeholder, RunError, ToolButton, useCopy } from './Page';
+import { NoConnection, PageShell, RunError, ToolButton, useCopy } from './Page';
 import { Badge, SearchField, Section } from './Panels';
 import { cut } from './TaskParts';
-import { IconButton } from './ui';
+import { EmptyState, IconButton } from './ui';
 
 export function UsesView({ visible }: { visible: boolean }) {
   const { s } = useStore();
@@ -94,8 +94,8 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
                   const on = picked?.id === x.id;
                   return (
                     <button key={x.id} type="button" className="od-act" aria-pressed={on} onClick={() => setPicked(x)} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '6px 8px', border: 0, borderRadius: 8, background: on ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
-                      <span title={x.name} style={{ ...cut, maxWidth: '100%', fontFamily: t.mono, fontSize: 12.5 }}>{x.name}</span>
-                      <span style={{ fontSize: 11.5, color: t.text2 }}>{thingLabel(x.type)}</span>
+                      <span title={x.name} style={{ ...cut, maxWidth: '100%', fontFamily: t.mono, fontSize: 13 }}>{x.name}</span>
+                      <span style={{ fontSize: 12, color: t.text2 }}>{thingLabel(x.type)}</span>
                     </button>
                   );
                 })}
@@ -104,7 +104,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
             </>
           )}
         </div>
-        <div style={pane}>{picked ? <UsedBy key={picked.id} x={picked} org={org} /> : <Placeholder>Pick a component to see every flow, class, page layout and report that uses it, before you change or delete it.</Placeholder>}</div>
+        <div style={pane}>{picked ? <UsedBy key={picked.id} x={picked} org={org} /> : <EmptyState Icon={Waypoints} title="Pick a component to see what uses it">Every flow, class, page layout and report, before you change or delete it.</EmptyState>}</div>
       </div>
     </PageShell>
   );
@@ -156,7 +156,7 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 title={x.name} style={{ ...cut, margin: 0, fontFamily: t.mono, fontSize: 15, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{x.name}</h2>
-          <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{main ? `Used in ${plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
+          <span role="status" style={{ fontSize: 13, color: t.text2 }}>{main ? `Used in ${plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
         </div>
         {n > 0 && <ToolButton Icon={Copy} onClick={() => copy(usesText(groups), plural(n, 'name', 'names'))} title="Copy the list, ready to paste in a spreadsheet">Copy list</ToolButton>}
       </div>

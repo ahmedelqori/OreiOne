@@ -1,7 +1,7 @@
 // Pieces shared by the pages that run something on the active connection:
 // Query, GraphQL and Anonymous Apex.
 
-import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, FolderOpen, Play, Search, Square, TriangleAlert, X, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Cloud, ExternalLink, FolderOpen, Play, Search, Square, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { dropSpot } from '../lib/menu';
@@ -11,10 +11,11 @@ import { filterRows, markParts, searchTerms } from '../lib/table-search';
 import { startsSearch } from '../lib/type-to-search';
 import { rgba } from '../theme/tokens';
 import { errorText, isSfError, type Org } from '../lib/types';
+import { envOf } from '../lib/org-look';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { GAP, SidebarToggle } from './Sidebar';
-import { EnvTag, PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
+import { GAP } from './Sidebar';
+import { EmptyState, EnvTag, PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
 
 /** Errors that a fresh browser sign-in fixes. */
 export function needsSignIn(e: unknown): boolean {
@@ -50,47 +51,52 @@ export function useRemembered<T>(key: string, load: (raw: unknown) => T): [T, (p
 }
 
 /**
- * The page's title in the toolbar, with the org it runs on under it. Without the
- * sidebar it also makes room for the window buttons and shows the button that brings it back.
+ * The page's title in its header, with the org it runs on beside it.
  */
 export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode; org?: Org | null }) {
   const { s } = useStore();
-  const { t, mac, tone } = useUi();
-  const folded = s.settings.sidebarCollapsed;
+  const { t, tone } = useUi();
+  // A production org always says so, whatever environment it was given.
+  const alsoProd = org?.kind === 'prod' && envOf(org, s.settings.orgLooks) !== 'prod';
   return (
-    <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, minHeight: 36, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: folded && mac ? s.buttons.right - 6 : 0 }}>
-      {folded && <SidebarToggle />}
-      <div data-tauri-drag-region style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <h1 data-tauri-drag-region style={{ margin: 0, fontSize: t.h1, lineHeight: '19px', fontWeight: Number(t.h1w), whiteSpace: 'nowrap' }}>
-          {title}
-        </h1>
-        {(org || sub) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 16, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>
-            {org && (
-              <>
-                {org.name}
-                {org.kind !== 'prod' && <EnvTag org={org} />}
-                {org.kind === 'prod' && <strong style={{ padding: '0 6px', borderRadius: t.pillRadius, background: tone('red')[0], color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
-              </>
-            )}
-            {org && sub && <span aria-hidden>·</span>}
-            {sub}
-          </div>
-        )}
-      </div>
+    <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, minHeight: 28, display: 'flex', alignItems: 'center', gap: 10 }}>
+      <h1 data-tauri-drag-region style={{ margin: 0, fontSize: 15, lineHeight: '20px', fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
+        {title}
+      </h1>
+      {(org || sub) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, minHeight: 20, paddingLeft: 10, borderLeft: `1px solid ${t.divider}`, fontSize: 13, color: t.text2, whiteSpace: 'nowrap' }}>
+          {org && (
+            <>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{org.name}</span>
+              <EnvTag org={org} />
+              {alsoProd && <strong style={{ padding: '0 6px', borderRadius: t.pillRadius, background: tone('red')[0], color: tone('red')[1], fontSize: 12, fontWeight: 600 }}>Production</strong>}
+            </>
+          )}
+          {org && sub && <span aria-hidden>·</span>}
+          {typeof sub === 'string' ? <span title={sub} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span> : sub}
+        </div>
+      )}
     </div>
   );
 }
 
-/** The toolbar's padding: its middle is level with the window buttons. */
-export const HEADER_PAD = '4px 14px 8px 8px';
-
-/** The rounded pane a page's content sits in, under its toolbar. */
-export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: number }) {
+/** The top of a page: its title, and what you can do on it. */
+export function PageHead({ children, className }: { children: ReactNode; className?: string }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: `0 ${GAP + inset}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill, overflow: 'hidden' }}>
-      {/* A line at the very top of the content would double the pane's own edge. */}
+    <div data-tauri-drag-region className={className} style={{ flex: '0 0 auto', display: 'flex', flexWrap: className ? 'nowrap' : 'wrap', alignItems: 'center', gap: '8px 10px', boxSizing: 'border-box', minHeight: 48, padding: '9px 12px 9px 18px', borderBottom: `1px solid ${t.divider}` }}>
+      {children}
+    </div>
+  );
+}
+
+/** The sheet a page is on, with its header at the top. */
+export function Pane({ head, children, inset = 0 }: { head?: ReactNode; children: ReactNode; inset?: number }) {
+  const { t } = useUi();
+  return (
+    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: `${GAP}px ${GAP + inset}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.contentBg, overflow: 'hidden' }}>
+      {head}
+      {/* A line at the very top of the content would double the header's. */}
       <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', marginTop: -1 }}>{children}</div>
     </div>
   );
@@ -100,13 +106,19 @@ export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: num
 export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot }: { visible: boolean; title: string; org?: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
-      <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-        <PageTitle title={title} org={org} sub={org === null ? 'No active connection' : sub} />
-        {org !== null && right}
-      </div>
       {/* The panel sits beside the pane, not in it: the pane is already narrower to make room. */}
       <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <Pane inset={inset}>{children}</Pane>
+        <Pane
+          inset={inset}
+          head={
+            <PageHead>
+              <PageTitle title={title} org={org} sub={org === null ? 'No active connection' : sub} />
+              {org !== null && right}
+            </PageHead>
+          }
+        >
+          {children}
+        </Pane>
         {side}
       </div>
       {foot}
@@ -117,26 +129,29 @@ export function PageShell({ visible, title, org, right, children, side, inset = 
 /** Shown when there is no active connection to run on. */
 export function NoConnection({ what }: { what: string }) {
   const { s, act } = useStore();
-  const { t } = useUi();
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
-      <strong style={{ fontSize: 16 }}>{s.orgs.length ? `Choose a connection to ${what}` : `Add a connection to ${what}`}</strong>
-      <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>Everything here runs on the active connection. You can change it at any time at the top of the sidebar.</span>
-      {s.orgs.length ? (
-        <PrimaryButton onClick={() => act.set({ pop: 'picker' })} aria-haspopup="dialog">
-          Choose connection
-        </PrimaryButton>
-      ) : (
-        <PrimaryButton
-          onClick={() => {
-            act.showView('connections');
-            act.openAdd();
-          }}
-        >
-          Add connection
-        </PrimaryButton>
-      )}
-    </div>
+    <EmptyState
+      Icon={Cloud}
+      title={s.orgs.length ? `Choose a connection to ${what}` : `Add a connection to ${what}`}
+      action={
+        s.orgs.length ? (
+          <PrimaryButton onClick={() => act.set({ pop: 'picker' })} aria-haspopup="dialog">
+            Choose connection
+          </PrimaryButton>
+        ) : (
+          <PrimaryButton
+            onClick={() => {
+              act.showView('connections');
+              act.openAdd();
+            }}
+          >
+            Add connection
+          </PrimaryButton>
+        )
+      }
+    >
+      Everything here runs on the active connection. You can change it at any time at the top of the sidebar.
+    </EmptyState>
   );
 }
 
@@ -193,7 +208,7 @@ export function SignInAgain({ org }: { org: Org }) {
   const { s, act } = useStore();
   const signing = s.signing.includes(org.username);
   return (
-    <SecondaryButton onClick={() => act.relogin([org.username])} disabled={signing} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 12.5, fontWeight: 600 }}>
+    <SecondaryButton onClick={() => act.relogin([org.username])} disabled={signing} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 13, fontWeight: 600 }}>
       {signing && <Spinner size={12} />}
       {signing ? 'Waiting for the browser…' : `Sign in to ${org.name} again`}
     </SecondaryButton>
@@ -203,7 +218,7 @@ export function SignInAgain({ org }: { org: Org }) {
 /** An sf error, with a sign-in button when signing in again would fix it. */
 export function RunError({ error, org, onRetry }: { error: unknown; org: Org; onRetry?: () => void }) {
   const retry = onRetry && (
-    <SecondaryButton onClick={onRetry} style={{ height: 26, fontSize: 12.5 }}>
+    <SecondaryButton onClick={onRetry} style={{ height: 26, fontSize: 13 }}>
       Try again
     </SecondaryButton>
   );
@@ -218,7 +233,7 @@ export function Placeholder({ children }: { children: ReactNode }) {
 /** A small button for result toolbars: Copy, Save and so on. */
 export function ToolButton({ Icon, children, onClick, disabled, title }: { Icon: LucideIcon; children: ReactNode; onClick: () => void; disabled?: boolean; title?: string }) {
   return (
-    <SecondaryButton onClick={onClick} disabled={disabled} title={title} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 12.5 }}>
+    <SecondaryButton onClick={onClick} disabled={disabled} title={title} style={{ height: 28, padding: '0 12px 0 10px', fontSize: 13 }}>
       <Icon size={13} strokeWidth={2} aria-hidden />
       {children}
     </SecondaryButton>
@@ -303,7 +318,7 @@ export function MenuButton({ Icon, label, items, groups, iconOnly }: { Icon: Luc
         }}
         aria-label={iconOnly ? label : undefined}
         title={iconOnly ? label : undefined}
-        style={iconOnly ? { width: 28, height: 28, padding: 0 } : { height: 28, padding: '0 8px 0 10px', fontSize: 12.5 }}
+        style={iconOnly ? { width: 28, height: 28, padding: 0 } : { height: 28, padding: '0 8px 0 10px', fontSize: 13 }}
       >
         {iconOnly ? (
           <Icon size={16} strokeWidth={2.2} aria-hidden />
@@ -359,7 +374,7 @@ export function MenuButton({ Icon, label, items, groups, iconOnly }: { Icon: Luc
               if (!g.label) return <span key={gi} style={{ display: 'contents' }}>{list}</span>;
               return (
                 <div key={gi} role="group" aria-label={g.label} style={gi ? { marginTop: 4, paddingTop: 4, borderTop: `1px solid ${t.divider}` } : undefined}>
-                  <div aria-hidden style={{ padding: '5px 10px 3px', fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                  <div aria-hidden style={{ padding: '5px 10px 3px', fontSize: 12, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                     {g.label}
                   </div>
                   {list}
@@ -379,7 +394,7 @@ export function ShowSaved() {
   const { t, mac } = useUi();
   if (!native) return null;
   return (
-    <button type="button" className="od-act" onClick={() => act.revealSaved()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 500 }}>
+    <button type="button" className="od-act" onClick={() => act.revealSaved()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 500 }}>
       <FolderOpen size={14} strokeWidth={2} aria-hidden />
       {mac ? 'Show in Finder' : 'Show in folder'}
     </button>
@@ -485,7 +500,7 @@ export function ResultSearch({ value, onChange, rows, inputRef, width = 200 }: {
             change('');
           } else e.currentTarget.blur();
         }}
-        style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }}
+        style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }}
       />
       {text ? (
         <button
@@ -573,7 +588,7 @@ export function NoMatches({ search, what, onClear }: { search: string; what: str
       <span style={{ maxWidth: 420, overflowWrap: 'anywhere' }}>
         No {what} match “{search.trim()}”.
       </span>
-      <SecondaryButton onClick={onClear} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
+      <SecondaryButton onClick={onClear} style={{ height: 28, padding: '0 12px', fontSize: 13 }}>
         Clear search
       </SecondaryButton>
     </div>
@@ -652,7 +667,7 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
       }
     : undefined;
   return (
-    <table style={{ borderCollapse: 'separate', borderSpacing: 0, minWidth: '100%', fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
+    <table style={{ borderCollapse: 'separate', borderSpacing: 0, minWidth: '100%', fontSize: 13, userSelect: 'text', WebkitUserSelect: 'text' }}>
       <thead>
         <tr>
           {pick && (
@@ -669,7 +684,7 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
               />
             </th>
           )}
-          <th scope="col" style={{ ...th, width: 1, padding: '6px 10px', color: t.text2, fontSize: 11.5 }}>
+          <th scope="col" style={{ ...th, width: 1, padding: '6px 10px', color: t.text2, fontSize: 12 }}>
             <span style={srOnly}>Row</span>
           </th>
           {columns.map((c, i) => {
@@ -714,7 +729,7 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
                   )}
                 </td>
               )}
-              <td style={{ ...td, padding: '5px 10px', color: t.text2, fontSize: 11.5, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{ri + 1}</td>
+              <td style={{ ...td, padding: '5px 10px', color: t.text2, fontSize: 12, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{ri + 1}</td>
               {r.map((v, ci) => {
                 const text = cellText(v);
                 return (

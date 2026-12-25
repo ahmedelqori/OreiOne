@@ -80,7 +80,7 @@ export function LastCommand() {
   const iconBtn = { flex: '0 0 auto', width: 20, height: 20, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 5, background: 'transparent', color: t.text2 } as const;
   const toggle = whole ? 'Show on one line' : 'Show the whole command';
   return (
-    <div ref={bar} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '0 14px 8px 8px', fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>
+    <div ref={bar} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '0 14px 8px 4px', fontSize: 12, color: t.sideText2, whiteSpace: 'nowrap' }}>
       <span aria-hidden style={{ ...line, display: 'inline-flex', alignItems: 'center', height: 20 }}>
         <SquareTerminal size={14} strokeWidth={2} />
       </span>
@@ -239,7 +239,7 @@ export function Toast() {
             act.set({ toast: null });
             run?.();
           }}
-          style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 12.5, whiteSpace: 'nowrap' }}
+          style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 13, whiteSpace: 'nowrap' }}
         >
           {s.toast.action.label}
         </SecondaryButton>
@@ -392,7 +392,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
               ),
             )}
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <StatusDot status={o.status} size={6} />
             <EnvTag org={o} />
             {KINDS[o.kind].label} · {o.statusLabel}
@@ -494,7 +494,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
             g.rows.map((r, j) => row(r, j))
           ) : (
             <div key={g.title} role="group" aria-labelledby={`od-pick-g-${k}`} style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <div id={`od-pick-g-${k}`} role="presentation" style={{ padding: k ? '10px 8px 4px' : '0 8px 4px', fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
+              <div id={`od-pick-g-${k}`} role="presentation" style={{ padding: k ? '10px 8px 4px' : '0 8px 4px', fontSize: 12, fontWeight: 600, color: t.text2 }}>
                 {g.title}
               </div>
               {g.rows.map((r, j) => row(r, (k ? groups[0].rows.length : 0) + j, !j))}
@@ -502,7 +502,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
           ),
         )}
         {!shown.length && (
-          <div style={{ padding: '18px 12px', textAlign: 'left', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere' }}>
+          <div style={{ padding: '18px 12px', textAlign: 'left', fontSize: 13, color: t.text2, overflowWrap: 'anywhere' }}>
             {s.orgs.length ? `No connections match “${typedText}”.` : 'No connections yet.'}
           </div>
         )}
@@ -554,7 +554,7 @@ export function UpdatesPopover() {
               <button
                 type="button"
                 onClick={r.act}
-                style={{ flex: '0 0 auto', height: 28, padding: '0 14px', border: 0, borderRadius: t.btnRadius, background: t.accent, color: '#ffffff', fontSize: 12.5, fontWeight: 600 }}
+                style={{ flex: '0 0 auto', height: 28, padding: '0 14px', border: 0, borderRadius: t.btnRadius, background: t.accent, color: '#ffffff', fontSize: 13, fontWeight: 600 }}
               >
                 {r.btn}
               </button>
@@ -570,7 +570,7 @@ export function UpdatesPopover() {
             </div>
           )}
           {showCmds && r.cmd && (
-            <code style={{ padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere' }}>{r.cmd}</code>
+            <code style={{ padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{r.cmd}</code>
           )}
         </div>
       ))}
@@ -595,10 +595,10 @@ function CodeColors() {
       <pre
         aria-hidden
         className="od-hl"
-        style={{ margin: 0, padding: '8px 10px', borderRadius: t.fieldRadius, border: `1px solid ${t.divider}`, background: pal.bg ?? t.fieldBg, color: pal.fg ?? t.text, fontFamily: t.mono, fontSize: 11.5, lineHeight: 1.5, whiteSpace: 'pre', overflow: 'hidden', ...(codeVars(pal) as CSSProperties) }}
+        style={{ margin: 0, padding: '8px 10px', borderRadius: t.fieldRadius, border: `1px solid ${t.divider}`, background: pal.bg ?? t.fieldBg, color: pal.fg ?? t.text, fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, whiteSpace: 'pre', overflow: 'hidden', ...(codeVars(pal) as CSSProperties) }}
         dangerouslySetInnerHTML={{ __html: highlightHtml(CODE_SAMPLE, 'apex') }}
       />
-      <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>For Query, Anonymous Apex, GraphQL and Apex files.</span>
+      <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>For Query, Anonymous Apex, GraphQL and Apex files.</span>
     </SettingGroup>
   );
 }
@@ -654,11 +654,11 @@ function Backgrounds() {
           return (
             <button key={p.key} type="button" onClick={() => act.updateSettings({ palette: p.key })} aria-pressed={on} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12, fontWeight: on ? 600 : 400 }}>
               {/* A tiny window in these colours. */}
-              <span aria-hidden style={{ width: '100%', height: 58, boxSizing: 'border-box', display: 'flex', gap: 4, padding: 5, borderRadius: 10, background: p.key === 'aurora' ? AURORA_PICTURE : p.bg, boxShadow: `0 0 0 ${on ? 3 : 1}px ${on ? t.accent : t.dashed}` }}>
-                <span style={{ flex: '0 0 30%', borderRadius: 5, background: p.key === 'aurora' ? 'rgba(255,255,255,0.6)' : p.side, padding: 4, boxSizing: 'border-box' }}>
+              <span aria-hidden style={{ width: '100%', height: 54, boxSizing: 'border-box', display: 'flex', gap: 4, padding: 5, borderRadius: t.fieldRadius, background: p.key === 'aurora' ? AURORA_PICTURE : p.side, boxShadow: `0 0 0 ${on ? 3 : 1}px ${on ? t.accent : t.dashed}` }}>
+                <span style={{ flex: '0 0 30%', borderRadius: 3, padding: '3px 2px', boxSizing: 'border-box' }}>
                   <span style={{ display: 'block', height: 5, borderRadius: 2, background: accent }} />
                 </span>
-                <span style={{ flex: 1, borderRadius: 5, background: 'rgba(255,255,255,0.35)' }} />
+                <span style={{ flex: 1, borderRadius: 4, background: p.key === 'aurora' && theme === 'light' ? '#ffffff' : p.bg }} />
               </span>
               {p.name}
             </button>
@@ -667,9 +667,9 @@ function Backgrounds() {
       </div>
       {palette === 'custom' && (
         <>
-          <ColorWell label="Window" value={customBackground} onPick={(customBackground) => act.updateSettings({ customBackground })} />
-          <ColorWell label="Sidebar" value={customSidebar} onPick={(customSidebar) => act.updateSettings({ customSidebar })} />
-          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>Text turns light or dark by itself, so it stays readable on any color.</span>
+          <ColorWell label="Page" value={customBackground} onPick={(customBackground) => act.updateSettings({ customBackground })} />
+          <ColorWell label="Frame and sidebar" value={customSidebar} onPick={(customSidebar) => act.updateSettings({ customSidebar })} />
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>Text turns light or dark by itself, so it stays readable on any color.</span>
         </>
       )}
     </SettingGroup>
@@ -721,14 +721,14 @@ function PageShortcuts() {
           );
         })}
       </div>
-      <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{custom ? 'Picking a page that has a shortcut swaps the two.' : 'They follow the sidebar’s order until you pick a page.'} The number keypad works too.</span>
+      <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{custom ? 'Picking a page that has a shortcut swaps the two.' : 'They follow the sidebar’s order until you pick a page.'} The number keypad works too.</span>
       <SecondaryButton
         disabled={!custom}
         onClick={() => {
           before.current = null;
           act.updateSettings({ pageShortcuts: [] });
         }}
-        style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px', fontSize: 12.5 }}
+        style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px', fontSize: 13 }}
       >
         Use the sidebar’s order
       </SecondaryButton>
@@ -769,7 +769,7 @@ export function SettingsPopover() {
     { key: 'dark', label: 'Dark' },
   ] as const;
   const segGroup: CSSProperties = { alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack };
-  const segItem: CSSProperties = { height: 28, padding: '0 10px', border: 0, borderRadius: t.segItemRadius, fontSize: 12.5 };
+  const segItem: CSSProperties = { height: 28, padding: '0 10px', border: 0, borderRadius: t.segItemRadius, fontSize: 13 };
   const panels: Record<SettingsTab, ReactNode> = {
     general: (
       <>
@@ -847,7 +847,7 @@ export function SettingsPopover() {
             })}
           </div>
           <ColorWell label={s.settings.accent === 'custom' ? 'Custom (in use)' : 'Custom'} value={s.settings.customAccent} onPick={(customAccent) => act.updateSettings({ accent: 'custom', customAccent })} />
-          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>A light color is darkened a little, so white text reads on it.</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>A light color is darkened a little, so white text reads on it.</span>
         </SettingGroup>
         <CodeColors />
         <SettingGroup title="App icon">
@@ -869,7 +869,7 @@ export function SettingsPopover() {
               );
             })}
           </div>
-          <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while mdivo-sf is open.' : 'Shows in the taskbar while mdivo-sf is open.'}</span>
+          <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{mac ? 'Shows in the Dock while mdivo-sf is open.' : 'Shows in the taskbar while mdivo-sf is open.'}</span>
         </SettingGroup>
       </>
     ),
@@ -888,11 +888,11 @@ export function SettingsPopover() {
         </SettingGroup>
         <SettingGroup title="Salesforce CLI">
           {s.cli?.path ? (
-            <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>
+            <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>
               mdivo-sf uses sf {s.cli.version ? `${s.cli.version} ` : ''}at <span style={{ fontFamily: t.mono, fontSize: 12, color: t.text, userSelect: 'text', WebkitUserSelect: 'text' }}>{s.cli.path}</span>
             </span>
           ) : (
-            <span style={{ fontSize: 12.5, color: t.text2 }}>mdivo-sf hasn’t found the Salesforce CLI.</span>
+            <span style={{ fontSize: 13, color: t.text2 }}>mdivo-sf hasn’t found the Salesforce CLI.</span>
           )}
         </SettingGroup>
       </>
@@ -900,7 +900,7 @@ export function SettingsPopover() {
   };
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: t.scrim }}>
-      <Popover label="Settings" style={{ position: 'relative', width: 540, maxHeight: '100%', gap: 12, padding: '14px 20px 0', overflow: 'hidden', borderRadius: t.dlgRadius, background: t.winBg, boxShadow: t.dlgShadow }}>
+      <Popover label="Settings" style={{ position: 'relative', width: 540, maxHeight: '100%', gap: 12, padding: '14px 20px 0', overflow: 'hidden', borderRadius: t.dlgRadius, background: t.contentBg, boxShadow: t.dlgShadow }}>
         <PopHeader title="Settings" onClose={() => act.set({ pop: null })} />
         <Tabs items={SETTINGS_TABS} value={tab} onChange={pick} label="Settings sections" style={{ alignSelf: 'center' }} />
         {/* One height for every tab, so the window doesn't jump when you switch. */}

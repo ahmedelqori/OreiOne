@@ -305,7 +305,7 @@ function Pct({ share, width = 46 }: { share: number; width?: number }) {
   const level = usageLevel(share);
   const fg = level === 'ok' ? undefined : tone(usageTone(share))[1];
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minWidth: width, fontSize: 12.5, fontWeight: 600, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minWidth: width, fontSize: 13, fontWeight: 600, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
       {(level === 'critical' || level === 'over') && <TriangleAlert size={12} strokeWidth={2.4} aria-label={level === 'over' ? 'Over the limit' : 'Nearly used up'} />}
       {pctText(share)}
     </span>
@@ -575,7 +575,7 @@ function Insights({ flagged, dormant, onOpen }: { flagged: License[]; dormant: n
       {items.map((it) => {
         const [bg, fg] = tone(it.tone);
         return (
-          <div key={it.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: t.bannerRadius, background: bg, fontSize: 12.5, lineHeight: 1.45 }}>
+          <div key={it.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: t.bannerRadius, background: bg, fontSize: 13, lineHeight: 1.45 }}>
             <span aria-hidden style={{ display: 'inline-flex', marginTop: 1, color: fg }}>
               <it.Icon size={14} strokeWidth={2.2} />
             </span>
@@ -597,14 +597,14 @@ function Insights({ flagged, dormant, onOpen }: { flagged: License[]; dormant: n
                     return n;
                   })
                 }
-                style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, margin: '-2px -4px -2px 0', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}
+                style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, margin: '-2px -4px -2px 0', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}
               >
                 {open.has(it.key) ? 'Hide' : 'Show all'}
                 <ChevronDown size={13} strokeWidth={2.2} aria-hidden style={{ transform: open.has(it.key) ? 'rotate(180deg)' : undefined }} />
               </button>
             )}
             {onOpen && it.key !== 'idle' && (
-              <button type="button" className="od-act" onClick={onOpen} style={{ flex: '0 0 auto', height: 22, margin: '-2px -4px -2px 0', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
+              <button type="button" className="od-act" onClick={onOpen} style={{ flex: '0 0 auto', height: 22, margin: '-2px -4px -2px 0', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
                 Review
               </button>
             )}
@@ -621,8 +621,8 @@ function DetailRow({ label, children, copy, extra, mono, title }: { label: strin
   const doCopy = useCopy();
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '112px minmax(0, 1fr) auto', alignItems: 'center', gap: 10, minHeight: 26 }}>
-      <dt style={{ fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap' }}>{label}</dt>
-      <dd title={title ?? (typeof children === 'string' ? children : undefined)} style={{ margin: 0, minWidth: 0, fontSize: 12.5, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>
+      <dt style={{ fontSize: 13, color: t.text2, whiteSpace: 'nowrap' }}>{label}</dt>
+      <dd title={title ?? (typeof children === 'string' ? children : undefined)} style={{ margin: 0, minWidth: 0, fontSize: 13, fontWeight: 500, fontFamily: mono ? t.mono : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>
         {children}
       </dd>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, minWidth: copy || extra ? 24 : 0 }}>
@@ -706,7 +706,7 @@ function ProfileBars({ profiles, max }: { profiles: ProfileCount[]; max?: number
         const share = top ? p.users / top : 0;
         return (
           <div key={p.name} role="listitem" title={`${p.name}: ${p.users.toLocaleString()} ${p.users === 1 ? 'user' : 'users'} (${pctText(p.users / total)} of active users)`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.9fr) minmax(0, 1fr)', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 12.5, color: p.other ? t.text2 : t.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 13, color: p.other ? t.text2 : t.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
               <span aria-hidden style={{ flex: '0 0 auto', width: `calc((100% - 52px) * ${share})`, minWidth: 2, height: 4, borderRadius: 2, background: t.text2, opacity: p.other ? 0.4 : 0.8 }} />
               <span style={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{p.users.toLocaleString()}</span>
@@ -758,7 +758,7 @@ function LimitsTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded<O
           </Toggle>
         )}
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12.5, color: t.text2 }}>
+        <span style={{ fontSize: 13, color: t.text2 }}>
           {shown.length.toLocaleString()} {shown.length === 1 ? 'limit' : 'limits'}
         </span>
       </div>
@@ -783,12 +783,12 @@ function AreaButton({ label, top, count, on, onClick }: { label: string; top: Or
       title={`${count} ${count === 1 ? 'limit' : 'limits'}. Most used: ${top.label}, ${pctText(top.share)}`}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, minWidth: 0, padding: '8px 10px 9px', border: on ? 0 : `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: on ? selBg : 'transparent', boxShadow: on ? inspRing : 'none', color: t.text, textAlign: 'left', fontFamily: 'inherit' }}
     >
-      <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 8, height: 18 }}>
         <Meter value={top.share} tone={usageTone(top.share)} height={4} />
         <Pct share={top.share} width={0} />
       </span>
-      <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{top.label}</span>
+      <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{top.label}</span>
     </button>
   );
 }
@@ -810,7 +810,7 @@ function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitS
   const td: CSSProperties = { padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   const num: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
   return (
-    <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 760, fontSize: 12.5 }}>
+    <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 760, fontSize: 13 }}>
       <thead>
         <tr>
           {LIMIT_COLUMNS.map((c) => {
@@ -962,7 +962,7 @@ function LicenseList({ list, empty }: { list: License[]; empty: string }) {
             {l.total > 0 ? <Meter value={share} tone={usageTone(share)} height={6} label={`${l.name}: ${pctText(share)} used`} /> : <span style={{ fontSize: 12, color: t.text2 }}>No seats</span>}
             {l.total > 0 ? <Pct share={share} /> : <span />}
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>
                 {l.used.toLocaleString()} <span style={{ color: t.text2, fontWeight: 400 }}>of {l.total.toLocaleString()}</span>
               </span>
               <span style={{ fontSize: 12, color: left < 0 ? tone('red')[1] : left === 0 && l.total > 0 ? tone('amber')[1] : t.text2, fontWeight: left <= 0 && l.total > 0 ? 600 : 400 }}>{l.total > 0 || l.used > 0 ? leftText(l) : '–'}</span>
@@ -991,7 +991,7 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>No packages are installed in this org</strong>
-        <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>Managed and unlocked packages show here once they’re installed, with their namespace and version.</span>
+        <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.5 }}>Managed and unlocked packages show here once they’re installed, with their namespace and version.</span>
       </div>
     );
   }
@@ -1003,12 +1003,12 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <SearchField value={search} onChange={setSearch} placeholder="Find a package or namespace" width={260} />
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12.5, color: t.text2 }}>
+        <span style={{ fontSize: 13, color: t.text2 }}>
           {shown.length === list.length ? `${list.length.toLocaleString()} ${list.length === 1 ? 'package' : 'packages'}` : `${shown.length.toLocaleString()} of ${list.length.toLocaleString()}`}
         </span>
       </div>
       <div style={{ flex: '1 1 auto', minHeight: 200, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
-        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 720, fontSize: 12.5 }}>
+        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 720, fontSize: 13 }}>
             <thead>
               <tr>
                 <th scope="col" style={th}>Package</th>
@@ -1063,7 +1063,7 @@ function WalletTab({ org, state }: { org: Org; state: Loaded<Wallet> }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>{w.available ? 'No consumption cards yet' : 'Digital Wallet isn’t available in this org'}</strong>
-        <span style={{ maxWidth: 460, fontSize: 12.5, lineHeight: 1.5 }}>
+        <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5 }}>
           Digital Wallet tracks usage-based products such as Data 360 and Agentforce credits. Salesforce offers it in Enterprise and Unlimited Edition orgs with Data 360 turned on, to admins and users with the View Consumption permission.
         </span>
         {!w.available && w.message && <span style={{ maxWidth: 460, fontSize: 12, fontFamily: t.mono, overflowWrap: 'anywhere' }}>Salesforce said: {w.message}</span>}
@@ -1097,7 +1097,7 @@ function WalletCardView({ card: c }: { card: WalletCard }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: '14px 16px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-        <h2 title={c.developerName} style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <h2 title={c.developerName} style={{ margin: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {c.name}
         </h2>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1109,7 +1109,7 @@ function WalletCardView({ card: c }: { card: WalletCard }) {
         <span title={c.used.toLocaleString()} style={{ fontSize: 22, fontWeight: 600, color: fg, fontVariantNumeric: 'tabular-nums' }}>
           {units(c.used)}
         </span>
-        <span style={{ fontSize: 12.5, color: t.text2 }}>{c.total > 0 ? `of ${units(c.total)} units used` : 'units used'}</span>
+        <span style={{ fontSize: 13, color: t.text2 }}>{c.total > 0 ? `of ${units(c.total)} units used` : 'units used'}</span>
         <span style={{ flex: 1 }} />
         {share !== null && <Pct share={share} />}
       </div>

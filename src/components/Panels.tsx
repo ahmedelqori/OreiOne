@@ -12,9 +12,9 @@ export function StatCard({ label, value, sub, tone, children, title }: { label: 
   const { t, tone: toneOf } = useUi();
   const fg = tone ? toneOf(tone)[1] : t.text;
   return (
-    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 14px 12px', borderRadius: t.cardRadius, background: t.codeBg }}>
+    <div title={title} style={{ flex: '1 1 124px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: '11px 14px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
       <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-      <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.25, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
+      <span style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, letterSpacing: '-0.01em', color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
       {sub && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>}
       {children}
     </div>
@@ -55,12 +55,13 @@ export function Tabs<K extends string>({ items, value, onChange, label, style }:
             key={it.key}
             type="button"
             role="tab"
+            className="od-seg"
             aria-selected={on}
             onClick={() => onChange(it.key)}
-            style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, whiteSpace: 'nowrap', ...seg(on) }}
+            style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 13, whiteSpace: 'nowrap', ...seg(on) }}
           >
             {it.label}
-            {it.count !== undefined && <span style={{ fontSize: 11.5, opacity: it.tone ? 1 : 0.8, color: it.tone && it.count ? tone(it.tone)[1] : undefined, fontWeight: it.tone && it.count ? 700 : undefined }}>{it.count.toLocaleString()}</span>}
+            {it.count !== undefined && <span style={{ fontSize: 12, opacity: it.tone ? 1 : 0.8, color: it.tone && it.count ? tone(it.tone)[1] : undefined, fontWeight: it.tone && it.count ? 700 : undefined }}>{it.count.toLocaleString()}</span>}
           </button>
         );
       })}
@@ -78,7 +79,7 @@ export function Select<V extends string>({ label, value, options, onChange, widt
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as V)}
-        style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', height: 28, padding: '0 26px 0 10px', borderRadius: t.btnRadius, border: t.fieldBorder, background: on ? t.chipBg : t.fieldBg, color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 400, fontFamily: 'inherit', textOverflow: 'ellipsis' }}
+        style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', height: 28, padding: '0 26px 0 10px', borderRadius: t.btnRadius, border: t.fieldBorder, background: on ? t.chipBg : t.fieldBg, color: on ? t.accentText : t.text, fontSize: 13, fontWeight: on ? 600 : 400, fontFamily: 'inherit', textOverflow: 'ellipsis' }}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -97,17 +98,17 @@ export function SearchField({ value, onChange, placeholder, label, width = 200, 
     <label style={{ display: 'flex', alignItems: 'center', gap: 6, width, minWidth: 0, flex: typeof width === 'string' ? '1 1 auto' : '0 1 auto', height: 28, padding: '0 8px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
       <Search size={13} strokeWidth={2} aria-hidden />
       <span style={srOnly}>{label ?? placeholder}</span>
-      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} spellCheck={false} disabled={disabled} style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }} />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} spellCheck={false} disabled={disabled} style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }} />
     </label>
   );
 }
 
 /** A small colored label: Pass, Fail, 92%… */
 export function Badge({ tone, children, title, style }: { tone: ToneKey; children: ReactNode; title?: string; style?: CSSProperties }) {
-  const { tone: toneOf } = useUi();
+  const { t, tone: toneOf } = useUi();
   const [bg, fg] = toneOf(tone);
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 19, padding: '0 8px', boxSizing: 'border-box', borderRadius: 10, background: bg, color: fg, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 19, padding: '0 6px', boxSizing: 'border-box', borderRadius: t.pillRadius, background: bg, color: fg, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
       {children}
     </span>
   );
