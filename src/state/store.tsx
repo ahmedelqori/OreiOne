@@ -12,7 +12,8 @@ import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
-import type { Notice } from '../lib/notices';
+import type { NewNote, Notice } from '../lib/notices';
+import { addNote } from './notes';
 import { EMPTY_BOARD, type TaskBoard } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
@@ -21,7 +22,7 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 /** 'browser': mdivo-sf couldn't download the installer itself, so the browser does, and mdivo-sf waits for sf to appear. */
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
-export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
+export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
 export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time';
 const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time'];
 
@@ -210,7 +211,7 @@ const initial: State = {
   bannerHidden: false,
   toast: null,
   last: null,
-  view: savedView(),
+  view: firstView(),
   sandboxLinks: {},
   buttons: DEFAULT_BUTTONS,
   snippets: [],
@@ -221,15 +222,14 @@ const initial: State = {
 };
 
 const UPDATE_CHECK_KEY = 'mdivo-sf.lastUpdateCheck';
-const VIEW_KEY = 'mdivo-sf.view';
 
-/** The page mdivo-sf was on last time (or ?view= in a browser preview). */
-function savedView(): View {
+/** mdivo-sf opens on Mission Control (or ?view= in a browser preview). */
+function firstView(): View {
   try {
-    const v = new URLSearchParams(window.location.search).get('view') ?? localStorage.getItem(VIEW_KEY);
-    return VIEWS.find((x) => x === v) ?? 'connections';
+    const v = new URLSearchParams(window.location.search).get('view');
+    return VIEWS.find((x) => x === v) ?? 'wall';
   } catch {
-    return 'connections';
+    return 'wall';
   }
 }
 
@@ -351,6 +351,8 @@ export interface ToastAction {
 export interface Actions {
   set(patch: Partial<State>): void;
   toast(msg: string, tone?: 'ok' | 'error', action?: ToastAction): void;
+  /** Adds to the bell's list. */
+  note(n: NewNote): void;
   /** A system notification, only when mdivo-sf is behind other apps. */
   tell(n: Notice): void;
   refresh(): void;
@@ -654,11 +656,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     const showView = (view: View) => {
       set({ view, pop: null });
-      try {
-        localStorage.setItem(VIEW_KEY, view);
-      } catch {
-        /* storage can be unavailable */
-      }
     };
 
     const askPage = (ask: PageAsk) => {
@@ -1615,6 +1612,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
 
       askPage,
+
+      note(n) {
+        // Already seen when its page is in front.
+        addNote(n, document.hasFocus() && ref.current.view === n.view);
+      },
 
       tell(n) {
         const { notifyDone } = ref.current.settings;

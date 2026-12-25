@@ -2,7 +2,7 @@
 // connection, an action or a saved query, then press Return. Everything it does
 // is something the app already does elsewhere, through the same store actions.
 
-import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban, PenTool } from 'lucide-react';
+import { ArrowLeftRight, Bell, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban, PenTool } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KINDS } from '../lib/orgs';
 import { commandsShortcut, groupEntries, highlightParts, openOrgShortcut, pushRecent, rankEntries, type PaletteEntry } from '../lib/palette';
@@ -185,6 +185,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       out.push({ id: `theme:${th.key}`, group: 'Actions', title: `Appearance: ${th.label}`, keywords: 'theme mode color light dark', icon: icon(th.Icon), meta: on ? checkMark : undefined, run: () => act.updateSettings({ theme: th.key }) });
     }
     out.push({ id: 'action:updates', group: 'Actions', title: 'Check for updates', subtitle: 'The Salesforce CLI', keywords: 'upgrade version new', icon: icon(Download), run: () => act.checkUpdates() });
+    out.push({ id: 'action:notes', group: 'Actions', title: 'Notifications', keywords: 'bell alerts what happened history', icon: icon(Bell), run: () => act.set({ pop: 'notes' }) });
     out.push({ id: 'action:settings', group: 'Actions', title: 'Settings', keywords: 'preferences options keyboard shortcuts keys', icon: icon(Gear), meta: kbd(mac ? '⌘,' : 'Ctrl+,'), run: () => act.set({ pop: 'settings' }) });
     out.push({ id: 'action:about', group: 'Actions', title: 'About mdivo-sf', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
 

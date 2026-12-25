@@ -1,5 +1,6 @@
 // What mdivo-sf tells in a system notification. The core writes the words.
 
+import type { PageAsk, View } from '../state/store';
 import { quoted, str, type Row } from './loyalty';
 import { daysTo, isDone, type Task, type TaskBoard } from './tasks';
 
@@ -25,4 +26,39 @@ export function failedJobsQuery(since: string, now: number): string {
 export function failedJobs(rows: readonly Row[]): { classes: string[]; newest: string } | null {
   if (!rows.length) return null;
   return { classes: rows.map((r) => str(r, 'ApexClass.Name') || 'Apex'), newest: str(rows[0], 'CompletedDate') };
+}
+
+/** Something that happened, as the bell lists it. */
+export interface Note {
+  id: string;
+  at: number;
+  ok: boolean;
+  title: string;
+  /** The org or the names, under the title. */
+  text: string;
+  view: View;
+  /** The org that has to be the active one for `view` to show it. */
+  org?: string;
+  ask?: PageAsk;
+  read: boolean;
+}
+export type NewNote = Omit<Note, 'id' | 'at' | 'read'>;
+
+const MOST = 100;
+const DAYS = 30;
+/** Newest first, without the oldest ones. */
+export const keepNotes = (list: readonly Note[], now: number): Note[] => list.filter((n) => now - n.at < DAYS * DAY).slice(0, MOST);
+
+/** The saved list. What isn't a note is left out. */
+export function parseNotes(raw: string | null, now: number): Note[] {
+  try {
+    const list: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(list)) return [];
+    return keepNotes(
+      list.filter((n): n is Note => !!n && typeof n === 'object' && typeof n.id === 'string' && typeof n.at === 'number' && typeof n.title === 'string' && typeof n.text === 'string' && typeof n.view === 'string'),
+      now,
+    );
+  } catch {
+    return [];
+  }
 }

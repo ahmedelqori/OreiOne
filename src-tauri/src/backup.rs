@@ -945,8 +945,15 @@ pub fn running_folder(state: &AppState) -> Option<PathBuf> {
     matches!(run.snapshot().state, "running" | "stopping").then(|| run.folder.clone())
 }
 
-/// Tells that work ended, unless that's off in Settings.
-pub fn notify(app: &AppHandle, title: &str, body: &str) {
+/// Tells that work ended: in the window's list, and in a system notification
+/// unless that's off in Settings. `view` is the page that shows it, and `org` the
+/// username that has to be active there.
+pub fn notify(app: &AppHandle, view: &str, org: Option<&str>, ok: bool, title: &str, body: &str) {
+    use tauri::Emitter;
+    let _ = app.emit(
+        "note",
+        serde_json::json!({"view": view, "org": org, "ok": ok, "title": title, "text": body}),
+    );
     let state = app.state::<AppState>();
     if state.settings.lock().is_ok_and(|s| s.notify_done) {
         show(app, title, body);
@@ -1661,7 +1668,8 @@ async fn run_backup(
             }
         };
         if let Some(app) = &app {
-            notify(app, &title, &body);
+            let ok = s.state == "done" && !has_problems(&s);
+            notify(app, "backup", Some(&s.username), ok, &title, &body);
         }
     }
 }

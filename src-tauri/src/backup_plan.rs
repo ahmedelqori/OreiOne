@@ -300,6 +300,9 @@ pub fn start_clock(app: AppHandle) {
                     {
                         crate::backup::notify(
                             &app,
+                            "backup",
+                            Some(&username),
+                            false,
                             "Scheduled backup didn't start",
                             &format!("{username}: {e}"),
                         );

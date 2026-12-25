@@ -381,6 +381,8 @@ export function DeployView({ visible }: { visible: boolean }) {
         const done = normalizeDeploy(full.result);
         setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: done, details: true } : j));
         setStatusRefresh((n) => n + 1);
+        if (done.status !== 'Canceled')
+          act.note({ ok: done.status === 'Succeeded', title: `The ${done.checkOnly ? 'check' : 'deploy'} ${done.status === 'Succeeded' ? (done.checkOnly ? 'passed' : 'is done') : 'failed'}`, text: noticeName(active.name, active.username), view: 'deploy', org: active.username, ask: { what: 'deployStatus', view: 'deploy', id } });
         if (done.status !== 'Canceled') act.tell({ what: 'deploy', org: noticeName(active.name, active.username), check: done.checkOnly, ok: done.status === 'Succeeded' });
         if (done.status === 'Succeeded') {
           act.toast(done.checkOnly ? `Validated on ${active.name}${quickDeployable(done) ? '. You can quick deploy it now.' : ''}` : `Deployed to ${active.name}`);

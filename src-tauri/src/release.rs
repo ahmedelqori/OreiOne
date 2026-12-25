@@ -1547,7 +1547,14 @@ pub async fn release_settle(app: AppHandle, state: State<'_, AppState>, id: Stri
             _ => format!("The {what} failed"),
         };
         // Only a courtesy: the page shows the same.
-        crate::backup::notify(&app, &title, &r.name);
+        crate::backup::notify(
+            &app,
+            "release",
+            None,
+            matches!(r.status.as_str(), "Succeeded" | "Canceled"),
+            &title,
+            &r.name,
+        );
     }
     Ok(r)
 }

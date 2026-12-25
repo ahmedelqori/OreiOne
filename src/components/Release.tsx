@@ -108,7 +108,9 @@ export function useComparison(visible: boolean) {
     act.toast(ok ? words[0] : j.info?.status === 'Canceled' ? 'It was cancelled. Nothing changed.' : words[1], ok || j.info?.status === 'Canceled' ? 'ok' : 'error');
     // The core tells about releases and undos itself, once they're written down.
     if (!j.release) {
-      if (j.info?.status !== 'Canceled') act.tell({ what: 'deploy', org: noticeName(j.org.name, j.org.username), check: true, ok });
+      if (j.info?.status === 'Canceled') return;
+      act.note({ ok, title: ok ? 'The check passed' : 'The check failed', text: noticeName(j.org.name, j.org.username), view: 'release' });
+      act.tell({ what: 'deploy', org: noticeName(j.org.name, j.org.username), check: true, ok });
       return;
     }
     const b = await getBackend();

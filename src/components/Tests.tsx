@@ -195,6 +195,7 @@ export function TestsView({ visible }: { visible: boolean }) {
       // Coverage changed with this run.
       setCoverage(null);
       const failures = result.tests.filter(failedTest).length;
+      act.note({ ok: !failures, title: failures ? `${failures} of ${result.tests.length} tests failed` : `All ${result.tests.length} tests passed`, text: noticeName(active.name, active.username), view: 'tests', org: active.username });
       act.tell({ what: 'tests', org: noticeName(active.name, active.username), failed: failures, total: result.tests.length });
       act.toast(failures ? `${failures} of ${result.tests.length} tests failed` : `All ${result.tests.length} tests passed`, failures ? 'error' : 'ok');
     } catch (e) {
