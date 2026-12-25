@@ -6,7 +6,11 @@ import { useStore } from '../state/store';
 import { ACCENTS, AURORA_PICTURE, PALETTES, accentOf, type AccentKey, type PaletteKey } from '../theme/tokens';
 import { CODE_THEME_KEYS, codePalette, codeThemeLabel, codeVars, type CodeThemeKey } from '../lib/code-themes';
 import { highlightHtml } from '../lib/highlight';
+import { getBackend } from '../lib/backend';
+import { setProdLock, useProdLock } from '../lib/prod-lock';
+import { errorText, isSfError } from '../lib/types';
 import { useCopy } from './Page';
+import { PinSettings } from './ProdLock';
 import { Select, Tabs } from './Panels';
 import { useUi } from '../theme/theme';
 import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/page-keys';
@@ -732,6 +736,24 @@ function PageShortcuts() {
   );
 }
 
+function LockSwitch() {
+  const { act } = useStore();
+  const lock = useProdLock();
+  if (!lock) return null;
+  const flip = async () => {
+    try {
+      setProdLock(await (await getBackend()).prodLockSet(!lock.on, null));
+    } catch (e) {
+      if (!(isSfError(e) && e.kind === 'cancelled')) act.toast(errorText(e), 'error');
+    }
+  };
+  return (
+    <div style={{ marginTop: -6 }}>
+      <Switch on={lock.on} onClick={flip} title="Lock production orgs" hint={`${lock.touchId ? 'Touch ID or a PIN' : 'A PIN or your Mac’s password'} opens them. They lock again after 15 minutes without using mdivo-sf, and when you quit`} />
+    </div>
+  );
+}
+
 export function SettingsPopover() {
   const { s, act } = useStore();
   const { t, seg, mac } = useUi();
@@ -768,6 +790,10 @@ export function SettingsPopover() {
               );
             })}
           </div>
+        </SettingGroup>
+        <SettingGroup title="Production lock">
+          <LockSwitch />
+          <PinSettings />
         </SettingGroup>
         <SettingGroup title="Updates">
           <div style={{ marginTop: -6 }}>

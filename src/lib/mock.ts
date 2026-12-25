@@ -11,6 +11,7 @@
 //   ?npm=blocked  an npm install of the CLI on a network that blocks npm
 //   ?checked=1   list connections with their status already checked
 
+import type { ProdLock } from './prod-lock';
 import type { Backend } from './backend';
 import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query';
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
@@ -131,6 +132,19 @@ export function mockBackend(): Backend {
     codeTheme: isCodeTheme(p.get('code')) ? (p.get('code') as CodeThemeKey) : DEFAULT_SETTINGS.codeTheme,
     groupBy: (['type', 'org', 'none'] as const).find((g) => g === p.get('group')) ?? DEFAULT_SETTINGS.groupBy,
     sidebarCollapsed: p.get('rail') === '1',
+  };
+  // ?lock=1 locks production; its PIN is 2468. ?lock=pin: a computer without Touch ID.
+  let lock: ProdLock = { on: !!p.get('lock'), locked: !!p.get('lock'), hasPin: true, touchId: p.get('lock') !== 'pin', mac: true, leftMs: 900_000 };
+  const lockCalls: Pick<Backend, 'prodLock' | 'prodUnlock' | 'prodLockNow' | 'prodLockTouch' | 'prodLockSet'> = {
+    prodLock: async () => lock,
+    async prodUnlock(how, pin) {
+      await new Promise((r) => setTimeout(r, 900));
+      if (how === 'pin' && pin !== '2468') throw { kind: 'invalid', message: 'That PIN isn’t right.', name: null } satisfies SfError;
+      return (lock = { ...lock, locked: false });
+    },
+    prodLockNow: async () => (lock = { ...lock, locked: lock.on }),
+    prodLockTouch: async () => lock,
+    prodLockSet: async (on, pin) => (lock = { ...lock, on: on ?? lock.on, locked: on ?? lock.locked, hasPin: pin === null ? lock.hasPin : !!pin }),
   };
   let appVersion = APP_VERSION;
   let loginCancelled = false;
@@ -382,6 +396,7 @@ export function mockBackend(): Backend {
     async orgOpen(target, page, privateWindow, recordId) {
       needCli();
       const o = find(target);
+      if (lock.locked && !/\.(sandbox|scratch|develop|trailblaze)\./.test(String(o.instanceUrl))) throw { kind: 'locked', message: 'Production is locked, so nothing ran there. Unlock it, then try again.', name: null } satisfies SfError;
       const cmd = page === 'record' ? `sf org open --target-org ${target} --path /${recordId ?? fail('Pick a record to open.')}${privateWindow ? ' --private' : ''}` : openCommand(target, page, privateWindow);
       touch(o);
       return ran(`${cmd} --json`, 1200, { orgId: o.orgId, username: o.username });
@@ -938,6 +953,7 @@ export function mockBackend(): Backend {
       importing = [];
     },
 
+    ...lockCalls,
     settingsGet: async () => settings,
     async settingsSet(s) {
       settings = { ...s, sfPath: settings.sfPath };

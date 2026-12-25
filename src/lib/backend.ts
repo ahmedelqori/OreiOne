@@ -3,6 +3,7 @@
 // commands from here. Outside Tauri (a plain browser, for UI work and
 // screenshots) the same calls go to an in-memory mock.
 
+import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
 import type { Asset, LabeledAsset, LogLine, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { Board, Repo, Saved } from './pipeline';
 import type { Look, Release, ReleaseStart, Scan, Started } from './release';
@@ -172,6 +173,13 @@ export interface Backend {
 
   settingsGet(): Promise<Settings>;
   settingsSet(settings: Settings): Promise<Settings>;
+  prodLock(): Promise<ProdLock>;
+  prodUnlock(how: UnlockWay, pin: string | null): Promise<ProdLock>;
+  prodLockNow(): Promise<ProdLock>;
+  /** Someone used the app: an open lock stays open. */
+  prodLockTouch(): Promise<ProdLock>;
+  /** Null leaves it as it is; an empty PIN removes it. */
+  prodLockSet(on: boolean | null, pin: string | null): Promise<ProdLock>;
 
   /** Saved queries and scripts, kept in the app's config folder. */
   snippetsList(): Promise<Snippet[]>;
@@ -639,6 +647,11 @@ async function tauriBackend(): Promise<Backend> {
 
     settingsGet: () => invoke('settings_get'),
     settingsSet: (settings) => invoke('settings_set', { settings }),
+    prodLock: () => invoke('prod_lock'),
+    prodUnlock: (how, pin) => invoke('prod_unlock', { how, pin }),
+    prodLockNow: () => invoke('prod_lock_now'),
+    prodLockTouch: () => invoke('prod_lock_touch'),
+    prodLockSet: (on, pin) => invoke('prod_lock_set', { on, pin }),
 
     snippetsList: () => invoke('snippets_list'),
     snippetSave: (d) => invoke('snippets_save', { id: d.id ?? null, kind: d.kind, name: d.name, text: d.text, tooling: d.tooling }),
@@ -783,6 +796,6 @@ async function tauriBackend(): Promise<Backend> {
 let cached: Promise<Backend> | null = null;
 
 export function getBackend(): Promise<Backend> {
-  if (!cached) cached = isTauri ? tauriBackend() : import('./mock').then((m) => m.mockBackend());
+  if (!cached) cached = (isTauri ? tauriBackend() : import('./mock').then((m) => m.mockBackend())).then(guarded);
   return cached;
 }

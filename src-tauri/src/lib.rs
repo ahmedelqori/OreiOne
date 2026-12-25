@@ -26,6 +26,7 @@ mod orgcopy_rules;
 mod orginfo;
 mod packages;
 mod pools;
+mod prod_lock;
 mod records;
 mod release;
 #[cfg(test)]
@@ -266,6 +267,11 @@ pub fn run() {
             users::user_open,
             commands::settings_get,
             commands::settings_set,
+            prod_lock::prod_lock,
+            prod_lock::prod_unlock,
+            prod_lock::prod_lock_now,
+            prod_lock::prod_lock_touch,
+            prod_lock::prod_lock_set,
         ])
         .run(tauri::generate_context!())
         .expect("error while running mdivo-sf");

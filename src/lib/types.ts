@@ -57,7 +57,7 @@ export interface Ran {
 
 /** How a failed command comes back from the backend. */
 export interface SfError {
-  kind: 'notFound' | 'invalid' | 'command' | 'network' | 'timeout' | 'cancelled' | 'io' | 'production' | 'portBusy';
+  kind: 'notFound' | 'invalid' | 'command' | 'network' | 'timeout' | 'cancelled' | 'locked' | 'io' | 'production' | 'portBusy';
   message: string;
   name: string | null;
   /** Set when kind is 'network': the technical text behind the message, for whoever helps out. */
