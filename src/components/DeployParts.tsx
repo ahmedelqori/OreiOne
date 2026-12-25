@@ -505,7 +505,8 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
         </Section>
       )}
       {info.successes.length > 0 && (
-        <Section title={info.checkOnly ? 'Checked' : 'Deployed'} aside={`${info.successes.length.toLocaleString()} ${info.successes.length === 1 ? 'component' : 'components'}`}>
+        // Salesforce keeps nothing of a deploy that failed.
+        <Section title={info.checkOnly ? 'Checked' : info.status === 'Failed' ? 'Without errors' : 'Deployed'} aside={`${info.successes.length.toLocaleString()} ${info.successes.length === 1 ? 'component' : 'components'}${info.status === 'Failed' && !info.checkOnly ? ', not deployed' : ''}`}>
           <div style={listStyle}>
             {(showAll ? info.successes : info.successes.slice(0, 12)).map((c, i) => (
               <div key={i} style={{ ...itemStyle(i), flexDirection: 'row', alignItems: 'baseline', gap: 8, padding: '6px 12px' }}>

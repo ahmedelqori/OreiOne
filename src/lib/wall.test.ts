@@ -68,6 +68,8 @@ describe('Mission Control', () => {
     const r = reading({ deploys: [deploy('3', 'InProgress', { started: '2026-12-25T06:00:00Z' }), deploy('2', 'Failed', { started: '2026-12-24T11:00:00Z', completed: '2026-12-25T00:00:00Z' }), deploy('1', 'Pending')], failed: [{ id: 'j', name: 'Sync', at: '2026-12-25T06:00:00Z' }] });
     const list = marks(r, NOW);
     expect(list.map((m) => [m.key, m.state])).toEqual([['2', 'failed'], ['3', 'running'], ['j', 'failed']]);
+    expect(list[0].note).toBe('10 components, 13 h 00 min');
+    expect(marks(reading({ deploys: [deploy('1', 'Failed', { components: { total: 12, deployed: 10, errors: 2 }, tests: { total: 40, completed: 40, errors: 1 } })] }), NOW)[0].note).toBe('2 errors in 12 components, 1 of 40 tests failed, 5 min 00 s');
     expect(groups(list.slice(0, 2), NOW, 1, 400)).toMatchObject([{ left: 0, size: 200 }, { left: 300, size: 100 }]);
     const all = ticks(NOW);
     expect(all).toHaveLength(8);
