@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the OreiOne window may do. sf commands are reached only through OreiOne's own named commands.",
+  "description": "What the OreiOne window may do. sf commands are reached only through OreiOne's own named commands, and a shell only through the Terminal page's.",
   "windows": ["main"],
   "permissions": [
     "core:default",

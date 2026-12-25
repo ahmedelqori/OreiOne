@@ -31,7 +31,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `time`, `api` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -80,6 +80,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | ⌘9 |
 | **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘0 |
 | **Apex Tests** | Run tests, follow them live and check code coverage | |
+| **Terminal** | Use your own shell in tabs, with `sf` set to the active connection | |
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
@@ -158,6 +159,13 @@ Don't use scratch orgs much? Hide pools in Settings → General.
 - **Code coverage** for the whole org, against the 75% production deploys need. See the classes below it, and the covered and missed lines of each.
 
 Production orgs ask before the first Apex run and before saving a record edit.
+
+### Terminal
+
+- **Your own shell, inside the app**: the one your Mac uses, with your settings, colors, `sf` and `git`. Open as many tabs as you need, up to 12; they keep running while you use other pages. **⌃`** takes you there and back.
+- A tab opens in the active connection's project folder, or your home folder, and `sf` commands use that connection. It's the one named on the tab, also when you switch connection later.
+- Production is never made the default org, and no tab opens while the active connection is a locked production org.
+- **The production lock can't stop what you type.** As in any terminal, a command with `--target-org` reaches every org you're signed in to.
 
 ### Debug logs
 
@@ -421,6 +429,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
 | `src-tauri/src/tasks.rs` | The Tasks page's board: its file, sprints, history and import |
+| `src-tauri/src/terminal.rs`, `src/components/Terminal.tsx` | The Terminal page and its shells |
 | `src-tauri/src/drawings.rs` | The Drawings page's files and their list |
 | `src/components/DrawingEditor.tsx` | Excalidraw itself, loaded when a drawing opens. Its fonts are bundled in `vite.config.ts` |
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |

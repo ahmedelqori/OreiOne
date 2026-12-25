@@ -23,6 +23,7 @@ import { mockTasksCalls } from './mock-tasks';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
+import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
@@ -864,6 +865,14 @@ export function mockBackend(): Backend {
       signedIn(target);
       return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries, /uat/.test(find(target).username)));
     },
+    terminalOpen: async (input, onOutput) => {
+      const safe = !!input.target && find(input.target).kind !== 'prod';
+      return [mockTerminal.open(safe ? input.target : null, input.cwd, onOutput), safe];
+    },
+    terminalWrite: async (id, data) => mockTerminal.write(id, data),
+    terminalDrawn: async () => {},
+    terminalResize: async () => {},
+    terminalClose: async (id) => (mockTerminal.close(id), true),
     async loyaltyProcesses(target) {
       needCli();
       signedIn(target);

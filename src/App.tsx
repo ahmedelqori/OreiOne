@@ -18,6 +18,7 @@ import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { ApiView } from './components/ApiClient';
+import { TerminalView } from './components/Terminal';
 import { DataCloudView } from './components/DataCloud';
 import { TimeMachineView } from './components/TimeMachine';
 import { LoyaltyView } from './components/Loyalty';
@@ -53,7 +54,7 @@ import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses', 'api', 'time']);
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses', 'api', 'time', 'terminal']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -144,6 +145,7 @@ function Shell() {
   // code editor or a field that keeps its keys to itself, so it listens before them.
   // Shift-Command-period (Ctrl+Shift+period) shows or hides the sf commands.
   const [palette, setPalette] = useState<{ refresh: { what: string; run: () => void } | null } | null>(null);
+  const before = useRef<typeof s.view>('wall');
   const closePalette = useCallback(() => setPalette(null), []);
   const showCommands = s.settings.showCommands;
   const openPalette = useCallback(() => {
@@ -171,6 +173,15 @@ function Shell() {
         else if (!s.dialog && !document.querySelector('[aria-modal="true"]')) openPalette();
         return;
       }
+      // Control-backquote, as in VS Code: to the terminal, and back to where you were.
+      if (e.code === 'Backquote' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (s.dialog || e.repeat) return;
+        if (s.view !== 'terminal') before.current = s.view;
+        act.showView(s.view === 'terminal' ? before.current : 'terminal');
+        return;
+      }
       if (isCommandsShortcut(e, mac)) {
         e.preventDefault();
         act.updateSettings({ showCommands: !showCommands });
@@ -179,7 +190,7 @@ function Shell() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [s.firstRun, s.dialog, mac, palette, openPalette, showCommands, act]);
+  }, [s.firstRun, s.dialog, s.view, mac, palette, openPalette, showCommands, act]);
 
   // Command-R (Ctrl+R or F5 on Windows) presses the refresh button on screen, as a
   // browser reloads the page, also from a code editor or a field. The webview never
@@ -330,6 +341,7 @@ function Shell() {
                   {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
                   {opened.current.has('datacloud') && <DataCloudView visible={view === 'datacloud'} />}
                   {opened.current.has('api') && <ApiView visible={view === 'api'} />}
+                  {opened.current.has('terminal') && <TerminalView visible={view === 'terminal'} />}
                   {opened.current.has('time') && <TimeMachineView visible={view === 'time'} />}
                   {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
                   {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
