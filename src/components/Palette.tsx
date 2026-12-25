@@ -14,7 +14,7 @@ import { devHubs, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useCopy, useRemembered } from './Page';
 import { pageShortcut } from '../lib/page-keys';
-import { columnLabel, taskKey } from '../lib/tasks';
+import { columnName, taskKey } from '../lib/tasks';
 import { PAGES, shownPageKeys, shownPages, sidebarShortcut } from './Sidebar';
 import { OrgTile, srOnly } from './ui';
 
@@ -189,8 +189,8 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     out.push({ id: 'action:about', group: 'Actions', title: 'About mdivo-sf', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
 
     out.push({ id: 'action:task', group: 'Actions', title: 'New task', subtitle: 'On your Tasks board', keywords: 'add create ticket issue bug story to do todo jira', icon: icon(SquareKanban), run: () => act.askPage({ what: 'newTask', view: 'tasks' }) });
-    for (const x of s.tasks) {
-      out.push({ id: `task:${x.id}`, group: 'Tasks', title: `${taskKey(x)} ${x.title}`, subtitle: columnLabel(x.status), keywords: 'task ticket', icon: icon(SquareKanban), run: () => act.askPage({ what: 'openTask', view: 'tasks', id: x.id }), typedOnly: true });
+    for (const x of s.board.tasks) {
+      out.push({ id: `task:${x.id}`, group: 'Tasks', title: `${taskKey(s.board, x)} ${x.title}`, subtitle: columnName(s.board, x.status), keywords: 'task ticket', icon: icon(SquareKanban), run: () => act.askPage({ what: 'openTask', view: 'tasks', id: x.id }), typedOnly: true });
     }
     const kindOrder: SnippetKind[] = ['soql', 'graphql', 'apex'];
     const saved = [...s.snippets].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
@@ -208,7 +208,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       });
     }
     return out;
-  }, [s.orgs, s.settings, s.snippets, s.tasks, s.view, refresh, lastCommand, mac, act, copy]);
+  }, [s.orgs, s.settings, s.snippets, s.board, s.view, refresh, lastCommand, mac, act, copy]);
 
   const typed = query.trim();
   const groups = useMemo(() => {

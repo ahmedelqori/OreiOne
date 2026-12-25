@@ -27,7 +27,7 @@ import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton
 const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 const MAX_ROWS = 400;
 
-interface Prefs {
+export interface Prefs {
   url: string;
   provider: Provider;
   stages: Stage[];
@@ -35,7 +35,7 @@ interface Prefs {
   hidden: string[];
   lists: { name: string; refs: { type: string; name: string }[] }[];
 }
-function loadPrefs(raw: unknown): Prefs {
+export function loadPrefs(raw: unknown): Prefs {
   const r = (raw ?? {}) as Partial<Prefs>;
   const list = <T,>(v: unknown, ok: (x: T) => boolean) => (Array.isArray(v) ? (v as T[]).filter((x) => !!x && ok(x)) : []);
   const areas = list<string>(r.areas, (k) => AREAS.some((a) => a.key === k));
