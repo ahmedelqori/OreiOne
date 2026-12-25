@@ -963,7 +963,17 @@ pub fn notify(app: &AppHandle, view: &str, org: Option<&str>, ok: bool, title: &
 /// A system notification, sent from here with text mdivo-sf wrote.
 pub fn show(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
-    let _ = app.notification().builder().title(title).body(body).show();
+    let mut n = app.notification().builder().title(title).body(body);
+    let loud = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .is_ok_and(|s| s.notify_sound);
+    // One of macOS's own sounds. Windows plays its own.
+    if loud && cfg!(target_os = "macos") {
+        n = n.sound("Glass");
+    }
+    let _ = n.show();
 }
 
 /// Starts a backup of `target` with `plan` into a new folder inside the plan's

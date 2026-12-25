@@ -617,14 +617,9 @@ pub fn ended_text(items: &[Ended]) -> R<(String, String)> {
 /// Shows a system notification about sandbox copies that ended.
 #[tauri::command]
 pub fn sandbox_notify(app: AppHandle, items: Vec<Ended>) -> R<()> {
-    use tauri_plugin_notification::NotificationExt;
     let (title, body) = ended_text(&items)?;
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|e| bad(format!("Couldn't show a notification: {e}")))
+    crate::backup::show(&app, &title, &body);
+    Ok(())
 }
 
 #[cfg(test)]

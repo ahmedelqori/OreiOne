@@ -552,14 +552,9 @@ pub fn expiry_text(list: &[Expiring]) -> R<(String, String)> {
 /// Shows a system notification about scratch orgs that expire soon.
 #[tauri::command]
 pub fn expiry_notify(app: AppHandle, orgs: Vec<Expiring>) -> R<()> {
-    use tauri_plugin_notification::NotificationExt;
     let (title, body) = expiry_text(&orgs)?;
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|e| SfError::Invalid(format!("Couldn't show a notification: {e}")))
+    crate::backup::show(&app, &title, &body);
+    Ok(())
 }
 
 #[cfg(test)]

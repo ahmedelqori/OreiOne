@@ -138,6 +138,8 @@ export interface Settings {
   notifyDone: boolean;
   notifyJobs: boolean;
   notifyTasks: boolean;
+  /** System notifications play a sound. */
+  notifySound: boolean;
   activeUsername: string | null;
   categories: Record<string, 'prod' | 'dev'>;
   sfPath: string | null;
@@ -183,6 +185,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyDone: true,
   notifyJobs: true,
   notifyTasks: true,
+  notifySound: true,
   activeUsername: null,
   categories: {},
   sfPath: null,
