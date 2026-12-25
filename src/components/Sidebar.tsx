@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waypoints } from 'lucide-react';
+import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -23,6 +23,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
   { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
   { view: 'loyalty', label: 'Loyalty', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
+  { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
   { view: 'graphql', label: 'GraphQL', group: 'Data', Icon: GraphqlIcon },

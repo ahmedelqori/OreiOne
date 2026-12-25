@@ -32,7 +32,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release` or `org`) |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -92,6 +92,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
 | **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and deploy or back up all of it | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
+| **Data Cloud** | See what every data stream receives as it arrives, the newest rows, and what Data Cloud makes of them. It only reads | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
 
@@ -315,6 +316,17 @@ Backups only read from the org; only a restore you confirm writes to it. Each ba
 
 Both orgs need Tableau Next, on an API version that can read the assets (68.0 for recent ones).
 
+### Data Cloud
+
+Works in any org with Data Cloud (Data 360), from the data streams that org lists.
+
+- **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. It reads the streams every 20 seconds while it shows. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
+- **Data** shows a stream's newest 100 rows, by the date you pick. They're read again when something arrives, or every 10 seconds if you like. Every read is a Data Cloud query, which uses the org's credits.
+- **Processing** lists identity resolution rulesets, calculated insights and segments, with their last run.
+- **SQL** queries any stream's table.
+
+It never starts a stream or changes anything.
+
 ### Org Info
 
 - **At a glance:** edition, instance and release, active users (and who hasn't signed in for 90 days), API requests and storage.
@@ -418,6 +430,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
 | `src-tauri/src/tableau/tools.rs` | The other Tableau Next tabs: reading a workspace, measures, Data Cloud SQL, formulas, duplicates and saved versions. `src/lib/tableau-workspace.ts` has the checks and the search, `src/lib/tableau-deploy.ts` the order, the map and the history of Deploy |
+| `src-tauri/src/tableau/datacloud.rs` | The Data Cloud page: streams, a data lake object's fields, rows and processing. `src/lib/datacloud.ts` has its rules |
 | `src-tauri/src/tableau.rs` | Deploying Tableau Next assets to another org: how they compare, what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |

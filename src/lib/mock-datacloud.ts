@@ -1,0 +1,83 @@
+// Data Cloud in the browser preview: a few data streams that receive rows while
+// you watch. Developer orgs have no Data Cloud.
+
+import type { Backend } from './backend';
+import type { Stream } from './datacloud';
+import type { Cell } from './soql';
+
+interface Host {
+  signedIn(target: string): { username: string };
+  fail(message: string, name?: string): never;
+}
+const BORN = Date.now();
+const iso = (ms: number) => new Date(ms).toISOString();
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const NAMES = ['Layla Haddad', 'Omar Farouk', 'Sofia Rossi', 'Kenji Tanaka', 'Amara Okafor', 'Lucas Martin', 'Priya Nair'];
+
+/** `every`: seconds between arrivals in the preview. 0: nothing arrives while you watch. */
+const SOURCES: { name: string; label: string; connector: string; source: string; category: string; mode: string; freq: string; every: number; size: number; total: number; last: number; run?: string }[] = [
+  { name: 'Card_Transactions', label: 'Card Transactions', connector: 'IngestApi', source: 'Core Banking', category: 'Engagement', mode: 'NEAR_REAL_TIME_INCREMENTAL', freq: 'None', every: 9, size: 38, total: 4_812_300, last: 0.2 },
+  { name: 'App_Events', label: 'Mobile App Events', connector: 'StreamingApp', source: 'Mobile App', category: 'Engagement', mode: 'NEAR_REAL_TIME_INCREMENTAL', freq: 'None', every: 14, size: 120, total: 18_204_811, last: 0.4 },
+  { name: 'Partner_Orders', label: 'Partner Orders', connector: 'IngestApi', source: 'Partner Gateway', category: 'Engagement', mode: 'UPSERT', freq: 'None', every: 31, size: 12, total: 238_114, last: 2 },
+  { name: 'Contact_Home', label: 'Contact', connector: 'SalesforceDotCom', source: 'Contact', category: 'Profile', mode: 'UPSERT', freq: 'Hourly', every: 0, size: 42, total: 128_409, last: 21 },
+  { name: 'Account_Home', label: 'Account', connector: 'SalesforceDotCom', source: 'Account', category: 'Profile', mode: 'UPSERT', freq: 'Hourly', every: 0, size: 0, total: 31_880, last: 21 },
+  { name: 'Case_Home', label: 'Case', connector: 'SalesforceDotCom', source: 'Case', category: 'Engagement', mode: 'UPSERT', freq: 'Hourly', every: 0, size: 17, total: 64_201, last: 24 },
+  { name: 'Store_Visits', label: 'Store Visits', connector: 'DataConnector', source: 'S3 Landing', category: 'Engagement', mode: 'INCREMENTAL', freq: 'Daily', every: 0, size: 0, total: 902_118, last: 610, run: 'FAILURE' },
+  { name: 'Product_Catalog', label: 'Product Catalog', connector: 'Snowflake', source: 'RETAIL.PRODUCTS', category: 'Other', mode: 'TOTAL_REPLACE', freq: 'Daily', every: 0, size: 5_204, total: 5_204, last: 700 },
+];
+const FIELDS = [
+  ['eventid__c', 'Event ID', 'Text', true],
+  ['customer__c', 'Customer', 'Text', false],
+  ['amount__c', 'Amount', 'Number', false],
+  ['currency__c', 'Currency', 'Text', false],
+  ['channel__c', 'Channel', 'Text', false],
+  ['eventtime__c', 'Event Time', 'DateTime', false],
+  ['createddate__c', 'Created Date', 'DateTime', false],
+  ['DataSource__c', 'Data Source', 'Text', false],
+  ['cdp_sys_SourceVersion__c', 'cdp_sys_SourceVersion', 'Text', false],
+] as const;
+
+const beats = (s: (typeof SOURCES)[number]) => (s.every ? Math.floor((Date.now() - BORN) / 1000 / s.every) : 0);
+const lastAt = (s: (typeof SOURCES)[number]) => (beats(s) ? BORN + beats(s) * s.every * 1000 : BORN - s.last * 60_000);
+
+export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams' | 'datacloudObject' | 'datacloudRows' | 'datacloudProcessing'> {
+  const has = async (target: string, ms: number) => {
+    await wait(ms);
+    if (/dev/.test(host.signedIn(target).username)) host.fail('This feature is not currently enabled for this user type or org: [CdpDataStreams]', 'FUNCTIONALITY_NOT_ENABLED');
+  };
+  return {
+    async datacloudStreams(target) {
+      await has(target, 500);
+      return SOURCES.map((s): Stream => {
+        const n = beats(s);
+        const added = s.size + (s.every ? (n * 7) % 23 : 0);
+        return { name: s.name, label: s.label, table: `${s.name}__dll`, category: s.category, space: 'default', connector: s.connector, source: s.source, mode: s.mode, every: s.freq, status: 'ACTIVE', run: s.run ?? 'SUCCESS', at: iso(lastAt(s)), added, processed: added, total: s.total + n * s.size, direct: false };
+      });
+    },
+    async datacloudObject(target) {
+      await has(target, 300);
+      return { fields: FIELDS.map(([name, label, type, key]) => ({ name, label, type, key })), event: 'eventtime', modified: '' };
+    },
+    async datacloudRows(target, _space, sql) {
+      await has(target, 600);
+      const s = SOURCES.find((x) => sql.includes(`"${x.name}__dll"`)) ?? host.fail('That table isn’t in Data Cloud.');
+      const first = beats(s) * 3;
+      const rows = Array.from({ length: 100 }, (_, i): Cell[] => {
+        const n = first - i;
+        const pick = Math.abs(n * 7);
+        const at = iso(n > 0 ? BORN + (n * s.every * 1000) / 3 : BORN - s.last * 60_000 + n * 41_000);
+        return [`EVT-${String(9_400_000 + n)}`, NAMES[pick % NAMES.length], Math.round(((pick * 137) % 90_000) + 1250) / 100, 'AED', ['App', 'Branch', 'Web'][pick % 3], at, at, s.source, String(1_700_000 + n)];
+      });
+      return { columns: FIELDS.map((f) => f[0]), rows, total: 100 };
+    },
+    async datacloudProcessing(target) {
+      await has(target, 700);
+      const item = (name: string, label: string, status: string, run: string, minutes: number | null, note = '') => ({ name, label, status, run, at: minutes === null ? null : iso(BORN - minutes * 60_000), note });
+      return {
+        identity: { items: [item('ir1', 'Individual Match', 'PUBLISHED', 'SUCCESS', 95, '160,289 profiles became 128,002')], error: null },
+        insights: { items: [item('Points_by_Member__cio', 'Points by Member', 'ACTIVE', 'SUCCESS', 40), item('Spend_90_Days__cio', 'Spend in 90 Days', 'ACTIVE', 'FAILURE', 180, 'QUERY_TIMEOUT')], error: null },
+        segments: { items: [item('Gold_At_Risk', 'Gold Members at Risk', 'ACTIVE', '', null, 'No purchase in 60 days'), item('New_This_Month', 'New This Month', 'COUNTING', '', null)], error: null },
+      };
+    },
+  };
+}

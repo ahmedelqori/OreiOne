@@ -33,6 +33,7 @@ import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
 import { mockPipelineCalls } from './mock-pipeline';
 import { mockReleaseCalls } from './mock-release';
+import { mockDataCloudCalls } from './mock-datacloud';
 import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
 import { shareCommand } from './access';
@@ -328,6 +329,13 @@ export function mockBackend(): Backend {
       return signedIn(target);
     },
     productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
+    fail,
+  });
+  const dataCloudCalls = mockDataCloudCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
     fail,
   });
   const tableauCalls = mockTableauCalls({
@@ -1015,6 +1023,7 @@ export function mockBackend(): Backend {
     ...releaseCalls,
     ...mockPipelineCalls(releaseCalls, (m) => fail(m)),
     ...tableauCalls,
+    ...dataCloudCalls,
 
     homeDir: async () => MOCK_HOME,
     async pickFolder(title) {

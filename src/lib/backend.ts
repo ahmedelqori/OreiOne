@@ -4,6 +4,7 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
+import type { Lake, Processing, Stream } from './datacloud';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { OrgRelease, PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
@@ -450,6 +451,12 @@ export interface Backend {
   /** Data Cloud SQL, only reading. `total` is how many rows it found, when not all came. */
   tableauSql(target: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
   tableauSqlStop(): Promise<void>;
+  /** Every data stream, with its last run. */
+  datacloudStreams(target: string): Promise<Stream[]>;
+  datacloudObject(target: string, name: string): Promise<Lake>;
+  /** Like tableauSql, in a data space. It doesn't stop the query before it. */
+  datacloudRows(target: string, space: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
+  datacloudProcessing(target: string): Promise<Processing>;
   /** Changes a calculated field's formula, unless it isn't `was` anymore. Saves the model first. This and the next two ask first in production. */
   tableauFormula(input: { target: string; model: string; measure: boolean; field: string; was: string; formula: string; confirmed: string | null }): Promise<void>;
   /** Copies an asset under another name, in its own workspace. */
@@ -886,6 +893,10 @@ async function tauriBackend(): Promise<Backend> {
     tableauMeasure: (input) => invoke('tableau_measure', input),
     tableauSql: (target, sql) => invoke('tableau_sql', { target, sql }),
     tableauSqlStop: () => invoke('tableau_sql_stop'),
+    datacloudStreams: (target) => invoke('datacloud_streams', { target }),
+    datacloudObject: (target, name) => invoke('datacloud_object', { target, name }),
+    datacloudRows: (target, space, sql) => invoke('datacloud_rows', { target, space, sql }),
+    datacloudProcessing: (target) => invoke('datacloud_processing', { target }),
     tableauFormula: (input) => invoke('tableau_formula', { input }),
     tableauDuplicate: (input) => invoke('tableau_duplicate', { input }),
     tableauAddWorkspace: (input) => invoke('tableau_add_workspace', input),
