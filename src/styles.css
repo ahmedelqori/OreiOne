@@ -361,3 +361,8 @@ button:active:not(:disabled) {
     display: none !important;
   }
 }
+
+/* Excalidraw with the app's own font for its buttons and menus. */
+.od-drawing .excalidraw {
+  --ui-font: inherit;
+}

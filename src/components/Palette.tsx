@@ -2,7 +2,7 @@
 // connection, an action or a saved query, then press Return. Everything it does
 // is something the app already does elsewhere, through the same store actions.
 
-import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban } from 'lucide-react';
+import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban, PenTool } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KINDS } from '../lib/orgs';
 import { commandsShortcut, groupEntries, highlightParts, openOrgShortcut, pushRecent, rankEntries, type PaletteEntry } from '../lib/palette';
@@ -192,6 +192,10 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     for (const x of s.board.tasks) {
       out.push({ id: `task:${x.id}`, group: 'Tasks', title: `${taskKey(s.board, x)} ${x.title}`, subtitle: columnName(s.board, x.status), keywords: 'task ticket', icon: icon(SquareKanban), run: () => act.askPage({ what: 'openTask', view: 'tasks', id: x.id }), typedOnly: true });
     }
+    out.push({ id: 'action:drawing', group: 'Actions', title: 'New drawing', subtitle: 'In Excalidraw', keywords: 'draw diagram whiteboard sketch excalidraw', icon: icon(PenTool), run: () => act.askPage({ what: 'newDrawing', view: 'drawings', task: null }) });
+    for (const d of s.drawings) {
+      out.push({ id: `drawing:${d.id}`, group: 'Saved', title: d.name, subtitle: 'Drawing', keywords: 'drawing diagram excalidraw', icon: icon(PenTool), run: () => act.askPage({ what: 'openDrawing', view: 'drawings', id: d.id }), typedOnly: true });
+    }
     const kindOrder: SnippetKind[] = ['soql', 'graphql', 'apex'];
     const saved = [...s.snippets].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
     for (const sn of saved) {
@@ -208,7 +212,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       });
     }
     return out;
-  }, [s.orgs, s.settings, s.snippets, s.board, s.view, refresh, lastCommand, mac, act, copy]);
+  }, [s.orgs, s.settings, s.snippets, s.board, s.drawings, s.view, refresh, lastCommand, mac, act, copy]);
 
   const typed = query.trim();
   const groups = useMemo(() => {

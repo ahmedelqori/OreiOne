@@ -17,6 +17,7 @@ import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
 import { mockApex, mockGraphql } from './mock-scripts';
 import { mockSnippets } from './mock-snippets';
+import { mockDrawingCalls } from './mock-drawings';
 import { mockTasksCalls } from './mock-tasks';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
@@ -962,6 +963,7 @@ export function mockBackend(): Backend {
     },
 
     ...mockSnippets(),
+    ...mockDrawingCalls((m) => fail(m)),
     ...mockTasksCalls((m) => fail(m)),
     ...pools.calls,
     ...sandboxes,

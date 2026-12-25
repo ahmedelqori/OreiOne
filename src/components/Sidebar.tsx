@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, UserCog } from 'lucide-react';
+import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareKanban, Table2, TestTubes, UserCog } from 'lucide-react';
 import { GraphqlIcon } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -35,6 +35,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
+  { view: 'drawings', label: 'Drawings', group: 'Apps', Icon: PenTool, keywords: 'excalidraw draw drawing diagram whiteboard sketch flowchart architecture mermaid' },
   { view: 'tableau', label: 'Tableau Next', group: 'Apps', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
   { view: 'loyalty', label: 'Loyalty', group: 'Apps', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
 ];

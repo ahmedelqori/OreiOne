@@ -3,7 +3,7 @@
 
 import { prodLocked } from '../lib/prod-lock';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getBackend, type Backend, type SaveKind } from '../lib/backend';
+import { getBackend, type Backend, type Drawing, type SaveKind } from '../lib/backend';
 import { linkOf, parseSandboxes, type SandboxLinks } from '../lib/families';
 import { linkCommand, mergeKnownStatus, nameList, normalizeOrgs, openCommand, orderOrgs, plural, recentAfterSwitch, recentAfterUse, removableAlias, slug, startPage, STATUS, statusFromDisplay, type FilterKey, type OpenPage } from '../lib/orgs';
 import { shellArg } from '../lib/shell';
@@ -21,8 +21,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org' | 'tasks';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org', 'tasks'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org', 'tasks', 'drawings'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -101,7 +101,9 @@ export type PageAsk =
   | { what: 'compareOrgs'; view: 'org' }
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }
-  | { what: 'openTask'; view: 'tasks'; id: number };
+  | { what: 'openTask'; view: 'tasks'; id: number }
+  | { what: 'newDrawing'; view: 'drawings'; task: number | null }
+  | { what: 'openDrawing'; view: 'drawings'; id: string };
 export type PageRequest = PageAsk & { n: number };
 
 export interface State {
@@ -156,6 +158,7 @@ export interface State {
   /** Saved queries and scripts, of every kind. */
   snippets: Snippet[];
   board: TaskBoard;
+  drawings: Drawing[];
   /** What a page is asked to do when it shows, until it does it. */
   request: PageRequest | null;
   /** A query another page (the schema browser) handed to the Query page, to fill in without running. */
@@ -210,6 +213,7 @@ const initial: State = {
   buttons: DEFAULT_BUTTONS,
   snippets: [],
   board: EMPTY_BOARD,
+  drawings: [],
   request: null,
   queryRequest: null,
 };
@@ -1618,6 +1622,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         b()
           .tasksBoard()
           .then((board) => set({ board }))
+          .catch(() => {});
+        b()
+          .drawingsList()
+          .then((drawings) => set({ drawings }))
           .catch(() => {});
         // macOS draws the window buttons after the first paint, so measure once more a moment later.
         const measure = () =>
