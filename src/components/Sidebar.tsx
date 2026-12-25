@@ -15,7 +15,7 @@ import { ReminderDot } from './Pools';
 import { EnvTag, OrgTile, StatusDot } from './ui';
 
 /** Every page, in sidebar order, under its heading. Command-1 to Command-9, then Command-0 (Ctrl on Windows), open the ones shown. */
-export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps'; Icon: typeof Table2; keywords?: string }[] = [
+export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps' | 'Salesforce Clouds'; Icon: typeof Table2; keywords?: string }[] = [
   { view: 'connections', label: 'Connections', group: 'Org', Icon: Cloud },
   { view: 'org', label: 'Org Info', group: 'Org', Icon: Gauge },
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
@@ -37,8 +37,8 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
   { view: 'drawings', label: 'Drawings', group: 'Apps', Icon: PenTool, keywords: 'excalidraw draw drawing diagram whiteboard sketch flowchart architecture mermaid' },
-  { view: 'tableau', label: 'Tableau Next', group: 'Apps', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
-  { view: 'loyalty', label: 'Loyalty', group: 'Apps', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
+  { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
+  { view: 'loyalty', label: 'Loyalty', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
 ];
 
 /** The pages the sidebar shows: Packages can be turned off in Settings. */
@@ -51,7 +51,7 @@ export const GAP = 8;
 const WIDTH = 236;
 
 /** Each group's icons share a colour, as in System Settings. */
-const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release: '#a04fd0', Apps: '#d9630f' } as const;
+const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release: '#a04fd0', Apps: '#d9630f', 'Salesforce Clouds': '#0b8794' } as const;
 
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
