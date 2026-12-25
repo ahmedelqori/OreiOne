@@ -29,16 +29,21 @@ import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopo
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
 import { isRefreshShortcut, refreshButton, refreshWhat } from './lib/refresh';
-import { GAP, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
-import { Pane } from './components/Page';
+import { GAP, PAGES, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
+import { Pane, PageShell } from './components/Page';
+import { LockDialog, LockedPage } from './components/ProdLock';
 import { AppIcon } from './components/ui';
 import { getBackend } from './lib/backend';
+import { isProd, useProdLock } from './lib/prod-lock';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
 import { PoolsProvider } from './state/pools';
 import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
+
+/** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'org']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -81,7 +86,12 @@ function Shell() {
 
   // Each page is kept once opened, so a query, its results and the Apex log survive a visit elsewhere.
   const opened = useRef(new Set<string>());
-  opened.current.add(s.view);
+  const prodLock = useProdLock();
+  const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
+  // Covered pages aren't opened yet, so they load once it's unlocked; open ones keep what they hold.
+  const covered = isProd(active) && ACTIVE_PAGES.has(s.view) && (!prodLock || (prodLock.on && prodLock.locked));
+  const view = covered ? null : s.view;
+  if (view) opened.current.add(view);
 
   // Control-Command-S on macOS, Ctrl+B on Windows: collapse or expand the sidebar.
   // Command-1 to 9 and 0 (Ctrl+1 to 9 and 0) open the pages picked in Settings, or those in
@@ -89,7 +99,6 @@ function Shell() {
   // connection in the browser.
   const collapsed = s.settings.sidebarCollapsed;
   const { showPackages, pageShortcuts } = s.settings;
-  const activeOrg = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   useEffect(() => {
     if (s.firstRun) return;
     const onKey = (e: KeyboardEvent) => {
@@ -107,9 +116,9 @@ function Shell() {
       if (isOpenOrgShortcut(e, mac)) {
         e.preventDefault();
         if (e.repeat || s.dialog) return;
-        if (!activeOrg) act.toast('Choose an active connection first');
-        else if (activeOrg.status === 'expired') act.toast(`${activeOrg.name} has expired, so it can't be opened`, 'error');
-        else act.openOrg(activeOrg);
+        if (!active) act.toast('Choose an active connection first');
+        else if (active.status === 'expired') act.toast(`${active.name} has expired, so it can't be opened`, 'error');
+        else act.openOrg(active);
         return;
       }
       if (!isSidebarShortcut(e, mac)) return;
@@ -118,7 +127,7 @@ function Shell() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.firstRun, s.dialog, mac, collapsed, showPackages, pageShortcuts, activeOrg, act]);
+  }, [s.firstRun, s.dialog, mac, collapsed, showPackages, pageShortcuts, active, act]);
 
   // Command-K (Ctrl+K) opens or closes the command palette, from anywhere: also from a
   // code editor or a field that keeps its keys to itself, so it listens before them.
@@ -286,25 +295,30 @@ function Shell() {
                     </div>
                   </Pane>
                 )}
-                {opened.current.has('query') && <QueryView visible={s.view === 'query'} />}
-                {opened.current.has('data') && <DataIOView visible={s.view === 'data'} />}
-                {opened.current.has('graphql') && <GraphqlView visible={s.view === 'graphql'} />}
-                {opened.current.has('schema') && <SchemaView visible={s.view === 'schema'} />}
-                {opened.current.has('apex') && <ApexView visible={s.view === 'apex'} />}
-                {opened.current.has('logs') && <LogsView visible={s.view === 'logs'} />}
-                {opened.current.has('tests') && <TestsView visible={s.view === 'tests'} />}
-                {opened.current.has('jobs') && <JobsView visible={s.view === 'jobs'} />}
-                {opened.current.has('deploy') && <DeployView visible={s.view === 'deploy'} />}
-                {opened.current.has('analyzer') && <AnalyzerView visible={s.view === 'analyzer'} />}
-                {opened.current.has('packages') && <PackagesView visible={s.view === 'packages'} />}
-                {opened.current.has('sandboxes') && <SandboxesView visible={s.view === 'sandboxes'} />}
-                {opened.current.has('users') && <UsersView visible={s.view === 'users'} />}
-                {opened.current.has('backup') && <BackupView visible={s.view === 'backup'} />}
-                {opened.current.has('release') && <ReleaseView visible={s.view === 'release'} />}
-                {opened.current.has('pipeline') && <PipelineView visible={s.view === 'pipeline'} />}
-                {opened.current.has('tableau') && <TableauView visible={s.view === 'tableau'} />}
-                {opened.current.has('loyalty') && <LoyaltyView visible={s.view === 'loyalty'} />}
-                {opened.current.has('org') && <OrgInfoView visible={s.view === 'org'} />}
+                {opened.current.has('query') && <QueryView visible={view === 'query'} />}
+                {opened.current.has('data') && <DataIOView visible={view === 'data'} />}
+                {opened.current.has('graphql') && <GraphqlView visible={view === 'graphql'} />}
+                {opened.current.has('schema') && <SchemaView visible={view === 'schema'} />}
+                {opened.current.has('apex') && <ApexView visible={view === 'apex'} />}
+                {opened.current.has('logs') && <LogsView visible={view === 'logs'} />}
+                {opened.current.has('tests') && <TestsView visible={view === 'tests'} />}
+                {opened.current.has('jobs') && <JobsView visible={view === 'jobs'} />}
+                {opened.current.has('deploy') && <DeployView visible={view === 'deploy'} />}
+                {opened.current.has('analyzer') && <AnalyzerView visible={view === 'analyzer'} />}
+                {opened.current.has('packages') && <PackagesView visible={view === 'packages'} />}
+                {opened.current.has('sandboxes') && <SandboxesView visible={view === 'sandboxes'} />}
+                {opened.current.has('users') && <UsersView visible={view === 'users'} />}
+                {opened.current.has('backup') && <BackupView visible={view === 'backup'} />}
+                {opened.current.has('release') && <ReleaseView visible={view === 'release'} />}
+                {opened.current.has('pipeline') && <PipelineView visible={view === 'pipeline'} />}
+                {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
+                {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
+                {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
+                {covered && (
+                  <PageShell visible title={PAGES.find((p) => p.view === s.view)?.label ?? ''} org={active}>
+                    {prodLock && active && <LockedPage org={active} />}
+                  </PageShell>
+                )}
                 <LastCommand />
                 {onConnections && <BulkBar />}
                 <Toast />
@@ -319,6 +333,7 @@ function Shell() {
       <ActivePicker top={pickerAt.top} left={pickerAt.left} />
       <UpdatesPopover />
       <SettingsPopover />
+      <LockDialog />
       {s.dialog === 'access' && <AccessDialog />}
       {s.dialog === 'add' && <AddDialog />}
       {s.dialog === 'remove' && <RemoveDialog />}

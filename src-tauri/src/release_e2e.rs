@@ -35,6 +35,7 @@ impl Fake {
         *state.sf.lock().await = Some(Sf {
             path: sf,
             env_path: std::env::var_os("PATH"),
+            pass: None,
         });
         let f = Fake { dir, state };
         for (org, classes) in orgs {

@@ -1,6 +1,7 @@
 // All app state and actions in one place, ported from the approved mockup's logic.
 // Components read `s` and call `act.*`; only this file talks to the backend.
 
+import { prodLocked } from '../lib/prod-lock';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend, type Backend, type SaveKind } from '../lib/backend';
 import { linkOf, parseSandboxes, type SandboxLinks } from '../lib/families';
@@ -1058,6 +1059,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!st.orgs.some((o) => o.kind === 'sandbox' && o.orgId && !placed(o))) return;
         // Developer Edition orgs have no sandboxes, unless the person filed a production org there.
         const asked = askedSandboxes.current;
+        if (prodLocked()) return;
         const prods = st.orgs.filter((o) => (o.kind === 'prod' || o.detectedKind === 'prod') && !asked.has(o.username) && !['expired', 'relogin', 'down', 'signing'].includes(o.status));
         await Promise.all(
           prods.map(async (p) => {

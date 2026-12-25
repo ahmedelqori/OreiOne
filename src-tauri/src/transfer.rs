@@ -182,7 +182,11 @@ fn header(cost: Cost) -> String {
     )
 }
 
-fn derive_key(password: &str, salt: &[u8], cost: Cost) -> Result<Zeroizing<[u8; 32]>, SfError> {
+pub(crate) fn derive_key(
+    password: &str,
+    salt: &[u8],
+    cost: Cost,
+) -> Result<Zeroizing<[u8; 32]>, SfError> {
     let params =
         Params::new(cost.memory_kib, cost.passes, cost.lanes, Some(32)).map_err(|_| not_ours())?;
     let mut key = Zeroizing::new([0u8; 32]);

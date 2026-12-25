@@ -50,6 +50,9 @@ pub enum SfError {
     Timeout,
     #[error("Cancelled.")]
     Cancelled,
+    /// See `prod_lock`. The window asks to unlock, then runs it again.
+    #[error("Production is locked, so nothing ran there. Unlock it, then try again.")]
+    Locked,
     #[error("Could not run the Salesforce CLI: {0}")]
     Io(#[from] std::io::Error),
     /// Apex was about to run on a production org (or one that couldn't be
@@ -88,6 +91,7 @@ impl Serialize for SfError {
             SfError::Network { .. } => "network",
             SfError::Timeout => "timeout",
             SfError::Cancelled => "cancelled",
+            SfError::Locked => "locked",
             SfError::Io(_) => "io",
             SfError::Production { .. } => "production",
             SfError::PortBusy { .. } => "portBusy",
@@ -188,6 +192,8 @@ pub fn strip_verbatim(s: &str) -> Option<String> {
 pub struct Sf {
     pub path: PathBuf,
     pub env_path: Option<OsString>,
+    /// Its way through the production lock (`get_sf`).
+    pub pass: Option<crate::prod_lock::Pass>,
 }
 
 impl Sf {
@@ -241,12 +247,20 @@ impl Sf {
         self.run_raw_opt(args, Some(cwd), timeout).await
     }
 
+    async fn may_run(&self, args: &[String]) -> Result<(), SfError> {
+        match &self.pass {
+            Some(p) => p.allow(self, args).await,
+            None => Ok(()),
+        }
+    }
+
     async fn run_raw_opt(
         &self,
         args: &[String],
         cwd: Option<&Path>,
         timeout: Duration,
     ) -> Result<RawRun, SfError> {
+        self.may_run(args).await?;
         let out = exec_in(&self.path, args, None, cwd, self.env_path.as_ref(), timeout).await?;
         let json = parse_json(&out.stdout);
         let ok = out.status_ok
@@ -304,6 +318,7 @@ impl Sf {
         timeout: Duration,
         output: Output,
     ) -> Result<Ran, SfError> {
+        self.may_run(args).await?;
         let out = exec_in(
             &self.path,
             args,
@@ -1286,6 +1301,7 @@ pub fn locate(user_path: Option<&str>) -> Result<Sf, SfError> {
             return Ok(Sf {
                 path: pb,
                 env_path: Some(env_path),
+                pass: None,
             });
         }
     }
@@ -1294,6 +1310,7 @@ pub fn locate(user_path: Option<&str>) -> Result<Sf, SfError> {
         Ok(path) => Ok(Sf {
             path,
             env_path: Some(env_path),
+            pass: None,
         }),
         Err(_) => Err(SfError::NotFound),
     }
@@ -1354,6 +1371,7 @@ echo '{"status":0,"result":{"ok":true}}'
         let sf = Sf {
             path,
             env_path: None,
+            pass: None,
         };
         let runs = dir.join("sf.runs");
         let try_it = async |a: &[&str]| {

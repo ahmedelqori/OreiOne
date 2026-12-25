@@ -1,3 +1,4 @@
+import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDownUp, Boxes, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, Network, Package, PanelLeft, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, Table2, TestTubes, UserCog } from 'lucide-react';
 import { GraphqlIcon } from './icons';
@@ -267,9 +268,12 @@ function OrgCard() {
         <ChevronsUpDown size={13} strokeWidth={2.2} aria-hidden style={{ flex: '0 0 auto', color: t.sideText2 }} />
       </button>
       {org && (
-        <SideButton label={`More for ${org.name}`} title="Open, login link, share access…" onClick={menuUnder} menu>
-          <Ellipsis size={16} strokeWidth={2} aria-hidden />
-        </SideButton>
+        <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column' }}>
+          <SideButton label={`More for ${org.name}`} title="Open, login link, share access…" onClick={menuUnder} menu>
+            <Ellipsis size={16} strokeWidth={2} aria-hidden />
+          </SideButton>
+          <LockButton org={org} />
+        </span>
       )}
       {menu && org && <ConnectionMenu org={org} x={menu.x} y={menu.y} onClose={closeMenu} />}
     </div>

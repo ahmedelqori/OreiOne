@@ -64,11 +64,13 @@ pub struct AppState {
     /// The Release page's comparison of two orgs, until it closes.
     pub release: std::sync::Mutex<crate::release::ReleaseState>,
     pub release_cancel: Cancel,
+    pub prod_lock: std::sync::Arc<crate::prod_lock::ProdLock>,
 }
 
 impl AppState {
     pub fn new(dir: PathBuf, settings: crate::settings::Settings) -> Self {
         AppState {
+            prod_lock: std::sync::Arc::new(crate::prod_lock::ProdLock::load(&dir)),
             sf: tokio::sync::Mutex::new(None),
             settings: std::sync::Mutex::new(settings),
             dir,
@@ -126,7 +128,15 @@ pub(crate) fn join_err(e: impl std::fmt::Display) -> SfError {
     SfError::Invalid(format!("Internal error: {e}"))
 }
 
+/// sf for one action, with its own pass for the production lock.
 pub(crate) async fn get_sf(state: &AppState) -> R<Sf> {
+    Ok(Sf {
+        pass: Some(crate::prod_lock::Pass::new(&state.prod_lock, false)),
+        ..find_sf(state).await?
+    })
+}
+
+async fn find_sf(state: &AppState) -> R<Sf> {
     let mut cached = state.sf.lock().await;
     if let Some(s) = cached.as_ref() {
         return Ok(s.clone());
@@ -338,7 +348,9 @@ pub async fn org_list(state: State<'_, AppState>, check_status: bool) -> R<Ran> 
     if !check_status {
         a.push("--skip-connection-status".into());
     }
-    s.run(&a, LONG).await
+    let r = s.run(&a, LONG).await?;
+    state.prod_lock.learn(&r.result);
+    Ok(r)
 }
 
 #[tauri::command]

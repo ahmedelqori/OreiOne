@@ -981,7 +981,11 @@ pub(crate) async fn start_job(
         None => None,
     };
     let _slot = reserve(state)?;
-    let s = get_sf(state).await?;
+    let mut s = get_sf(state).await?;
+    if trigger == "schedule" {
+        // Nobody may be there to unlock it, and a backup only reads.
+        s.pass = None;
+    }
     let api = data_api(&s, &t).await;
     // The org's own ID, not the plan's: a refreshed sandbox keeps its usernames.
     let org_id = crate::commands::org_class(state, &s, &t)
