@@ -41,9 +41,36 @@ export function mockWall(o: MockOrgRef, limits: { name: string; max: number; rem
   return { ...base, deploys: [ended('0AfWallDev1', 14, 'Alex Morgan', 'Succeeded', { kind: 'Changeset', changeSet: 'Brokers page' }), ...day('D', [62, 120, 205, 330, 455, 1090, 1165, 1320], 'Alex Morgan')] };
 }
 
-export function mockChanges(o: MockOrgRef) {
+function changes(o: MockOrgRef) {
   if (/full$/.test(o.username)) return [{ id: '0Ym1', at: iso(BORN - 31 * MIN), by: 'Priya Raman', section: 'Manage Users', what: 'Changed permission set Broker Access: enabled Edit on Property' }];
   if (o.username === 'admin@acme.example') return [{ id: '0Ym2', at: iso(BORN - 72 * MIN), by: 'Dana Whitfield', section: 'Session Settings', what: 'Changed session timeout from 2 hours to 4 hours' }, { id: '0Ym3', at: iso(BORN - 260 * MIN), by: 'Sam Okafor', section: 'Manage Users', what: 'Activated user Lee Tran' }];
   if (/uat$/.test(o.username)) return [{ id: '0Ym4', at: iso(BORN - 18 * MIN), by: 'Alex Morgan', section: 'Flows', what: 'Activated flow version 14 of Points Expiry Reminder' }];
   return [];
+}
+
+/** The last 14 days: quiet weekends, and one bad day. */
+export function mockWallHistory(o: MockOrgRef) {
+  const prod = o.username === 'admin@acme.example';
+  const size = prod ? 1 : /uat$/.test(o.username) ? 5 : /full$/.test(o.username) ? 2 : 8;
+  const by = prod ? ['Sam Okafor'] : /uat$/.test(o.username) ? ['Dana Whitfield', 'Alex Morgan'] : /full$/.test(o.username) ? ['Priya Raman'] : ['Alex Morgan', 'Omar Haddad', 'Lee Tran'];
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(BORN - (13 - i) * 24 * 60 * MIN);
+    return { i, weekend: d.getDay() % 6 === 0, day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+  });
+  const past = days.slice(0, 12).filter((d) => !d.weekend);
+  const at = (i: number, k: number) => (13 - i) * 24 * 60 - ((k * 97) % 420) + 60;
+  return {
+    deploys: past.flatMap(({ i }) => [
+      ...by.flatMap((who, k) => Array.from({ length: 1 + ((i * 5 + k * 3) % size) }, (_, n) => ended(`0AfPast${size}${i}${k}${n}`, at(i, k * 7 + n), who, 'Succeeded', { started: iso(BORN - (at(i, k * 7 + n) + 9 + ((n * 5) % 17)) * MIN) }))),
+      ...((i + size) % 6 === 0 ? [ended(`0AfPastF${size}${i}`, at(i, 5), by[0], 'Failed')] : []),
+      ended(`0AfPastC${size}${i}`, at(i, 3), by[0], 'Succeeded', { checkOnly: true }),
+    ]),
+    signIns: days.map(({ i, day, weekend }) => ({ day, n: i === 13 && prod ? 71 : Math.round((prod ? 74 : 20) * (weekend ? 0.2 : 0.85 + ((i * 7) % 5) / 16)) })),
+    failed: past.filter(({ i }) => (i + size) % 5 === 0).map(({ i }) => ({ id: `707p${size}${i}`, name: 'NightlySync', at: iso(BORN - at(i, 2) * MIN) })),
+    licenses: prod ? { used: 92, total: 110 } : { used: 38, total: 40 },
+    stuck: prod ? 0 : 4,
+    next: [['Points Expiry', 40], ['Tier Review', 95], ['Partner Sync', 130], ['Nightly Statement', 420], ['Weekly Cleanup', 700]].map(([name, m], i) => ({ id: `08e${i}`, name: String(name), at: iso(BORN + (Number(m) + size * 6) * MIN) })),
+    scheduled: prod ? 29 : 12,
+    changes: changes(o),
+  };
 }

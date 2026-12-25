@@ -13,7 +13,7 @@
 
 import type { ProdLock } from './prod-lock';
 import type { Activation, Backend, IssuedKey } from './backend';
-import { mockChanges, mockWall } from './mock-wall';
+import { mockWall, mockWallHistory } from './mock-wall';
 import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query';
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
 import { mockApex, mockGraphql } from './mock-scripts';
@@ -896,9 +896,9 @@ export function mockBackend(): Backend {
       if (lock.on && lock.locked && o.username === 'admin@acme.example') throw { kind: 'locked', message: 'acme-prod is a production org, and it’s locked.', name: null } satisfies SfError;
       return ran(`sf api request rest services/data/v68.0/tooling/composite/batch --method POST --body @wall.json --target-org ${target} --json`, 700, mockWall(o, mockLimits(o)));
     },
-    async wallChanges(target) {
+    async wallHistory(target) {
       const o = signedIn(target);
-      return ran(`sf data query --query "SELECT … FROM SetupAuditTrail" --target-org ${target} --json`, 900, mockChanges(o));
+      return ran(`sf api request rest services/data/v68.0/composite/batch --method POST --body @wall.json --target-org ${target} --json`, 900, mockWallHistory(o));
     },
     async orgLicenses(target) {
       needCli();

@@ -227,7 +227,8 @@ export function Toast() {
         boxShadow: t.glassShadow,
         fontSize: 13,
         animation: 'od-in 0.18s ease-out',
-        zIndex: 7,
+        // Also over Mission Control's full screen.
+        zIndex: 9,
       }}
     >
       <span aria-hidden style={{ display: 'inline-flex', color: err ? t.danger : t.okColor }}>
