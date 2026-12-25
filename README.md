@@ -11,7 +11,7 @@ Made by Ahmed EL Qori. Not made by, endorsed by or affiliated with Salesforce.
 None of these exist yet:
 
 - **Data Cloud:** browse objects and run queries.
-- **Tableau Next:** building semantic models and dashboards. (Moving them between orgs works today.)
+- **Tableau Next:** building semantic models and dashboards. (Looking into them, editing formulas and moving them between orgs work today.)
 - **MuleSoft:** Anypoint sign-in, then API and MUnit testing.
 
 ## Build and run
@@ -89,7 +89,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Packages** | Build, release and install package versions | |
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
-| **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
+| **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and move or back up all of it | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
@@ -292,6 +292,15 @@ Backups only read from the org; only a restore you confirm writes to it. Each ba
 
 ### Tableau Next
 
+- **Explore** shows everything in a workspace: fields with their formulas in plain text, Data Cloud tables, relationships, parameters, and what uses what. Search looks inside formulas too. From here you can get a measure's value, edit a model's calculated field, duplicate an asset, add a workspace, save an asset as JSON, or open it in Salesforce.
+- **Check** goes through the whole workspace for broken formulas, fields that don't exist, broken widgets, assets and calculated fields nobody uses, and fields with the same name but another formula in another model. It can save every field and formula to Excel or CSV.
+- **Numbers** runs all of a model's measures, with your own values for its parameters, and sets a second org next to the first with the difference. These are totals over all the model's rows, without a dashboard's filters.
+- **SQL** queries Data Cloud, and starts a query from any table the workspace uses. It only reads.
+- **Backups** saves a whole workspace to Downloads as JSON. The version an edit, an update or a restore replaces is saved too, and each can be put back in the org it came from, after showing what that changes.
+- **Reading a workspace takes about a second per asset**, once; then all tabs share it. Changes are live in Salesforce as soon as they're saved. Production asks first.
+
+**Move** is its own tab:
+
 - **Move reports between any two of your orgs.** Pick a workspace of the active connection, tick dashboards, visualizations or semantic models, and pick the other org. What a dashboard needs comes along: its visualizations, and the models behind them with their calculated fields, parameters and metrics.
 - **A check comes first, only reading.** It shows what is new, what is up to date, what changed (with the fields or widgets an update would add, change or remove), and what can't be moved because the other org lacks Data Cloud fields, listed by name.
 - **Update what changed.** Tick **Update** on an asset the other org has in another version, and it's replaced with yours. Without the tick it stays as it is. An update also removes fields and widgets that only the other org's version has. That version is saved first, as JSON, in *mdivo-sf Tableau Next backups* in Downloads.
@@ -382,6 +391,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/records.rs` | Deleting the records picked in query results |
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
+| `src-tauri/src/tableau/tools.rs` | The other Tableau Next tabs: reading a workspace, measures, Data Cloud SQL, formulas, duplicates and saved versions. `src/lib/tableau-workspace.ts` has the checks and the search |
 | `src-tauri/src/tableau.rs` | Moving Tableau Next assets between orgs: what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |

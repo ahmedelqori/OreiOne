@@ -4,7 +4,8 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
-import type { Asset, LabeledAsset, LogLine, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
+import type { SavedVersion, WholeAsset } from './tableau-workspace';
 import type { Board, Repo, Saved } from './pipeline';
 import type { Look, Release, ReleaseStart, Scan, Started } from './release';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
@@ -52,7 +53,7 @@ export interface Backend {
   orgList(checkStatus: boolean): Promise<Ran>;
   orgDisplay(target: string): Promise<Ran>;
   /** Opens the org in the browser: its landing page, its home page, a Setup page, or the record `recordId` (page 'record'). */
-  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record', privateWindow: boolean, recordId?: string): Promise<Ran>;
+  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record' | 'tableau', privateWindow: boolean, recordId?: string): Promise<Ran>;
   /**
    * Copies the org's login link. The link itself never comes back here: the result only
    * says whether it works once (`once`), as links from current versions of sf do.
@@ -405,6 +406,29 @@ export interface Backend {
   onTableauLog(cb: (line: Omit<LogLine, 'at'>) => void): Promise<() => void>;
   /** Creates one asset, or the workspace, in the other org, or replaces its version with `update`. Production asks first (SfError kind production). */
   tableauCreate(input: { from: string; to: string; workspace: string; asset: Asset; update: boolean; confirmed: string | null }): Promise<TableauCreated>;
+  /** Every asset of a workspace, with all Salesforce says about it. Takes about a second each. */
+  tableauRead(target: string, workspace: string): Promise<WholeAsset[]>;
+  tableauReadStop(): Promise<void>;
+  /** The total of a model's calculated measure. Parameters left out have their default. */
+  tableauMeasure(input: { target: string; model: string; field: string; params: { name: string; value: string }[] }): Promise<Cell>;
+  /** Data Cloud SQL, only reading. `total` is how many rows it found, when not all came. */
+  tableauSql(target: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
+  tableauSqlStop(): Promise<void>;
+  /** Changes a calculated field's formula, unless it isn't `was` anymore. Saves the model first. This and the next two ask first in production. */
+  tableauFormula(input: { target: string; model: string; measure: boolean; field: string; was: string; formula: string; confirmed: string | null }): Promise<void>;
+  /** Copies an asset under another name, in its own workspace. */
+  tableauDuplicate(input: { target: string; asset: Asset; name: string; label: string; confirmed: string | null }): Promise<TableauCreated>;
+  tableauAddWorkspace(input: { target: string; name: string; label: string; confirmed: string | null }): Promise<void>;
+  /** Saves every asset of a workspace to a folder in Downloads. */
+  tableauBackUp(target: string, workspace: string): Promise<{ folder: string; saved: number; failed: string[] }>;
+  tableauBackUpStop(): Promise<void>;
+  /** The org's saved versions, newest first. */
+  tableauSaved(target: string): Promise<{ items: SavedVersion[]; more: boolean }>;
+  /** What restoring a saved version would change (only reads). */
+  tableauRestoreCheck(target: string, id: string): Promise<{ exists: boolean; changes: PlannedAsset['changes'] }>;
+  /** Puts a saved version back, saving the one it replaces. Production asks first. */
+  tableauRestore(input: { target: string; id: string; confirmed: string | null }): Promise<TableauCreated>;
+  tableauShowSaved(): Promise<void>;
 
   /** Every component in the project's package folders. Result: {items, packageDirs}. */
   deployInventory(project: string): Promise<Ran>;
@@ -812,6 +836,20 @@ async function tauriBackend(): Promise<Backend> {
     tableauCheckStop: () => invoke('tableau_check_stop'),
     onTableauLog: (cb) => listen<Omit<LogLine, 'at'>>('tableau-log', (e) => cb(e.payload)),
     tableauCreate: (input) => invoke('tableau_create', { input }),
+    tableauRead: (target, workspace) => invoke('tableau_read', { target, workspace }),
+    tableauReadStop: () => invoke('tableau_read_stop'),
+    tableauMeasure: (input) => invoke('tableau_measure', input),
+    tableauSql: (target, sql) => invoke('tableau_sql', { target, sql }),
+    tableauSqlStop: () => invoke('tableau_sql_stop'),
+    tableauFormula: (input) => invoke('tableau_formula', { input }),
+    tableauDuplicate: (input) => invoke('tableau_duplicate', { input }),
+    tableauAddWorkspace: (input) => invoke('tableau_add_workspace', input),
+    tableauBackUp: (target, workspace) => invoke('tableau_back_up', { target, workspace }),
+    tableauBackUpStop: () => invoke('tableau_back_up_stop'),
+    tableauSaved: (target) => invoke('tableau_saved', { target }),
+    tableauRestoreCheck: (target, id) => invoke('tableau_restore_check', { target, id }),
+    tableauRestore: (input) => invoke('tableau_restore', input),
+    tableauShowSaved: () => invoke('tableau_show_saved'),
     deployInventory: (project) => invoke('deploy_inventory', { project }),
     deployIgnoreFile: (project, file) => invoke('deploy_ignore_file', { project, file }),
     deploySourceRead: (project, kind, name) => invoke('deploy_source_read', { project, kind, name }),

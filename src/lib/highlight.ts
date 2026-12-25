@@ -2,7 +2,7 @@
 // GraphQL. A small scanner, not a parser: it only has to tell comments, strings,
 // numbers, keywords, types, functions and the like apart, and never fails.
 
-export type Lang = 'apex' | 'soql' | 'graphql';
+export type Lang = 'apex' | 'soql' | 'graphql' | 'sql';
 
 /**
  * c comment, s string, n number, k keyword, t type, f function, a annotation,
@@ -79,7 +79,8 @@ function soql(text: string, i: number, out: Token[], stop: boolean): number {
       i = j;
       continue;
     }
-    if (ch === '/' && text[i + 1] === '/') {
+    // SQL's comments start with --, which SOQL never has.
+    if ((ch === '/' || (ch === '-' && !stop)) && text[i + 1] === ch) {
       const j = text.indexOf('\n', i);
       const end = j < 0 ? text.length : j;
       push(out, 'c', text.slice(i, end));
@@ -256,7 +257,7 @@ function graphql(text: string, out: Token[]) {
 export function tokenize(text: string, lang: Lang): Token[] {
   const out: Token[] = [];
   if (lang === 'apex') apex(text, out);
-  else if (lang === 'soql') soql(text, 0, out, false);
+  else if (lang === 'soql' || lang === 'sql') soql(text, 0, out, false);
   else graphql(text, out);
   return out;
 }

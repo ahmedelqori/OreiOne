@@ -9,6 +9,7 @@
 //!
 //! An asset the other org has stays as it is unless the person ticks Update; its
 //! version is saved to Downloads first. Assets themselves are never deleted.
+//! The page's other tabs (Explore, Numbers, SQL, Backups) are in `tools`.
 //! Production orgs, and orgs that can't be checked, ask first (see `guard`).
 
 use crate::backup::{encode, invalid};
@@ -22,12 +23,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::future::Future;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::task::JoinSet;
+
+pub mod tools;
 
 const READ: Duration = Duration::from_secs(90);
 const WRITE: Duration = Duration::from_secs(180);
@@ -998,13 +1001,26 @@ pub struct Created {
     pub problems: Vec<String>,
 }
 
-/// Saves the other org's version before it's replaced.
-fn keep(folder: &Path, target: &str, name: &str, body: &Value) -> R<()> {
+/// Marks a saved version with what it is and the org it's from, for Backups.
+const MARK: &str = "mdivoSf";
+
+fn marked(asset: &Asset, org_id: Option<&str>, body: &Value) -> Value {
+    let mut out = body.clone();
+    if let Some(o) = out.as_object_mut() {
+        o.insert(MARK.into(), json!({ "kind": asset.kind, "org": org_id }));
+    }
+    out
+}
+
+/// Saves the org's version before it's replaced.
+fn keep(to: Saved, target: &str, asset: &Asset, body: &Value) -> R<()> {
     let failed = |e: std::io::Error| {
         invalid(format!(
-            "Couldn't save the other org's version first, so nothing was changed: {e}"
+            "Couldn't save the org's version first, so nothing was changed: {e}"
         ))
     };
+    let (folder, name) = (to.folder, &asset.name);
+    let body = marked(asset, to.org_id, body);
     std::fs::create_dir_all(folder).map_err(failed)?;
     let time = chrono::Local::now().format("%Y-%m-%d %H.%M.%S");
     let file = download_file_name(&format!("{time} {name} {target}"), "json", 1);
@@ -1058,31 +1074,77 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
         (there, _) => there,
     };
     let source = from.needed(&asset).await?;
+    let saved = Saved {
+        folder: kept,
+        org_id: org.org_id.as_deref(),
+    };
+    place(
+        &to,
+        &asset,
+        &source,
+        there.as_ref(),
+        Home::Named(&workspace),
+        saved,
+    )
+    .await
+}
+
+/// Where a new asset goes. A model needs the workspace's Id, which is looked up
+/// when only the name is known.
+#[derive(Clone, Copy)]
+enum Home<'a> {
+    Named(&'a str),
+    /// A model's saved version knows it.
+    Id(&'a str),
+}
+
+/// Where replaced versions go, and the org they came from.
+#[derive(Clone, Copy)]
+struct Saved<'a> {
+    folder: &'a Path,
+    org_id: Option<&'a str>,
+}
+
+/// Creates `source` in `to`, or replaces `there` with it after saving that.
+async fn place(
+    to: &Side,
+    asset: &Asset,
+    source: &Value,
+    there: Option<&Value>,
+    home: Home<'_>,
+    saved: Saved<'_>,
+) -> R<Created> {
+    let (Home::Named(workspace) | Home::Id(workspace)) = home;
     let path = asset.kind.path();
     let mut later = Vec::new();
     // An updated asset stays in the workspace it's in.
     let body = match asset.kind {
-        Kind::Workspace => pick(&source, &["name", "label", "description"]).into(),
-        Kind::Model => match &there {
-            Some(t) => whole_model(&source, text(t, "workspaceId")),
+        Kind::Workspace => pick(source, &["name", "label", "description"]).into(),
+        Kind::Model => match there {
+            Some(t) => whole_model(source, text(t, "workspaceId")),
             None => {
-                let kind = Kind::Workspace;
-                let name = workspace.clone();
-                let w = to
-                    .asset(&Asset { kind, name })
-                    .await?
-                    .ok_or_else(|| invalid("The other org doesn't have the workspace yet."))?;
-                let (body, rest) = new_model(&source, text(&w, "id"));
+                let id = match home {
+                    Home::Id(id) => id.to_owned(),
+                    Home::Named(name) => {
+                        let kind = Kind::Workspace;
+                        let name = name.to_owned();
+                        let w = to.asset(&Asset { kind, name }).await?.ok_or_else(|| {
+                            invalid(format!("{} doesn't have the workspace yet.", to.target))
+                        })?;
+                        text(&w, "id").to_owned()
+                    }
+                };
+                let (body, rest) = new_model(source, &id);
                 later = rest;
                 body
             }
         },
         Kind::Visualization => {
-            let home = there.as_ref().and_then(|t| t.get("workspace"));
-            visualization_body(&source, home.map_or(&workspace, |w| text(w, "name")))
+            let home = there.and_then(|t| t.get("workspace"));
+            visualization_body(source, home.map_or(workspace, |w| text(w, "name")))
         }
         Kind::Dashboard => {
-            let named: BTreeSet<String> = widgets(&source)
+            let named: BTreeSet<String> = widgets(source)
                 .values()
                 .filter_map(|w| w.pointer("/parameters/metricOption"))
                 .map(|m| check_name(text(m, "sdmApiName")))
@@ -1095,11 +1157,11 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
                     ids.insert(model.name, text(&found, "id").to_owned());
                 }
             }
-            let home = there.as_ref().map(|t| text(t, "workspaceIdOrApiName"));
-            dashboard_body(&source, home.unwrap_or(&workspace), &ids)
+            let home = there.map(|t| text(t, "workspaceIdOrApiName"));
+            dashboard_body(source, home.unwrap_or(workspace), &ids)
         }
     };
-    let made = match &there {
+    let made = match there {
         None => to.write("POST", path, &body).await?,
         Some(t) => {
             let mut body = body;
@@ -1107,7 +1169,7 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
             if body.get("description").is_none() && t.get("description").is_some_and(filled) {
                 body["description"] = json!("");
             }
-            keep(kept, &to.target, &asset.name, t)?;
+            keep(saved, &to.target, asset, t)?;
             // Models have no PATCH for their fields; the others have no PUT.
             let method = if asset.kind == Kind::Model {
                 "PUT"
@@ -1133,7 +1195,7 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
     } else {
         "created"
     };
-    done(state, problems)
+    Ok(Created { state, problems })
 }
 
 /// Adds or updates one asset, or adds the workspace, in the other org. Production
@@ -1144,22 +1206,24 @@ pub async fn tableau_create(
     state: State<'_, AppState>,
     input: CreateInput,
 ) -> R<Created> {
-    let downloads = app
-        .path()
+    create(&state, input, &kept(&app)?).await
+}
+
+fn kept(app: &AppHandle) -> R<PathBuf> {
+    app.path()
         .download_dir()
-        .map_err(|e| invalid(format!("Couldn't find the Downloads folder: {e}")))?;
-    create(&state, input, &downloads.join(KEPT)).await
+        .map(|d| d.join(KEPT))
+        .map_err(|e| invalid(format!("Couldn't find the Downloads folder: {e}")))
 }
 
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::settings::Settings;
-    use std::path::PathBuf;
 
-    const UAT: &str = "ann@acme.example.uat";
-    const DEV: &str = "ann@acme.example.dev";
-    const PROD: &str = "ann@acme.example";
+    pub(super) const UAT: &str = "ann@acme.example.uat";
+    pub(super) const DEV: &str = "ann@acme.example.dev";
+    pub(super) const PROD: &str = "ann@acme.example";
 
     fn model() -> Value {
         let object = json!({
@@ -1197,7 +1261,7 @@ mod tests {
 
     fn dashboard() -> Value {
         json!({
-            "name": "Sales_Dashboard", "label": "Sales", "id": "0Tr1", "url": "/x", "customViews": [],
+            "name": "Sales_Dashboard", "label": "Sales", "id": "0Tr1", "url": "/x", "customViews": [], "workspaceIdOrApiName": "Sales",
             "layouts": [{"id": "0Wn1", "name": "default", "pages": [{"id": "0Wp1", "name": "p", "widgets": [{"id": "0Wd1", "name": "viz"}]}]}],
             "widgets": {
                 "viz": {"id": "0Wd1", "type": "visualization", "status": "Ok", "source": {"id": "1AK1", "label": "Won", "name": "Won_Deals", "type": "Visualization"}},
@@ -1207,14 +1271,14 @@ mod tests {
         })
     }
 
-    struct Pretend {
-        dir: PathBuf,
-        state: AppState,
+    pub(super) struct Pretend {
+        pub(super) dir: PathBuf,
+        pub(super) state: AppState,
     }
 
     impl Pretend {
         /// UAT has a dashboard; the others have only the Data Cloud objects.
-        fn new(name: &str, change: impl FnOnce(&mut Value)) -> Self {
+        pub(super) fn new(name: &str, change: impl FnOnce(&mut Value)) -> Self {
             use std::os::unix::fs::PermissionsExt;
             let dir = std::env::temp_dir()
                 .join(format!("mdivo-sf-tableau-{name}-{}", std::process::id()));
@@ -1228,6 +1292,11 @@ mod tests {
             let mut orgs = json!({
                 UAT: {"id": "00D000000000001AAA", "sandbox": true, "has": {
                     "tableau/workspaces/Sales": {"id": "1Dy1", "name": "Sales", "label": "Sales", "url": "/x"},
+                    "tableau/workspaces/Sales/assets": {"workspaceAssets": [
+                        {"assetType": "SemanticModel", "name": "Sales_Model", "label": "Sales"},
+                        {"assetType": "AnalyticsVisualization", "name": "Won_Deals", "label": "Won"},
+                        {"assetType": "AnalyticsDashboard", "name": "Sales_Dashboard", "label": "Sales"},
+                    ]},
                     "ssot/semantic/models/Sales_Model": model(),
                     "tableau/visualizations/Won_Deals": visualization(),
                     "tableau/dashboards/Sales_Dashboard": dashboard(),
@@ -1255,7 +1324,7 @@ mod tests {
             Pretend { dir, state }
         }
 
-        fn has(&self, org: &str) -> Value {
+        pub(super) fn has(&self, org: &str) -> Value {
             let text = std::fs::read_to_string(self.dir.join("orgs.json")).unwrap();
             serde_json::from_str::<Value>(&text).unwrap()[org]["has"].take()
         }
@@ -1438,7 +1507,10 @@ mod tests {
             .filter(|f| f.to_string_lossy().contains("Sales_Model"))
             .collect();
         let text = std::fs::read_to_string(kept.pop().unwrap()).unwrap();
-        assert_eq!(serde_json::from_str::<Value>(&text).unwrap(), old);
+        let mut saved = serde_json::from_str::<Value>(&text).unwrap();
+        let mark = saved.as_object_mut().unwrap().remove(MARK).unwrap();
+        assert_eq!(mark, json!({"kind": "model", "org": "00D000000000002AAA"}));
+        assert_eq!(saved, old);
     }
 
     #[tokio::test]

@@ -59,8 +59,11 @@ pub struct AppState {
     /// Stops a comparison's retrieve, or a retrieve into the project.
     pub compare_cancel: Cancel,
     pub retrieve_cancel: Cancel,
-    /// Stops the Tableau Next page's check.
+    /// Stops the Tableau Next page's check, reading a workspace, a query and a backup.
     pub tableau_cancel: Cancel,
+    pub tableau_read_cancel: Cancel,
+    pub tableau_sql_cancel: Cancel,
+    pub tableau_back_up_cancel: Cancel,
     /// The Release page's comparison of two orgs, until it closes.
     pub release: std::sync::Mutex<crate::release::ReleaseState>,
     pub release_cancel: Cancel,
@@ -93,6 +96,9 @@ impl AppState {
             compare_cancel: std::sync::Mutex::new(None),
             retrieve_cancel: std::sync::Mutex::new(None),
             tableau_cancel: std::sync::Mutex::new(None),
+            tableau_read_cancel: std::sync::Mutex::new(None),
+            tableau_sql_cancel: std::sync::Mutex::new(None),
+            tableau_back_up_cancel: std::sync::Mutex::new(None),
             release: std::sync::Mutex::new(Default::default()),
             release_cancel: std::sync::Mutex::new(None),
         }
@@ -367,8 +373,8 @@ pub async fn org_display(state: State<'_, AppState>, target: String) -> R<Ran> {
 /// The `--path` for a page `org_open` opens: none for "landing", so Salesforce
 /// opens the org's own landing page; the Lightning home page for "home"; Setup
 /// for "setup", Health Check for "health", Deployment Status for "deploys", the
-/// sandbox list for "sandboxes", and `/{id}` for "record", which needs a checked
-/// record id. Nothing else. The window asks for "home" only for scratch orgs,
+/// sandbox list for "sandboxes", `/{id}` for "record", which needs a checked
+/// record id, and a Tableau Next asset for "tableau". Nothing else. The window asks for "home" only for scratch orgs,
 /// which otherwise usually open in Setup.
 pub fn open_path(page: &str, record: Option<&str>) -> R<Option<String>> {
     let path = match page {
@@ -382,14 +388,15 @@ pub fn open_path(page: &str, record: Option<&str>) -> R<Option<String>> {
             let id = record.ok_or_else(|| SfError::Invalid("Pick a record to open.".into()))?;
             format!("/{}", crate::records::check_record_id(id)?)
         }
+        "tableau" => crate::tableau::tools::web_path(record.unwrap_or(""))?,
         _ => return Err(SfError::Invalid("Unknown page.".into())),
     };
     Ok(Some(path))
 }
 
 /// Opens an org in the browser. `page` is "landing", "home", "setup", "health",
-/// "deploys", "sandboxes" or "record" (with `record`, the record's id); nothing
-/// else is accepted.
+/// "deploys", "sandboxes", "record" (with `record`, the record's id) or "tableau"
+/// (with `record`, like "dashboard/Name"); nothing else is accepted.
 #[tauri::command]
 pub async fn org_open(
     state: State<'_, AppState>,

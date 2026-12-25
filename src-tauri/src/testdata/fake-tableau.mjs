@@ -35,6 +35,9 @@ if (method === 'GET') {
     answer(200, { workspaces: all.map(([, v]) => v) })
   }
   if (has[at]) answer(200, has[at])
+  const field = /^(.+)\/calculated-measurements\/(\w+)$/.exec(at)
+  const found = field && has[field[1]]?.semanticCalculatedMeasurements.find((c) => c.apiName === field[2])
+  if (found) answer(200, found)
   if (at.startsWith(MODELS)) answer(404, { message: 'Semantic object not found: The semantic entity doesn&#39;t exist.' })
   if (at.startsWith('ssot/data-lake-objects')) refuse('INVALID_INPUT', 'Please provide a valid recordId of type DataLakeObjectInstance or a valid developerName for a Data Lake Object.')
   refuse('RESOURCE_NOT_FOUND', "We couldn't find it.", 404)
@@ -63,6 +66,12 @@ const save = (key, value) => {
   has[key] = value
   fs.writeFileSync(FILE, JSON.stringify(orgs))
   answer(method === 'POST' ? 201 : 200, value)
+}
+// One calculated field of a model.
+const calc = /^(ssot\/semantic\/models\/\w+)\/calculated-measurements\/(\w+)$/.exec(at)
+if (calc) {
+  const model = need(calc[1])
+  save(calc[1], { ...model, semanticCalculatedMeasurements: model.semanticCalculatedMeasurements.map((c) => (c.apiName === calc[2] ? body : c)) })
 }
 const part = /^(ssot\/semantic\/models\/\w+)\/([\w-]+)$/.exec(at)
 if (part) {
