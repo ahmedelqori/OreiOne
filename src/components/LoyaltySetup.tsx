@@ -8,19 +8,24 @@ import { getBackend } from '../lib/backend';
 import { noLoyalty, str, type Answer, type Row } from '../lib/loyalty';
 import { benefitsAt, columns, compareSetup, forProgram, gaps, label, MOST, namesOf, rowsOf, SETUP, setupOf, STEPS, tiersInOrder, values, type Setup, type SetupObject, type StepKey } from '../lib/loyalty-setup';
 import { isSameOrg } from '../lib/orgcopy';
+import { filesOf, processGaps } from '../lib/loyalty-process';
 import { errorText, type Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Failed, Grid, Link, useRead, type Ctx } from './Loyalty';
+import { ProcessesStep, useProcesses } from './LoyaltyProcesses';
 import { ErrorAlert, Pane, Placeholder, RunError, SHEETS, ToolButton } from './Page';
 import { Section, Select } from './Panels';
 import { SecondaryButton, sheet, Spinner } from './ui';
+
+type Shown = StepKey | 'processes' | 'compare';
 
 export function SetupTab({ c }: { c: Ctx }) {
   const { t, tone } = useUi();
   const { s, act } = useStore();
   const { answers, error } = useRead(c, SETUP);
-  const [step, setStep] = useState<StepKey | 'compare'>('program');
+  const [step, setStep] = useState<Shown>('program');
+  const processes = useProcesses(c);
   const [chosen, setChosen] = useState('');
   const setup = useMemo(() => (answers ? setupOf(answers) : null), [answers]);
   const programs = setup ? rowsOf(setup, 'LoyaltyProgram') : [];
@@ -31,13 +36,20 @@ export function SetupTab({ c }: { c: Ctx }) {
 
   const by = namesOf(setup);
   const found = new Map(STEPS.map((x) => [x.key, gaps(mine, x.key)]));
-  const missing = [...found.values()].filter((g) => g.state === 'missing').length;
+  const running = processes.files && filesOf(processes.files, str(program, 'Name'));
+  const ran = running?.files.flatMap((f) => f.processes) ?? [];
+  const uncovered = !!running?.sure && processGaps(ran).length > 0;
+  const missing = [...found.values()].filter((g) => g.state === 'missing').length + (uncovered ? 1 : 0);
   const amber = tone('amber')[1];
   const look = { ok: { Icon: CircleCheck, color: tone('green')[1] }, missing: { Icon: TriangleAlert, color: amber }, empty: { Icon: CircleDashed, color: t.text2 }, unknown: { Icon: TriangleAlert, color: t.text2 } };
+  const mark = (state: keyof typeof look) => {
+    const { Icon, color } = look[state];
+    return <Icon size={16} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 1, color }} />;
+  };
   const add = (object: SetupObject) =>
     act.tool(c.org, cmd.openRecord(c.org.target, `lightning/o/${object}/new`), (b, target) => b.orgOpen(target, 'new', false, object)).catch((e) => act.toast(`Couldn’t open Salesforce: ${errorText(e)}`, 'error'));
   const current = STEPS.find((x) => x.key === step);
-  const item = (key: StepKey | 'compare', title: string, sub: string, icon?: ReactNode) => (
+  const item = (key: Shown, title: string, sub: string, icon?: ReactNode) => (
     <button key={key} type="button" className={step === key ? undefined : 'od-act'} aria-pressed={step === key} onClick={() => setStep(key)} style={{ width: '100%', display: 'flex', gap: 9, padding: '7px 8px', border: 0, borderRadius: t.rowRadius, background: step === key ? t.codeBg : 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
       {icon}
       <span style={{ minWidth: 0 }}>
@@ -61,11 +73,13 @@ export function SetupTab({ c }: { c: Ctx }) {
           </span>
         </div>
         <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: 6 }}>
-          {STEPS.map((x) => {
+          {STEPS.flatMap((x) => {
             const g = found.get(x.key)!;
-            const { Icon, color } = look[g.state];
             const n = rowsOf(mine, x.object).length;
-            return item(x.key, x.title, g.state === 'unknown' ? 'Couldn’t read it' : n ? `${n}${n >= MOST ? '+' : ''}${g.state === 'missing' ? ', needs a look' : ''}` : x.optional ? 'None, optional' : 'Missing', <Icon size={16} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', marginTop: 1, color }} />);
+            const row = item(x.key, x.title, g.state === 'unknown' ? 'Couldn’t read it' : n ? `${n}${n >= MOST ? '+' : ''}${g.state === 'missing' ? ', needs a look' : ''}` : x.optional ? 'None, optional' : 'Missing', mark(g.state));
+            if (x.key !== 'types') return [row];
+            const sub = processes.error ? 'Couldn’t read them' : !running ? 'Reading…' : ran.length ? `${ran.length}${uncovered ? ', needs a look' : ''}` : 'Missing';
+            return [row, item('processes', 'Processes', sub, mark(processes.error ? 'unknown' : !running ? 'empty' : uncovered ? 'missing' : 'ok'))];
           })}
           <div style={{ margin: '6px 8px', borderTop: `1px solid ${t.divider}` }} />
           {item('compare', 'Compare with another org', 'What’s set up differently')}
@@ -100,6 +114,8 @@ export function SetupTab({ c }: { c: Ctx }) {
               )}
               <StepRows c={c} setup={mine} step={current.key} by={by} />
             </>
+          ) : step === 'processes' ? (
+            <ProcessesStep key={str(program, 'Id')} c={c} got={processes} program={{ id: str(program, 'Id'), name: str(program, 'Name') }} />
           ) : (
             <Compare org={c.org} setup={setup} orgs={s.orgs} />
           )}
@@ -169,7 +185,7 @@ function Compare({ org, setup, orgs }: { org: Org; setup: Setup; orgs: Org[] }) 
     <>
       <div>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 650 }}>Compare with another org</h2>
-        <p style={{ margin: '3px 0 0', maxWidth: 560, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Finds what one org has and the other doesn’t, and values that differ, in all programs. It matches by name and only looks at standard fields.</p>
+        <p style={{ margin: '3px 0 0', maxWidth: 560, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Finds what one org has and the other doesn’t, and values that differ, in all programs. It matches by name, only looks at standard fields, and leaves processes out.</p>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <Select plain label="Other org" value={other} onChange={setOther} width={240} options={[{ value: '', label: 'Choose an org…' }, ...orgs.filter((o) => !isSameOrg(o, org)).map((o) => ({ value: o.username, label: o.name }))]} />

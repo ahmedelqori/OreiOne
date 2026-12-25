@@ -122,3 +122,24 @@ function answer(q: string, other: boolean): Row[] {
 }
 
 export const mockLoyalty = (queries: string[], other = false): Answer[] => queries.map((q) => ({ records: answer(q, other) }));
+
+const el = (tag: string, v: string | Record<string, string | undefined>): string => `<${tag}>${typeof v === 'string' ? v : Object.entries(v).map(([k, x]) => (x === undefined ? '' : el(k, x))).join('')}</${tag}>`;
+const step = (associatedStep: string, sequence: number, parentStep?: string) => el('stepMappings', { associatedStep, parentStep, sequence: String(sequence) });
+const when = (name: string, criteria: string, ...tests: [string, string, string][]) => `<conditions>${el('conditionCriteria', criteria)}${tests.map(([sourceFieldName, operator, value], i) => el('conditionFilterCriteria', { operator, sequence: String(i + 1), sourceFieldName, value })).join('')}${el('conditionName', name)}<conditionType>Condition</conditionType></conditions>`;
+const act = (actionName: string, actionType: string, more: Record<string, string>, ...given: [string, string][]) => `<actions>${el('actionName', actionName)}${given.map(([parameterName, value]) => el('actionParameters', { operator: 'Equals', parameterName, value })).join('')}${el('actionType', actionType)}${Object.entries(more).map(([k, v]) => el(k, v)).join('')}</actions>`;
+const rule = (ruleName: string, body: string, previousRule?: string, status = 'Active') => `<rules>${body}${el('ruleName', ruleName)}${previousRule ? el('previousRule', previousRule) : ''}<startDate>2026-01-01</startDate>${el('status', status)}</rules>`;
+const variable = (parameterName: string, dataType: string, parameterType: string, value?: string, description?: string) => el('parameters', { dataType, description, parameterName, parameterType, value });
+const process = (processName: string, status: string, executionType: string, journalType: string, journalSubType: string | undefined, description: string, body: string) => `<programProcesses>${el('processName', processName)}<processType>TransactionJournal</processType>${el('status', status)}${el('executionType', executionType)}${el('journalType', journalType)}${journalSubType ? el('journalSubType', journalSubType) : ''}${el('description', description)}${body}</programProcesses>`;
+
+/** The file Salesforce keeps a program's processes in, for Setup → Processes. */
+export const MOCK_PROCESSES = `<?xml version="1.0" encoding="UTF-8"?>
+<LoyaltyProgramSetup xmlns="http://soap.sforce.com/2006/04/metadata"><label>Acme Rewards</label>${[
+  process(
+    'Purchase Accrual', 'Active', 'RealTime', 'Accrual', 'Purchase', 'Gives points for a purchase, and more to Gold and Platinum members.',
+    variable('PointsToCredit', 'Numeric', 'Variable', undefined, 'What the member gets') + variable('Multiplier', 'Numeric', 'Constant', '2') + variable('BasePoints', 'Numeric', 'Formula', '{!TransactionJournal.TransactionAmount} * 1') +
+      rule('Credit points', when('Has points to give', '1', ['PointsToCredit', 'GreaterThan', '0']) + act('Credit the points', 'CreditPoints', {}, ['ProgramCurrencyName', 'Reward Points'], ['Points', '{!PointsToCredit}']) + act('Check the tier', 'RunProgramProcess', { loyaltyProgramProcess: 'Tier Assessment' }) + step('Has points to give', 1) + step('Credit the points', 1, 'Has points to give') + step('Check the tier', 2), 'Work out the points') +
+      rule('Work out the points', act('Get the tier', 'GetMemberTier', {}, ['TierGroupName', 'Status'], ['TierName', 'MemberTier']) + when('Gold or Platinum purchase', '(1 OR 2) AND 3', ['MemberTier', 'Equals', 'Gold'], ['MemberTier', 'Equals', 'Platinum'], ['TransactionJournal.TransactionAmount', 'GreaterThan', '0']) + act('Double points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints} * {!Multiplier}']) + when('Everyone else', '1', ['MemberTier', 'Equals', 'Silver']) + act('Normal points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints}']) + step('Get the tier', 1) + step('Gold or Platinum purchase', 2) + step('Double points', 1, 'Gold or Platinum purchase') + step('Everyone else', 3) + step('Normal points', 1, 'Everyone else')),
+  ),
+  process('Reward Redemption', 'Inactive', 'RealTime', 'Redemption', undefined, 'Takes points off when a member redeems.', rule('Take points', act('Debit the points', 'DebitPoints', {}, ['ProgramCurrencyName', 'Reward Points'], ['Points', '{!TransactionJournal.TransactionAmount}']) + step('Debit the points', 1))),
+  process('Accrual Reversal', 'Active', 'BatchAndRealTime', 'Accrual Reversal', undefined, 'Takes back the points of a cancelled purchase.', rule('Reverse', act('Run the reversal flow', 'RunFlow', { flowDefinition: 'Reverse_Accrual' }, ['JournalId', '{!TransactionJournal.Id}']) + step('Run the reversal flow', 1))),
+].join('')}</LoyaltyProgramSetup>`;

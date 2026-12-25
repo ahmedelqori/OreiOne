@@ -173,6 +173,8 @@ export interface Backend {
   coverageDetail(target: string, id: string): Promise<Ran>;
   /** Runs up to 10 Loyalty queries at once. Result: one {records} or {error} per query, in order. */
   loyaltyRead(target: string, queries: string[]): Promise<Ran>;
+  /** The files that hold each loyalty program's processes (src/lib/loyalty-process.ts). Result: {files: [{name, xml}], notes}. */
+  loyaltyProcesses(target: string): Promise<Ran>;
   /** The same against the Tooling API, for Where Used (src/lib/uses.ts). */
   usesRead(target: string, queries: string[]): Promise<Ran>;
   /** The reports that use a component, from a bulk query: it takes some seconds. Result: [{id, name}]. */
@@ -762,6 +764,7 @@ async function tauriBackend(): Promise<Backend> {
     soundPlay: (sound) => invoke('sound_play', { sound }),
     onNote: (cb) => listen<NewNote>('note', (e) => cb(e.payload)),
     loyaltyRead: (target, queries) => invoke('loyalty_read', { target, queries }),
+    loyaltyProcesses: (target) => invoke('loyalty_processes', { target }),
     jobsList: (target) => invoke('jobs_list', { target }),
     jobsAbort: (target, ids, confirmed) => invoke('jobs_abort', { target, ids, confirmed }),
     orgOverview: (target) => invoke('org_overview', { target }),

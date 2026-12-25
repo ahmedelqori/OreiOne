@@ -23,7 +23,7 @@ import { mockTasksCalls } from './mock-tasks';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
-import { mockLoyalty } from './mock-loyalty';
+import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
@@ -863,6 +863,11 @@ export function mockBackend(): Backend {
       needCli();
       signedIn(target);
       return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries, /uat/.test(find(target).username)));
+    },
+    async loyaltyProcesses(target) {
+      needCli();
+      signedIn(target);
+      return ran(`sf project retrieve start --metadata LoyaltyProgramSetup --target-org ${target}`, 1500, { files: [{ name: 'Acme_Rewards', xml: MOCK_PROCESSES }], notes: [] });
     },
     async usesRead(target, queries) {
       needCli();

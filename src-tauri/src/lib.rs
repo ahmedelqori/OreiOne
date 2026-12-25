@@ -113,6 +113,7 @@ pub fn run() {
             devtools::coverage_detail,
             jobs::jobs_list,
             loyalty::loyalty_read,
+            loyalty::loyalty_processes,
             jobs::jobs_abort,
             records::records_delete,
             records::records_delete_stop,
