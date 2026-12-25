@@ -12,7 +12,8 @@
 //!   with a password or token in it is refused, so none gets stored.
 
 use super::*;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
+use std::sync::OnceLock;
 
 const NET: Duration = Duration::from_secs(15 * 60);
 const QUICK: Duration = Duration::from_secs(2 * 60);
@@ -101,13 +102,13 @@ async fn real_web(url: &str, web: String) -> String {
     else {
         return web;
     };
-    let path_var = sf::search_path();
+    let path_var = search_path();
     let out = sf::exec_with(
         Path::new("ssh"),
         &args(&["-G", host]),
         None,
         None,
-        Some(&path_var),
+        Some(path_var),
         &[],
         Duration::from_secs(10),
     )
@@ -214,6 +215,12 @@ struct With<'a> {
     tree: Option<&'a Path>,
 }
 
+/// Read once: it starts a login shell, which takes longer than most git commands.
+fn search_path() -> &'static OsString {
+    static PATH: OnceLock<OsString> = OnceLock::new();
+    PATH.get_or_init(sf::search_path)
+}
+
 async fn git(dir: &Path, a: &[&str], with: With<'_>, limit: Duration) -> R<String> {
     let mut all = args(&["-c", "core.symlinks=false", "-c", "core.quotePath=false"]);
     all.push(format!("--git-dir={}", dir.display()));
@@ -228,13 +235,13 @@ async fn git(dir: &Path, a: &[&str], with: With<'_>, limit: Duration) -> R<Strin
     if let Some(i) = with.index {
         env.push(("GIT_INDEX_FILE", i.as_os_str()));
     }
-    let path = sf::search_path();
+    let path = search_path();
     let out = sf::exec_with(
         Path::new("git"),
         &all,
         with.stdin,
         with.tree,
-        Some(&path),
+        Some(path),
         &env,
         limit,
     )
@@ -631,9 +638,9 @@ pub async fn pipeline_remote(project: String) -> R<Option<String>> {
     if !p.is_absolute() || !p.is_dir() {
         return Ok(None);
     }
-    let path = sf::search_path();
+    let path = search_path();
     let a = args(&["remote", "get-url", "origin"]);
-    let out = sf::exec_in(Path::new("git"), &a, None, Some(&p), Some(&path), QUICK).await;
+    let out = sf::exec_in(Path::new("git"), &a, None, Some(&p), Some(path), QUICK).await;
     let url = out
         .ok()
         .filter(|o| o.status_ok)
@@ -1160,6 +1167,8 @@ pub async fn pipeline_save(state: State<'_, AppState>, input: SaveInput) -> R<Va
     save(&state, input).await
 }
 
+#[path = "conflicts.rs"]
+pub mod conflicts;
 #[path = "track.rs"]
 pub mod track;
 

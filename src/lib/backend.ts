@@ -11,7 +11,8 @@ import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
 import type { Snippet, SnippetDraft } from './snippets';
-import type { TaskBoard, TaskChange, Track } from './tasks';
+import type { Notice } from './notices';
+import type { Conflict, TaskBoard, TaskChange, Track } from './tasks';
 import type { Pool, PoolInput } from './pools';
 import type { ConfigInput, Project, ReportKind } from './analyzer';
 import type { CheckResult, ExportInput, FileInfo, Plan, SaveWhich } from './dataio';
@@ -137,6 +138,12 @@ export interface Backend {
   coverageDetail(target: string, id: string): Promise<Ran>;
   /** Runs up to 10 Loyalty queries at once. Result: one {records} or {error} per query, in order. */
   loyaltyRead(target: string, queries: string[]): Promise<Ran>;
+  /** The same against the Tooling API, for Where Used (src/lib/uses.ts). */
+  usesRead(target: string, queries: string[]): Promise<Ran>;
+  /** The reports that use a component, from a bulk query: it takes some seconds. Result: [{id, name}]. */
+  usesReports(target: string, id: string): Promise<Ran>;
+  /** A system notification. The core writes the text. */
+  notice(notice: Notice): Promise<void>;
   /** Batch, queueable and future jobs, scheduled jobs, and today's async Apex allowance (src/lib/jobs.ts reads it). */
   jobsList(target: string): Promise<Ran>;
   /**
@@ -382,6 +389,8 @@ export interface Backend {
   pipelineBoard(url: string, branches: string[]): Promise<Board>;
   /** What git knows about the tasks: branches, commits, requests, and the stages (branches) that have the work. Only reads. */
   pipelineTrack(input: { url: string; fresh: boolean; stages: string[]; tasks: { key: string; branches: string[] }[] }): Promise<Track>;
+  /** Components that two unmerged branches of different tasks both change. Reads what was fetched. */
+  pipelineConflicts(input: { url: string; fresh: boolean; stages: string[]; tasks: { key: string; branches: string[] }[] }): Promise<Conflict[]>;
   /** An org against its branch, for `releaseFile`, `releaseScan`, `releaseStart` and `pipelineSave`. */
   pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean }): Promise<Ran>;
   /** Commits what's picked and pushes it: to the org's branch, or to a new one (`to`). */
@@ -648,6 +657,9 @@ async function tauriBackend(): Promise<Backend> {
     testRuns: (target) => invoke('test_runs', { target }),
     coverageList: (target) => invoke('coverage_list', { target }),
     coverageDetail: (target, id) => invoke('coverage_detail', { target, id }),
+    usesRead: (target, queries) => invoke('uses_read', { target, queries }),
+    usesReports: (target, id) => invoke('uses_reports', { target, id }),
+    notice: (notice) => invoke('notice', { notice }),
     loyaltyRead: (target, queries) => invoke('loyalty_read', { target, queries }),
     jobsList: (target) => invoke('jobs_list', { target }),
     jobsAbort: (target, ids, confirmed) => invoke('jobs_abort', { target, ids, confirmed }),
@@ -790,6 +802,7 @@ async function tauriBackend(): Promise<Backend> {
     pipelineRemote: (project) => invoke('pipeline_remote', { project }),
     pipelineBranch: (url, name, from) => invoke('pipeline_branch', { url, name, from }),
     pipelineBoard: (url, branches) => invoke('pipeline_board', { url, branches }),
+    pipelineConflicts: (input) => invoke('pipeline_conflicts', { input }),
     pipelineTrack: (input) => invoke('pipeline_track', { input }),
     pipelineCompare: (input) => invoke('pipeline_compare', { input }),
     pipelineSave: (input) => invoke('pipeline_save', { input }),

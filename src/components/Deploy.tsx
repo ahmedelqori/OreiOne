@@ -46,6 +46,7 @@ import {
   type RetrieveResult,
   type TestLevel,
 } from '../lib/deploy';
+import { noticeName } from '../lib/orgs';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { cmd, useRequest, useStore } from '../state/store';
@@ -377,6 +378,7 @@ export function DeployView({ visible }: { visible: boolean }) {
         const done = normalizeDeploy(full.result);
         setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: done, details: true } : j));
         setStatusRefresh((n) => n + 1);
+        if (done.status !== 'Canceled') act.tell({ what: 'deploy', org: noticeName(active.name, active.username), check: done.checkOnly, ok: done.status === 'Succeeded' });
         if (done.status === 'Succeeded') {
           act.toast(done.checkOnly ? `Validated on ${active.name}${quickDeployable(done) ? '. You can quick deploy it now.' : ''}` : `Deployed to ${active.name}`);
           // What's in the org changed: an earlier comparison is out of date.

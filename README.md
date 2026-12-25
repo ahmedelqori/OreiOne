@@ -82,6 +82,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
+| **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
@@ -172,6 +173,7 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Board settings** (under **…**) change the key (T-12), the columns and their limits. Work starts in the first column, and the last one means done.
 - **Import from Jira** adds the issues of a CSV file and keeps their keys. Importing again adds only new ones. Sprints, comments, history and links stay in Jira.
 - **Follow the work in git**, once a repository is connected in Pipeline: each task shows its branches, commits and merge requests, and which orgs' branches have all or some of it. mdivo-sf finds them by the task's key in branch names and commit messages, or by a branch you link. **Branches** lists those without a task.
+- **Conflicts** warns when branches of different tasks change the same component, and whether git can merge them by itself. The task's card and window show it too. It compares work from the last 90 days that no org's branch has yet, and counts branches of one task, or with the same name for different orgs, as one.
 - A cherry-picked commit counts when it has the same author and subject. A merge request shows only as merged or not merged: its approvals and checks need GitLab's or GitHub's own page. mdivo-sf writes to the repository only when you press **Make it in GitLab** (or GitHub) for a new branch.
 - Find a task by its key, title, notes, labels or assignee on the page, or from anywhere with ⌘K.
 
@@ -189,6 +191,12 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - They lock again after 15 minutes without using mdivo-sf, when you quit, or when you click the lock beside the org in the sidebar. A release or backup that already started isn't stopped halfway.
 - While they're locked, mdivo-sf still shows them in Connections, checks whether their sign-in works and what kind of org they are, and runs the backups you scheduled. Nothing else reaches them.
 - Set the PIN, or turn the lock off, in Settings → General. Your Mac asks who you are first.
+
+### Where Used
+
+- **Find a custom field, class, object, Lightning component, Visualforce page or label** by a part of its name, or open a field from Schema, and see every flow, class, page layout, report and other component that uses it. It only reads.
+- The answers are Salesforce's own dependency list. It leaves out standard fields, names written as text in code, and anything outside the org, like Tableau Next and integrations. So an empty list isn't proof that nothing uses it.
+- Reports come from a bulk query and show some seconds after the rest.
 
 ### Pipeline
 
@@ -304,6 +312,7 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 ### Everywhere
 
 - **⌘K** switches connection, opens an org, goes to a page, runs an action or loads something you saved.
+- **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. mdivo-sf has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Turn each one off in Settings → General.
 - **⌘1 to ⌘9 and ⌘0** open the pages you choose in Settings → Shortcuts, from the number row or the number keypad.
 - **⌘R** refreshes the page you're on, as in a browser: it presses the page's refresh button, or the record panel's when that's open.
 - **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: mdivo-sf, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
@@ -353,6 +362,9 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
+| `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
+| `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
+| `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs and due tasks |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch, commits and pushes |
 | `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |

@@ -23,6 +23,7 @@ import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs,
 import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
 import { mockLoyalty } from './mock-loyalty';
+import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
 import { mockSandboxes } from './mock-sandboxes';
@@ -826,6 +827,17 @@ export function mockBackend(): Backend {
       signedIn(target);
       return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries));
     },
+    async usesRead(target, queries) {
+      needCli();
+      signedIn(target);
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --use-tooling-api --json`, 700, mockUses(queries));
+    },
+    async usesReports(target, id) {
+      needCli();
+      signedIn(target);
+      return ran(`sf api request rest services/data/v68.0/tooling/jobs/query --method POST --target-org ${target} --json`, 2500, mockUsesReports(id));
+    },
+    notice: async () => {},
     async jobsList(target) {
       needCli();
       const o = signedIn(target);

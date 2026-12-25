@@ -6,7 +6,7 @@ import { useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } fr
 import { getBackend } from '../lib/backend';
 import { formatDay, relTime } from '../lib/orgs';
 import { requestUrl, requestWord } from '../lib/pipeline';
-import { branchFor, columnName, draftOf, gitUrl, isDone, KINDS, newDraft, PRIORITIES, switchCommand, taskById, taskKey, type Kind, type LinkKind, type Task, type TaskDraft } from '../lib/tasks';
+import { conflictsOf, branchFor, columnName, draftOf, gitUrl, isDone, KINDS, newDraft, PRIORITIES, switchCommand, taskById, taskKey, type Kind, type LinkKind, type Task, type TaskDraft } from '../lib/tasks';
 import { errorText } from '../lib/types';
 import { useStore, type PageAsk } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -316,6 +316,7 @@ function GitPart({ x, d, put }: { x: Task; d: TaskDraft; put: (p: Partial<TaskDr
   if (!track) return <Section title="Git">{git.error ? <Note tone="red">{git.error}</Note> : <Loading>Reading the repository…</Loading>}</Section>;
   const mine = track.tasks[key];
   const names = [...new Set([...(mine?.branches ?? []), ...d.branches])];
+  const clashes = conflictsOf(git.conflicts ?? [], names);
   const next = git.stages.find((_, i) => mine?.stages[i] !== 'all');
   const small = { width: 24, height: 24 } as const;
   const make = async () => {
@@ -340,6 +341,15 @@ function GitPart({ x, d, put }: { x: Task; d: TaskDraft; put: (p: Partial<TaskDr
     <Section title="Git" aside={git.loading ? 'Reading what’s new…' : undefined}>
       {git.error && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {git.error}</Note>}
       {mine && mine.count > 0 && <Stages reach={mine.stages} />}
+      {clashes.length > 0 && (
+        <Note tone={clashes.some((c) => c.clash) ? 'red' : 'amber'}>
+          {clashes.slice(0, 3).map((c) => {
+            const others = c.branches.filter((y) => !names.includes(y.name));
+            return <span key={`${c.type} ${c.name}`} style={{ display: 'block' }}>{c.name} is also changed in {others.map((y) => `${y.name} (${y.by})`).join(', ')}</span>;
+          })}
+          {clashes.length > 3 && <span style={{ display: 'block' }}>And {clashes.length - 3} more in the Conflicts tab.</span>}
+        </Note>
+      )}
       {names.map((n) => {
         const there = track.branches.some((y) => y.name === n);
         const byHand = d.branches.includes(n);

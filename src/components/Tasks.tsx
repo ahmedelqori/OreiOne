@@ -15,10 +15,10 @@ import { SearchField, Select, Tabs } from './Panels';
 import { TaskDialog } from './TaskDialog';
 import { Card, TasksContext, useDrag, useGit, useTasks, type TasksUi } from './TaskParts';
 import { BoardSettings, CompleteSprint, ImportJira, SprintDialog } from './TaskSettings';
-import { Backlog, Branches, Epics, List, Reports } from './TaskViews';
+import { Backlog, Branches, Conflicts, Epics, List, Reports } from './TaskViews';
 import { IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
 
-const TABS = ['board', 'backlog', 'epics', 'list', 'branches', 'reports'] as const;
+const TABS = ['board', 'backlog', 'epics', 'list', 'branches', 'conflicts', 'reports'] as const;
 type Tab = (typeof TABS)[number];
 type Asking = { what: 'settings' | 'import' } | { what: 'sprint'; sprint: Sprint | null; start?: boolean } | { what: 'complete'; sprint: Sprint };
 
@@ -127,7 +127,7 @@ export function TasksView({ visible }: { visible: boolean }) {
             label="View"
             value={tab}
             onChange={(k) => savePrefs({ tab: k })}
-            items={[{ key: 'board', label: 'Board' }, { key: 'backlog', label: 'Backlog' }, { key: 'epics', label: 'Epics' }, { key: 'list', label: 'List' }, { key: 'branches', label: 'Branches' }, { key: 'reports', label: 'Reports' }]}
+            items={[{ key: 'board', label: 'Board' }, { key: 'backlog', label: 'Backlog' }, { key: 'epics', label: 'Epics' }, { key: 'list', label: 'List' }, { key: 'branches', label: 'Branches' }, { key: 'conflicts', label: git?.conflicts?.length ? `Conflicts (${git.conflicts.length})` : 'Conflicts' }, { key: 'reports', label: 'Reports' }]}
           />
           <span style={{ flex: 1 }} />
           {filters && (
@@ -150,6 +150,7 @@ export function TasksView({ visible }: { visible: boolean }) {
         {tab === 'epics' && <Epics onPick={(epic) => { put({ ...NO_FILTER, epic: String(epic) }); savePrefs({ tab: 'list' }); }} />}
         {tab === 'list' && <List found={found} />}
         {tab === 'branches' && <Branches />}
+        {tab === 'conflicts' && <Conflicts />}
         {tab === 'reports' && <Reports />}
         {!b.tasks.length && tab === 'board' && !error && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 14px', fontSize: 12.5, color: t.text2 }}>

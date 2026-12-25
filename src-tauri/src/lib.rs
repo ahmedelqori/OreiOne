@@ -20,6 +20,7 @@ mod latest;
 mod login_port;
 mod loyalty;
 mod net;
+mod notices;
 mod orgcopy;
 #[cfg(test)]
 mod orgcopy_e2e;
@@ -43,6 +44,7 @@ mod tableau;
 mod tasks;
 mod transfer;
 mod users;
+mod uses;
 mod xlsx;
 
 use commands::AppState;
@@ -259,6 +261,10 @@ pub fn run() {
             release::pipeline::pipeline_compare,
             release::pipeline::pipeline_save,
             release::pipeline::track::pipeline_track,
+            release::pipeline::conflicts::pipeline_conflicts,
+            uses::uses_read,
+            uses::uses_reports,
+            notices::notice,
             users::users_search,
             users::users_counts,
             users::user_detail,

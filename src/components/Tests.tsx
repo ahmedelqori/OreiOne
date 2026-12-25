@@ -6,7 +6,7 @@
 import { ArrowLeft, Circle, CircleCheck, CircleSlash, CircleX, Copy, Play, RefreshCw, RotateCcw, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { formatSeconds } from '../lib/logs';
-import type { ToneKey } from '../lib/orgs';
+import { noticeName, type ToneKey } from '../lib/orgs';
 import {
   DEPLOY_MIN,
   byClass,
@@ -194,6 +194,7 @@ export function TestsView({ visible }: { visible: boolean }) {
       // Coverage changed with this run.
       setCoverage(null);
       const failures = result.tests.filter(failedTest).length;
+      act.tell({ what: 'tests', org: noticeName(active.name, active.username), failed: failures, total: result.tests.length });
       act.toast(failures ? `${failures} of ${result.tests.length} tests failed` : `All ${result.tests.length} tests passed`, failures ? 'error' : 'ok');
     } catch (e) {
       setRun((prev) => (prev && prev.id === id ? { ...prev, phase: 'error', error: e } : prev));

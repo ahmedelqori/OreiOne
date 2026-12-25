@@ -1,0 +1,32 @@
+// A few components and what uses them, for the Where Used page in the browser preview.
+
+import type { Answer, Row } from './loyalty';
+
+const TIER = '00N5j000000TierAAA';
+const things: Record<string, Row[]> = {
+  CustomField: [
+    { Id: TIER, DeveloperName: 'Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Property__c' } },
+    { Id: '00N5j000000PriceAAA', DeveloperName: 'Price', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Property__c' } },
+    { Id: '00N5j000000StateAAA', DeveloperName: 'Listing_Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Listing__c' } },
+  ],
+  ApexClass: [{ Id: '01p5j000000PropAAA', Name: 'PropertyController', NamespacePrefix: null }, { Id: '01p5j000000StatAAA', Name: 'StatusService', NamespacePrefix: null }],
+  CustomObject: [{ Id: '01I5j000000PropAAA', DeveloperName: 'Property', NamespacePrefix: null }],
+};
+const use = (type: string, name: string, id: string): Row => ({ MetadataComponentType: type, MetadataComponentName: name, MetadataComponentId: id, MetadataComponentNamespace: null });
+const USES = [
+  use('Flow', 'Notify brokers when a listing sells', '3015j000000Flw1AAA'), use('Flow', 'Notify brokers when a listing sells', '3015j000000Flw2AAA'), use('Flow', 'Close open viewings', '3015j000000Flw3AAA'),
+  use('ApexClass', 'PropertyController', '01p5j000000PropAAA'), use('ApexClass', 'ListingBatch', '01p5j000000ListAAA'),
+  use('Layout', 'Property Layout', '00h5j000000LaysAAA'), use('LightningComponentBundle', 'propertyTile', '0Rb5j000000TileAAA'),
+];
+
+export function mockUses(queries: string[]): Answer[] {
+  return queries.map((q) => {
+    const of = /RefMetadataComponentId = '(\w+)'/.exec(q)?.[1];
+    if (of) return { records: of === TIER ? USES : of.startsWith('00N') ? USES.slice(3, 4) : [] };
+    const type = / FROM (\w+)/.exec(q)?.[1] ?? '';
+    const text = (/LIKE '%(.*?)%'/.exec(q)?.[1] ?? '').replace(/\\/g, '').toLowerCase();
+    return { records: (things[type] ?? []).filter((r) => String(r.DeveloperName ?? r.Name).toLowerCase().includes(text)) };
+  });
+}
+
+export const mockUsesReports = (id: string) => (id === TIER ? [{ id: '00O5j000000Rep1AAA', name: 'Listings by status' }, { id: '00O5j000000Rep2AAA', name: 'Sold this quarter' }] : []);

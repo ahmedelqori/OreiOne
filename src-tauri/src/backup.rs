@@ -50,7 +50,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tokio::sync::{watch, Semaphore};
 
 /// Objects counted in one composite request: Salesforce takes up to 25 requests in
@@ -945,8 +945,16 @@ pub fn running_folder(state: &AppState) -> Option<PathBuf> {
     matches!(run.snapshot().state, "running" | "stopping").then(|| run.folder.clone())
 }
 
-/// A system notification, sent from here with text mdivo-sf wrote.
+/// Tells that work ended, unless that's off in Settings.
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
+    let state = app.state::<AppState>();
+    if state.settings.lock().is_ok_and(|s| s.notify_done) {
+        show(app, title, body);
+    }
+}
+
+/// A system notification, sent from here with text mdivo-sf wrote.
+pub fn show(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();
 }
