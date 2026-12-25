@@ -12,9 +12,9 @@ import { useUi } from '../theme/theme';
 import { Note } from './DataIO';
 import type { Editor } from './DrawingEditor';
 import { Loading } from './OrgInfoParts';
-import { MenuButton, PageShell } from './Page';
+import { MenuButton, PageShell, Placeholder } from './Page';
 import { SearchField, Select } from './Panels';
-import { EmptyState, fieldStyle, IconButton, PrimaryButton, SecondaryButton, srOnly } from './ui';
+import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, srOnly } from './ui';
 
 const DrawingEditor = lazy(() => import('./DrawingEditor'));
 const EMPTY = JSON.stringify({ type: 'excalidraw', version: 2, source: 'mdivo-sf', elements: [], appState: {}, files: {} });
@@ -113,9 +113,9 @@ export function DrawingsView({ visible }: { visible: boolean }) {
                 <li key={d.id} style={{ borderTop: i ? `1px solid ${t.divider}` : 0 }}>
                   <button type="button" className="od-row" onClick={() => show(d.id)} disabled={busy} style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', minHeight: 48, padding: '6px 12px', border: 0, background: 'transparent', color: t.text, textAlign: 'left' }}>
                     <PenTool size={16} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.accentText }} />
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
-                    {x && <span title={x.title} style={{ fontSize: 13, color: t.text2 }}>{taskKey(s.board, x)}</span>}
-                    <span style={{ minWidth: 96, textAlign: 'right', fontSize: 13, color: t.text2 }}>{relTime(d.updated, Date.now())}</span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
+                    {x && <span title={x.title} style={{ fontSize: 12.5, color: t.text2 }}>{taskKey(s.board, x)}</span>}
+                    <span style={{ minWidth: 96, textAlign: 'right', fontSize: 12.5, color: t.text2 }}>{relTime(d.updated, Date.now())}</span>
                   </button>
                 </li>
               );
@@ -123,7 +123,7 @@ export function DrawingsView({ visible }: { visible: boolean }) {
           </ul>
         </div>
       ) : (
-        !error && <EmptyState Icon={PenTool} title={q ? 'Nothing matches' : 'No drawings yet'}>{q ? undefined : 'Make one, or open an .excalidraw file.'}</EmptyState>
+        !error && <Placeholder>{q ? 'Nothing matches.' : 'No drawings yet. Make one, or open an .excalidraw file.'}</Placeholder>
       )}
     </PageShell>
   );

@@ -3,7 +3,7 @@
 // lines), and the debug log of the last run, with a switch to show only
 // System.debug lines.
 
-import { SquareCode, CircleCheck, Copy, Download, Pin, PinOff, Plus, Search, TriangleAlert, X } from 'lucide-react';
+import { CircleCheck, Copy, Download, Pin, PinOff, Plus, Search, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { completeApex, opensApexSuggestions } from '../lib/apex-complete';
 import { formatApex } from '../lib/format';
@@ -16,7 +16,7 @@ import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { useSchema } from './useSchema';
 import { ErrorAlert, NoConnection, PageShell, Placeholder, RunButton, RunError, ShowSaved, ToolButton, Working, seconds, useCopy, useRemembered } from './Page';
-import { Skeleton, EmptyState, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, srOnly } from './ui';
+import { PrimaryButton, SecondaryButton, Spinner, SwitchTrack, srOnly } from './ui';
 
 /** Log entries drawn on the page. Copy and Save always include the whole log. */
 const SHOW_ENTRIES = 5000;
@@ -260,7 +260,7 @@ export function ApexView({ visible }: { visible: boolean }) {
     background: on ? t.contentBg : 'transparent',
     boxShadow: on ? `0 0 0 1px ${t.divider}, 0 1px 2px rgba(0,0,0,0.06)` : 'none',
     color: on ? t.text : t.text2,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: on ? 600 : 500,
     cursor: 'default',
     userSelect: 'none',
@@ -316,7 +316,7 @@ export function ApexView({ visible }: { visible: boolean }) {
                         if (e.key === 'Escape') setRenaming(null);
                       }}
                       onFocus={(e) => e.target.select()}
-                      style={{ width: 110, height: 22, padding: '0 4px', border: 0, borderRadius: 4, outline: `2px solid ${t.accent}`, background: t.fieldBg, color: t.text, fontSize: 13 }}
+                      style={{ width: 110, height: 22, padding: '0 4px', border: 0, borderRadius: 4, outline: `2px solid ${t.accent}`, background: t.fieldBg, color: t.text, fontSize: 12.5 }}
                     />
                   ) : (
                     <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingRight: x.pinned ? 4 : 0 }}>{x.title}</span>
@@ -401,7 +401,7 @@ export function ApexView({ visible }: { visible: boolean }) {
                     label={part ? 'Run selection' : 'Run'}
                     title={busyElsewhere ? 'Another tab is running a script' : part ? `Run ${linesLabel(part)} only (${mac ? '⌘↵' : 'Ctrl+Enter'})` : undefined}
                   />
-                  <span className="od-bar-note od-bar-hide" style={{ fontSize: 13, color: t.text2 }}>
+                  <span className="od-bar-note od-bar-hide" style={{ fontSize: 12.5, color: t.text2 }}>
                     {part ? `Runs ${linesLabel(part)} as you` : 'Runs as you'}
                     {active.kind === 'prod' || active.detectedKind === 'prod' ? ', on production' : ''}. It can change records.
                   </span>
@@ -414,7 +414,7 @@ export function ApexView({ visible }: { visible: boolean }) {
                     aria-label={tab.pinned ? 'Unpin' : 'Pin'}
                     onClick={() => updateTab(tab.id, { pinned: !tab.pinned })}
                     title={tab.pinned ? 'Unpin this tab' : 'Pin this tab, so it stays first and can’t be closed by accident'}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: tab.pinned ? t.accentText : t.text, fontSize: 13, fontWeight: tab.pinned ? 600 : 400 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: tab.pinned ? t.accentText : t.text, fontSize: 12.5, fontWeight: tab.pinned ? 600 : 400 }}
                   >
                     {tab.pinned ? <PinOff size={14} strokeWidth={2} aria-hidden /> : <Pin size={14} strokeWidth={2} aria-hidden />}
                     <span className="od-bar-label">{tab.pinned ? 'Unpin' : 'Pin'}</span>
@@ -441,7 +441,7 @@ export function ApexView({ visible }: { visible: boolean }) {
                   )}
                 </span>
                 <span style={{ display: 'flex', gap: 6 }}>
-                  <SecondaryButton onClick={() => setAskProd(null)} style={{ height: 28, fontSize: 13 }}>
+                  <SecondaryButton onClick={() => setAskProd(null)} style={{ height: 28, fontSize: 12.5 }}>
                     Cancel
                   </SecondaryButton>
                   <PrimaryButton
@@ -450,7 +450,7 @@ export function ApexView({ visible }: { visible: boolean }) {
                       confirmed.current.set(active.username, askProd.confirm);
                       runCode(askPart);
                     }}
-                    style={{ height: 28, fontSize: 13 }}
+                    style={{ height: 28, fontSize: 12.5 }}
                   >
                     {askPart ? `Run ${linesLabel(askPart)} on production` : 'Run on production'}
                   </PrimaryButton>
@@ -458,7 +458,7 @@ export function ApexView({ visible }: { visible: boolean }) {
               </div>
             )}
             {runningTab === tab.id && (
-              <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+              <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
                 <Spinner size={12} />
                 Running on {active.name}…
               </span>
@@ -496,7 +496,7 @@ export function ApexView({ visible }: { visible: boolean }) {
 function Outcome({ result, run, failedAt, onGoTo, okBg, okFg }: { result: ApexResult; run: Run; failedAt: { line: number; column: number } | null; onGoTo: (l: number, c: number) => void; okBg: string; okFg: string }) {
   const { t } = useUi();
   const goButton = failedAt && (
-    <SecondaryButton onClick={() => onGoTo(failedAt.line, failedAt.column)} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 13, fontWeight: 600 }}>
+    <SecondaryButton onClick={() => onGoTo(failedAt.line, failedAt.column)} style={{ flex: '0 0 auto', height: 28, margin: '-4px -4px -4px 0', fontSize: 12.5, fontWeight: 600 }}>
       Go to line {failedAt.line}
     </SecondaryButton>
   );
@@ -603,8 +603,8 @@ function LogPanel({
   const q = search.trim();
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '6px 8px 6px 12px', borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
-        <strong style={{ fontSize: 13 }}>Debug log</strong>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '6px 8px 6px 12px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+        <strong style={{ fontSize: 12.5 }}>Debug log</strong>
         {hasRun && (
           <span style={{ fontSize: 12, color: t.text2 }}>
             {q ? `${shown.length.toLocaleString()} of ` : ''}
@@ -617,7 +617,7 @@ function LogPanel({
           aria-checked={debugOnly}
           onClick={() => onDebugOnly(!debugOnly)}
           title="Show only System.debug lines"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 4px', border: 0, background: 'transparent', color: t.text, fontSize: 13 }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 4px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5 }}
         >
           <SwitchTrack on={debugOnly} sw={sw} />
           Debug only
@@ -626,7 +626,7 @@ function LogPanel({
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, width: 190, height: 28, padding: '0 8px', boxSizing: 'border-box', borderRadius: t.searchRadius, background: t.fieldBg, border: t.fieldBorder, color: t.text2 }}>
           <Search size={13} strokeWidth={2} aria-hidden />
           <span style={srOnly}>Search the log</span>
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the log" spellCheck={false} disabled={!hasRun} style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }} />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the log" spellCheck={false} disabled={!hasRun} style={{ flex: 1, minWidth: 0, height: 24, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }} />
         </label>
         {savedFile && <ShowSaved />}
         <ToolButton Icon={Copy} onClick={onCopy} disabled={!hasRun || !total}>
@@ -638,11 +638,7 @@ function LogPanel({
       </div>
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
         {!hasRun ? (
-          running ? (
-            <Skeleton label="Waiting for Salesforce…" />
-          ) : (
-            <EmptyState Icon={SquareCode} title="Press Run to see the debug log here">Debug only shows just your System.debug lines.</EmptyState>
-          )
+          <Placeholder>{running ? 'Waiting for Salesforce…' : 'Press Run to see the debug log here. Debug only shows just your System.debug lines.'}</Placeholder>
         ) : !shown.length ? (
           <Placeholder>{q ? `Nothing in the log matches “${q}”.` : debugOnly ? 'No System.debug lines in this run. Turn off Debug only to see the whole log.' : 'The log is empty.'}</Placeholder>
         ) : debugOnly ? (
@@ -662,23 +658,23 @@ const LEVEL_TONE: Record<string, 'red' | 'amber' | 'slate' | 'gray' | 'green'> =
 export function DebugLines({ entries, onGoTo }: { entries: LogEntry[]; onGoTo?: (l: number, c: number) => void }) {
   const { t, tone } = useUi();
   return (
-    <ol style={{ listStyle: 'none', margin: 0, padding: '4px 0', fontSize: 13, userSelect: 'text', WebkitUserSelect: 'text' }}>
+    <ol style={{ listStyle: 'none', margin: 0, padding: '4px 0', fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
       {entries.map((e) => {
         const [bg, fg] = tone(LEVEL_TONE[e.level ?? 'DEBUG'] ?? 'gray');
         return (
           <li key={e.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '4px 12px', borderBottom: `1px solid ${t.divider}` }}>
-            <span style={{ flex: '0 0 auto', width: 74, fontFamily: t.mono, fontSize: 12, lineHeight: '20px', color: t.text2 }}>{e.time}</span>
+            <span style={{ flex: '0 0 auto', width: 74, fontFamily: t.mono, fontSize: 11.5, lineHeight: '20px', color: t.text2 }}>{e.time}</span>
             {e.line !== null && !onGoTo ? (
-              <span style={{ flex: '0 0 auto', width: 52, fontSize: 12, lineHeight: '20px', color: t.text2 }}>Line {e.line}</span>
+              <span style={{ flex: '0 0 auto', width: 52, fontSize: 11.5, lineHeight: '20px', color: t.text2 }}>Line {e.line}</span>
             ) : e.line !== null && onGoTo ? (
-              <button type="button" className="od-act" onClick={() => onGoTo(e.line ?? 1, 1)} title={`Go to line ${e.line}`} style={{ flex: '0 0 auto', width: 52, height: 20, padding: '0 4px', border: 0, borderRadius: 4, background: 'transparent', color: t.accentText, fontSize: 12, fontWeight: 600, textAlign: 'left' }}>
+              <button type="button" className="od-act" onClick={() => onGoTo(e.line ?? 1, 1)} title={`Go to line ${e.line}`} style={{ flex: '0 0 auto', width: 52, height: 20, padding: '0 4px', border: 0, borderRadius: 4, background: 'transparent', color: t.accentText, fontSize: 11.5, fontWeight: 600, textAlign: 'left' }}>
                 Line {e.line}
               </button>
             ) : (
               <span style={{ flex: '0 0 auto', width: 52 }} />
             )}
-            <span style={{ flex: '0 0 auto', minWidth: 50, height: 18, marginTop: 1, padding: '0 6px', boxSizing: 'border-box', borderRadius: 4, background: bg, color: fg, fontSize: 11, fontWeight: 600, lineHeight: '18px', textAlign: 'center' }}>{e.level}</span>
-            <span style={{ flex: '1 1 auto', minWidth: 0, fontFamily: t.mono, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: t.text }}>{e.text}</span>
+            <span style={{ flex: '0 0 auto', minWidth: 50, height: 18, marginTop: 1, padding: '0 6px', boxSizing: 'border-box', borderRadius: 4, background: bg, color: fg, fontSize: 10.5, fontWeight: 600, lineHeight: '18px', textAlign: 'center' }}>{e.level}</span>
+            <span style={{ flex: '1 1 auto', minWidth: 0, fontFamily: t.mono, fontSize: 12.5, lineHeight: '20px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: t.text }}>{e.text}</span>
           </li>
         );
       })}

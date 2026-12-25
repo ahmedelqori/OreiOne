@@ -113,7 +113,7 @@ function Access({ o }: { o: Org }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }}>{w.title}</div>
-                <div style={{ fontSize: 13, color: t.text2 }}>{w.about}</div>
+                <div style={{ fontSize: 12.5, color: t.text2 }}>{w.about}</div>
               </div>
               <SecondaryButton onClick={() => run(w.what)} disabled={busy !== null} style={{ flex: '0 0 auto', minWidth: 104, justifyContent: 'center' }}>
                 {busy === w.what ? <Spinner size={14} /> : w.button}
@@ -123,7 +123,7 @@ function Access({ o }: { o: Org }) {
             {s.settings.showCommands && <CmdLine label={null}>{w.what === 'link' ? cmd.loginLink(o) : shareCommand(o.username, w.what)}</CmdLine>}
           </section>
         ))}
-        <span style={{ fontSize: 13, color: t.text2 }}>
+        <span style={{ fontSize: 12.5, color: t.text2 }}>
           To take back a file or auth URL, revoke the Salesforce CLI in that org: Setup → Connected Apps OAuth Usage. That signs you out of it here too. Removing the connection in mdivo-sf doesn’t revoke it.
         </span>
       </div>

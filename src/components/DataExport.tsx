@@ -262,10 +262,10 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
                 <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 10px', borderBottom: `1px solid ${t.divider}` }}>
                     <SearchField value={search} onChange={setSearch} placeholder="Search fields" label="Search fields" width={220} />
-                    <SecondaryButton onClick={() => pickShown(true)} style={{ height: 28, fontSize: 13 }}>
+                    <SecondaryButton onClick={() => pickShown(true)} style={{ height: 28, fontSize: 12.5 }}>
                       {search.trim() ? 'Pick these' : 'Pick all'}
                     </SecondaryButton>
-                    <SecondaryButton onClick={() => pickShown(false)} style={{ height: 28, fontSize: 13 }}>
+                    <SecondaryButton onClick={() => pickShown(false)} style={{ height: 28, fontSize: 12.5 }}>
                       {search.trim() ? 'Leave these out' : 'Pick none'}
                     </SecondaryButton>
                     <span style={{ flex: 1 }} />
@@ -274,13 +274,13 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
                     </Hint>
                   </div>
                   <div role="group" aria-label={`${described.label ?? described.name} fields`} style={{ maxHeight: 290, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gridAutoRows: 38, alignContent: 'start', gap: 2, padding: 6 }}>
-                    {!shownFields.length && <span style={{ padding: '8px 6px', fontSize: 13, color: t.text2 }}>No fields match “{search.trim()}”.</span>}
+                    {!shownFields.length && <span style={{ padding: '8px 6px', fontSize: 12.5, color: t.text2 }}>No fields match “{search.trim()}”.</span>}
                     {shownFields.map((f) => (
                       <label key={f.name} title={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, padding: '4px 6px', borderRadius: t.fieldRadius, fontSize: 13, cursor: 'pointer' }}>
                         <input type="checkbox" checked={picked.has(f.name)} onChange={() => toggle(f)} style={{ flex: '0 0 auto', width: 14, height: 14, margin: 0, accentColor: t.accent }} />
                         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.label || f.name}</span>
-                          {f.label && f.label !== f.name && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>}
+                          {f.label && f.label !== f.name && <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>}
                         </span>
                       </label>
                     ))}
@@ -314,7 +314,7 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
             placeholder="SELECT Id, Name, Account.Name FROM Opportunity WHERE IsWon = true"
             format={(q) => formatSoql(q)}
             copyWhat="query"
-            toolbar={<span style={{ fontSize: 13, color: t.text2 }}>Fields of related records work, like Account.Name. Related lists and totals don’t.</span>}
+            toolbar={<span style={{ fontSize: 12.5, color: t.text2 }}>Fields of related records work, like Account.Name. Related lists and totals don’t.</span>}
           />
         )}
         {problem && <Note tone="amber">{problem}</Note>}
@@ -347,8 +347,8 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               {run.at !== 'lost' && <Spinner size={13} />}
               <span style={{ flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                <strong style={{ fontSize: 13 }}>Exporting {run.info?.labelPlural ?? run.object}</strong>
-                <span style={{ fontSize: 13, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
+                <strong style={{ fontSize: 13.5 }}>Exporting {run.info?.labelPlural ?? run.object}</strong>
+                <span style={{ fontSize: 12.5, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>
                   {run.at === 'saving'
                     ? `Saving ${recordsText(run.processed, run.info)} in Downloads…`
                     : run.at === 'stopping'
@@ -363,12 +363,12 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
                 </span>
               </span>
               {run.at === 'running' && (
-                <SecondaryButton onClick={stop} style={{ height: 28, fontSize: 13 }}>
+                <SecondaryButton onClick={stop} style={{ height: 28, fontSize: 12.5 }}>
                   Stop
                 </SecondaryButton>
               )}
               {run.at === 'lost' && (
-                <SecondaryButton onClick={retry} style={{ height: 28, fontSize: 13 }}>
+                <SecondaryButton onClick={retry} style={{ height: 28, fontSize: 12.5 }}>
                   Check again
                 </SecondaryButton>
               )}

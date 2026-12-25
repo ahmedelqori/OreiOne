@@ -40,7 +40,7 @@ import { Footer, Modal } from './Dialogs';
 import { DeployDetails, DeployHeadline, StatusIcon } from './DeployParts';
 import { Placeholder, RunError, useCopy } from './Page';
 import { Badge, SearchField, Tabs, ago, stamp } from './Panels';
-import { Skeleton, CloseButton, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CloseButton, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
 
 /** How often the list is read again while a deployment runs or waits its turn. */
 const LIST_POLL_MS = 5000;
@@ -109,7 +109,7 @@ export function QuickDeploy({ org, id, onStarted, compact }: { org: Org; id: str
       {ask && (
         <Modal onClose={() => setAsk(null)} labelledBy="od-quick-title" width={480}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
-            <h2 id="od-quick-title" style={{ flex: 1, margin: 0, fontSize: 16, fontWeight: 600 }}>
+            <h2 id="od-quick-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 600 }}>
               Quick deploy to production?
             </h2>
             <CloseButton onClick={() => setAsk(null)} />
@@ -417,7 +417,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         {loading ? <Spinner size={14} /> : <RefreshCw size={14} strokeWidth={2} />}
       </IconButton>
       {width >= 760 ? (
-        <SecondaryButton onClick={() => act.openOrg(org, 'deploys')} title={`Open Deployment Status in ${org.name}’s Setup`} style={{ height: 28, fontSize: 13, whiteSpace: 'nowrap' }}>
+        <SecondaryButton onClick={() => act.openOrg(org, 'deploys')} title={`Open Deployment Status in ${org.name}’s Setup`} style={{ height: 28, fontSize: 12.5, whiteSpace: 'nowrap' }}>
           <ExternalLink size={13} strokeWidth={2} aria-hidden />
           Open in Setup
         </SecondaryButton>
@@ -438,7 +438,10 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
             <RunError error={error} org={org} />
           </div>
         ) : !list ? (
-          <Skeleton rows={8} label={`Reading ${org.name}’s deployments…`} />
+          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
+            <Spinner size={12} />
+            Reading {org.name}’s deployments…
+          </span>
         ) : !list.length ? (
           <Placeholder>No deployments in {org.name} in the last 30 days. Deploys from mdivo-sf, sf, change sets and other tools all show here.</Placeholder>
         ) : !shown.length ? (
@@ -446,7 +449,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         ) : groups ? (
           groups.map((g) => (
             <div key={g.stage} role="group" aria-label={STAGE_LABEL[g.stage]}>
-              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 12, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
+              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
                 {STAGE_LABEL[g.stage]}
                 <span style={{ fontWeight: 400 }}>{g.rows.length}</span>
               </div>
@@ -469,7 +472,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: 16 }}>
           {!wide && (
             <div>
-              <SecondaryButton onClick={() => setDetailOnly(false)} style={{ height: 28, fontSize: 13 }}>
+              <SecondaryButton onClick={() => setDetailOnly(false)} style={{ height: 28, fontSize: 12.5 }}>
                 <ArrowLeft size={13} strokeWidth={2} aria-hidden />
                 All deployments
               </SecondaryButton>
@@ -482,7 +485,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
             actions={
               <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
                 {deployRunning(info.status) && info.status !== 'Canceling' && (
-                  <SecondaryButton onClick={() => setAskCancel(info.id)} disabled={cancelling === info.id} style={{ height: 28, fontSize: 13 }}>
+                  <SecondaryButton onClick={() => setAskCancel(info.id)} disabled={cancelling === info.id} style={{ height: 28, fontSize: 12.5 }}>
                     {cancelling === info.id ? <Spinner size={11} /> : <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />}
                     Cancel deploy
                   </SecondaryButton>
@@ -492,7 +495,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
             }
           />
           {detail?.id === picked && detail.retrying !== undefined && detail.retrying !== null && !deployFinished(info.status) && (
-            <span role="status" title={errorText(detail.retrying)} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -6, fontSize: 13, color: t.text2 }}>
+            <span role="status" title={errorText(detail.retrying)} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -6, fontSize: 12.5, color: t.text2 }}>
               <Spinner size={11} />
               Couldn’t reach Salesforce just now, so this may be behind. Trying again…
             </span>
@@ -517,7 +520,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
           />
           {detail?.id === picked && detail.error !== null ? <RunError error={detail.error} org={org} /> : <DeployDetails info={info} detailsLoading={!!detail?.loading || (deployFinished(info.status) && !(detail?.id === picked && detail.details))} />}
           {deployFinished(info.status) && detail?.id === picked && detail.details && !info.failures.length && !info.testFailures.length && !info.successes.length && !info.errorMessage && (
-            <span style={{ fontSize: 13, color: t.text2 }}>Salesforce kept no component or test details for this deployment.</span>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>Salesforce kept no component or test details for this deployment.</span>
           )}
         </div>
       )}
@@ -530,7 +533,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
       {askCancel && (
         <Modal onClose={() => setAskCancel(null)} labelledBy="od-cancel-title" width={460}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
-            <h2 id="od-cancel-title" style={{ flex: 1, margin: 0, fontSize: 16, fontWeight: 600 }}>
+            <h2 id="od-cancel-title" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 600 }}>
               Cancel this {cancelRow?.checkOnly ? 'validation' : 'deploy'}?
             </h2>
             <CloseButton onClick={() => setAskCancel(null)} />
@@ -585,7 +588,7 @@ const testLevelText = (l: string) => ({ NoTestRun: 'No tests', RunSpecifiedTests
 function Facts({ items }: { items: [string, ReactNode][] }) {
   const { t } = useUi();
   return (
-    <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 16, rowGap: 6, margin: 0, fontSize: 13 }}>
+    <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 16, rowGap: 6, margin: 0, fontSize: 12.5 }}>
       {items
         .filter(([, v]) => v !== '' && v !== null)
         .map(([k, v]) => (

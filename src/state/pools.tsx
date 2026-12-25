@@ -280,7 +280,7 @@ export function PoolsProvider({ children }: { children: ReactNode }) {
       showExpiring() {
         setOnly(reminderUsers.current);
         act.showView('connections');
-        act.set({ filter: 'all', envFilter: null, query: '' });
+        act.set({ filter: 'all', query: '' });
       },
       showAll: () => setOnly(null),
 

@@ -82,7 +82,7 @@ function Title({ children, sub, onBack, backLabel = 'Back to pools' }: { childre
   );
 }
 
-const Body = ({ children }: { children: ReactNode }) => <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>{children}</div>;
+const Body = ({ children }: { children: ReactNode }) => <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 16 }}>{children}</div>;
 
 function usePool(id: string): Pool | null {
   return usePools().pools.find((p) => p.id === id) ?? null;
@@ -174,17 +174,17 @@ function PoolCard({ pool, onView }: { pool: Pool; onView: (v: View) => void }) {
         {ready.map((r) => (
           <PoolOrgRow key={r.username} r={r} action={r.daysLeft !== null && r.daysLeft <= REPLACE_DAYS && r.org && hub && !working ? { label: 'Replace…', run: () => onView({ kind: 'fill', id: pool.id, replacing: r.username }) } : null} />
         ))}
-        {!ready.length && !filling && <div style={{ padding: '8px 14px', fontSize: 13, color: t.text2 }}>No orgs ready. Fill the pool to make {plural(pool.size, 'org', 'orgs')}.</div>}
+        {!ready.length && !filling && <div style={{ padding: '8px 14px', fontSize: 12.5, color: t.text2 }}>No orgs ready. Fill the pool to make {plural(pool.size, 'org', 'orgs')}.</div>}
         {filling && fill && <FillProgress />}
         {deleting && busy && (
-          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', fontSize: 13 }}>
+          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', fontSize: 12.5 }}>
             <Spinner size={12} color={t.accent} />
             {busy.label}
           </div>
         )}
       </div>
       {error && (
-        <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 10px 10px', padding: '7px 6px 7px 10px', borderRadius: t.bannerRadius, background: t.codeBg, color: t.danger, fontSize: 13, overflowWrap: 'anywhere' }}>
+        <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 10px 10px', padding: '7px 6px 7px 10px', borderRadius: t.bannerRadius, background: t.codeBg, color: t.danger, fontSize: 12.5, overflowWrap: 'anywhere' }}>
           <span style={{ flex: 1, minWidth: 0, userSelect: 'text' }}>{error}</span>
           <IconButton label="Dismiss" onClick={() => act.clearError(pool.id)} style={{ width: 22, height: 22 }}>
             <X size={12} strokeWidth={2.2} aria-hidden />
@@ -232,7 +232,7 @@ function FillProgress() {
           : `Creating ${fill.current} · ${fill.done + 1} of ${total}`;
   return (
     <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px 8px 14px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
         <Spinner size={12} color={t.accent} />
         <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
         {fill.phase === 'creating' &&
@@ -247,7 +247,7 @@ function FillProgress() {
           ))}
       </div>
       {total > 1 && fill.phase === 'creating' && <Meter value={fill.done / total} tone="accent" height={4} label={`${fill.done} of ${total} made`} />}
-      <span style={{ fontSize: 12, color: t.text2 }}>A scratch org takes a few minutes. You can close this and keep working.</span>
+      <span style={{ fontSize: 11.5, color: t.text2 }}>A scratch org takes a few minutes. You can close this and keep working.</span>
     </div>
   );
 }
@@ -466,17 +466,17 @@ function FillView({ id, replacing, onBack }: { id: string; replacing: string | n
         {!hub && <Note>{pool.hub} isn’t one of your connections any more. Add it again, or edit the pool to use another Dev Hub.</Note>}
         {hub && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{hubName}’s scratch org limits</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{hubName}’s scratch org limits</span>
             {!check && !loadError && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: t.text2 }}>
                 <Spinner size={12} color={t.accent} />
                 Checking…
               </span>
             )}
             {loadError && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
                 <span style={{ flex: 1, color: t.danger, overflowWrap: 'anywhere' }}>Couldn’t read the limits: {loadError}</span>
-                <SecondaryButton onClick={() => setTries((n) => n + 1)} style={{ height: 28, fontSize: 13 }}>
+                <SecondaryButton onClick={() => setTries((n) => n + 1)} style={{ height: 28, fontSize: 12.5 }}>
                   Try again
                 </SecondaryButton>
               </div>
@@ -513,9 +513,9 @@ function LimitRow({ label, limit, need }: { label: string; limit: { max: number;
   const enough = need <= limit.remaining;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '92px minmax(0, 1fr) auto', alignItems: 'center', columnGap: 12 }}>
-      <span style={{ fontSize: 13, color: t.text2 }}>{label}</span>
+      <span style={{ fontSize: 12.5, color: t.text2 }}>{label}</span>
       <Meter value={share} tone={enough ? limitTone(share) : 'red'} label={`${label}: ${used} of ${limit.max}`} />
-      <span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: enough ? t.text : t.danger, fontWeight: enough ? 400 : 600 }}>
+      <span style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: enough ? t.text : t.danger, fontWeight: enough ? 400 : 600 }}>
         {limit.remaining.toLocaleString()} of {limit.max.toLocaleString()} left
       </span>
     </div>
@@ -568,7 +568,7 @@ function TakeView({ id, onBack, onTaken }: { id: string; onBack: () => void; onT
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg }}>
           <KindAvatar kind="scratch" size={32} />
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 600, overflowWrap: 'anywhere' }}>{o.name}</span>
             <span style={{ fontSize: 12, color: t.text2, overflowWrap: 'anywhere' }}>{o.username}</span>
           </span>
           <Badge tone={expiryTone(pick.daysLeft)}>{o.expirationDate ? `${expiresText(pick.daysLeft)} · ${monthDay(o.expirationDate)}` : expiresText(pick.daysLeft)}</Badge>
@@ -689,7 +689,7 @@ function DeleteView({ id, onBack }: { id: string; onBack: () => void }) {
           </>
         )}
         {busy?.poolId === pool.id && (
-          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+          <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
             <Spinner size={12} color={t.accent} />
             {busy.label}
           </span>
@@ -732,13 +732,13 @@ export function ReminderBanner() {
   if (!reminders.length) return null;
   const showing = !!only && reminders.every((r) => only.includes(r.username));
   return (
-    <div role="status" style={{ margin: '0 8px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 13 }}>
+    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
       <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
         <BellRing size={16} strokeWidth={2} />
       </span>
       <span style={{ flex: '1 1 260px' }}>{reminderText(reminders)} Scratch orgs can’t be extended.</span>
       {!showing && (
-        <SecondaryButton onClick={() => act.showExpiring()} style={{ height: 24, padding: '0 10px', fontSize: 13 }}>
+        <SecondaryButton onClick={() => act.showExpiring()} style={{ height: 24, padding: '0 10px', fontSize: 12.5 }}>
           Show
         </SecondaryButton>
       )}

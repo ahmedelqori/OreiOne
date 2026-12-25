@@ -18,7 +18,7 @@ import { FileDiffs, Names, ProductionNote } from './ReleaseParts';
 import { CloseButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
 
 const WORDS = { add: ['New', 'green'], change: ['Changed', 'amber'], delete: ['Deleted', 'red'] } as const;
-const small = { height: 28, padding: '0 12px', fontSize: 13 } as const;
+const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 
 export function History({ releases, error, busy, focus, onFocus, onReload, onUndone, onReuse }: { releases: Release[] | null; error: unknown; busy: boolean; focus: string | null; onFocus: (id: string) => void; onReload: () => void; onUndone: (s: Started, org: Org) => void; onReuse: (r: Release) => void }) {
   const { s } = useStore();
@@ -26,7 +26,7 @@ export function History({ releases, error, busy, focus, onFocus, onReload, onUnd
   const nameOf = (u: string) => s.orgs.find((o) => o.username === u)?.name ?? u;
   const current = releases?.find((r) => r.id === focus) ?? releases?.[0] ?? null;
   if (error) return <div style={{ padding: 18 }}><Note tone="red">{errorText(error)}</Note></div>;
-  if (!releases) return <span role="status" style={{ display: 'flex', gap: 8, padding: 18, fontSize: 13, color: t.text2 }}><Spinner size={12} />Reading your releases…</span>;
+  if (!releases) return <span role="status" style={{ display: 'flex', gap: 8, padding: 18, fontSize: 12.5, color: t.text2 }}><Spinner size={12} />Reading your releases…</span>;
   if (!current) return <Placeholder>Releases you make here are listed with what they changed, ready to undo.</Placeholder>;
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
@@ -93,8 +93,8 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
   return (
     <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '16px 18px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name || 'Release'}</h2>
-        <span style={{ fontSize: 13, color: t.text2 }}>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name || 'Release'}</h2>
+        <span style={{ fontSize: 12.5, color: t.text2 }}>
           {nameOf(r.source)} → {nameOf(r.target)} · {stamp(new Date(r.created).toISOString())} · {actionText(r.items)}
         </span>
         {r.notes && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', userSelect: 'text' }}>{r.notes}</p>}
@@ -148,11 +148,11 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
           {r.items.map((i, n) => {
             const [word, key] = WORDS[i.action];
             return (
-              <button key={refKey(i)} type="button" className="od-row" aria-expanded={open === refKey(i)} onClick={() => setOpen(open === refKey(i) ? null : refKey(i))} style={{ display: 'flex', alignItems: 'baseline', gap: 8, width: '100%', padding: '7px 12px', border: 0, borderTop: n ? `1px solid ${t.divider}` : 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+              <button key={refKey(i)} type="button" className="od-row" aria-expanded={open === refKey(i)} onClick={() => setOpen(open === refKey(i) ? null : refKey(i))} style={{ display: 'flex', alignItems: 'baseline', gap: 8, width: '100%', padding: '7px 12px', border: 0, borderTop: n ? `1px solid ${t.divider}` : 0, background: 'transparent', color: t.text, fontSize: 12.5, textAlign: 'left' }}>
                 <span style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <strong style={{ fontWeight: 600 }}>{i.name}</strong> <span style={{ fontSize: 12, color: t.text2 }}>{typeLabel(i.type)}</span>
+                  <strong style={{ fontWeight: 600 }}>{i.name}</strong> <span style={{ fontSize: 11.5, color: t.text2 }}>{typeLabel(i.type)}</span>
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: tone(key)[1] }}>{word}</span>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: tone(key)[1] }}>{word}</span>
               </button>
             );
           })}
@@ -217,10 +217,10 @@ function UndoDialog({ r, look, org, onClose, onUndone }: { r: Release; look: Loo
   const row = (title: string, items: readonly Ref[], hint?: string) =>
     items.length > 0 && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <strong style={{ fontSize: 13, fontWeight: 600 }}>
+        <strong style={{ fontSize: 12.5, fontWeight: 600 }}>
           {title} ({items.length})
         </strong>
-        <span style={{ fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+        <span style={{ fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>
           <Names items={items} />
         </span>
         {hint && <Hint>{hint}</Hint>}
@@ -229,7 +229,7 @@ function UndoDialog({ r, look, org, onClose, onUndone }: { r: Release; look: Loo
   return (
     <Modal onClose={close} labelledBy="od-undo" width={540}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
-        <h2 id="od-undo" style={{ flex: 1, margin: 0, fontSize: 16, fontWeight: 600 }}>
+        <h2 id="od-undo" style={{ flex: 1, margin: 0, fontSize: 17, fontWeight: 600 }}>
           Undo {r.name || 'this release'} in {org.name}?
         </h2>
         <CloseButton onClick={close} />

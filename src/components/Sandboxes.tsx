@@ -56,9 +56,9 @@ import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, PageHead, PageTitle, Pane, useRemembered, type MenuItem } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, type MenuItem } from './Page';
 import { Badge, Meter, SearchField } from './Panels';
-import { Skeleton, CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, srOnly } from './ui';
+import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, srOnly } from './ui';
 
 /** How often the page reads copies that are running: while it shows, and while it doesn't. */
 const POLL_MS = 20_000;
@@ -327,7 +327,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   }, [all]);
 
   const header = (
-    <PageHead>
+    <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
       <PageTitle
         title="Sandboxes"
         sub={
@@ -338,7 +338,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
               <span className="od-hubpick" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 3, minWidth: 0, maxWidth: 260, height: 22, padding: '0 5px', margin: '0 -5px', borderRadius: 6, color: t.text }}>
                 <strong style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Pick one</strong>
                 <ChevronsUpDown size={12} strokeWidth={2.2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
-                <select aria-label="Production org" value="" onChange={(e) => e.target.value && pickProd(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 13 }}>
+                <select aria-label="Production org" value="" onChange={(e) => e.target.value && pickProd(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 12.5 }}>
                   <option value="" disabled>
                     Pick a production org
                   </option>
@@ -358,7 +358,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
                 <span className="od-hubpick" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 3, minWidth: 0, maxWidth: 260, height: 22, padding: '0 5px', margin: '0 -5px', borderRadius: 6, color: t.text }}>
                   <strong style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</strong>
                   <ChevronsUpDown size={12} strokeWidth={2.2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
-                  <select aria-label="Production org" value={prod.username} onChange={(e) => pickProd(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 13 }}>
+                  <select aria-label="Production org" value={prod.username} onChange={(e) => pickProd(e.target.value)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 12.5 }}>
                     {prods.map((o) => (
                       <option key={o.username} value={o.username}>
                         {o.name}
@@ -393,7 +393,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
           )}
         </div>
       )}
-    </PageHead>
+    </div>
   );
 
   let body: ReactNode;
@@ -466,7 +466,10 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       );
     } else if (!all) {
       list = (
-        <Skeleton rows={8} label={`Reading ${prod.name}’s sandboxes…`} />
+        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
+          <Spinner size={12} />
+          Reading {prod.name}’s sandboxes…
+        </span>
       );
     } else if (!all.length) {
       list = (
@@ -484,7 +487,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       list = <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No sandboxes match.</div>;
     } else {
       list = (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
           <thead>
             <tr style={{ position: 'sticky', top: 0, zIndex: 1, background: t.headBg }}>
               {(['name', ...(wide ? ['type'] : []), 'status', ...(showCopied ? ['copied'] : []), 'connection'] as SandboxSortKey[]).map((k, i) => {
@@ -500,7 +503,7 @@ export function SandboxesView({ visible }: { visible: boolean }) {
                       data-on={on || undefined}
                       onClick={() => savePrefs({ sort: next })}
                       title={on ? `Sorted ${c[sort.dir]}. Click for ${next ? c[next.dir] : 'the usual order'}` : `Sort by ${c.label.toLowerCase()}`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 28, padding: `0 10px 0 ${i === 0 ? 16 : 10}px`, border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 28, padding: `0 10px 0 ${i === 0 ? 16 : 10}px`, border: 0, borderRadius: 0, background: 'transparent', color: on ? t.text : t.text2, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                     >
                       {c.label}
                       <Arrow className="od-sort-i" size={12} strokeWidth={2.4} aria-hidden />
@@ -538,10 +541,10 @@ export function SandboxesView({ visible }: { visible: boolean }) {
     }
     body = (
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '14px 18px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search sandboxes" width={240} disabled={!all?.length} />
           {all && all.length > 0 && (
-            <span style={{ fontSize: 13, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={{ fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {[`${all.length} ${all.length === 1 ? 'sandbox' : 'sandboxes'}`, counts.working ? `${counts.working} being copied` : null, counts.waiting ? `${counts.waiting} waiting for you` : null].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -560,7 +563,8 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   const others = (sb: Sandbox | null) => (all ?? []).filter((x) => x !== sb && x.current && x.phase !== 'deleting');
   return (
     <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
-      <Pane head={header}>{body}</Pane>
+      {header}
+      <Pane>{body}</Pane>
       {dialog?.kind === 'create' && (
         <CreateDialog
           prod={dialog.prod}
@@ -752,10 +756,10 @@ function StatusCell({ sb, now, behind, onActivate }: { sb: Sandbox; now: number;
       {line && <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{line}</span>}
       {sb.phase === 'activate' && (
         <span style={{ display: 'flex', gap: 6 }}>
-          <PrimaryButton onClick={() => onActivate(true)} style={{ height: 26, padding: '0 10px', fontSize: 13 }}>
+          <PrimaryButton onClick={() => onActivate(true)} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
             Activate
           </PrimaryButton>
-          <SecondaryButton onClick={() => onActivate(false)} style={{ height: 26, padding: '0 10px', fontSize: 13 }}>
+          <SecondaryButton onClick={() => onActivate(false)} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
             Discard
           </SecondaryButton>
         </span>
@@ -814,7 +818,7 @@ function ConnectionCell({ sb, linked, signing, onSignIn }: { sb: Sandbox; linked
   }
   if (sb.current && sb.phase !== 'deleting') {
     return (
-      <SecondaryButton onClick={onSignIn} title={`Add ${sb.name} to your connections`} style={{ height: 26, padding: '0 10px', fontSize: 13 }}>
+      <SecondaryButton onClick={onSignIn} title={`Add ${sb.name} to your connections`} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
         Sign in
       </SecondaryButton>
     );
@@ -831,10 +835,10 @@ function DialogTitle({ id, title, sub, onClose }: { id: string; title: string; s
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -845,7 +849,7 @@ function Labeled({ id, label, hint, problem, children }: { id: string; label: st
   const { t } = useUi();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
+      <label htmlFor={id} style={{ fontSize: 12.5, fontWeight: 600 }}>
         {label}
       </label>
       {children}
@@ -966,7 +970,7 @@ function CreateDialog({ prod, source: from, sandboxes, sources, onClose, onStart
         </div>
         {!source && (
           <div role="radiogroup" aria-label="Type" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Type</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>Type</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
               {TYPES.map((x) => {
                 const on = type === x.key;
@@ -1021,7 +1025,7 @@ function CreateDialog({ prod, source: from, sandboxes, sources, onClose, onStart
           </Labeled>
         </div>
         <div>
-          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
             {more ? 'Fewer options' : 'More options'}
           </button>
         </div>
@@ -1185,7 +1189,7 @@ function RefreshDialog({ prod, sb, sources, onClose, onStarted }: { prod: Org; s
         )}
         <Switch on={autoActivate} onClick={() => setAutoActivate(!autoActivate)} title="Switch to the new copy as soon as it’s ready" hint={autoActivate ? 'People signed in to the sandbox are signed out then.' : 'The new copy waits for you to activate it here, so you pick the moment.'} />
         {wait !== null && (
-          <span style={{ fontSize: 13, color: 'inherit' }}>
+          <span style={{ fontSize: 12.5, color: 'inherit' }}>
             {typeLabel(sb.type)} sandboxes can usually be refreshed {refreshEvery(typeInfo(sb.type)?.refreshDays ?? 1).replace('Refresh ', '')}, so Salesforce may say no until {day(wait)}.
           </span>
         )}

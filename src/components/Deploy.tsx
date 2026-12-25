@@ -61,7 +61,7 @@ import { savedProject, useProject } from './Packages';
 import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered } from './Page';
 import { Tabs } from './Panels';
 import { Toggle } from './OrgInfoParts';
-import { EmptyState, CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
+import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
 const POLL_MS = 3000;
 
@@ -503,7 +503,7 @@ export function DeployView({ visible }: { visible: boolean }) {
   else if (source === 'org' && typesError !== null) pickerBody = <div style={{ padding: 10 }}><RunError error={typesError} org={active} /></div>;
   else if ((source === 'project' && (loadingInventory || !inventory)) || (source === 'org' && (loadingTypes || !types || types.org !== org)))
     pickerBody = (
-      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 13, color: t.text2 }}>
+      <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}>
         <Spinner size={12} />
         {source === 'project' ? `Listing the components in ${project?.name ?? 'the project'}…` : `Reading ${active.name}’s metadata types…`}
       </span>
@@ -525,7 +525,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const pickerPane = (
     <div style={{ flex: wide ? '0 1 340px' : '1 1 auto', minWidth: wide ? 280 : 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         {sourceTabs}
         <span style={{ flex: 1 }} />
         <IconButton label={source === 'project' ? 'List the project’s components again' : 'Read the org’s types again'} {...refreshProps(mac, source === 'project' ? 'List the project’s components again' : 'Read the org’s types again')} onClick={() => (source === 'project' ? loadInventory() : (setMembers({ org: '', map: {} }), loadTypes()))} disabled={source === 'project' ? loadingInventory : loadingTypes} style={{ width: 28, height: 28 }}>
@@ -571,8 +571,8 @@ export function DeployView({ visible }: { visible: boolean }) {
         <Centered>
           <Spinner size={22} width={3} />
           <strong style={{ fontSize: 14 }}>Getting {active.name}’s copies of {count.toLocaleString()} {count === 1 ? 'item' : 'items'}…</strong>
-          <span style={{ maxWidth: 420, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>mdivo-sf retrieves them into a temporary folder, not your project, and lines them up with your files. Big selections take a few minutes.</span>
-          <SecondaryButton onClick={() => getBackend().then((b) => b.deployCompareCancel())} style={{ height: 28, fontSize: 13 }}>
+          <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>mdivo-sf retrieves them into a temporary folder, not your project, and lines them up with your files. Big selections take a few minutes.</span>
+          <SecondaryButton onClick={() => getBackend().then((b) => b.deployCompareCancel())} style={{ height: 28, fontSize: 12.5 }}>
             <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
             Stop
           </SecondaryButton>
@@ -583,7 +583,7 @@ export function DeployView({ visible }: { visible: boolean }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 14 }}>
           {projectPath ? <ProjectError error={compareError} org={active} project={projectPath} onIgnored={loadInventory} /> : <RunError error={compareError} org={active} />}
           <div>
-            <PrimaryButton onClick={compare} disabled={!count} style={{ height: 28, fontSize: 13 }}>
+            <PrimaryButton onClick={compare} disabled={!count} style={{ height: 28, fontSize: 12.5 }}>
               Compare again
             </PrimaryButton>
           </div>
@@ -593,7 +593,7 @@ export function DeployView({ visible }: { visible: boolean }) {
       panelBody = (
         <Centered>
           <strong style={{ fontSize: 14 }}>{dir === 'deploy' ? `See what the deploy changes in ${active.name}` : `See what the retrieve changes in your project`}</strong>
-          <span style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Compare gets the org’s copy of each picked item and shows every file that differs, line by line. Nothing changes in the org or in your project.</span>
+          <span style={{ maxWidth: 440, fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Compare gets the org’s copy of each picked item and shows every file that differs, line by line. Nothing changes in the org or in your project.</span>
           <PrimaryButton onClick={compare} disabled={!count || !projectPath} title={!count ? 'Pick something first' : undefined} style={{ height: 28 }}>
             <ArrowLeftRight size={14} strokeWidth={2.2} aria-hidden />
             Compare {count ? `${count.toLocaleString()} ${count === 1 ? 'item' : 'items'}` : ''}
@@ -620,9 +620,9 @@ export function DeployView({ visible }: { visible: boolean }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px', borderBottom: `1px solid ${t.divider}` }}>
               {(stale || compared.dir !== dir) && <Note>{compared.dir !== dir ? `This comparison was made for a ${compared.dir}. Compare again to see it the other way round.` : 'What’s picked changed since this comparison. Compare again to include it.'}</Note>}
               {c.conflicts.length > 0 && <Note>Changed both here and in {active.name} since they were last in step: {c.conflicts.map((x) => x.name).join(', ')}. A deploy stops on these unless it ignores conflicts.</Note>}
-              {unexplained.length > 0 && <span style={{ fontSize: 13, color: t.text2 }}>Not in {active.name}: {unexplained.slice(0, 20).map((m) => `${m.name} (${m.type})`).join(', ')}{unexplained.length > 20 ? ` and ${unexplained.length - 20} more` : ''}.</span>}
+              {unexplained.length > 0 && <span style={{ fontSize: 12.5, color: t.text2 }}>Not in {active.name}: {unexplained.slice(0, 20).map((m) => `${m.name} (${m.type})`).join(', ')}{unexplained.length > 20 ? ` and ${unexplained.length - 20} more` : ''}.</span>}
               {c.notes.slice(0, 5).map((n, i) => (
-                <span key={i} style={{ fontSize: 13, color: t.text2 }}>
+                <span key={i} style={{ fontSize: 12.5, color: t.text2 }}>
                   {n}
                 </span>
               ))}
@@ -647,7 +647,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const rightPane = (
     <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headBg }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
         <IconButton label={showPicker ? 'Hide the components list' : 'Show the components list'} onClick={() => setPickerHidden((h) => (wide ? !h : !showPicker ? false : true))} style={{ width: 28, height: 28 }}>
           {showPicker ? <PanelLeftClose size={15} strokeWidth={2} /> : <PanelLeftOpen size={15} strokeWidth={2} />}
         </IconButton>
@@ -676,7 +676,7 @@ export function DeployView({ visible }: { visible: boolean }) {
       />
       <span style={{ flex: 1 }} />
       {count > 0 && (
-        <SecondaryButton onClick={() => setPicked({})} title="Unpick everything" style={{ height: 28, fontSize: 13 }}>
+        <SecondaryButton onClick={() => setPicked({})} title="Unpick everything" style={{ height: 28, fontSize: 12.5 }}>
           <Eraser size={13} strokeWidth={2} aria-hidden />
           Clear
         </SecondaryButton>
@@ -703,9 +703,11 @@ export function DeployView({ visible }: { visible: boolean }) {
   if (tab === 'status') body = null;
   else if (!project && !opening)
     body = (
-      <EmptyState Icon={CloudUpload} title="Choose your project folder" action={<ProjectChip project={null} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />}>
-        Deploys send components from your Salesforce DX project to {active.name}, and retrieves bring them back into it. Pick the folder with sfdx-project.json.
-      </EmptyState>
+      <Centered>
+        <strong style={{ fontSize: 15 }}>Choose your project folder</strong>
+        <span style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Deploys send components from your Salesforce DX project to {active.name}, and retrieves bring them back into it. Pick the folder with sfdx-project.json.</span>
+        <ProjectChip project={null} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />
+      </Centered>
     );
   else
     body = (
@@ -760,8 +762,8 @@ export function DeployView({ visible }: { visible: boolean }) {
       )}
       {askDiscard && editing && (
         <Modal onClose={() => setAskDiscard(null)} labelledBy="od-discard" width={420}>
-          <div style={{ padding: '20px 20px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 id="od-discard" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+          <div style={{ padding: '22px 24px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h2 id="od-discard" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
               Discard your edits to {fileName(editing)}?
             </h2>
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>They aren’t saved to the file yet.</p>
@@ -847,7 +849,7 @@ function PickedPanel({ picked, onChange, version, dir }: { picked: Picked; onCha
     return (
       <Centered>
         <strong style={{ fontSize: 14 }}>{dir === 'deploy' ? 'Pick what to deploy' : 'Pick what to retrieve'}</strong>
-        <ol style={{ maxWidth: 440, margin: 0, paddingLeft: 20, textAlign: 'left', fontSize: 13, lineHeight: 1.6, color: t.text2 }}>
+        <ol style={{ maxWidth: 440, margin: 0, paddingLeft: 20, textAlign: 'left', fontSize: 12.5, lineHeight: 1.6, color: t.text2 }}>
           <li>Tick components on the left, from the project or the org, or open a package.xml.</li>
           <li>Compare to see each file that changes, line by line.</li>
           <li>{dir === 'deploy' ? 'Deploy, or validate first to run the tests without saving.' : 'Retrieve to write the org’s versions into your project.'}</li>
@@ -865,7 +867,7 @@ function PickedPanel({ picked, onChange, version, dir }: { picked: Picked; onCha
         <div key={it.type} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
             <strong style={{ fontSize: 13 }}>{typeLabel(it.type)}</strong>
-            <span style={{ fontSize: 12, color: t.text2 }}>
+            <span style={{ fontSize: 11.5, color: t.text2 }}>
               {it.type} · {it.members.includes('*') ? 'all' : it.members.length.toLocaleString()}
             </span>
             <span style={{ flex: 1 }} />
@@ -895,7 +897,7 @@ function PickedPanel({ picked, onChange, version, dir }: { picked: Picked; onCha
         </div>
       ))}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
-        <button type="button" className="od-act" onClick={() => setShowXml((v) => !v)} style={{ alignSelf: 'flex-start', height: 24, padding: '0 6px', margin: '0 -6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600 }}>
+        <button type="button" className="od-act" onClick={() => setShowXml((v) => !v)} style={{ alignSelf: 'flex-start', height: 24, padding: '0 6px', margin: '0 -6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
           {showXml ? 'Hide the package.xml' : 'Show as package.xml'}
         </button>
         {showXml && <pre style={{ margin: 0, padding: '10px 12px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 12, lineHeight: 1.5, overflow: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{manifestXml(items, version)}</pre>}
@@ -937,8 +939,8 @@ function JobPanel({
           <Centered>
             <Spinner size={22} width={3} />
             <strong style={{ fontSize: 14 }}>Retrieving {job.count.toLocaleString()} {job.count === 1 ? 'item' : 'items'} from {org.name}…</strong>
-            <span style={{ fontSize: 13, color: t.text2 }}>mdivo-sf writes them into your project as they arrive.</span>
-            <SecondaryButton onClick={onStopRetrieve} style={{ height: 28, fontSize: 13 }}>
+            <span style={{ fontSize: 12.5, color: t.text2 }}>mdivo-sf writes them into your project as they arrive.</span>
+            <SecondaryButton onClick={onStopRetrieve} style={{ height: 28, fontSize: 12.5 }}>
               <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />
               Stop
             </SecondaryButton>
@@ -974,20 +976,20 @@ function JobPanel({
             actions={
               <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
                 {!deployFinished(info.status) && info.status !== 'Canceling' && (
-                  <SecondaryButton onClick={() => onCancel(job.id)} disabled={cancelling === job.id} style={{ height: 28, fontSize: 13 }}>
+                  <SecondaryButton onClick={() => onCancel(job.id)} disabled={cancelling === job.id} style={{ height: 28, fontSize: 12.5 }}>
                     {cancelling === job.id ? <Spinner size={11} /> : <Square size={11} strokeWidth={2.4} fill="currentColor" aria-hidden />}
                     Cancel deploy
                   </SecondaryButton>
                 )}
                 {quickDeployable(info, now) && <QuickDeploy compact org={org} id={job.id} onStarted={onQuick} />}
-                <SecondaryButton onClick={() => onShowStatus(job.id)} style={{ height: 28, fontSize: 13 }}>
+                <SecondaryButton onClick={() => onShowStatus(job.id)} style={{ height: 28, fontSize: 12.5 }}>
                   <Rocket size={13} strokeWidth={2} aria-hidden />
                   Deployment status
                 </SecondaryButton>
               </span>
             }
           />
-          {!deployFinished(info.status) && <span style={{ fontSize: 13, color: t.text2 }}>Salesforce deploys in the background. You can keep working, or close mdivo-sf: Deployment status shows it later.</span>}
+          {!deployFinished(info.status) && <span style={{ fontSize: 12.5, color: t.text2 }}>Salesforce deploys in the background. You can keep working, or close mdivo-sf: Deployment status shows it later.</span>}
           <DeployDetails info={info} detailsLoading={deployFinished(info.status) && !job.details} />
         </>
       )}
@@ -1003,7 +1005,7 @@ function RetrieveHeadline({ result }: { result: RetrieveResult }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <CloudDownload size={20} strokeWidth={2} color={tone(ok ? 'green' : 'amber')[2]} aria-hidden />
       <strong style={{ fontSize: 15 }}>{ok ? 'Retrieved' : 'Retrieved with problems'}</strong>
-      <span style={{ fontSize: 13 }}>
+      <span style={{ fontSize: 12.5 }}>
         {c.created.toLocaleString()} new · {c.changed.toLocaleString()} changed · {c.unchanged.toLocaleString()} already the same
         {c.failed ? ` · ${c.failed} failed` : ''}
       </span>
@@ -1020,10 +1022,10 @@ function DialogHead({ id, title, sub, onClose }: { id: string; title: string; su
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
           {title}
         </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
+        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -1073,7 +1075,7 @@ function DeployDialog({ org, project, items, count, version, prefs, savePrefs, c
         {!compared && <Note>You haven’t compared these with {org.name}. Compare shows each file the deploy changes before anything happens.</Note>}
         <Switch on={checkOnly} onClick={() => setCheckOnly((v) => !v)} title="Validate only" hint="Runs the deploy and its tests, then rolls it all back. If it passes with tests, you can quick deploy it within 10 days without running them again." />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label htmlFor="od-d-level" style={{ fontSize: 13, fontWeight: 600 }}>
+          <label htmlFor="od-d-level" style={{ fontSize: 12.5, fontWeight: 600 }}>
             Apex tests
           </label>
           <select id="od-d-level" value={level} onChange={(e) => savePrefs({ testLevel: e.target.value as TestLevel })} style={{ ...fieldStyle(t), height: 28 }}>
@@ -1087,10 +1089,10 @@ function DeployDialog({ org, project, items, count, version, prefs, savePrefs, c
         </div>
         {level === 'RunSpecifiedTests' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="od-d-tests" style={{ fontSize: 13, fontWeight: 600 }}>
+            <label htmlFor="od-d-tests" style={{ fontSize: 12.5, fontWeight: 600 }}>
               Test classes to run
             </label>
-            <textarea id="od-d-tests" value={prefs.tests} onChange={(e) => savePrefs({ tests: e.target.value })} rows={3} placeholder="AccountServiceTest, OpportunityTriggerTest" spellCheck={false} style={{ ...fieldStyle(t), height: 'auto', minHeight: 64, padding: '7px 10px', fontFamily: t.mono, fontSize: 13, resize: 'vertical' }} />
+            <textarea id="od-d-tests" value={prefs.tests} onChange={(e) => savePrefs({ tests: e.target.value })} rows={3} placeholder="AccountServiceTest, OpportunityTriggerTest" spellCheck={false} style={{ ...fieldStyle(t), height: 'auto', minHeight: 64, padding: '7px 10px', fontFamily: t.mono, fontSize: 12.5, resize: 'vertical' }} />
             <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12, color: t.text2 }}>
               Commas, spaces or one per line. A method too: Class.method.
               {testClasses.length > 0 && (
@@ -1177,7 +1179,7 @@ function SaveDialog({ project, items, version, onClose, onSaved }: { project: st
     <Modal onClose={onClose} labelledBy="od-save-title" width={480}>
       <DialogHead id="od-save-title" title="Save as package.xml" sub={<>In {folderName(project)}. sf and other tools can deploy or retrieve with it.</>} onClose={onClose} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 24px' }}>
-        <label htmlFor="od-save-file" style={{ fontSize: 13, fontWeight: 600 }}>
+        <label htmlFor="od-save-file" style={{ fontSize: 12.5, fontWeight: 600 }}>
           File
         </label>
         <input
@@ -1189,7 +1191,7 @@ function SaveDialog({ project, items, version, onClose, onSaved }: { project: st
           }}
           spellCheck={false}
           autoComplete="off"
-          style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 13 }}
+          style={{ ...fieldStyle(t), fontFamily: t.mono, fontSize: 12.5 }}
         />
         {problem ? <span style={{ fontSize: 12, color: t.danger }}>{problem}</span> : <span style={{ fontSize: 12, color: t.text2 }}>Inside the project folder.</span>}
         {exists && <Note>{exists} already exists. Replace it?</Note>}

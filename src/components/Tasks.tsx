@@ -153,7 +153,7 @@ export function TasksView({ visible }: { visible: boolean }) {
         {tab === 'conflicts' && <Conflicts />}
         {tab === 'reports' && <Reports />}
         {!b.tasks.length && tab === 'board' && !error && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 14px', fontSize: 13, color: t.text2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 14px', fontSize: 12.5, color: t.text2 }}>
             <Import size={14} aria-hidden />
             Coming from Jira?
             <SecondaryButton onClick={() => setAsking({ what: 'import' })}>Import a CSV file…</SecondaryButton>
@@ -187,9 +187,9 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
   return (
     <>
       {sprint && (
-        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 0', fontSize: 13, color: t.text2 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 0', fontSize: 12.5, color: t.text2 }}>
           <Flag size={14} strokeWidth={2} aria-hidden style={{ color: t.accentText }} />
-          <strong style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{sprint.name}</strong>
+          <strong style={{ fontSize: 13.5, fontWeight: 600, color: t.text }}>{sprint.name}</strong>
           <span style={{ whiteSpace: 'nowrap' }} title={`${formatDay(sprint.start)} to ${formatDay(sprint.end)}`}>
             {left === null || left === undefined ? '' : left < 0 ? `ended ${-left} ${left === -1 ? 'day' : 'days'} ago` : left === 0 ? 'ends today' : `${left} ${left === 1 ? 'day' : 'days'} left`}
           </span>
@@ -205,10 +205,10 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
           const over = !!c.limit && count > c.limit;
           const here = drag?.drop?.zone === c.id ? drag.drop : null;
           return (
-            <section key={c.id} data-zone={c.id} aria-label={c.name} style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, background: t.codeBg, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2 }}>
+            <section key={c.id} data-zone={c.id} aria-label={c.name} style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, background: t.sideField, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2 }}>
               <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 6px 8px 12px' }}>
                 <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</h2>
-                <span title={over ? `More than the ${c.limit} this column should hold` : undefined} style={{ flex: 1, fontSize: 13, whiteSpace: 'nowrap', color: over ? tone('red')[1] : t.text2, fontWeight: over ? 600 : 400 }}>
+                <span title={over ? `More than the ${c.limit} this column should hold` : undefined} style={{ flex: 1, fontSize: 12.5, whiteSpace: 'nowrap', color: over ? tone('red')[1] : t.text2, fontWeight: over ? 600 : 400 }}>
                   {filtering && mine.length !== count ? `${mine.length} of ${count}` : count}
                   {c.limit ? ` (limit ${c.limit})` : ''}
                 </span>
@@ -232,7 +232,7 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
                   </div>
                 ))}
                 {here && here.before === null && line}
-                {!mine.length && !here && <span style={{ padding: '4px 4px', fontSize: 13, color: t.text2 }}>{count ? 'Nothing matches' : i ? 'No tasks' : 'Nothing to do'}</span>}
+                {!mine.length && !here && <span style={{ padding: '4px 4px', fontSize: 12.5, color: t.text2 }}>{count ? 'Nothing matches' : i ? 'No tasks' : 'Nothing to do'}</span>}
                 {i === b.columns.length - 1 && hidden > 0 && <span style={{ padding: '4px 4px', fontSize: 12, color: t.text2 }}>{hidden} done earlier. Find {hidden === 1 ? 'it' : 'them'} in List.</span>}
               </div>
             </section>

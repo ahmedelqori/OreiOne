@@ -137,7 +137,7 @@ function ExpandButton({ open, onClick, controls, children }: { open: boolean; on
       aria-expanded={open}
       aria-controls={controls}
       onClick={onClick}
-      style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, margin: '0 -6px', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}
+      style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, margin: '0 -6px', padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}
     >
       {children}
       <ChevronDown size={13} strokeWidth={2.2} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined }} />
@@ -159,7 +159,7 @@ function FindingRow({ f, first, onGo }: { f: Finding; first: boolean; onGo: (to:
         </span>
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ fontSize: 13, fontWeight: f.level === 'ok' ? 500 : 600, lineHeight: 1.4 }}>{f.title}</span>
-          {f.detail && <span style={{ fontSize: 13, lineHeight: 1.45, color: t.text2 }}>{f.detail}</span>}
+          {f.detail && <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{f.detail}</span>}
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, paddingTop: 1 }}>
           {rows > 0 && (
@@ -189,7 +189,7 @@ function SmallTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
   const td: CSSProperties = { padding: '6px 10px', borderBottom: `1px solid ${t.divider}`, whiteSpace: 'nowrap', verticalAlign: 'middle' };
   return (
     <div style={{ maxHeight: 264, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
-      <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontSize: 12.5 }}>
         <thead>
           <tr>
             {columns.map((c) => (
@@ -220,7 +220,7 @@ function NotChecked({ missing }: { missing: [HealthPart, HealthError][] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: `1px solid ${t.divider}` }}>
       {missing.map(([part, e]) => (
-        <span key={part} style={{ display: 'grid', gridTemplateColumns: '18px minmax(0, 1fr)', gap: '0 10px', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
+        <span key={part} style={{ display: 'grid', gridTemplateColumns: '18px minmax(0, 1fr)', gap: '0 10px', fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
           <span role="img" aria-label="Not checked" style={{ display: 'inline-flex', marginTop: 1 }}>
             <CircleSlash size={15} strokeWidth={2} />
           </span>
@@ -249,7 +249,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
         </div>
       )}
       <div style={{ overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
-        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, fontSize: 13 }}>
+        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, fontSize: 12.5 }}>
           <thead>
             <tr>
               <th scope="col" style={th}>
@@ -269,7 +269,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
           {groups.map((g) => (
             <tbody key={g.category}>
               <tr>
-                <th scope="colgroup" colSpan={4} style={{ ...td, padding: '7px 12px', background: t.fieldBg, textAlign: 'left', fontSize: 13, fontWeight: 600 }}>
+                <th scope="colgroup" colSpan={4} style={{ ...td, padding: '7px 12px', background: t.fieldBg, textAlign: 'left', fontSize: 12.5, fontWeight: 600 }}>
                   {CATEGORY_TEXT[g.category]}
                   <span style={{ marginLeft: 8, fontWeight: 400, color: t.text2 }}>{g.short ? `${g.short.toLocaleString()} of ${g.total.toLocaleString()} fall short` : `All ${g.total.toLocaleString()} meet the standard`}</span>
                 </th>
@@ -279,7 +279,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
                   <td style={td}>
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span style={{ fontWeight: 600 }}>{s.setting}</span>
-                      <span style={{ fontSize: 12, color: t.text2 }}>{s.group}</span>
+                      <span style={{ fontSize: 11.5, color: t.text2 }}>{s.group}</span>
                     </span>
                   </td>
                   <td style={{ ...td, fontWeight: s.status === 'MEETS_STANDARD' ? undefined : 600, overflowWrap: 'anywhere' }}>{s.orgValue || '–'}</td>

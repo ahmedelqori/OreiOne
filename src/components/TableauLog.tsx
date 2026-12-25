@@ -47,7 +47,7 @@ export function TableauLog({ log, open, onOpen, onClear }: { log: LogLine[]; ope
   return (
     <section
       aria-label="Log"
-      style={{ position: 'relative', flex: `0 0 ${open ? size.height : 34}px`, minHeight: 0, maxHeight: '60%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', margin: `0 ${GAP}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.contentBg, overflow: 'hidden' }}
+      style={{ position: 'relative', flex: `0 0 ${open ? size.height : 34}px`, minHeight: 0, maxHeight: '60%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', margin: `0 ${GAP}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill, overflow: 'hidden' }}
     >
       {open && (
         <div
@@ -68,7 +68,7 @@ export function TableauLog({ log, open, onOpen, onClear }: { log: LogLine[]; ope
         />
       )}
       <div style={{ flex: '0 0 32px', display: 'flex', alignItems: 'center', gap: 2, padding: '0 6px 0 4px' }}>
-        <button type="button" onClick={() => onOpen(!open)} aria-expanded={open} style={{ flex: 1, minWidth: 0, height: 32, display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+        <button type="button" onClick={() => onOpen(!open)} aria-expanded={open} style={{ flex: 1, minWidth: 0, height: 32, display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', border: 0, background: 'transparent', color: t.text, fontSize: 12.5, textAlign: 'left' }}>
           <Arrow size={14} strokeWidth={2.2} aria-hidden style={{ flex: '0 0 auto' }} />
           <strong style={{ fontWeight: 600 }}>Log</strong>
           {running > 0 && <Spinner size={11} />}
@@ -94,7 +94,7 @@ export function TableauLog({ log, open, onOpen, onClear }: { log: LogLine[]; ope
             const el = e.currentTarget;
             atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
           }}
-          style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 12px 10px', borderTop: `1px solid ${t.divider}`, fontFamily: t.mono, fontSize: 12, lineHeight: '19px', userSelect: 'text', WebkitUserSelect: 'text' }}
+          style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 12px 10px', borderTop: `1px solid ${t.divider}`, fontFamily: t.mono, fontSize: 11.5, lineHeight: '19px', userSelect: 'text', WebkitUserSelect: 'text' }}
         >
           {!log.length && <span style={{ color: t.text2 }}>Each step and request shows here as it runs.</span>}
           {log.map((l, i) => (

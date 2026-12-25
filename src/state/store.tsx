@@ -12,7 +12,6 @@ import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
-import type { EnvKey } from '../lib/org-look';
 import type { Notice } from '../lib/notices';
 import { EMPTY_BOARD, type TaskBoard } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
@@ -131,7 +130,6 @@ export interface State {
   inspect: string | null;
   aliasDraft: string | null;
   filter: FilterKey;
-  envFilter: EnvKey | null;
   query: string;
   dialog: 'access' | 'add' | 'remove' | 'deleteScratch' | 'scratch' | 'about' | 'export' | 'import' | null;
   sc: ScratchForm;
@@ -191,7 +189,6 @@ const initial: State = {
   inspect: null,
   aliasDraft: null,
   filter: 'all',
-  envFilter: null,
   query: '',
   dialog: null,
   sc: NEW_SCRATCH,
@@ -945,7 +942,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           record(r);
           const username = String((r.result as { username?: string } | null)?.username ?? '');
           await loadOrgs(false);
-          set((p) => ({ dialog: null, filter: 'all', envFilter: null, query: '', inspect: username || null, aliasDraft: null, sc: { ...p.sc, phase: 'form' } }));
+          set((p) => ({ dialog: null, filter: 'all', query: '', inspect: username || null, aliasDraft: null, sc: { ...p.sc, phase: 'form' } }));
           if (username) touch(username);
           const o = username ? find(username) : null;
           toast(`Created ${o?.name ?? alias ?? 'your scratch org'}. It lasts ${plural(days, 'day', 'days')}.`);
@@ -981,7 +978,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           await loadOrgs(false);
           // The sign-in just worked, so there is no need to wait for a status check.
           if (username) markStatus(username, 'connected');
-          set({ dialog: null, filter: 'all', envFilter: null, query: '', inspect: username || null, aliasDraft: null });
+          set({ dialog: null, filter: 'all', query: '', inspect: username || null, aliasDraft: null });
           const o = username ? find(username) : null;
           toast(`Connected to ${o?.name ?? alias ?? 'your org'}${!hadActive && username ? '. It is now your active connection.' : ''}`);
           if (username) touch(username);

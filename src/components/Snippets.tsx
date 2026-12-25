@@ -92,7 +92,7 @@ export function SavedButton({ visible, kind, text, tooling = false, title, origi
         aria-expanded={open}
         aria-label={label}
         title={match ? `Saved as “${match.name}” (${mac ? '⌘S' : 'Ctrl+S'} to save)` : `${k.title} (${mac ? '⌘S' : 'Ctrl+S'} to save)`}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: match ? t.accentText : t.text, fontSize: 13, fontWeight: match ? 600 : 400 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: match ? t.accentText : t.text, fontSize: 12.5, fontWeight: match ? 600 : 400 }}
       >
         <Star size={14} strokeWidth={2} fill={match ? 'currentColor' : 'none'} aria-hidden />
         <span className="od-bar-label">Saved</span>
@@ -199,14 +199,14 @@ function SavedPopover({
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 30 }}>
           {match ? (
-            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: t.text2 }}>
+            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: t.text2 }}>
               <Star size={13} strokeWidth={2} fill="currentColor" aria-hidden style={{ flex: '0 0 auto', color: t.accentText }} />
               <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 This {k.one} is saved as <strong style={{ color: t.text, fontWeight: 600 }}>{match.name}</strong>
               </span>
             </span>
           ) : (
-            <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 13, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {changed ? (
                 <>
                   Changed since you opened <strong style={{ color: t.text, fontWeight: 600 }}>{changed.name}</strong>
@@ -226,14 +226,14 @@ function SavedPopover({
                 await onUpdate(changed);
                 setBusy(false);
               }}
-              style={{ flex: '0 0 auto', height: 28, fontSize: 13, maxWidth: 180 }}
+              style={{ flex: '0 0 auto', height: 28, fontSize: 12.5, maxWidth: 180 }}
               title={`Replace the saved text of “${changed.name}” with this one`}
             >
               {busy && <Spinner size={11} />}
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Update “{changed.name}”</span>
             </SecondaryButton>
           )}
-          <PrimaryButton disabled={!!empty} onClick={onStartNaming} style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 13 }}>
+          <PrimaryButton disabled={!!empty} onClick={onStartNaming} style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 12.5 }}>
             Save as…
           </PrimaryButton>
         </div>
@@ -267,7 +267,7 @@ function SavedPopover({
             placeholder={`Search ${mine.length} saved`}
             spellCheck={false}
             autoComplete="off"
-            style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, outline: 'none' }}
+            style={{ flex: 1, minWidth: 0, height: 26, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, outline: 'none' }}
           />
         </label>
       )}
@@ -276,8 +276,8 @@ function SavedPopover({
         {shown.map((sn) => (
           <SnippetRow key={sn.id} sn={sn} current={match?.id === sn.id} onLoad={() => onLoad(sn)} onDeleted={() => onDeleted(sn.id)} />
         ))}
-        {!mine.length && <div style={{ padding: '14px 8px 8px', fontSize: 13, lineHeight: 1.45, color: t.text2, textAlign: 'left' }}>Nothing saved yet. Saved {k.one === 'script' ? 'scripts' : 'queries'} show here, ready to open on any connection.</div>}
-        {mine.length > 0 && !shown.length && <div style={{ padding: '14px 8px 8px', fontSize: 13, color: t.text2, textAlign: 'left', overflowWrap: 'anywhere' }}>Nothing saved matches “{search.trim()}”.</div>}
+        {!mine.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, lineHeight: 1.45, color: t.text2, textAlign: 'left' }}>Nothing saved yet. Saved {k.one === 'script' ? 'scripts' : 'queries'} show here, ready to open on any connection.</div>}
+        {mine.length > 0 && !shown.length && <div style={{ padding: '14px 8px 8px', fontSize: 12.5, color: t.text2, textAlign: 'left', overflowWrap: 'anywhere' }}>Nothing saved matches “{search.trim()}”.</div>}
       </div>
     </Popover>
   );
@@ -323,7 +323,7 @@ function SaveForm({ kind, text, tooling, name, setName, onDone }: { kind: Snippe
       }}
       style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
     >
-      <label htmlFor="od-snip-name" style={{ fontSize: 13, fontWeight: 600 }}>
+      <label htmlFor="od-snip-name" style={{ fontSize: 12.5, fontWeight: 600 }}>
         Name
       </label>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -350,10 +350,10 @@ function SaveForm({ kind, text, tooling, name, setName, onDone }: { kind: Snippe
           aria-describedby="od-snip-hint"
           style={{ ...fieldStyle(t), flex: '1 1 auto', height: 28, fontSize: 13 }}
         />
-        <SecondaryButton onClick={() => onDone(null)} style={{ flex: '0 0 auto', height: 28, fontSize: 13 }}>
+        <SecondaryButton onClick={() => onDone(null)} style={{ flex: '0 0 auto', height: 28, fontSize: 12.5 }}>
           Cancel
         </SecondaryButton>
-        <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 28, padding: '0 14px', fontSize: 13 }}>
+        <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 28, padding: '0 14px', fontSize: 12.5 }}>
           {busy && <Spinner size={11} />}
           {existing ? 'Update' : 'Save'}
         </PrimaryButton>
@@ -430,7 +430,7 @@ function SnippetRow({ sn, current, onLoad, onDeleted }: { sn: Snippet; current: 
             aria-invalid={!!error}
             style={{ ...fieldStyle(t), flex: '1 1 auto', height: 28, fontSize: 13 }}
           />
-          <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 13 }}>
+          <PrimaryButton type="submit" disabled={busy} style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 12.5 }}>
             Rename
           </PrimaryButton>
         </form>
@@ -446,10 +446,10 @@ function SnippetRow({ sn, current, onLoad, onDeleted }: { sn: Snippet; current: 
   if (mode === 'delete') {
     return (
       <div ref={row} role="group" aria-label={`Delete ${sn.name}?`} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '4px 8px', borderRadius: t.fieldRadius, background: selBg }}>
-        <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           Delete <strong>{sn.name}</strong>?
         </span>
-        <SecondaryButton autoFocus onClick={back} style={{ flex: '0 0 auto', height: 28, fontSize: 13 }}>
+        <SecondaryButton autoFocus onClick={back} style={{ flex: '0 0 auto', height: 28, fontSize: 12.5 }}>
           Cancel
         </SecondaryButton>
         <PrimaryButton
@@ -460,7 +460,7 @@ function SnippetRow({ sn, current, onLoad, onDeleted }: { sn: Snippet; current: 
             await act.deleteSnippet(sn.id);
             onDeleted();
           }}
-          style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 13 }}
+          style={{ flex: '0 0 auto', height: 28, padding: '0 12px', fontSize: 12.5 }}
         >
           Delete
         </PrimaryButton>
@@ -482,9 +482,9 @@ function SnippetRow({ sn, current, onLoad, onDeleted }: { sn: Snippet; current: 
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           {current && <Star size={12} strokeWidth={2} fill="currentColor" aria-hidden style={{ flex: '0 0 auto', color: t.accentText }} />}
           <span style={{ minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sn.name}</span>
-          {sn.kind === 'soql' && sn.tooling && <span style={{ flex: '0 0 auto', padding: '1px 6px', borderRadius: t.pillRadius, background: t.chipBg, color: t.accentText, fontSize: 11, fontWeight: 600 }}>Tooling API</span>}
+          {sn.kind === 'soql' && sn.tooling && <span style={{ flex: '0 0 auto', padding: '1px 6px', borderRadius: t.pillRadius, background: t.chipBg, color: t.accentText, fontSize: 10.5, fontWeight: 600 }}>Tooling API</span>}
         </span>
-        <code style={{ fontFamily: t.mono, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'none' }}>{line}</code>
+        <code style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'none' }}>{line}</code>
       </button>
       <span className="od-snip-x" style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 2 }}>
         <IconButton

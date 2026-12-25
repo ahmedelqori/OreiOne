@@ -7,7 +7,7 @@
 //   ?empty=1     start with no connections
 //   ?theme=dark|light  &accent=grape  &platform=mac|windows
 //   ?group=org|type|none  how Connections groups the list
-//   ?rail=1      start with the sidebar folded to icons
+//   ?rail=1      start with the sidebar hidden
 //   ?npm=blocked  an npm install of the CLI on a network that blocks npm
 //   ?checked=1   list connections with their status already checked
 

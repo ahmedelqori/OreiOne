@@ -209,10 +209,10 @@ function TaskLine({ x, lead, onOpen, end }: { x: Task; lead?: ReactNode; onOpen:
   const { t } = useUi();
   const done = isDone(b, x);
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 28, fontSize: 13 }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 28, fontSize: 12.5 }}>
       {lead}
       <KindMark kind={x.kind} />
-      <button type="button" onClick={onOpen} title={x.title} style={{ ...cut, flex: 1, padding: 0, border: 0, background: 'transparent', color: done ? t.text2 : t.text, fontSize: 13, textAlign: 'left', textDecoration: done ? 'line-through' : 'none' }}>
+      <button type="button" onClick={onOpen} title={x.title} style={{ ...cut, flex: 1, padding: 0, border: 0, background: 'transparent', color: done ? t.text2 : t.text, fontSize: 12.5, textAlign: 'left', textDecoration: done ? 'line-through' : 'none' }}>
         {taskKey(b, x)} {x.title}
       </button>
       <span style={{ color: t.text2, whiteSpace: 'nowrap' }}>{columnName(b, x.status)}</span>
@@ -287,7 +287,7 @@ function Drawings({ x, go }: { x: Task; go: (ask: PageAsk) => void }) {
   return (
     <Section title="Drawings">
       {s.drawings.filter((d) => d.task === x.id).map((d) => (
-        <button key={d.id} type="button" onClick={() => go({ what: 'openDrawing', view: 'drawings', id: d.id })} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 26, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, textAlign: 'left' }}>
+        <button key={d.id} type="button" onClick={() => go({ what: 'openDrawing', view: 'drawings', id: d.id })} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 26, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12.5, textAlign: 'left' }}>
           <PenTool size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
           <span style={cut}>{d.name}</span>
         </button>
@@ -354,7 +354,7 @@ function GitPart({ x, d, put }: { x: Task; d: TaskDraft; put: (p: Partial<TaskDr
         const there = track.branches.some((y) => y.name === n);
         const byHand = d.branches.includes(n);
         return (
-          <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 28, fontSize: 13 }}>
+          <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 28, fontSize: 12.5 }}>
             <GitBranch size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
             {there ? (
               <button type="button" onClick={() => act.openUrl(gitUrl(track.web, provider, 'branch', n))} title={`Open ${n} in your browser`} style={{ ...cut, flex: 1, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontFamily: t.mono, fontSize: 12, textAlign: 'left' }}>{n}</button>
@@ -375,7 +375,7 @@ function GitPart({ x, d, put }: { x: Task; d: TaskDraft; put: (p: Partial<TaskDr
       {mine && mine.requests.length > 0 && (
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {mine.requests.map((r) => (
-            <button key={r.number} type="button" className="od-act" onClick={() => act.openUrl(gitUrl(track.web, provider, 'request', r.number))} title={`Open this ${requestWord(provider)} in your browser`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, padding: '0 4px', border: 0, borderRadius: 8, background: 'transparent', color: t.accentText, fontSize: 13 }}>
+            <button key={r.number} type="button" className="od-act" onClick={() => act.openUrl(gitUrl(track.web, provider, 'request', r.number))} title={`Open this ${requestWord(provider)} in your browser`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 24, padding: '0 4px', border: 0, borderRadius: 8, background: 'transparent', color: t.accentText, fontSize: 12.5 }}>
               <GitPullRequest size={13} strokeWidth={2} aria-hidden />
               {provider === 'github' ? '#' : '!'}{r.number}
               <Badge tone={r.merged ? 'green' : 'gray'}>{r.merged ? 'Merged' : 'Not merged'}</Badge>
@@ -386,9 +386,9 @@ function GitPart({ x, d, put }: { x: Task; d: TaskDraft; put: (p: Partial<TaskDr
       {commits.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {commits.map((c) => (
-            <span key={c.sha} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
+            <span key={c.sha} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
               <GitCommitHorizontal size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
-              <button type="button" onClick={() => act.openUrl(gitUrl(track.web, provider, 'commit', c.sha))} title={c.subject} style={{ ...cut, flex: 1, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>{c.subject}</button>
+              <button type="button" onClick={() => act.openUrl(gitUrl(track.web, provider, 'commit', c.sha))} title={c.subject} style={{ ...cut, flex: 1, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, textAlign: 'left' }}>{c.subject}</button>
               <span style={{ ...cut, maxWidth: 190, color: t.text2 }}>{c.by}, {ago(c.at)}</span>
             </span>
           ))}
@@ -438,14 +438,14 @@ function Talk({ x }: { x: Task }) {
     if (field === 'Org') return s.orgs.find((o) => o.username === v)?.name ?? v;
     return field === 'Priority' || field === 'Type' ? (FIELD_WORDS[v] ?? v) : v;
   };
-  const when = (at: number) => <span title={new Date(at).toLocaleString()} style={{ flex: '0 0 auto', fontSize: 12, color: t.text2 }}>{relTime(at, Date.now())}</span>;
+  const when = (at: number) => <span title={new Date(at).toLocaleString()} style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2 }}>{relTime(at, Date.now())}</span>;
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span><Tabs label="Comments and history" value={tab} onChange={setTab} items={[{ key: 'comments', label: 'Comments', count: x.comments.length }, { key: 'history', label: 'History', count: x.history.length }]} /></span>
       {tab === 'comments' ? (
         <>
           {x.comments.map((c) => (
-            <div key={c.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 6px 8px 10px', borderRadius: 10, background: t.codeBg }}>
+            <div key={c.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 6px 8px 10px', borderRadius: 10, background: t.sideField }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', userSelect: 'text' }}>{c.text}</span>
               {when(c.at)}
               <IconButton label="Delete this comment" onClick={() => change({ do: 'uncomment', id: x.id, comment: c.id })} style={{ width: 20, height: 20 }}><X size={11} aria-hidden /></IconButton>
@@ -458,7 +458,7 @@ function Talk({ x }: { x: Task }) {
         </>
       ) : x.history.length ? (
         [...x.history].reverse().map((h, i) => (
-          <span key={i} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.45 }}>
+          <span key={i} style={{ display: 'flex', gap: 10, fontSize: 12.5, lineHeight: 1.45 }}>
             <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
               <strong style={{ fontWeight: 600 }}>{h.field}</strong> {h.field === 'Notes' ? 'changed' : `${shown(h.field, h.from)} → ${shown(h.field, h.to)}`}
             </span>

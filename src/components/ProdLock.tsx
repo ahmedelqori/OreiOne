@@ -74,9 +74,9 @@ function Unlock({ now = false, onOpen }: { now?: boolean; onOpen?: () => void })
           Use your Mac’s password
         </SecondaryButton>
       )}
-      {!lock.touchId && !lock.hasPin && !lock.mac && <span style={{ fontSize: 13, color: t.text2 }}>Set a PIN in Settings → General to unlock it.</span>}
+      {!lock.touchId && !lock.hasPin && !lock.mac && <span style={{ fontSize: 12.5, color: t.text2 }}>Set a PIN in Settings → General to unlock it.</span>}
       {error && (
-        <span role="alert" style={{ maxWidth: 320, fontSize: 13, textAlign: 'center', color: tone('red')[1] }}>
+        <span role="alert" style={{ maxWidth: 320, fontSize: 12.5, textAlign: 'center', color: tone('red')[1] }}>
           {error}
         </span>
       )}
@@ -91,7 +91,7 @@ export function LockedPage({ org }: { org: Org }) {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
       <OrgTile org={org} size={64} />
       <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{org.name} is locked</h2>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{org.name} is locked</h2>
         <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.45, color: t.text2 }}>It’s a production org. Unlock it to see its data or change anything.</span>
       </span>
       <Unlock />
@@ -164,7 +164,7 @@ export function LockButton({ org }: { org: Org }) {
         setProdLock(await (await getBackend()).prodLockNow());
         act.toast('Production is locked');
       }}
-      style={{ flex: '0 0 auto', width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: t.navRadius, background: 'transparent', color: t.sideText2 }}
+      style={{ flex: '0 0 auto', width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: '50%', background: 'transparent', color: t.sideText2 }}
     >
       <Icon size={15} strokeWidth={2} aria-hidden />
     </button>
@@ -201,7 +201,7 @@ export function PinSettings() {
       setBusy(false);
     }
   };
-  const small = { height: 28, padding: '0 12px', fontSize: 13 } as const;
+  const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
   const differ = again.length >= pin.length && again !== pin;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -235,11 +235,11 @@ export function PinSettings() {
         </div>
       )}
       {(error || (editing && differ)) && (
-        <span role="alert" style={{ fontSize: 13, color: tone('red')[1] }}>
+        <span role="alert" style={{ fontSize: 12.5, color: tone('red')[1] }}>
           {error || 'The two PINs differ.'}
         </span>
       )}
-      <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>
+      <span style={{ fontSize: 11.5, lineHeight: 1.4, color: t.text2 }}>
         {editing ? '4 to 12 digits. ' : ''}
         {lock.touchId ? 'Touch ID works without a PIN. ' : ''}
         {lock.mac ? 'Your Mac asks for Touch ID or its password before any change here. ' : ''}
