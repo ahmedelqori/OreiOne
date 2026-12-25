@@ -10,7 +10,7 @@ import { getBackend } from '../lib/backend';
 import { setProdLock, useProdLock } from '../lib/prod-lock';
 import { errorText, isSfError } from '../lib/types';
 import { useCopy } from './Page';
-import { OwnerKeys, useOwner } from './Activation';
+import { OwnerKeys, showDay, useActivation } from './Activation';
 import { PinSettings } from './ProdLock';
 import { Select, Tabs } from './Panels';
 import { useUi } from '../theme/theme';
@@ -762,7 +762,8 @@ export function SettingsPopover() {
   const { s, act } = useStore();
   const { t, seg, mac } = useUi();
   const [tab, setTab] = useState<SettingsTab>(lastSettingsTab);
-  const tabs = useOwner() ? [...SETTINGS_TABS, KEYS_TAB] : SETTINGS_TABS;
+  const activation = useActivation();
+  const tabs = activation?.owner ? [...SETTINGS_TABS, KEYS_TAB] : SETTINGS_TABS;
   if (s.pop !== 'settings') return null;
   const pick = (k: SettingsTab) => {
     lastSettingsTab = k;
@@ -807,6 +808,11 @@ export function SettingsPopover() {
           <LockSwitch />
           <PinSettings />
         </SettingGroup>
+        {activation?.expires && (
+          <SettingGroup title="Activation">
+            <span style={{ fontSize: 13 }}>Your key works until {showDay(activation.expires)}.</span>
+          </SettingGroup>
+        )}
         <SettingGroup title="Updates">
           <div style={{ marginTop: -6 }}>
             <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for Salesforce CLI updates automatically" hint="Once a day, for the Salesforce CLI" />

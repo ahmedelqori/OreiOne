@@ -5,6 +5,26 @@ import { UiProvider, makeUi, useResolvedTheme, useUi } from '../theme/theme';
 import { accentOf, detectPlatform, lookOf } from '../theme/tokens';
 import { APP_ICONS, PrimaryButton, SecondaryButton, fieldStyle } from './ui';
 
+const pad = (n: number) => String(n).padStart(2, '0');
+/** The day some days from now, as "2027-01-31" in this computer's time. */
+function dayIn(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+/** Read as local time: a bare date would be midnight in London. */
+export const showDay = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** How long a new key works. */
+const TERMS = [
+  { key: '7', label: '7 days' },
+  { key: '30', label: '30 days' },
+  { key: '90', label: '90 days' },
+  { key: '365', label: '1 year' },
+  { key: 'day', label: 'Until a date…' },
+  { key: 'never', label: 'No end date' },
+];
+
 /** Nothing of mdivo-sf loads until this computer is activated. The core refuses its commands too (src-tauri/src/activation.rs). */
 export function ActivationGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ now: Activation | null; error: string; settings: Settings } | null>(null);
@@ -19,12 +39,22 @@ export function ActivationGate({ children }: { children: ReactNode }) {
       }
     })();
   }, []);
+  // A key that ends can do so while mdivo-sf is open.
+  const ends = !!state?.now?.active && !!state.now.expires;
+  useEffect(() => {
+    if (!ends) return;
+    const timer = setInterval(async () => {
+      const now = await (await getBackend()).activation().catch(() => null);
+      if (now && !now.active) setState((s) => s && { ...s, now });
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [ends]);
   if (!state) return null;
   if (state.now?.active) return children;
-  return <ActivateScreen code={state.now?.code ?? null} failed={state.error} settings={state.settings} onDone={(now) => setState({ ...state, now })} />;
+  return <ActivateScreen code={state.now?.code ?? null} expired={state.now?.expired ?? null} failed={state.error} settings={state.settings} onDone={(now) => setState({ ...state, now })} />;
 }
 
-function ActivateScreen({ code, failed, settings, onDone }: { code: string | null; failed: string; settings: Settings; onDone: (now: Activation) => void }) {
+function ActivateScreen({ code, expired, failed, settings, onDone }: { code: string | null; expired: string | null; failed: string; settings: Settings; onDone: (now: Activation) => void }) {
   const platform = useMemo(detectPlatform, []);
   const theme = useResolvedTheme(settings.theme);
   const ui = useMemo(() => makeUi(platform, lookOf(settings, theme), accentOf(settings)), [platform, theme, settings]);
@@ -58,7 +88,7 @@ function ActivateScreen({ code, failed, settings, onDone }: { code: string | nul
           <div>
             <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 600 }}>Activate mdivo-sf</h1>
             <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: t.text2 }}>
-              Send this code to Ahmed EL Qori for a key. It works once, on this {mac ? 'Mac' : 'computer'} only.
+              {expired && `Your key expired on ${showDay(expired)}. `}Send this code to Ahmed EL Qori for a {expired ? 'new ' : ''}key. It works once, on this {mac ? 'Mac' : 'computer'} only.
             </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '18px 0', borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}` }}>
@@ -136,16 +166,16 @@ function CopyButton({ text, children }: { text: string; children: string }) {
   );
 }
 
-/** Whether this is the owner's computer, the one that can make keys. */
-export function useOwner(): boolean {
-  const [owner, setOwner] = useState(false);
+/** Whether this computer can make keys, and the last day it's activated for. */
+export function useActivation(): Activation | null {
+  const [now, setNow] = useState<Activation | null>(null);
   useEffect(() => {
     getBackend()
       .then((b) => b.activation())
-      .then((a) => setOwner(a.owner))
+      .then(setNow)
       .catch(() => {});
   }, []);
-  return owner;
+  return now;
 }
 
 /** Settings > Keys, for the owner: makes a key from someone's code. */
@@ -153,6 +183,9 @@ export function OwnerKeys() {
   const { t } = useUi();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [term, setTerm] = useState('30');
+  const [day, setDay] = useState(() => dayIn(30));
+  const expires = term === 'never' ? null : term === 'day' ? day : dayIn(Number(term));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedKey[]>([]);
@@ -167,7 +200,7 @@ export function OwnerKeys() {
     setBusy(true);
     setError('');
     try {
-      setIssued(await (await getBackend()).activationIssue(name, code));
+      setIssued(await (await getBackend()).activationIssue(name, code, expires));
       setName('');
       setCode('');
     } catch (e) {
@@ -181,7 +214,7 @@ export function OwnerKeys() {
   return (
     <>
       <form onSubmit={make} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr auto', alignItems: 'end', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8 }}>
           <label style={label}>
             Who it’s for
             <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} style={field} />
@@ -190,10 +223,28 @@ export function OwnerKeys() {
             Their code
             <input value={code} spellCheck={false} placeholder="XXXX-XXXX-XXXX-XXXX" onChange={(e) => setCode(e.target.value)} style={{ ...field, fontFamily: t.mono, fontSize: 12.5 }} />
           </label>
-          <PrimaryButton type="submit" disabled={busy || !name.trim() || !code.trim()}>
-            Make key
-          </PrimaryButton>
+          <label style={label}>
+            Works for
+            <select value={term} onChange={(e) => setTerm(e.target.value)} style={field}>
+              {TERMS.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {term === 'day' ? (
+            <label style={label}>
+              Last day
+              <input type="date" value={day} min={dayIn(0)} onChange={(e) => setDay(e.target.value)} style={field} />
+            </label>
+          ) : (
+            <span style={{ alignSelf: 'end', padding: '0 0 6px 4px', fontSize: 12.5, color: t.text2 }}>{expires ? `Last day ${showDay(expires)}` : 'It never expires'}</span>
+          )}
         </div>
+        <PrimaryButton type="submit" disabled={busy || !name.trim() || !code.trim() || expires === ''} style={{ alignSelf: 'flex-end' }}>
+          Make key
+        </PrimaryButton>
         {error && (
           <span role="alert" style={{ fontSize: 12.5, color: t.danger }}>
             {error}
@@ -207,7 +258,8 @@ export function OwnerKeys() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</div>
                 <div style={{ fontSize: 11.5, color: t.text2 }}>
-                  <span style={{ fontFamily: t.mono }}>{i.code}</span>, {new Date(i.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                  <span style={{ fontFamily: t.mono }}>{i.code}</span>,{' '}
+                  {!i.expires ? 'no end date' : i.expires < dayIn(0) ? <span style={{ color: t.danger }}>expired {showDay(i.expires)}</span> : `until ${showDay(i.expires)}`}
                 </div>
               </div>
               <CopyButton text={i.key}>Copy key</CopyButton>
