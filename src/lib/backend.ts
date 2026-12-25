@@ -63,6 +63,7 @@ export interface Backend {
   native: boolean;
   appVersion(): Promise<string>;
   setWindowTheme(theme: 'light' | 'dark' | null): Promise<void>;
+  setFullscreen(on: boolean): Promise<void>;
   openUrl(url: string): Promise<void>;
 
   cliInfo(): Promise<CliInfo>;
@@ -180,6 +181,8 @@ export interface Backend {
   orgSandboxes(target: string): Promise<Ran>;
   /** The org's limits: [{name, max, remaining}]. */
   orgLimits(target: string): Promise<Ran>;
+  /** How an org is doing right now, in one request, for Mission Control (src/lib/wall.ts). */
+  wallRead(target: string): Promise<Ran>;
   /** User and permission set licenses, active users per profile, and users who haven't signed in for 90 days. */
   orgLicenses(target: string): Promise<Ran>;
   orgPackages(target: string): Promise<Ran>;
@@ -636,6 +639,7 @@ async function tauriBackend(): Promise<Backend> {
     native: true,
     appVersion: () => getVersion(),
     setWindowTheme: (theme) => getCurrentWindow().setTheme(theme),
+    setFullscreen: (on) => getCurrentWindow().setFullscreen(on),
     openUrl: (url) => openUrl(url),
 
     cliInfo: () => invoke('cli_info'),
@@ -720,6 +724,7 @@ async function tauriBackend(): Promise<Backend> {
     jobsAbort: (target, ids, confirmed) => invoke('jobs_abort', { target, ids, confirmed }),
     orgOverview: (target) => invoke('org_overview', { target }),
     orgSandboxes: (target) => invoke('org_sandboxes', { target }),
+    wallRead: (target) => invoke('wall_read', { target }),
     orgLimits: (target) => invoke('org_limits', { target }),
     orgLicenses: (target) => invoke('org_licenses', { target }),
     orgPackages: (target) => invoke('org_packages', { target }),

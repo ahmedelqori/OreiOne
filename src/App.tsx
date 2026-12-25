@@ -24,6 +24,7 @@ import { ReleaseView } from './components/Release';
 import { DrawingsView } from './components/Drawings';
 import { TasksView } from './components/Tasks';
 import { TableauView } from './components/Tableau';
+import { WallView } from './components/Wall';
 import { QueryView } from './components/Query';
 import { DataIOView } from './components/DataIO';
 import { SchemaView } from './components/Schema';
@@ -301,6 +302,7 @@ function Shell() {
                       {!hasSelection && <Notice />}
                     </Pane>
                   )}
+                  {opened.current.has('wall') && <WallView visible={view === 'wall'} />}
                   {opened.current.has('query') && <QueryView visible={view === 'query'} />}
                   {opened.current.has('data') && <DataIOView visible={view === 'data'} />}
                   {opened.current.has('graphql') && <GraphqlView visible={view === 'graphql'} />}

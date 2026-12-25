@@ -46,6 +46,7 @@ mod tasks;
 mod transfer;
 mod users;
 mod uses;
+mod wall;
 mod xlsx;
 
 use commands::AppState;
@@ -265,6 +266,7 @@ pub fn run() {
             release::pipeline::conflicts::pipeline_conflicts,
             uses::uses_read,
             uses::uses_reports,
+            wall::wall_read,
             notices::notice,
             users::users_search,
             users::users_counts,
