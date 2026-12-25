@@ -468,7 +468,9 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
   const info = detail?.id === picked && detail.info ? detail.info : pickedRow ? rowInfo(pickedRow) : null;
   const detailPane = (
     <div style={{ ...sheet(t), flex: '1 1 0' }}>
-      {!picked || !info ? (
+      {picked && !info && detail?.id === picked ? (
+        detail.error !== null ? <RunError error={detail.error} org={org} /> : <PickHint title="Reading the deployment…">{picked}</PickHint>
+      ) : !picked || !info ? (
         list?.length ? <PickHint title="Pick a deployment">You’ll see what it did, its errors and its test failures.</PickHint> : null
       ) : (
         <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: '16px 18px' }}>

@@ -116,7 +116,13 @@ const broken = (d: { status: string }) => d.status === 'Failed' || d.status === 
 /** The newest deployment that ended, within a day. */
 export const lastDeploy = (r: Reading | null, now: number): DeployRow | null => r?.deploys?.find((d) => !deployRunning(d.status) && now - time(d.completed ?? d.created) < DAY) ?? null;
 
-const recent = (iso: string | null, now: number, days = 1) => now - time(iso) < days * DAY;
+const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+/** Where the last days begin: 24 hours ago for one, else at the start of the first day, today being the last. */
+const since = (now: number, days: number) => {
+  const d = new Date(now);
+  return days === 1 ? now - DAY : new Date(d.getFullYear(), d.getMonth(), d.getDate() - (days - 1)).getTime();
+};
+const recent = (iso: string | null, now: number, days = 1) => time(iso) > since(now, days);
 export const failedJobs = (r: Reading | null, now: number, days = 1): FailedJob[] => (r?.failed ?? []).filter((j) => recent(j.at, now, days));
 
 /** What needs a look in an org, in words. */
@@ -141,6 +147,8 @@ export interface BoardRow {
   tone: 'red' | 'green' | 'accent' | null;
   /** Where a click goes; null shows the org itself. */
   page: 'deploy' | 'jobs' | null;
+  /** Which deployment. */
+  id?: string;
 }
 
 /** The last days' deployments, failed jobs and Setup changes of every org, newest first, with what's running on top. */
@@ -150,13 +158,13 @@ export function board(all: readonly { org: Org; reading: Reading | null; changes
       const running = deployRunning(d.status);
       const ok = d.status === 'Succeeded';
       const state = running ? progressText(d) : ok ? (d.checkOnly ? 'Passed' : 'Deployed') : d.status === 'SucceededPartial' ? 'Partly failed' : d.status;
-      return { key: `${org.username} ${d.id}`, org, at: time((running ? d.started : d.completed) ?? d.created), what: deployKind(d), who: d.createdBy ?? '', state, tone: running ? 'accent' : ok ? 'green' : broken(d) ? 'red' : null, page: 'deploy' };
+      return { key: `${org.username} ${d.id}`, org, at: time((running ? d.started : d.completed) ?? d.created), what: deployKind(d), who: d.createdBy ?? '', state, tone: running ? 'accent' : ok ? 'green' : broken(d) ? 'red' : null, page: 'deploy', id: d.id };
     }),
     ...(reading?.failed ?? []).map((j): BoardRow => ({ key: `${org.username} ${j.id}`, org, at: time(j.at), what: j.name, who: 'Apex job', state: 'Failed', tone: 'red', page: 'jobs' })),
     ...(changes ?? []).map((c): BoardRow => ({ key: `${org.username} ${c.id}`, org, at: time(c.at), what: c.what, who: c.by, state: c.section || 'Setup', tone: null, page: null })),
   ]);
   const top = (r: BoardRow) => (r.tone === 'accent' ? 1 : 0);
-  return rows.filter((r) => top(r) || now - r.at < days * DAY).sort((a, b) => top(b) - top(a) || b.at - a.at);
+  return rows.filter((r) => top(r) || r.at > since(now, days)).sort((a, b) => top(b) - top(a) || b.at - a.at);
 }
 
 const EVERY = 60_000;
@@ -229,43 +237,69 @@ export function signIns(all: readonly (History | null)[], now: number): { day: s
   return read.length ? lastDays(now).map((day) => ({ day, n: read.reduce((n, r) => n + (r.find((x) => x.day === day)?.n ?? 0), 0) })) : null;
 }
 
-/** Something on an org's timeline. `from` and `to` go from 0, its start, to 1, now. */
+/** Something on an org's timeline. */
 export interface Mark {
   key: string;
   kind: 'deploy' | 'job';
   state: 'good' | 'failed' | 'running';
   checkOnly: boolean;
-  /** When it started, or failed. */
+  /** When it started, or failed, and when it was over. */
   at: number;
-  from: number;
-  to: number;
+  end: number;
   title: string;
   who: string;
   says: string;
 }
 export function marks(r: Reading | null, now: number, days = 1): Mark[] {
-  const at = (ms: number) => Math.min(1, Math.max(0, 1 - (now - ms) / (days * DAY)));
   const deploys = (r?.deploys ?? [])
     .filter((d) => d.status !== 'Canceled' && d.status !== 'Pending' && (deployRunning(d.status) || recent(d.completed ?? d.created, now, days)))
     .map((d): Mark => {
       const running = deployRunning(d.status);
-      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, at: time(d.started ?? d.created), from: at(time(d.started ?? d.created)), to: running ? 1 : at(time(d.completed ?? d.created)), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed' };
-    })
-    .reverse()
-    // Drawn last, so a busy day can't hide them.
-    .sort((a, b) => Number(a.state !== 'good') - Number(b.state !== 'good'));
-  return [...deploys, ...failedJobs(r, now, days).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, at: time(j.at), from: at(time(j.at)), to: at(time(j.at)), title: j.name, who: 'Apex job', says: 'Failed' }))];
+      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, at: time(d.started ?? d.created), end: running ? now : time(d.completed ?? d.created), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed' };
+    });
+  return [...deploys, ...failedJobs(r, now, days).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, at: time(j.at), end: time(j.at), title: j.name, who: 'Apex job', says: 'Failed' }))].sort((a, b) => a.at - b.at);
 }
-/** The lines on the timeline: every third hour of one day, or else each midnight. */
+/** Marks drawn as one, so each can be reached: a day's, or on one day's timeline those that would touch. In pixels. */
+export interface Group {
+  left: number;
+  size: number;
+  list: Mark[];
+}
+export function groups(list: readonly Mark[], now: number, days: number, width: number): Group[] {
+  if (days > 1) {
+    const col = width / days;
+    const out: Group[] = Array.from({ length: days }, (_, i) => ({ left: i * col, size: col, list: [] }));
+    // Rounded, as a day can have 23 or 25 hours.
+    for (const m of list) out[Math.min(days - 1, Math.max(0, Math.round((midnight(m.end) - since(now, days)) / DAY)))].list.push(m);
+    return out.filter((g) => g.list.length);
+  }
+  const x = (ms: number) => Math.min(1, Math.max(0, 1 - (now - ms) / DAY)) * width;
+  const place = (of: Mark[]): Group => {
+    const from = x(Math.min(...of.map((m) => m.at)));
+    const size = Math.max(of.length > 1 ? 20 : 8, x(Math.max(...of.map((m) => m.end))) - from);
+    return { left: Math.max(0, Math.min(from, width - size)), size, list: of };
+  };
+  const out: Group[] = [];
+  for (const m of list) {
+    let g = place([m]);
+    // One that joins others gets wider, and may then touch the one before.
+    for (let last = out.at(-1); last && last.left + last.size + 2 > g.left; last = out.at(-1)) g = place([...out.pop()!.list, ...g.list]);
+    out.push(g);
+  }
+  return out;
+}
+/** The lines on the timeline: every third hour of one day, or else the start of each day. */
 export function ticks(now: number, days = 1): { at: number; ms: number }[] {
+  if (days > 1) {
+    const d = new Date(since(now, days));
+    return Array.from({ length: days }, (_, i) => ({ at: i / days, ms: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i).getTime() }));
+  }
   const d = new Date(now);
-  if (days > 1) d.setHours(0, 0, 0, 0);
-  else d.setHours(d.getHours() - (d.getHours() % 3), 0, 0, 0);
+  d.setHours(d.getHours() - (d.getHours() % 3), 0, 0, 0);
   const out: { at: number; ms: number }[] = [];
-  while (now - d.getTime() < days * DAY) {
-    out.unshift({ at: 1 - (now - d.getTime()) / (days * DAY), ms: d.getTime() });
-    if (days > 1) d.setDate(d.getDate() - 1);
-    else d.setHours(d.getHours() - 3);
+  while (now - d.getTime() < DAY) {
+    out.unshift({ at: 1 - (now - d.getTime()) / DAY, ms: d.getTime() });
+    d.setHours(d.getHours() - 3);
   }
   return out;
 }

@@ -5,9 +5,10 @@ import { getBackend } from '../lib/backend';
 import { ENVS, envOf } from '../lib/org-look';
 import { STATUS } from '../lib/orgs';
 import { isProd, prodLocked, useProdLock } from '../lib/prod-lock';
+import { dropSpot } from '../lib/menu';
 import { errorText, isSfError, type Org } from '../lib/types';
 import { toCsv } from '../lib/soql';
-import { FULL, HIGH, LIMIT_KEYS, LIMITS, MOST, RANGES, SECTIONS, board, choices, failedJobs, fortnight, loadOptions, marks, nameless, nextRead, normalizePast, normalizeReading, problems, progress, progressText, showsRow, signIns, stations, tally, ticks, underWay, withPast, type Amount, type BoardRow, type History, type LimitKey, type Mark, type Options, type Range, type Reading, type Section, type Show } from '../lib/wall';
+import { FULL, HIGH, LIMIT_KEYS, LIMITS, MOST, RANGES, SECTIONS, board, choices, failedJobs, fortnight, groups, loadOptions, marks, nameless, nextRead, normalizePast, normalizeReading, problems, progress, progressText, showsRow, signIns, stations, tally, ticks, underWay, withPast, type Amount, type BoardRow, type Group, type History, type LimitKey, type Mark, type Options, type Range, type Reading, type Section, type Show } from '../lib/wall';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Modal } from './Dialogs';
@@ -261,10 +262,10 @@ export function WallView({ visible }: { visible: boolean }) {
   ];
   const next = known.flatMap((k) => (k.history?.next ?? []).map((n) => ({ ...n, org: k.org }))).filter((n) => Date.parse(n.at) > now).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
-  const go = (o: Org, page: 'deploy' | 'jobs' | 'org') => {
+  const go = (o: Org, page: 'deploy' | 'jobs' | 'org', id?: string) => {
     show(false);
     act.setActive(o.username);
-    if (page === 'deploy') act.askPage({ what: 'deployStatus', view: 'deploy' });
+    if (page === 'deploy') act.askPage({ what: 'deployStatus', view: 'deploy', id });
     else act.showView(page);
   };
   const listed = rows.filter((r) => showsRow(r, showing));
@@ -289,7 +290,7 @@ export function WallView({ visible }: { visible: boolean }) {
   };
 
   const open = (r: BoardRow) => {
-    if (r.page) go(r.org, r.page);
+    if (r.page) go(r.org, r.page, r.id);
     else setFocus(r.org.username);
   };
 
@@ -370,13 +371,13 @@ export function WallView({ visible }: { visible: boolean }) {
                   <span>Last {LAST[days]}</span>
                   <span aria-hidden style={{ position: 'relative', height: 16, fontVariantNumeric: 'tabular-nums' }}>
                     {axis
-                      .filter((h, i) => h.at > 20 / lineW && h.at < 1 - 58 / lineW && (lineW / axis.length > (days === 1 ? 58 : 48) || i % (lineW / axis.length > 27 ? 2 : 4) === 0))
+                      .filter((h, i) => (days === 1 ? h.at > 20 / lineW && h.at < 1 - 58 / lineW && (lineW / axis.length > 58 || i % (lineW / axis.length > 27 ? 2 : 4) === 0) : (days - 1 - i) % Math.ceil(48 / (lineW / days)) === 0 && i < days - 1))
                       .map((h) => (
-                        <span key={h.ms} style={{ position: 'absolute', left: `${h.at * 100}%`, transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>
+                        <span key={h.ms} style={{ position: 'absolute', left: `${(h.at + (days === 1 ? 0 : 0.5 / days)) * 100}%`, transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>
                           {days === 1 ? new Date(h.ms).toLocaleTimeString(undefined, { hour: 'numeric' }) : new Date(h.ms).toLocaleDateString(undefined, days === 7 ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' })}
                         </span>
                       ))}
-                    <span style={{ position: 'absolute', right: 0, color: t.text, fontWeight: 600 }}>Now</span>
+                    <span style={{ position: 'absolute', color: t.text, fontWeight: 600, ...(days === 1 ? { right: 0 } : { left: `${(1 - 0.5 / days) * 100}%`, transform: 'translateX(-50%)' }) }}>{days === 1 ? 'Now' : 'Today'}</span>
                   </span>
                   <span>Status</span>
                   {wide && (roomy ? ['Users', 'Licenses', 'Coverage', 'Tests', 'API', 'Data', 'Files'] : ['Users', 'Coverage', 'API', 'Data', 'Files']).map((h) => (
@@ -386,7 +387,7 @@ export function WallView({ visible }: { visible: boolean }) {
                   ))}
                 </div>
                 {shown.map((k) => (
-                  <Row key={k.org.username} k={k} now={now} days={days} grid={grid} wide={wide} roomy={roomy} axis={axis} on={focus === k.org.username} onPick={() => setFocus(focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
+                  <Row key={k.org.username} k={k} now={now} days={days} grid={grid} wide={wide} roomy={roomy} axis={axis} lineW={lineW} onOpen={(m) => go(k.org, m.kind === 'job' ? 'jobs' : 'deploy', m.kind === 'job' ? undefined : m.key)} on={focus === k.org.username} onPick={() => setFocus(focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
                 ))}
                 <div aria-hidden style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', padding: `10px ${edge}px 0`, ...small12 }}>
                   <Key style={{ background: barOf(dark) }}>Deployed</Key>
@@ -543,7 +544,7 @@ function Key({ dot, style, children }: { dot?: boolean; style: CSSProperties; ch
 }
 
 /** One org: its last day, how it's doing now, and its figures. */
-function Row({ k, now, days, grid, wide, roomy, axis, on, onPick, onUnlock }: { k: Known; now: number; days: Range; grid: CSSProperties; wide: boolean; roomy: boolean; axis: { at: number; ms: number }[]; on: boolean; onPick: () => void; onUnlock: () => void }) {
+function Row({ k, now, days, grid, wide, roomy, axis, lineW, on, onPick, onOpen, onUnlock }: { k: Known; now: number; days: Range; grid: CSSProperties; wide: boolean; roomy: boolean; axis: { at: number; ms: number }[]; lineW: number; on: boolean; onPick: () => void; onOpen: (m: Mark) => void; onUnlock: () => void }) {
   const { s, act } = useStore();
   const { t, tone, dark } = useUi();
   const says = sayOf(k, now);
@@ -564,7 +565,7 @@ function Row({ k, now, days, grid, wide, roomy, axis, on, onPick, onUnlock }: { 
         <span style={{ ...CUT, width: '100%', fontSize: 14.5, fontWeight: 600 }}>{k.org.name}</span>
         {env && <span style={{ fontSize: 12, color: t.text2 }}>{ENVS[env].word}</span>}
       </button>
-      <Timeline list={marks(r, now, days)} axis={axis} days={days} />
+      <Timeline name={k.org.name} list={marks(r, now, days)} now={now} axis={axis} days={days} width={Math.max(60, lineW)} onOpen={onOpen} />
       <div style={{ ...middle, gap: 5 }}>
         <span style={{ color: says.bad ? tone('red')[1] : says.fix ? t.text2 : t.text, lineHeight: 1.3, textWrap: 'balance' }}>
           {says.text}{' '}
@@ -633,47 +634,144 @@ function Days({ list, say }: { list: Day[]; say: (d: Day) => string }) {
   );
 }
 
-/** An org's last days. The list of latest activity says the same in words. */
-function Timeline({ list, axis, days }: { list: Mark[]; axis: { at: number; ms: number }[]; days: Range }) {
+/** An org's last days. Its blocks aren't tab stops: the list of latest activity has the same, one by one. */
+function Timeline({ name, list, now, axis, days, width, onOpen }: { name: string; list: Mark[]; now: number; axis: { at: number; ms: number }[]; days: Range; width: number; onOpen: (m: Mark) => void }) {
   const { t, tone, dark } = useUi();
-  const [tip, setTip] = useState<{ m: Mark; x: number; y: number } | null>(null);
-  const red = tone('red')[2];
-  return (
-    <div aria-hidden style={{ position: 'relative' }}>
-      {axis.map((h) => (
-        <span key={h.ms} style={{ position: 'absolute', left: `${h.at * 100}%`, top: 0, bottom: 0, width: 1, background: t.divider, opacity: 0.7 }} />
-      ))}
-      <span style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 1, background: t.text2 }} />
-      {list.map((m) => {
-        const color = m.state === 'failed' ? red : m.state === 'running' ? blueOf(dark) : barOf(dark);
-        const job = m.kind === 'job';
-        return (
-          <span
-            key={m.key}
-            onMouseEnter={(e) => {
-              const b = e.currentTarget.getBoundingClientRect();
-              setTip({ m, x: b.left + b.width / 2, y: b.top });
-            }}
-            onMouseLeave={() => setTip(null)}
-            // The part that answers the mouse is bigger than what's drawn.
-            style={{ position: 'absolute', display: 'flex', alignItems: 'center', height: 24, top: job ? 'calc(50% + 6px)' : 'calc(50% - 16px)', ...(m.state === 'running' ? { right: 0 } : { left: job ? `min(${m.from * 100}%, 100% - 5px)` : `min(${m.from * 100}%, 100% - 9px)` }), width: job ? 7 : `max(${days === 1 ? 8 : 5}px, ${(m.to - m.from) * 100}%)`, ...(job ? { transform: 'translateX(-50%)' } : {}) }}
-          >
-            <span style={{ width: '100%', height: job ? 7 : 14, borderRadius: job ? 4 : 2.5, ...(m.checkOnly ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }) }} />
+  const [tip, setTip] = useState<{ text: string; when: string; x: number; y: number } | null>(null);
+  // By their keys, as a running one moves on while the list is open.
+  const [open, setOpen] = useState<{ keys: string[]; when: string; at: DOMRect } | null>(null);
+  const colors = { good: barOf(dark), failed: tone('red')[2], running: blueOf(dark) };
+  const whenOf = (g: Group) => (days > 1 ? new Date(g.list[0].end).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : g.list.length > 1 ? `${clock(g.list[0].at)} to ${clock(Math.max(...g.list.map((m) => m.end)))}` : clock(g.list[0].at));
+  const textOf = (g: Group) => {
+    if (g.list.length === 1) return [g.list[0].title, g.list[0].who, g.list[0].says].filter(Boolean).join(', ');
+    const failed = g.list.filter((m) => m.state === 'failed').length;
+    return `${g.list.length} ${g.list[0].kind === 'job' ? 'failed jobs' : `deployments and checks${failed ? `, ${failed} failed` : ''}`}`;
+  };
+  const block = (g: Group) => {
+    const job = g.list[0].kind === 'job';
+    const n = g.list.length;
+    const text = textOf(g);
+    const when = whenOf(g);
+    const hollow = g.list.every((m) => m.checkOnly);
+    const parts = (['good', 'failed', 'running'] as const).map((x) => ({ x, n: g.list.filter((m) => m.state === x).length })).filter((p) => p.n);
+    const numbered = n > 1 || days > 1;
+    // Too narrow for two numbers: the total, over a strip for what failed or is under way.
+    const narrow = parts.length > 1 && g.size < 44;
+    return (
+      <button
+        key={`${g.list[0].kind} ${g.list[0].key}`}
+        type="button"
+        tabIndex={-1}
+        aria-haspopup="dialog"
+        aria-label={`${name}, ${when}: ${text}`}
+        onMouseEnter={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          setTip({ text, when, x: b.left + b.width / 2, y: b.top });
+        }}
+        onMouseLeave={() => setTip(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setTip(null);
+          setOpen({ keys: g.list.map((m) => m.key), when, at: e.currentTarget.getBoundingClientRect() });
+        }}
+        // The part that answers the mouse is bigger than what's drawn.
+        style={{ position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'center', height: job ? 18 : 26, top: job ? 'calc(50% + 8px)' : 'calc(50% - 18px)', left: `${(g.left / width) * 100}%`, width: `${(g.size / width) * 100}%`, padding: days > 1 ? '0 3px' : 0, border: 0, background: 'transparent', color: t.text, fontSize: 11, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+      >
+        {job ? (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: tone('red')[1] }}>
+            <span style={{ width: 7, height: 7, borderRadius: 4, background: colors.failed }} />
+            {n > 1 && n}
           </span>
-        );
-      })}
+        ) : (
+          <span style={{ display: 'flex', flexDirection: narrow ? 'column' : 'row', width: '100%', height: numbered ? 20 : 14, borderRadius: numbered ? 4 : 2.5, overflow: 'hidden', gap: 1 }}>
+            {parts.map((p, i) => (
+              <span key={p.x} style={{ flex: i === 0 ? '1 1 0' : narrow ? '0 0 4px' : '0 1 34%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', ...(hollow ? { boxShadow: `inset 0 0 0 1.5px ${colors[p.x]}`, borderRadius: 'inherit' } : { background: colors[p.x], color: p.x === 'good' ? (dark ? '#ffffff' : '#1d1d20') : '#ffffff' }) }}>
+                {numbered && g.size >= 14 && (narrow ? i === 0 && n : p.n)}
+              </span>
+            ))}
+          </span>
+        )}
+      </button>
+    );
+  };
+  const inside = open ? list.filter((m) => open.keys.includes(m.key)).reverse() : [];
+  return (
+    <div style={{ position: 'relative' }}>
+      {axis.map((h) => (
+        <span key={h.ms} aria-hidden style={{ position: 'absolute', left: `${h.at * 100}%`, top: 0, bottom: 0, width: 1, background: t.divider, opacity: 0.7 }} />
+      ))}
+      <span aria-hidden style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 1, background: days === 1 ? t.text2 : t.divider }} />
+      {(['deploy', 'job'] as const).flatMap((kind) => groups(list.filter((m) => m.kind === kind), now, days, width).map(block))}
       {tip &&
         createPortal(
-          <div style={{ position: 'fixed', left: Math.min(window.innerWidth - 130, Math.max(130, tip.x)), top: tip.y - 6, transform: 'translate(-50%, -100%)', zIndex: 20, maxWidth: 240, padding: '8px 11px', borderRadius: 8, background: dark ? '#2c2c2f' : '#1d1d20', color: '#ffffff', fontSize: 12.5, lineHeight: 1.45, pointerEvents: 'none', boxShadow: '0 6px 20px rgba(0,0,0,0.28)' }}>
-            <div style={{ fontWeight: 600 }}>{tip.m.title}</div>
-            <div>
-              {tip.m.says}, {days === 1 ? clock(tip.m.at) : new Date(tip.m.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-            </div>
-            {tip.m.who && <div style={{ opacity: 0.7 }}>{tip.m.who}</div>}
+          <div aria-hidden style={{ position: 'fixed', left: Math.min(window.innerWidth - 130, Math.max(130, tip.x)), top: tip.y - 6, transform: 'translate(-50%, -100%)', zIndex: 20, maxWidth: 260, padding: '8px 11px', borderRadius: 8, background: dark ? '#2c2c2f' : '#1d1d20', color: '#ffffff', fontSize: 12.5, lineHeight: 1.45, pointerEvents: 'none', boxShadow: '0 6px 20px rgba(0,0,0,0.28)' }}>
+            <div style={{ fontWeight: 600 }}>{tip.text}</div>
+            <div style={{ opacity: 0.75 }}>{tip.when}</div>
           </div>,
           document.body,
         )}
+      {open && inside.length > 0 && <Inside title={`${name}, ${open.when}`} list={inside} at={open.at} onClose={() => setOpen(null)} onOpen={(m) => { setOpen(null); onOpen(m); }} />}
     </div>
+  );
+}
+
+/** Everything in one block of the timeline, to pick from. */
+function Inside({ title, list, at, onClose, onOpen }: { title: string; list: Mark[]; at: DOMRect; onClose: () => void; onOpen: (m: Mark) => void }) {
+  const { t, tone, dark } = useUi();
+  const box = useRef<HTMLDivElement>(null);
+  const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const middle = at.left + at.width / 2 + el.offsetWidth / 2;
+    setSpot(dropSpot({ left: at.left, top: at.top, bottom: at.bottom, right: middle }, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight));
+  }, [at]);
+  const placed = spot !== null;
+  useEffect(() => {
+    if (placed) box.current?.querySelector('button')?.focus();
+  }, [placed]);
+  useEffect(() => {
+    window.addEventListener('resize', onClose);
+    return () => window.removeEventListener('resize', onClose);
+  });
+  return createPortal(
+    // Clicks in a portal also reach the row that opened it.
+    <div onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 20 }}>
+      <div
+        ref={box}
+        role="dialog"
+        aria-label={title}
+        onKeyDown={(e) => {
+          const all = [...e.currentTarget.querySelectorAll('button')];
+          const i = all.indexOf(document.activeElement as HTMLButtonElement);
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
+          }
+          if (e.key === 'Escape' || e.key === 'Tab') {
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+          }
+        }}
+        style={{ position: 'fixed', left: spot?.left ?? 0, top: spot?.top ?? 0, visibility: spot ? 'visible' : 'hidden', width: 340, maxWidth: 'calc(100vw - 16px)', maxHeight: 'min(360px, calc(100vh - 16px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderRadius: t.popRadius, background: dark ? '#242427' : '#ffffff', border: t.glassBorder, boxShadow: t.glassShadow, color: t.text, fontSize: 13 }}
+      >
+        <div style={{ padding: '11px 14px 7px', fontWeight: 600 }}>
+          {title} <span style={{ color: t.text2, fontWeight: 400 }}>{list.length}</span>
+        </div>
+        <div style={{ minHeight: 0, overflowY: 'auto', padding: '0 6px 6px' }}>
+          {list.map((m) => (
+            <button key={m.key} type="button" className="od-act" onClick={() => onOpen(m)} style={{ width: '100%', display: 'grid', gridTemplateColumns: '62px minmax(0, 1fr) auto', columnGap: 8, padding: '6px 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+              <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{clock(m.at)}</span>
+              <span style={CUT}>
+                {m.title} <span style={{ color: t.text2 }}>{m.who}</span>
+              </span>
+              <span style={{ color: m.state === 'failed' ? tone('red')[1] : m.state === 'running' ? blueOf(dark) : t.text2, fontWeight: m.state === 'failed' ? 600 : 400 }}>{m.says}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

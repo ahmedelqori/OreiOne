@@ -98,7 +98,7 @@ export type PageAsk =
   | { what: 'snippet'; view: 'query' | 'graphql' | 'apex'; snippet: Snippet }
   | { what: 'runAllTests'; view: 'tests' }
   | { what: 'turnOnLogs'; view: 'logs' }
-  | { what: 'deployStatus'; view: 'deploy' }
+  | { what: 'deployStatus'; view: 'deploy'; id?: string }
   | { what: 'compareOrgs'; view: 'org' }
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }

@@ -750,7 +750,9 @@ function seeded(org: string): MockDeploy[] {
 }
 
 export function mockDeployStatus(org: string, id: string, details: boolean) {
-  const d = deploys.find((x) => x.id === id) ?? seeded(org).find((x) => x.id === id);
+  // Mission Control's sample deployments (mock-wall.ts) all open the same finished one.
+  const sample = /^0Af(Wall|Past)/.test(id) ? seeded(org).find((x) => info(x, false).status === 'Succeeded') : undefined;
+  const d = deploys.find((x) => x.id === id) ?? seeded(org).find((x) => x.id === id) ?? (sample && { ...sample, id });
   if (!d) throw { kind: 'command', message: `No deploy with the ID ${id} in this org.`, name: 'NOT_FOUND' };
   const r = info(d, details);
   // A finished deploy changes the org: later comparisons show it.

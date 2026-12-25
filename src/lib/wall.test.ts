@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeployRow } from './deploy';
 import type { Org } from './types';
-import { board, fortnight, lastDays, loadOptions, marks, nameless, normalizeReading, problems, progress, progressText, signIns, stations, tally, ticks, underWay, showsRow, withPast, type History, type Reading } from './wall';
+import { board, fortnight, groups, lastDays, loadOptions, marks, nameless, normalizeReading, problems, progress, progressText, signIns, stations, tally, ticks, underWay, showsRow, withPast, type History, type Reading } from './wall';
 
 const NOW = Date.parse('2026-12-25T12:00:00Z');
 const org = (name: string, kind: Org['kind'], status: Org['status'] = 'connected') => ({ username: `${name}@x`, alias: name, name, kind, detectedKind: kind, status, instanceHost: '' }) as Org;
@@ -66,12 +66,25 @@ describe('Mission Control', () => {
 
   it('puts them on the timeline, from a day ago to now', () => {
     const r = reading({ deploys: [deploy('3', 'InProgress', { started: '2026-12-25T06:00:00Z' }), deploy('2', 'Failed', { started: '2026-12-24T11:00:00Z', completed: '2026-12-25T00:00:00Z' }), deploy('1', 'Pending')], failed: [{ id: 'j', name: 'Sync', at: '2026-12-25T06:00:00Z' }] });
-    expect(marks(r, NOW).map((m) => [m.key, m.state, m.from, m.to])).toEqual([['2', 'failed', 0, 0.5], ['3', 'running', 0.75, 1], ['j', 'failed', 0.75, 0.75]]);
+    const list = marks(r, NOW);
+    expect(list.map((m) => [m.key, m.state])).toEqual([['2', 'failed'], ['3', 'running'], ['j', 'failed']]);
+    expect(groups(list.slice(0, 2), NOW, 1, 400)).toMatchObject([{ left: 0, size: 200 }, { left: 300, size: 100 }]);
     const all = ticks(NOW);
     expect(all).toHaveLength(8);
     expect(all.every((h) => h.at > 0 && h.at <= 1 && new Date(h.ms).getHours() % 3 === 0)).toBe(true);
     expect(ticks(NOW, 7)).toHaveLength(7);
-    expect(marks(r, NOW, 2).find((m) => m.key === '3')?.from).toBe(0.875);
+  });
+
+  it('puts what would overlap in one block, and each day in its own', () => {
+    const at = (iso: string) => ({ started: iso, completed: iso });
+    const deploys = [deploy('d', 'Succeeded', at('2026-12-25T11:59:00Z')), deploy('c', 'Failed', at('2026-12-25T11:30:00Z')), deploy('b', 'Succeeded', at('2026-12-25T11:20:00Z')), deploy('a', 'Succeeded', at('2026-12-25T03:00:00Z'))];
+    const of = (days: number, width: number) => groups(marks(reading({ deploys }), NOW, days), NOW, days, width);
+    expect(of(1, 480).map((g) => g.list.map((m) => m.key))).toEqual([['a'], ['b', 'c', 'd']]);
+    expect(of(1, 480).every((g) => g.left >= 0 && g.left + g.size <= 480)).toBe(true);
+    const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
+    const noon = new Date(2026, 11, 25, 12).getTime();
+    const week = [deploy('4', 'Succeeded', at(local(25, 1))), deploy('3', 'Failed', at(local(24, 23))), deploy('2', 'Succeeded', at(local(24, 0))), deploy('1', 'Succeeded', at(local(19, 1))), deploy('0', 'Succeeded', at(local(18, 23)))];
+    expect(groups(marks(reading({ deploys: week }), noon, 7), noon, 7, 700).map((g) => [g.left, g.list.map((m) => m.key)])).toEqual([[0, ['1']], [500, ['2', '3']], [600, ['4']]]);
   });
 
   it('keeps only choices it knows', () => {

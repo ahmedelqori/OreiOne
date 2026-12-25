@@ -330,7 +330,7 @@ How every org is doing, on one page, made to be shown on a big screen. The first
 
 Each org then has a row, production first:
 
-- **A timeline** of the last 24 hours, 7 days or 14 days, as you pick at the top: deployments, checks, what failed, and what is under way. Point at one for its name, time and author.
+- **A timeline** of the last 24 hours, 7 days or 14 days, as you pick at the top: deployments, checks, what failed, and what is under way. Over 7 and 14 days each day is one block with its number of deployments, and on a busy day those that would overlap share a block. Click a block for the list of what's in it, and click one there to open it.
 - **Status:** the problem if there is one, or how far a deployment is.
 - **Figures:** people signed in today, Apex coverage, and the share of API requests, data and file storage used. Those shares turn amber at 75% and red at 90%. A wide window also has the share of Salesforce licenses in use and the last test run.
 
