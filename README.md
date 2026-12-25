@@ -375,6 +375,7 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 ### Everywhere
 
 - **⌘K** switches connection, opens an org, goes to a page, runs an action or loads something you saved.
+- **The bell** at the top of the sidebar lists what happened, newest first: deploys, checks, releases, test runs, scheduled or long backups, sandbox copies, failed Apex jobs, data streams that failed or went quiet, due tasks and scratch orgs that expire soon. A dot means something is new, red when something failed. Click one to open its page, in its org. It keeps the last 100, for 30 days, on your computer.
 - **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. mdivo-sf has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Turn each one off in Settings → General.
 - **⌘1 to ⌘9 and ⌘0** open the pages you choose in Settings → Shortcuts, from the number row or the number keypad.
 - **⌘R** refreshes the page you're on, as in a browser: it presses the page's refresh button, or the record panel's when that's open.
@@ -431,6 +432,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
 | `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
+| `src/components/Notes.tsx`, `src/state/notes.ts` | The bell and its list |
 | `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs, data streams and due tasks |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch or an earlier version, commits and pushes |
 | `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |

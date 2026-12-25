@@ -127,9 +127,9 @@ pub const CODE_THEMES: [&str; 10] = [
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            theme: "system".into(),
+            theme: "light".into(),
             accent: "ocean".into(),
-            palette: "aurora".into(),
+            palette: "system".into(),
             glass: true,
             custom_accent: "#0a6ae6".into(),
             custom_background: "#1b2333".into(),
@@ -222,7 +222,7 @@ impl Settings {
     /// Keeps only known values, so a hand-edited file can't break the app.
     pub fn sanitized(mut self) -> Settings {
         if !["system", "light", "dark"].contains(&self.theme.as_str()) {
-            self.theme = "system".into();
+            self.theme = "light".into();
         }
         if ![
             "ocean", "grape", "sunset", "forest", "rose", "graphite", "custom",
@@ -330,7 +330,7 @@ mod tests {
         s.projects.insert("".into(), home.into());
         s.save(&dir).unwrap();
         let back = Settings::load(&dir);
-        assert_eq!(back.theme, "system");
+        assert_eq!(back.theme, "light");
         assert_eq!(back.app_icon, "mdivo");
         assert_eq!(back.code_theme, "mdivo");
         assert_eq!(back.categories.len(), 1);
@@ -365,14 +365,15 @@ mod tests {
     fn missing_fields_use_defaults() {
         let s: Settings = serde_json::from_str("{\"accent\":\"rose\"}").unwrap();
         assert_eq!(s.accent, "rose");
-        assert_eq!(s.palette, "aurora");
+        assert_eq!(s.palette, "system");
+        assert_eq!(s.theme, "light");
         assert!(s.glass);
         let odd: Settings = serde_json::from_str(
             r##"{"palette":"plaid","customSidebar":"#12zz56","customAccent":"#FFcc00"}"##,
         )
         .unwrap();
         let odd = odd.sanitized();
-        assert_eq!(odd.palette, "aurora");
+        assert_eq!(odd.palette, "system");
         assert_eq!(odd.custom_sidebar, "#26314a");
         assert_eq!(odd.custom_accent, "#FFcc00");
         assert!(s.auto_update_check);

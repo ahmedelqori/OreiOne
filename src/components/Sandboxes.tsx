@@ -206,12 +206,15 @@ export function SandboxesView({ visible }: { visible: boolean }) {
           const known = orgsRef.current.some((o) => o.username.toLowerCase() === sandboxUsername(org, sb.name).toLowerCase());
           if (ours || known) signIn(org, sb, alias, true);
           else act.toast(`${sb.name} is ready`, 'ok', { label: 'Sign in', run: show(sb, { kind: 'signIn', prod: org, sb }) });
+          act.note({ ok: true, title: `${sb.name} is ready`, text: `Sandbox of ${org.name}`, view: 'sandboxes' });
           notify.push({ name: sb.name, outcome });
         } else if (outcome === 'activate') {
+          act.note({ ok: true, title: `${sb.name} is ready to activate`, text: `Sandbox of ${org.name}`, view: 'sandboxes' });
           act.toast(`${sb.name} is copied. Activate it to start using the new copy.`, 'ok', { label: 'Show', run: show(sb) });
           notify.push({ name: sb.name, outcome });
         } else if (outcome === 'stopped') {
           started.current.delete(key);
+          act.note({ ok: false, title: `Salesforce stopped copying ${sb.name}`, text: `Sandbox of ${org.name}`, view: 'sandboxes' });
           act.toast(`Salesforce stopped copying ${sb.name}`, 'error', { label: 'Show', run: show(sb) });
           notify.push({ name: sb.name, outcome });
         } else {

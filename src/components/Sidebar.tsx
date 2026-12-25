@@ -10,6 +10,7 @@ import { envOf } from '../lib/org-look';
 import { KINDS, STATUS } from '../lib/orgs';
 import type { Settings } from '../lib/types';
 import { ConnectionMenu } from './ConnectionMenu';
+import { NotesBell } from './Notes';
 import { useRemembered } from './Page';
 import { ReminderDot } from './Pools';
 import { EnvTag, OrgTile, StatusDot } from './ui';
@@ -152,6 +153,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
     >
       {/* Level with the window buttons, which macOS draws over it. */}
       <div data-tauri-drag-region style={{ flex: `0 0 ${2 * (s.buttons.centerY - GAP)}px`, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, color: t.sideText2 }}>
+        <NotesBell />
         <SidebarToggle />
       </div>
       <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 10px' }}>

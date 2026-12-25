@@ -4,7 +4,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend, type Backend } from '../lib/backend';
-import { nameList, noticeName, removableAlias } from '../lib/orgs';
+import { nameList, noticeName, plural, removableAlias } from '../lib/orgs';
 import { poolsToForget, type Pool, type PoolInput } from '../lib/pools';
 import { dayKey, dismissAll, expiryReminders, type Reminder } from '../lib/reminders';
 import { errorText, isSfError, type Org, type Ran } from '../lib/types';
@@ -81,6 +81,9 @@ export function usePools(): PoolsValue {
   if (!v) throw new Error('usePools outside PoolsProvider');
   return v;
 }
+
+/** The day whose reminders are in the bell's list. */
+const NOTED = 'mdivo-sf.expiryNoted';
 
 export function PoolsProvider({ children }: { children: ReactNode }) {
   const { s, act, native } = useStore();
@@ -325,11 +328,15 @@ export function PoolsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!native || !reminders.length || notified.current === today) return;
     notified.current = today;
+    if (localStorage.getItem(NOTED) !== today) {
+      localStorage.setItem(NOTED, today);
+      act.note({ ok: true, title: `${plural(reminders.length, 'scratch org expires', 'scratch orgs expire')} soon`, text: reminders.map((r) => noticeName(r.name, r.username)).join(', '), view: 'connections' });
+    }
     if (document.hasFocus()) return;
     getBackend()
       .then((b) => b.expiryNotify(reminders.map((r) => ({ name: noticeName(r.name, r.username), daysLeft: r.daysLeft }))))
       .catch(() => {});
-  }, [native, reminders, today]);
+  }, [native, reminders, today, act]);
 
   const value = useMemo<PoolsValue>(
     () => ({ pools, loaded, fill, busy, errors, open, members, reminders, only, act: pa }),

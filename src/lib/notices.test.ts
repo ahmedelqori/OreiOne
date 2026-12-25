@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueTasks, failedJobs, failedJobsQuery } from './notices';
+import { dueTasks, failedJobs, failedJobsQuery, keepNotes, parseNotes, type Note } from './notices';
 import { EMPTY_BOARD, newDraft, type Task, type TaskBoard } from './tasks';
 
 describe('notices', () => {
@@ -15,5 +15,14 @@ describe('notices', () => {
     expect(failedJobsQuery('2026-12-01T09:00:00Z', now)).toContain('CompletedDate > 2026-12-24T10:00:00.000Z AND');
     expect(failedJobs([])).toBeNull();
     expect(failedJobs([{ ApexClass: { Name: 'A' }, CompletedDate: 'x' }, { ApexClass: null, CompletedDate: 'w' }])).toEqual({ classes: ['A', 'Apex'], newest: 'x' });
+  });
+  it('keeps the newest 100 notes of the last 30 days, and nothing that is not a note', () => {
+    const now = Date.parse('2026-12-25T10:00:00Z');
+    const note = (i: number, at: number): Note => ({ id: `${i}`, at, ok: true, title: 't', text: '', view: 'deploy', read: false });
+    expect(keepNotes(Array.from({ length: 120 }, (_, i) => note(i, now - i)), now).map((n) => n.id)).toEqual(Array.from({ length: 100 }, (_, i) => `${i}`));
+    expect(keepNotes([note(1, now), note(2, now - 31 * 86_400_000)], now)).toHaveLength(1);
+    expect(parseNotes(JSON.stringify([note(1, now), null, { id: 3 }]), now)).toEqual([note(1, now)]);
+    expect(parseNotes('{oops', now)).toEqual([]);
+    expect(parseNotes(null, now)).toEqual([]);
   });
 });

@@ -46,6 +46,7 @@ import { isProd, useProdLock } from './lib/prod-lock';
 import { installScrollbars } from './lib/scrollbars';
 import { installWebMenu } from './lib/webmenu';
 import { StoreProvider, useStore } from './state/store';
+import { NotesPopover } from './components/Notes';
 import { useNotices } from './state/notices';
 import { PoolsProvider } from './state/pools';
 import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
@@ -350,6 +351,7 @@ function Shell() {
 
       <ActivePicker top={pickerAt.top} left={pickerAt.left} />
       <UpdatesPopover />
+      <NotesPopover />
       <SettingsPopover />
       <LockDialog />
       {s.dialog === 'access' && <AccessDialog />}

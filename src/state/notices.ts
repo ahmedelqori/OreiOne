@@ -35,6 +35,20 @@ export function useNotices() {
   const { board, orgs } = s;
   const { notifyTasks, notifyJobs, activeUsername } = s.settings;
 
+  // Backups and releases: the core tells how they ended.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let over = false;
+    getBackend()
+      .then((b) => b.onNote((n) => act.note(n)))
+      .then((off) => (over ? off() : (stop = off)))
+      .catch(() => {});
+    return () => {
+      over = true;
+      stop?.();
+    };
+  }, [act]);
+
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 5 * 60_000);
@@ -46,6 +60,8 @@ export function useNotices() {
     localStorage.setItem(TOLD, day);
     const due = dueTasks(board, new Date());
     if (!due.length) return;
+    const one = due.length === 1 ? due[0] : null;
+    act.note({ ok: true, title: one ? `${taskKey(board, one)} is due` : `${due.length} tasks are due`, text: due.map((t) => t.title).join(', '), view: 'tasks', ask: one ? { what: 'openTask', view: 'tasks', id: one.id } : undefined });
     if (document.hasFocus()) {
       act.toast(due.length === 1 ? `${taskKey(board, due[0])} is due: ${due[0].title}` : `${plural(due.length, 'task is', 'tasks are')} due`, 'ok', { label: 'Show', run: () => (due.length === 1 ? act.askPage({ what: 'openTask', view: 'tasks', id: due[0].id }) : act.showView('tasks')) });
     } else act.tell({ what: 'tasks', ids: due.map((t) => t.id) });
@@ -72,6 +88,7 @@ export function useNotices() {
         if (stop || !found) return;
         save(found.newest);
         const label = noticeName(name, username);
+        act.note({ ok: false, title: `${plural(found.classes.length, 'Apex job', 'Apex jobs')} failed`, text: `${label}: ${[...new Set(found.classes)].join(', ')}`, view: 'jobs', org: username });
         if (document.hasFocus()) {
           act.toast(`${plural(found.classes.length, 'Apex job', 'Apex jobs')} failed in ${label}`, 'error', { label: 'Show', run: () => act.showView('jobs') });
         } else act.tell({ what: 'jobs', org: label, classes: found.classes });
@@ -108,6 +125,7 @@ export function useNotices() {
           const label = noticeName(o.name, o.username);
           const names = (list: typeof failed) => list.map((x) => x.label.slice(0, 100));
           const words = [failed.length && `${plural(failed.length, 'data stream', 'data streams')} failed`, quiet.length && `${plural(quiet.length, 'data stream', 'data streams')} went quiet`].filter(Boolean).join(', ');
+          act.note({ ok: false, title: words, text: `${label}: ${names([...failed, ...quiet]).join(', ')}`, view: 'datacloud', org: o.username });
           if (document.hasFocus()) act.toast(`${words} in ${label}`, 'error', o.username === activeOrg.current ? { label: 'Show', run: () => act.showView('datacloud') } : undefined);
           else act.tell({ what: 'streams', org: label, failed: names(failed), quiet: names(quiet) });
         } catch (e) {

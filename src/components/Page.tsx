@@ -13,6 +13,7 @@ import { rgba } from '../theme/tokens';
 import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { NotesBell } from './Notes';
 import { GAP, SidebarToggle } from './Sidebar';
 import { EnvTag, PrimaryButton, SecondaryButton, sheet, Spinner, srOnly } from './ui';
 
@@ -59,7 +60,12 @@ export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode;
   const folded = s.settings.sidebarCollapsed;
   return (
     <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, minHeight: 36, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: folded && mac ? s.buttons.right - 6 : 0 }}>
-      {folded && <SidebarToggle />}
+      {folded && (
+        <span style={{ flex: '0 0 auto', display: 'inline-flex' }}>
+          <SidebarToggle />
+          <NotesBell />
+        </span>
+      )}
       <div data-tauri-drag-region style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <h1 data-tauri-drag-region style={{ margin: 0, fontSize: t.h1, lineHeight: '19px', fontWeight: Number(t.h1w), whiteSpace: 'nowrap' }}>
           {title}

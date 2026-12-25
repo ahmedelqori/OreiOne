@@ -171,10 +171,10 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'system',
+  theme: 'light',
   accent: 'ocean',
   customAccent: '#0a6ae6',
-  palette: 'aurora',
+  palette: 'system',
   glass: true,
   customBackground: '#1b2333',
   customSidebar: '#26314a',
