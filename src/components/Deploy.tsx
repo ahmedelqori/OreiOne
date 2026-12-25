@@ -285,7 +285,9 @@ export function DeployView({ visible }: { visible: boolean }) {
   }, [org]);
 
   useRequest('deploy', (r) => {
-    if (r.what === 'deployStatus') savePrefs({ tab: 'status' });
+    if (r.what !== 'deployStatus') return;
+    savePrefs({ tab: 'status' });
+    if (r.id) setStatusFocus({ id: r.id, n: r.n });
   });
 
   // ---- comparing ---------------------------------------------------------------------
