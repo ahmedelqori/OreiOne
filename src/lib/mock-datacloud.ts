@@ -37,10 +37,20 @@ const FIELDS = [
   ['cdp_sys_SourceVersion__c', 'cdp_sys_SourceVersion', 'Text', false],
 ] as const;
 
+const MODEL = [
+  { from: 'eventid__c', to: 'ssot__Id__c' },
+  { from: 'amount__c', to: 'ssot__TotalAmount__c' },
+  { from: 'currency__c', to: 'ssot__CurrencyIsoCode__c' },
+  { from: 'channel__c', to: 'ssot__SalesChannelId__c' },
+  { from: 'eventtime__c', to: 'ssot__PurchaseOrderDate__c' },
+  { from: 'DataSource__c', to: 'ssot__DataSourceId__c' },
+];
+const made: Record<string, Cell[]> = {};
+
 const beats = (s: (typeof SOURCES)[number]) => (s.every ? Math.floor((Date.now() - BORN) / 1000 / s.every) : 0);
 const lastAt = (s: (typeof SOURCES)[number]) => (beats(s) ? BORN + beats(s) * s.every * 1000 : BORN - s.last * 60_000);
 
-export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams' | 'datacloudObject' | 'datacloudRows' | 'datacloudProcessing'> {
+export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams' | 'datacloudObject' | 'datacloudRows' | 'datacloudPath' | 'datacloudProcessing'> {
   const has = async (target: string, ms: number) => {
     await wait(ms);
     if (/dev/.test(host.signedIn(target).username)) host.fail('This feature is not currently enabled for this user type or org: [CdpDataStreams]', 'FUNCTIONALITY_NOT_ENABLED');
@@ -60,15 +70,35 @@ export function mockDataCloudCalls(host: Host): Pick<Backend, 'datacloudStreams'
     },
     async datacloudRows(target, _space, sql) {
       await has(target, 600);
+      const key = /^SELECT \* FROM "ssot__.* WHERE "[^"]+" = 'EVT-(\d+)'/.exec(sql);
+      if (key) {
+        const at = MODEL.map((m) => FIELDS.findIndex((f) => f[0] === m.from));
+        const row = made[key[1]];
+        // The newest ones haven't got there yet.
+        return { columns: MODEL.map((m) => m.to), rows: row && Date.now() - Date.parse(String(row[5])) > 8_000 ? [at.map((i) => row[i])] : [], total: 1 };
+      }
       const s = SOURCES.find((x) => sql.includes(`"${x.name}__dll"`)) ?? host.fail('That table isn’t in Data Cloud.');
       const first = beats(s) * 3;
       const rows = Array.from({ length: 100 }, (_, i): Cell[] => {
         const n = first - i;
         const pick = Math.abs(n * 7);
         const at = iso(n > 0 ? BORN + (n * s.every * 1000) / 3 : BORN - s.last * 60_000 + n * 41_000);
-        return [`EVT-${String(9_400_000 + n)}`, NAMES[pick % NAMES.length], Math.round(((pick * 137) % 90_000) + 1250) / 100, 'AED', ['App', 'Branch', 'Web'][pick % 3], at, at, s.source, String(1_700_000 + n)];
+        return (made[9_400_000 + n] = [`EVT-${String(9_400_000 + n)}`, NAMES[pick % NAMES.length], Math.round(((pick * 137) % 90_000) + 1250) / 100, 'AED', ['App', 'Branch', 'Web'][pick % 3], at, at, s.source, String(1_700_000 + n)]);
       });
       return { columns: FIELDS.map((f) => f[0]), rows, total: 100 };
+    },
+    async datacloudPath(target) {
+      await has(target, 900);
+      return {
+        sent: ['eventId', 'customer', 'amount', 'currency', 'channel', 'eventTime'],
+        formulas: [{ to: 'createddate__c', formula: 'NOW()' }],
+        sourceError: null,
+        maps: [
+          { target: 'ssot__SalesOrder__dlm', status: 'ACTIVE', fields: [...MODEL] },
+          { target: 'ssot__Individual__dlm', status: 'ACTIVE', fields: [{ from: 'customer__c', to: 'ssot__FirstName__c' }] },
+        ],
+        mapsError: null,
+      };
     },
     async datacloudProcessing(target) {
       await has(target, 700);

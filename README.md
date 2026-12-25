@@ -322,6 +322,7 @@ Works in any org with Data Cloud (Data 360), from the data streams that org list
 
 - **Live** shows each data stream with its source, last run, rows received and status, and an Arrivals list that grows as data comes in. It reads the streams every 20 seconds while it shows. For streamed data, Salesforce decides when its counts go up, so they can be a little behind.
 - **Data** shows a stream's newest 100 rows, by the date you pick. They're read again when something arrives, or every 10 seconds if you like. Every read is a Data Cloud query, which uses the org's credits.
+- **Click a row** to follow one record. **Payload** shows it with the field names its source uses, rebuilt from the stored row, because Salesforce doesn't keep the original request. **DLO to DMO** sets each field next to where it's mapped in the data model, looks the record up there (one query), and marks values that differ.
 - **Processing** lists identity resolution rulesets, calculated insights and segments, with their last run.
 - **SQL** queries any stream's table.
 

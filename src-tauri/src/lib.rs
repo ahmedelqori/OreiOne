@@ -211,6 +211,7 @@ pub fn run() {
             tableau::datacloud::datacloud_streams,
             tableau::datacloud::datacloud_object,
             tableau::datacloud::datacloud_rows,
+            tableau::datacloud::datacloud_path,
             tableau::datacloud::datacloud_processing,
             tableau::tools::tableau_read,
             tableau::tools::tableau_read_stop,

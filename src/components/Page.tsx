@@ -608,7 +608,7 @@ export function NoMatches({ search, what, onClear }: { search: string; what: str
  * With `ids`, record ids are links that open the record viewer (one listener on the body,
  * not one per cell), and a button beside each opens the record in Salesforce.
  */
-export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, pick, ids }: { columns: string[]; rows: Cell[][]; max: number; sort: TableSort; onSort: (s: TableSort) => void; marks?: readonly string[]; pick?: RowPicker; ids?: IdLinks }) {
+export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, pick, ids, open }: { columns: string[]; rows: Cell[][]; max: number; sort: TableSort; onSort: (s: TableSort) => void; marks?: readonly string[]; pick?: RowPicker; ids?: IdLinks; /** Rows that open: a click anywhere on one, or its number with the keyboard. */ open?: { isOpen: (row: Cell[]) => boolean; onOpen: (row: Cell[]) => void } }) {
   const { t, a, dark, selBg, inspBg } = useUi();
   const shown = rows.slice(0, max);
   const markBg = rgba(a.rgb, dark ? 0.45 : 0.22);
@@ -717,9 +717,9 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
         {shown.map((r, ri) => {
           const key = pick ? keys[ri] : null;
           const on = !!key && !!pick?.picked.has(key);
-          const isOpen = !on && open15 !== null && r.some((v, ci) => !!ids?.cols[ci] && typeof v === 'string' && v.slice(0, 15) === open15);
+          const isOpen = open?.isOpen(r) || (!on && open15 !== null && r.some((v, ci) => !!ids?.cols[ci] && typeof v === 'string' && v.slice(0, 15) === open15));
           return (
-            <tr key={ri} className={pick ? 'od-row' : undefined} data-state={on ? 'selected' : isOpen ? 'open' : undefined} style={on ? { background: selBg } : isOpen ? { background: inspBg } : undefined}>
+            <tr key={ri} onClick={open && (() => !window.getSelection()?.toString() && open.onOpen(r))} className={pick || open ? 'od-row' : undefined} data-state={on ? 'selected' : isOpen ? 'open' : undefined} style={on ? { background: selBg } : isOpen ? { background: inspBg } : undefined}>
               {pick && (
                 <td style={{ ...td, padding: '5px 2px 5px 12px' }}>
                   {key && (
@@ -734,7 +734,7 @@ export function DataTable({ columns, rows, max, sort, onSort, marks = NO_TERMS, 
                   )}
                 </td>
               )}
-              <td style={{ ...td, padding: '5px 10px', color: t.text2, fontSize: 11.5, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{ri + 1}</td>
+              <td style={{ ...td, padding: '5px 10px', color: t.text2, fontSize: 11.5, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{open ? <button type="button" aria-label={`Show row ${ri + 1}`} aria-expanded={open.isOpen(r)} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit' }}>{ri + 1}</button> : ri + 1}</td>
               {r.map((v, ci) => {
                 const text = cellText(v);
                 return (

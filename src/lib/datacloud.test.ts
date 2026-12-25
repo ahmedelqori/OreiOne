@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, noDataCloud, rowsSql, schedule, streamState, type Lake, type Stream } from './datacloud';
+import { arrivals, connectorName, dateFields, inOrder, inWords, lastRuns, modelSql, noDataCloud, payload, rowsSql, sameValue, schedule, stored, streamState, type Lake, type Path, type Stream } from './datacloud';
 
 const stream = (over: Partial<Stream> = {}): Stream => ({ name: 'Orders', label: 'Orders', table: 'Orders__dll', category: 'Engagement', space: 'default', connector: 'IngestApi', source: '', mode: 'UPSERT', every: 'BATCH', status: 'ACTIVE', run: 'SUCCESS', at: '2026-12-25T10:00:00.000Z', added: 5, processed: 5, total: 100, direct: false, ...over });
 const NOW = '2026-12-25T10:05:00.000Z';
@@ -33,6 +33,25 @@ describe('Data Cloud', () => {
     expect(rowsSql('A"b__dll', 'x__c')).toBe('SELECT * FROM "A""b__dll" ORDER BY "x__c" DESC NULLS LAST LIMIT 100');
     expect(rowsSql('A__dll', null)).toBe('SELECT * FROM "A__dll" LIMIT 100');
     expect(inOrder(['KQ_id__c', 'name__c', 'id__c', 'at__c'], 'at__c', ['id__c'])).toEqual([3, 2, 1, 0]);
+  });
+
+  it('follows a row from its source to the data model', () => {
+    const row = { id__c: "O'1", billing_city__c: 'Dubai', key__c: 'k', DataSource__c: 'Bank', KQ_id__c: null };
+    const maps = [{ target: 'ssot__Account__dlm', status: 'ACTIVE', fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'DataSource__c', to: 'ssot__DataSourceId__c' }] }];
+    const path: Path = { sent: ['Id', 'Billing.City', 'key', 'DataSource'], formulas: [{ to: 'key__c', formula: 'UUID()' }], sourceError: null, maps, mapsError: null };
+    const fields = stored(row, path);
+    // What a formula or Data Cloud fills didn't come from the source.
+    expect(payload(fields)).toEqual({ Id: "O'1", 'Billing.City': 'Dubai' });
+    expect(fields[2]).toMatchObject({ sent: null, formula: 'UUID()' });
+    expect(payload(stored(row, { ...path, sent: [] }))).toBeNull();
+
+    const lake: Lake = { event: '', modified: '', fields: [{ name: 'Id__c', label: '', type: 'Text', key: true }, { name: 'KQ_id__c', label: '', type: 'Text', key: true }] };
+    expect(modelSql(row, lake, maps[0])).toBe(`SELECT * FROM "ssot__Account__dlm" WHERE "ssot__Id__c" = 'O''1' AND "ssot__DataSourceId__c" = 'Bank' LIMIT 1`);
+    expect(modelSql(row, lake, { ...maps[0], fields: [] })).toBeNull();
+    expect(modelSql({ ...row, id__c: null as never }, lake, maps[0])).toBeNull();
+
+    expect(sameValue(12.5, '12.50') && sameValue(null, '') && sameValue('2026-12-25T10:00:00Z', '2026-12-25T10:00:00.000Z')).toBe(true);
+    expect(sameValue(0, null) || sameValue('A', 'B')).toBe(false);
   });
 
   it('knows an org without Data Cloud from another error', () => {

@@ -4,7 +4,7 @@
 // screenshots) the same calls go to an in-memory mock.
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
-import type { Lake, Processing, Stream } from './datacloud';
+import type { Lake, Path, Processing, Stream } from './datacloud';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { OrgRelease, PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
@@ -456,6 +456,8 @@ export interface Backend {
   datacloudObject(target: string, name: string): Promise<Lake>;
   /** Like tableauSql, in a data space. It doesn't stop the query before it. */
   datacloudRows(target: string, space: string, sql: string): Promise<{ columns: string[]; rows: Cell[][]; total: number }>;
+  /** Where a stream's rows come from and go to. */
+  datacloudPath(target: string, stream: string, table: string, space: string): Promise<Path>;
   datacloudProcessing(target: string): Promise<Processing>;
   /** Changes a calculated field's formula, unless it isn't `was` anymore. Saves the model first. This and the next two ask first in production. */
   tableauFormula(input: { target: string; model: string; measure: boolean; field: string; was: string; formula: string; confirmed: string | null }): Promise<void>;
@@ -896,6 +898,7 @@ async function tauriBackend(): Promise<Backend> {
     datacloudStreams: (target) => invoke('datacloud_streams', { target }),
     datacloudObject: (target, name) => invoke('datacloud_object', { target, name }),
     datacloudRows: (target, space, sql) => invoke('datacloud_rows', { target, space, sql }),
+    datacloudPath: (target, stream, table, space) => invoke('datacloud_path', { target, stream, table, space }),
     datacloudProcessing: (target) => invoke('datacloud_processing', { target }),
     tableauFormula: (input) => invoke('tableau_formula', { input }),
     tableauDuplicate: (input) => invoke('tableau_duplicate', { input }),
