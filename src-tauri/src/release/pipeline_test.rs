@@ -408,3 +408,100 @@ fn knows_whose_file_it_is() {
             && !own("ApexClass", "pkg__A")
     );
 }
+
+#[tokio::test]
+async fn follows_tasks_through_the_branches() {
+    let r = Repo::new().await;
+    let git = |a: &[&str]| sh(&r.clone, a);
+    let file = |n: &str| format!("{CLASSES}/{n}.cls");
+    // LS-1: merged into dev by a merge request, then deleted. Its commit doesn't name the key.
+    git(&["checkout", "-q", "-b", "feature/LS-1-rate", "main"]);
+    r.write(&file("Rate"), "1");
+    r.push("feature/LS-1-rate", "Add the rate");
+    git(&["push", "-q", "origin", "HEAD:refs/merge-requests/12/head"]);
+    git(&["checkout", "-q", "-b", "dev", "origin/dev"]);
+    let body = "See merge request team/app!12";
+    git(&[
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        "Merge branch 'feature/LS-1-rate' into 'dev'",
+        "-m",
+        body,
+        "feature/LS-1-rate",
+    ]);
+    git(&["push", "-q", "origin", "dev", ":feature/LS-1-rate"]);
+    // ls-2: a second commit isn't merged yet.
+    r.write(&file("Two"), "1");
+    r.push("dev", "ls-2: first part");
+    git(&["checkout", "-q", "-b", "fix/ls-2"]);
+    r.write(&file("Two"), "2");
+    r.push("fix/ls-2", "second part");
+    git(&["push", "-q", "origin", "HEAD:refs/merge-requests/13/head"]);
+    // LS-3: a new branch without work. Linked by hand: no key, cherry-picked into uat.
+    git(&["push", "-q", "origin", "main:LS-3"]);
+    git(&["checkout", "-q", "-b", "onboarding", "main"]);
+    r.write(&file("Partner"), "1");
+    r.push("onboarding", "Onboard partners");
+    git(&["checkout", "-q", "-b", "uat", "origin/uat"]);
+    r.write(&file("Other"), "1");
+    r.push("uat", "LS-10: other work");
+    git(&["cherry-pick", "onboarding"]);
+    git(&["push", "-q", "origin", "uat"]);
+
+    let ask = async |fresh: bool| {
+        let wanted = |key: &str, b: &[&str]| track::Wanted {
+            key: key.into(),
+            branches: b.iter().map(|x| x.to_string()).collect(),
+        };
+        let input = track::TrackInput {
+            url: r.url.clone(),
+            fresh,
+            stages: ["dev", "uat", "main"].map(String::from).into(),
+            tasks: vec![
+                wanted("LS-1", &[]),
+                wanted("LS-2", &[]),
+                wanted("LS-3", &[]),
+                wanted("T-4", &["onboarding"]),
+                wanted("T-5", &[]),
+            ],
+        };
+        track::track(&r.f.state, input).await.unwrap()
+    };
+    let all = ask(true).await;
+    let t = &all["tasks"];
+    assert_eq!(t["LS-1"]["stages"], json!(["all", "none", "none"]));
+    assert_eq!(
+        t["LS-1"]["requests"],
+        json!([{ "number": 12, "merged": true }])
+    );
+    assert_eq!(t["LS-1"]["branches"], json!([]));
+    assert_eq!(t["LS-2"]["stages"], json!(["some", "none", "none"]));
+    assert_eq!(
+        t["LS-2"]["requests"],
+        json!([{ "number": 13, "merged": false }])
+    );
+    assert_eq!(
+        t["LS-3"],
+        json!({ "branches": ["LS-3"], "commits": [], "count": 0, "requests": [], "stages": [null, null, null] })
+    );
+    assert_eq!(t["T-4"]["stages"], json!(["none", "all", "none"]));
+    assert!(t["T-5"].is_null());
+    let names: Vec<_> = all["branches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["LS-3", "fix/ls-2", "onboarding"]);
+    // Without asking the server again, it still knows the requests.
+    assert_eq!(ask(false).await["tasks"], *t);
+}
+
+#[test]
+fn finds_keys_in_names() {
+    let k = |t: &str| track::keys_in(t).join(" ");
+    assert_eq!(k("feature/lsad-10-fix LS-6612"), "LSAD-10 LS-6612");
+    assert_eq!(k("LS-1a 2026-12 -5 x- LS-12, é-3"), "LS-12");
+}

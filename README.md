@@ -86,7 +86,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
-| **Tasks** | Keep your own tasks on a board, like Jira's: To do, In progress, Testing and Done | |
+| **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Tableau Next** | Move dashboards, visualizations and semantic models from one org to another | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
 
@@ -165,8 +165,14 @@ Production orgs ask before the first Apex run and before saving a record edit.
 ### Tasks
 
 - **Your own board**, kept in `tasks.json` in mdivo-sf's settings folder. It isn't connected to Jira, and nobody else sees it.
-- Drag cards between the columns, or up and down to set their order. Each task has a number (T-12), a priority, notes, a due date and the org it's for.
-- Find a task by its number, title or notes on the page, or from anywhere with ⌘K.
+- **Stories, tasks, bugs, subtasks and epics**, with a priority, story points, labels, an assignee, a due date, the org it's for, links like *Is blocked by*, comments and a history of changes. The assignee is only a name: nobody is told.
+- **Board** shows the running sprint, or everything when there's none. Drag cards between the columns, or up and down to set their order. **Backlog** plans sprints the same way.
+- **Epics** shows how far each one is, **List** sorts everything, and **Reports** has each sprint's burndown and velocity. The burndown counts what's in the sprint now, as if it was there from the start.
+- **Board settings** (under **…**) change the key (T-12), the columns and their limits. Work starts in the first column, and the last one means done.
+- **Import from Jira** adds the issues of a CSV file and keeps their keys. Importing again adds only new ones. Sprints, comments, history and links stay in Jira.
+- **Follow the work in git**, once a repository is connected in Pipeline: each task shows its branches, commits and merge requests, and which orgs' branches have all or some of it. mdivo-sf finds them by the task's key in branch names and commit messages, or by a branch you link. **Branches** lists those without a task.
+- A cherry-picked commit counts when it has the same author and subject. A merge request shows only as merged or not merged: its approvals and checks need GitLab's or GitHub's own page. mdivo-sf writes to the repository only when you press **Make it in GitLab** (or GitHub) for a new branch.
+- Find a task by its key, title, notes, labels or assignee on the page, or from anywhere with ⌘K.
 
 ### Production lock
 
@@ -331,10 +337,11 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/jobs.rs` | Apex jobs and scheduled jobs, and aborting them |
 | `src-tauri/src/analyzer.rs` | Salesforce Code Analyzer: engines, rules, its config file, runs and reports |
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
-| `src-tauri/src/tasks.rs` | The Tasks page's board: its file, its order and its numbers |
-| `src/lib/tasks.ts` | Finding tasks and counting the days until they're due |
+| `src-tauri/src/tasks.rs` | The Tasks page's board: its file, sprints, history and import |
+| `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |
+| `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch, commits and pushes |
 | `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |

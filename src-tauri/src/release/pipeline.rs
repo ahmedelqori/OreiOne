@@ -1160,6 +1160,9 @@ pub async fn pipeline_save(state: State<'_, AppState>, input: SaveInput) -> R<Va
     save(&state, input).await
 }
 
+#[path = "track.rs"]
+pub mod track;
+
 #[cfg(test)]
 #[path = "pipeline_test.rs"]
 mod tests;

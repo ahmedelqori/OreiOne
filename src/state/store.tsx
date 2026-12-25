@@ -12,7 +12,7 @@ import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
-import type { Task } from '../lib/tasks';
+import { EMPTY_BOARD, type TaskBoard } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
 /** Where Salesforce publishes the CLI installers (sf-x64.exe, sf-arm64.pkg and so on). */
@@ -155,7 +155,7 @@ export interface State {
   buttons: WindowButtons;
   /** Saved queries and scripts, of every kind. */
   snippets: Snippet[];
-  tasks: Task[];
+  board: TaskBoard;
   /** What a page is asked to do when it shows, until it does it. */
   request: PageRequest | null;
   /** A query another page (the schema browser) handed to the Query page, to fill in without running. */
@@ -209,7 +209,7 @@ const initial: State = {
   sandboxLinks: {},
   buttons: DEFAULT_BUTTONS,
   snippets: [],
-  tasks: [],
+  board: EMPTY_BOARD,
   request: null,
   queryRequest: null,
 };
@@ -1616,8 +1616,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .then((snippets) => set({ snippets }))
           .catch(() => {});
         b()
-          .tasksList()
-          .then((tasks) => set({ tasks }))
+          .tasksBoard()
+          .then((board) => set({ board }))
           .catch(() => {});
         // macOS draws the window buttons after the first paint, so measure once more a moment later.
         const measure = () =>

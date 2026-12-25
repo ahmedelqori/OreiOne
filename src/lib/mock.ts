@@ -962,7 +962,7 @@ export function mockBackend(): Backend {
     },
 
     ...mockSnippets(),
-    ...mockTasksCalls(),
+    ...mockTasksCalls((m) => fail(m)),
     ...pools.calls,
     ...sandboxes,
     ...userCalls,
