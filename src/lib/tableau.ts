@@ -43,6 +43,8 @@ export interface TableauCreated {
   /** exists: the other org had it already, so nothing was done. */
   state: 'created' | 'updated' | 'exists';
   problems: string[];
+  /** The saved version it replaced, for `tableauRestore`. */
+  kept: string | null;
 }
 
 /** In the order the page lists them. */
@@ -68,7 +70,7 @@ export function filterAssets(assets: readonly LabeledAsset[], search: string): L
   return assets.filter((a) => !q || a.label.toLowerCase().includes(q) || a.name.toLowerCase().includes(q));
 }
 
-export type MoveResult = { state: 'created' | 'updated' | 'exists' | 'failed' | 'skipped'; problems: string[] };
+export type MoveResult = { state: 'created' | 'updated' | 'exists' | 'failed' | 'skipped'; problems: string[]; kept?: string | null };
 export type MoveResults = Readonly<Record<string, MoveResult>>;
 
 /** A few names, then how many more: "A, B and 3 more". */

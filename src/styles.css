@@ -362,3 +362,102 @@ button:active:not(:disabled) {
 .od-fold[open] > summary .od-fold-i {
   transform: rotate(90deg);
 }
+
+/* Tableau Next: what moves when something happens. The rule for reduced motion above cuts all of it short. */
+@keyframes od-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.od-pane {
+  animation: od-rise 0.2s ease-out;
+}
+.od-rise {
+  animation: od-rise 0.22s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+@keyframes od-pop {
+  from {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+}
+.od-pop {
+  animation: od-pop 0.18s ease-out;
+}
+@keyframes od-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.od-draw {
+  stroke-dasharray: 1;
+  animation: od-draw 0.3s ease-out backwards;
+}
+.od-draw-late {
+  animation-delay: 0.2s;
+}
+@keyframes od-shake {
+  25% {
+    transform: translateX(-2.5px);
+  }
+  75% {
+    transform: translateX(2.5px);
+  }
+}
+.od-shake {
+  animation: od-shake 0.14s ease-in-out 3;
+}
+@keyframes od-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.od-flow {
+  stroke-dasharray: 5 5;
+  animation: od-flow 0.6s linear infinite;
+}
+/* The line between the two orgs. While something is under way, dots travel along it. */
+.od-route {
+  position: relative;
+  flex: 1 1 0;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: background 0.3s;
+}
+.od-route i {
+  display: none;
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: od-travel 1.5s linear infinite;
+}
+.od-route i:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.od-route i:nth-child(3) {
+  animation-delay: 1s;
+}
+.od-route-on i {
+  display: block;
+}
+@keyframes od-travel {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 6px);
+    opacity: 0;
+  }
+}

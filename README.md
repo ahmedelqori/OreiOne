@@ -11,7 +11,7 @@ Made by Ahmed EL Qori. Not made by, endorsed by or affiliated with Salesforce.
 None of these exist yet:
 
 - **Data Cloud:** browse objects and run queries.
-- **Tableau Next:** building semantic models and dashboards. (Looking into them, editing formulas and moving them between orgs work today.)
+- **Tableau Next:** building semantic models and dashboards. (Looking into them, editing formulas and deploying them to another org work today.)
 - **MuleSoft:** Anypoint sign-in, then API and MUnit testing.
 
 ## Build and run
@@ -89,7 +89,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Packages** | Build, release and install package versions | |
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
-| **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and move or back up all of it | |
+| **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and deploy or back up all of it | |
 | **Loyalty** | Look up Loyalty Management members, their points and transactions, see promotions, and find balances that don't match the ledger. It only reads | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
@@ -299,13 +299,16 @@ Backups only read from the org; only a restore you confirm writes to it. Each ba
 - **Backups** saves a whole workspace to Downloads as JSON. The version an edit, an update or a restore replaces is saved too, and each can be put back in the org it came from, after showing what that changes.
 - **Reading a workspace takes about a second per asset**, once; then all tabs share it. Changes are live in Salesforce as soon as they're saved. Production asks first.
 
-**Move** is its own tab:
+**Deploy** is the first tab. It copies dashboards, visualizations and semantic models between any two of your orgs:
 
-- **Move reports between any two of your orgs.** Pick a workspace of the active connection, tick dashboards, visualizations or semantic models, and pick the other org. What a dashboard needs comes along: its visualizations, and the models behind them with their calculated fields, parameters and metrics.
-- **A check comes first, only reading.** It shows what is new, what is up to date, what changed (with the fields or widgets an update would add, change or remove), and what can't be moved because the other org lacks Data Cloud fields, listed by name.
-- **Update what changed.** Tick **Update** on an asset the other org has in another version, and it's replaced with yours. Without the tick it stays as it is. An update also removes fields and widgets that only the other org's version has. That version is saved first, as JSON, in *mdivo-sf Tableau Next backups* in Downloads.
-- **If Salesforce refuses one**, mdivo-sf says why, skips only what needs it, and carries on. Production asks first.
-- **Not moved:** the data itself, sharing, permissions, a dashboard's saved views, and the Lightning components a dashboard uses, which have to be deployed first.
+- **Compare** a whole workspace, or only what you tick. It only reads, and shows each asset as new, changed, up to date, or not deployable because the other org lacks Data Cloud fields, listed by name. The button between the two orgs swaps them.
+- **See every change** before it goes: pick a changed asset for each value before and after, with formulas line by line.
+- **The map** draws which dashboard needs which visualization and model, and follows a deployment while it runs.
+- **What's needed comes along** by itself when the other org doesn't have it, in the right order. If something needed is there in another version, mdivo-sf says so and offers to update it too.
+- **Updates replace the other org's version**, including fields and widgets only it has. That version is saved first, in *mdivo-sf Tableau Next backups* in Downloads. You can also back up the whole workspace first, or stop at the first problem.
+- **After deploying**, it compares again to check the result, can try what failed again, compare the numbers in both orgs, and save a report. If Salesforce refuses an asset, only what needs it is skipped. Production asks first.
+- **History** keeps the last 30 deployments on this Mac. **Undo** puts back the versions that were replaced. What a deployment created stays: mdivo-sf doesn't delete assets.
+- **Not deployed:** the data itself, sharing, permissions, a dashboard's saved views, and the Lightning components a dashboard uses, which have to be there first.
 
 Both orgs need Tableau Next, on an API version that can read the assets (68.0 for recent ones).
 
@@ -391,8 +394,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/records.rs` | Deleting the records picked in query results |
 | `src-tauri/src/dataio.rs` | Reading CSV and Excel files, checking their rows, and Bulk API loads and exports |
 | `src-tauri/src/orgcopy.rs`, `orgcopy_rules.rs` | Copying records between orgs of the same family: reading, matching, re-pointing lookups and the log; and the rules that need no org to test |
-| `src-tauri/src/tableau/tools.rs` | The other Tableau Next tabs: reading a workspace, measures, Data Cloud SQL, formulas, duplicates and saved versions. `src/lib/tableau-workspace.ts` has the checks and the search |
-| `src-tauri/src/tableau.rs` | Moving Tableau Next assets between orgs: what they need, what the other org lacks, and creating or updating them there |
+| `src-tauri/src/tableau/tools.rs` | The other Tableau Next tabs: reading a workspace, measures, Data Cloud SQL, formulas, duplicates and saved versions. `src/lib/tableau-workspace.ts` has the checks and the search, `src/lib/tableau-deploy.ts` the order, the map and the history of Deploy |
+| `src-tauri/src/tableau.rs` | Deploying Tableau Next assets to another org: how they compare, what they need, what the other org lacks, and creating or updating them there |
 | `src-tauri/src/guard.rs` | Checks with the org itself whether it is production before Apex runs |
 | `src-tauri/src/install.rs` | First-run download and signature check of the CLI installer |
 | `src-tauri/src/net.rs` | The few web requests mdivo-sf makes itself: the CLI's latest version and its installer |

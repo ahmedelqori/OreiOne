@@ -16,7 +16,7 @@ import { useUi } from '../theme/theme';
 import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/page-keys';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
-import { GAP, PAGES, shownPageKeys, shownPages } from './Sidebar';
+import { GAP, keyOrder, PAGES, shownPageKeys, shownPages } from './Sidebar';
 import { APP_ICONS, EnvTag, ErrorDetails, OrgTile, PopHeader, Popover, SecondaryButton, Spinner, srOnly, StatusDot, Switch } from './ui';
 import { SalesforceLogo } from './icons';
 import { REMINDER_CHOICES } from '../lib/reminders';
@@ -683,7 +683,7 @@ function PageShortcuts() {
   const { s, act } = useStore();
   const { t, mac } = useUi();
   const pages = shownPages(s.settings);
-  const shown = pages.map((p) => p.view);
+  const shown = keyOrder(pages);
   const keys = shownPageKeys(s.settings);
   const custom = s.settings.pageShortcuts.length > 0;
   /**
