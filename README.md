@@ -92,7 +92,7 @@ mdivo-sf shows every Salesforce org your computer is signed in to, and gives you
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
 | **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and deploy or back up all of it | |
-| **Loyalty Cloud** | Look up Loyalty Management members, their points and transactions, see promotions, find balances that don't match the ledger, see what a program's setup still needs, and compare it with another org's. It only reads | |
+| **Loyalty Cloud** | Look up Loyalty Management members, their points and transactions, see promotions, find balances that don't match the ledger, see what a program's setup still needs and the steps its processes take, and compare it with another org's. It only reads | |
 | **Data Cloud** | See what every data stream receives as it arrives, the newest rows, and what Data Cloud makes of them. Follow one ID from MuleSoft to the loyalty ledger, find fields that aren’t mapped, and send test events to a sandbox | |
 
 The page shortcuts follow the sidebar's order until you pick your own in Settings → Shortcuts.
