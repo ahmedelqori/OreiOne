@@ -437,7 +437,7 @@ export function mockBackend(): Backend {
       needCli();
       const o = find(target);
       if (lock.locked && !/\.(sandbox|scratch|develop|trailblaze)\./.test(String(o.instanceUrl))) throw { kind: 'locked', message: 'Production is locked, so nothing ran there. Unlock it, then try again.', name: null } satisfies SfError;
-      const cmd = page === 'record' || page === 'tableau' ? `sf org open --target-org ${target} --path /${recordId ?? fail('Pick a record to open.')}${privateWindow ? ' --private' : ''}` : openCommand(target, page, privateWindow);
+      const cmd = page === 'record' || page === 'tableau' || page === 'new' ? `sf org open --target-org ${target} --path /${recordId ?? fail('Pick a record to open.')}${privateWindow ? ' --private' : ''}` : openCommand(target, page, privateWindow);
       touch(o);
       return ran(`${cmd} --json`, 1200, { orgId: o.orgId, username: o.username });
     },
@@ -862,7 +862,7 @@ export function mockBackend(): Backend {
     async loyaltyRead(target, queries) {
       needCli();
       signedIn(target);
-      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries));
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries, /uat/.test(find(target).username)));
     },
     async usesRead(target, queries) {
       needCli();

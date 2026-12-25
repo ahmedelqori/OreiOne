@@ -87,7 +87,7 @@ export interface Backend {
   orgList(checkStatus: boolean): Promise<Ran>;
   orgDisplay(target: string): Promise<Ran>;
   /** Opens the org in the browser: its landing page, its home page, a Setup page, or the record `recordId` (page 'record'). */
-  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record' | 'tableau', privateWindow: boolean, recordId?: string): Promise<Ran>;
+  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record' | 'tableau' | 'new', privateWindow: boolean, recordId?: string): Promise<Ran>;
   /**
    * Copies the org's login link. The link itself never comes back here: the result only
    * says whether it works once (`once`), as links from current versions of sf do.

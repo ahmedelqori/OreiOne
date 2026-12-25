@@ -370,6 +370,18 @@ pub async fn org_display(state: State<'_, AppState>, target: String) -> R<Ran> {
     .await
 }
 
+/// What the Setup tab of Loyalty Cloud can add, in Salesforce's own form.
+const LOYALTY_SETUP: [&str; 8] = [
+    "LoyaltyProgram",
+    "LoyaltyProgramCurrency",
+    "LoyaltyTierGroup",
+    "LoyaltyTier",
+    "Benefit",
+    "LoyaltyProgramPartner",
+    "JournalType",
+    "VoucherDefinition",
+];
+
 /// The `--path` for a page `org_open` opens: none for "landing", so Salesforce
 /// opens the org's own landing page; the Lightning home page for "home"; Setup
 /// for "setup", Health Check for "health", Deployment Status for "deploys", the
@@ -389,14 +401,21 @@ pub fn open_path(page: &str, record: Option<&str>) -> R<Option<String>> {
             format!("/{}", crate::records::check_record_id(id)?)
         }
         "tableau" => crate::tableau::tools::web_path(record.unwrap_or(""))?,
+        "new" => {
+            let object = record
+                .filter(|o| LOYALTY_SETUP.contains(o))
+                .ok_or_else(|| SfError::Invalid("Nothing to add there.".into()))?;
+            format!("/lightning/o/{object}/new")
+        }
         _ => return Err(SfError::Invalid("Unknown page.".into())),
     };
     Ok(Some(path))
 }
 
 /// Opens an org in the browser. `page` is "landing", "home", "setup", "health",
-/// "deploys", "sandboxes", "record" (with `record`, the record's id) or "tableau"
-/// (with `record`, like "dashboard/Name"); nothing else is accepted.
+/// "deploys", "sandboxes", "record" (with `record`, the record's id), "tableau"
+/// (with `record`, like "dashboard/Name") or "new" (with `record`, one of
+/// LOYALTY_SETUP); nothing else is accepted.
 #[tauri::command]
 pub async fn org_open(
     state: State<'_, AppState>,
@@ -1584,6 +1603,13 @@ mod tests {
             path("record", Some("0015j00000ABCDeEAG")).as_deref(),
             Some("/0015j00000ABCDeEAG")
         );
+        assert_eq!(
+            path("new", Some("LoyaltyTier")).as_deref(),
+            Some("/lightning/o/LoyaltyTier/new")
+        );
+        assert!(open_path("new", Some("User")).is_err());
+        assert!(open_path("new", Some("../setup")).is_err());
+        assert!(open_path("new", None).is_err());
         assert!(open_path("record", None).is_err());
         assert!(open_path("record", Some("lightning/setup/Users/home")).is_err());
         assert!(open_path("record", Some("/0015j00000ABCDeEAG")).is_err());

@@ -23,7 +23,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
   { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
-  { view: 'loyalty', label: 'Loyalty', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty cloud management program members points balance ledger transaction journal tier promotion accrual redemption' },
+  { view: 'loyalty', label: 'Loyalty Cloud', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty management setup partners benefits vouchers program members points balance ledger transaction journal tier promotion accrual redemption' },
   { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
