@@ -224,12 +224,13 @@ export function OrgTile({ org, size }: { org: Org; size: number }) {
   );
 }
 
-/** The org's environment in words, in the colour of its outline. */
-export function EnvTag({ org }: { org: Org }) {
+/** The org's environment in words, in the colour of its outline. `solid` is the small label the sidebar and its picker use. */
+export function EnvTag({ org, solid }: { org: Org; solid?: boolean }) {
   const { s } = useStore();
-  const { t } = useUi();
+  const { t, dark } = useUi();
   const env = envOf(org, s.settings.orgLooks);
   if (!env) return null;
+  if (!solid) return <span style={{ flex: '0 0 auto', color: ENVS[env][dark ? 'light' : 'color'], fontWeight: 600, whiteSpace: 'nowrap' }}>{ENVS[env].word}</span>;
   return <span style={{ flex: '0 0 auto', padding: '0 5px', borderRadius: t.pillRadius, background: ENVS[env].color, color: '#ffffff', fontSize: 10, fontWeight: 700, lineHeight: '15px', whiteSpace: 'nowrap' }}>{ENVS[env].label}</span>;
 }
 
@@ -268,6 +269,12 @@ export function CmdLine({ children, label = 'Runs' }: { children: ReactNode; lab
 }
 
 export const srOnly: CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
+
+/** A rounded panel on the window. A page is made of these, a small gap apart. */
+export const sheet = (t: ReturnType<typeof useUi>['t']): CSSProperties => ({ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill, overflow: 'hidden' });
+
+/** A row of a list in a panel: rounded, inset from the panel's edge, and filled when picked. */
+export const listRow = (t: ReturnType<typeof useUi>['t'], on = false): CSSProperties => ({ width: 'calc(100% - 12px)', margin: '0 6px', boxSizing: 'border-box', borderRadius: t.rowRadius, background: on ? t.codeBg : undefined });
 
 export function fieldStyle(t: ReturnType<typeof useUi>['t']): CSSProperties {
   return {

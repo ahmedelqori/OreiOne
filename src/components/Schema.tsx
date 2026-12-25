@@ -41,10 +41,10 @@ import { refreshProps } from '../lib/refresh';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { LinkButton } from './OrgInfoParts';
-import { NoConnection, PageShell, Placeholder, RunError, useCopy, useFindShortcut, useRemembered } from './Page';
+import { NoConnection, PageShell, Placeholder, RunError, useCopy, useFindShortcut, useRemembered, SHEETS } from './Page';
 import { Badge, Select, Tabs } from './Panels';
 import { SchemaDiagram, type DiagramPrefs, type SavedDiagram, type Starter } from './SchemaDiagram';
-import { IconButton, SecondaryButton, Spinner, srOnly } from './ui';
+import { IconButton, SecondaryButton, Spinner, srOnly, sheet } from './ui';
 
 type Load<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'error'; error: unknown };
 type Tab = 'fields' | 'relationships' | 'types';
@@ -330,9 +330,9 @@ export function SchemaView({ visible }: { visible: boolean }) {
   }
 
   return (
-    <PageShell visible={visible} title="Schema" org={active} right={apiSwitch}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', borderTop: `1px solid ${t.divider}` }}>
-        <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ flex: '0 0 264px', width: 264, minHeight: 0, display: 'flex', flexDirection: 'column', borderRight: `1px solid ${t.divider}` }}>
+    <PageShell visible={visible} title="Schema" org={active} right={apiSwitch} bare>
+      <div style={SHEETS}>
+        <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ ...sheet(t), flex: '0 0 256px' }}>
           <ObjectList
             load={listLoad}
             tooling={tooling}
@@ -362,7 +362,7 @@ export function SchemaView({ visible }: { visible: boolean }) {
             checked={diagram ? new Set(inDiagram.map(lower)) : null}
           />
         </aside>
-        <section aria-label={diagram ? 'Diagram' : 'Object'} style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <section aria-label={diagram ? 'Diagram' : 'Object'} style={{ ...sheet(t), flex: '1 1 0' }}>
           {diagram ? (
             <SchemaDiagram
               key={where}
@@ -422,7 +422,7 @@ function Start({ tooling, names, onPick }: { tooling: boolean; names: string[]; 
   const have = new Set(names.map(lower));
   const common = (tooling ? COMMON.tooling : COMMON.data).filter((n) => have.has(lower(n)));
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '14px 16px', textAlign: 'left' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '18px 20px', textAlign: 'left' }}>
       <span style={{ maxWidth: 380, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Pick an object to see its fields, how it relates to other objects and what you can do with its records.</span>
       {common.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 560 }}>
@@ -644,7 +644,7 @@ function ObjectList({
 }
 
 function ObjectRow({ name, label, note, on, checked, onPick }: { name: string; label?: string; note?: string; on: boolean; checked?: boolean; onPick: (n: string) => void }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const box = checked !== undefined;
   return (
     <div
@@ -661,8 +661,8 @@ function ObjectRow({ name, label, note, on, checked, onPick }: { name: string; l
         gap: 8,
         height: 28,
         padding: '0 8px',
-        borderRadius: t.navRadius,
-        background: on ? selBg : 'transparent',
+        borderRadius: t.rowRadius,
+        background: on ? t.codeBg : 'transparent',
         color: label ? t.accentText : t.text,
         fontSize: 13,
         fontWeight: on || label ? 600 : 400,
@@ -757,14 +757,14 @@ function ObjectPanel({
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 10px', borderBottom: `1px solid ${t.divider}` }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 18px 10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 30 }}>
           {back && (
             <IconButton label={`Back to ${back}`} onClick={onBack} style={{ width: 28, height: 28 }}>
               <ArrowLeft size={15} strokeWidth={2} />
             </IconButton>
           )}
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, minWidth: 0, flex: '0 1 auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>
             {title}
           </h2>
           <ApiName name={info?.name ?? name} what="the object’s API name" />
@@ -811,8 +811,9 @@ function ObjectPanel({
 
       {info && (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px', borderBottom: `1px solid ${t.divider}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 18px', borderBottom: `1px solid ${t.divider}` }}>
             <Tabs
+              line
               label="Show"
               value={showTab}
               onChange={setTab}

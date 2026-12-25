@@ -14,7 +14,7 @@ import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { GAP, SidebarToggle } from './Sidebar';
-import { EnvTag, PrimaryButton, SecondaryButton, Spinner, srOnly } from './ui';
+import { EnvTag, PrimaryButton, SecondaryButton, sheet, Spinner, srOnly } from './ui';
 
 /** Errors that a fresh browser sign-in fixes. */
 export function needsSignIn(e: unknown): boolean {
@@ -70,7 +70,7 @@ export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode;
               <>
                 {org.name}
                 {org.kind !== 'prod' && <EnvTag org={org} />}
-                {org.kind === 'prod' && <strong style={{ padding: '0 6px', borderRadius: t.pillRadius, background: tone('red')[0], color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
+                {org.kind === 'prod' && <strong style={{ color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
               </>
             )}
             {org && sub && <span aria-hidden>·</span>}
@@ -89,15 +89,35 @@ export const HEADER_PAD = '4px 14px 8px 8px';
 export function Pane({ children, inset = 0 }: { children: ReactNode; inset?: number }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: `0 ${GAP + inset}px ${GAP}px 0`, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill, overflow: 'hidden' }}>
+    <div style={{ ...sheet(t), flex: '1 1 auto', margin: `0 ${GAP + inset}px ${GAP}px 0` }}>
       {/* A line at the very top of the content would double the pane's own edge. */}
       <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', marginTop: -1 }}>{children}</div>
     </div>
   );
 }
 
-/** `side` is a panel on the right, like the record viewer, and `inset` keeps the page clear of it. `foot` is a pane of its own under the page's. */
-export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot }: { visible: boolean; title: string; org?: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
+/** Where a page lays out panels of its own (see `sheet`), side by side or in a column. */
+export const SHEETS: CSSProperties = { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', gap: GAP, padding: `0 ${GAP}px ${GAP}px 0` };
+
+/** A column of panels that scrolls as one. Its corners are as round as the panels', so nothing is cut square. */
+export function ScrollSheets({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  const { t } = useUi();
+  return <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP, margin: `0 ${GAP}px ${GAP}px 0`, borderRadius: t.paneRadius, overflowY: 'auto', ...style }}>{children}</div>;
+}
+
+/** The small text a panel shows until something in the list beside it is picked. */
+export function PickHint({ title, children }: { title: string; children?: ReactNode }) {
+  const { t } = useUi();
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '16px 18px', fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
+      <strong style={{ fontWeight: 600, color: t.text }}>{title}</strong>
+      {children && <span style={{ maxWidth: 400, fontSize: 12.5 }}>{children}</span>}
+    </div>
+  );
+}
+
+/** `side` is a panel on the right, like the record viewer, and `inset` keeps the page clear of it. `foot` is a pane of its own under the page's. `bare` pages lay out their own panels. */
+export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot, bare }: { bare?: boolean; visible: boolean; title: string; org?: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
@@ -106,7 +126,7 @@ export function PageShell({ visible, title, org, right, children, side, inset = 
       </div>
       {/* The panel sits beside the pane, not in it: the pane is already narrower to make room. */}
       <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <Pane inset={inset}>{children}</Pane>
+        {bare ? <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', marginRight: inset }}>{children}</div> : <Pane inset={inset}>{children}</Pane>}
         {side}
       </div>
       {foot}

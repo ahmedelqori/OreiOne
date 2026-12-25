@@ -25,9 +25,9 @@ import { coverageTone, DEPLOY_MIN, type CoverageList, type CoverageRow } from '.
 import type { Org } from '../lib/types';
 import { useUi } from '../theme/theme';
 import { Placeholder, RunError } from './Page';
-import { Badge, Meter, Select, StatCard } from './Panels';
-import { Card, Loading, Muted, Toggle, type Loaded } from './OrgInfoParts';
-import { KindAvatar } from './ui';
+import { Badge, Meter, Select, StatCard, StatRow } from './Panels';
+import { Card, Loading, Muted, Toggle, type Loaded, Alone } from './OrgInfoParts';
+import { KindAvatar, sheet } from './ui';
 
 export interface Side {
   overview: Loaded<Overview | null>;
@@ -45,6 +45,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
   const picker = (
     <Select
       label="Org to compare with"
+      plain
       value={b?.username ?? ''}
       onChange={(v) => v && onPick(v)}
       options={[...(b ? [] : [{ value: '', label: 'Choose an org…' }]), ...choices.map((o) => ({ value: o.username, label: `${o.name} · ${KINDS[o.kind].label}` }))]}
@@ -53,11 +54,15 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
   );
 
   if (!choices.length) {
-    return <Placeholder>Add a second connection to compare {a.name} with it.</Placeholder>;
+    return (
+      <Alone>
+        <Placeholder>Add a second connection to compare {a.name} with it.</Placeholder>
+      </Alone>
+    );
   }
 
   const head = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px 10px 18px' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
         <KindAvatar kind={a.kind} size={18} />
         <strong>{a.name}</strong>
@@ -73,7 +78,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
 
   if (!b || !sideB) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, flex: '1 1 auto', padding: '48px 24px', textAlign: 'left' }}>
+      <div style={{ ...sheet(t), flex: '1 1 auto', overflow: 'visible', alignItems: 'flex-start', gap: 12, padding: '16px 18px' }}>
         <strong style={{ fontSize: 15 }}>Compare {a.name} with another org</strong>
         <span style={{ maxWidth: 460, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>See what each org is, its Apex coverage, limits, licenses and installed packages side by side. Useful before a deploy, or to check that a sandbox still matches production. It only reads.</span>
         {picker}
@@ -109,13 +114,13 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
     <>
       {head}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+      <StatRow min={150}>
         <StatCard label="Org-wide coverage" value={<CoverageValue a={cov?.orgWide.a ?? null} b={cov?.orgWide.b ?? null} />} sub={coverageSub(sideA.coverage.data, sideB.coverage.data)} title={`Org-wide Apex coverage in ${a.name}, then ${b.name}. Production deploys need ${DEPLOY_MIN}%.`} />
         <StatCard label="Apex that differs" value={cov ? differences(cov.rows).toLocaleString() : dash(sideA.coverage, sideB.coverage)} sub={cov ? `of ${cov.rows.length.toLocaleString()} classes and triggers` : ' '} tone={cov && differences(cov.rows) ? 'amber' : undefined} />
         <StatCard label="Limits that differ" value={limits ? differences(limits).toLocaleString() : dash(sideA.limits, sideB.limits)} sub={limits ? `of ${limits.length.toLocaleString()} limits` : ' '} tone={limits && differences(limits) ? 'amber' : undefined} />
         <StatCard label="Licenses that differ" value={licenses ? differences(licenses).toLocaleString() : dash(sideA.licenses, sideB.licenses)} sub={licenses ? `of ${licenses.length.toLocaleString()} in use` : ' '} tone={licenses && differences(licenses) ? 'amber' : undefined} />
         <StatCard label="Packages that differ" value={packages ? differences(packages).toLocaleString() : dash(sideA.packages, sideB.packages)} sub={packages ? `of ${packages.length.toLocaleString()} installed` : ' '} tone={packages && differences(packages) ? 'amber' : undefined} />
-      </div>
+      </StatRow>
 
       <Card title="The orgs" aside={facts.length ? (factDiffs ? `${factDiffs} ${factDiffs === 1 ? 'difference' : 'differences'}` : 'The same') : undefined}>
         <SideErrors a={a} b={b} left={sideA.overview} right={sideB.overview} what="details" />
@@ -240,20 +245,20 @@ function Grid({ a, b, head, note = true, children }: { a: Org; b: Org; head: str
   const cols = note ? 'minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(96px, 0.75fr)' : 'minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr)';
   const th = { fontSize: 11.5, fontWeight: 600, color: t.text2, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 20, padding: '0 14px 6px 0' };
   const org = (o: Org) => (
-    <span role="columnheader" style={{ ...th, paddingRight: note ? 14 : 16 }} title={`${o.name} · ${KINDS[o.kind].label}`}>
+    <span role="columnheader" style={{ ...th, paddingRight: note ? 14 : 18 }} title={`${o.name} · ${KINDS[o.kind].label}`}>
       <KindAvatar kind={o.kind} size={14} />
       <span style={{ fontSize: 12, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.name}</span>
     </span>
   );
   return (
-    <div role="table" style={{ display: 'grid', gridTemplateColumns: cols, margin: '0 -16px' }}>
+    <div role="table" style={{ display: 'grid', gridTemplateColumns: cols, margin: '0 -18px' }}>
       <div role="row" style={{ display: 'contents' }}>
-        <span role="columnheader" style={{ ...th, paddingLeft: 16 }}>
+        <span role="columnheader" style={{ ...th, paddingLeft: 18 }}>
           {head}
         </span>
         {org(a)}
         {org(b)}
-        {note && <span role="columnheader" style={{ ...th, paddingRight: 16 }}>Difference</span>}
+        {note && <span role="columnheader" style={{ ...th, paddingRight: 18 }}>Difference</span>}
       </div>
       {children}
     </div>
@@ -262,7 +267,7 @@ function Grid({ a, b, head, note = true, children }: { a: Org; b: Org; head: str
 
 function Row({ state, cells }: { state: PairState | 'same' | 'differs'; cells: ReactNode[] }) {
   const { t } = useUi();
-  const cell = (i: number) => ({ padding: `7px ${i === cells.length - 1 ? 16 : 14}px 7px ${i === 0 ? 16 : 0}px`, borderTop: `1px solid ${t.divider}`, minWidth: 0, display: 'flex', alignItems: 'center' });
+  const cell = (i: number) => ({ padding: `7px ${i === cells.length - 1 ? 18 : 14}px 7px ${i === 0 ? 18 : 0}px`, borderTop: `1px solid ${t.divider}`, minWidth: 0, display: 'flex', alignItems: 'center' });
   return (
     <div role="row" data-state={state} style={{ display: 'contents' }}>
       {cells.map((c, i) => (
@@ -305,7 +310,7 @@ function Note({ tone, children }: { tone?: ToneKey; children: ReactNode }) {
   const { t } = useUi();
   if (tone)
     return (
-      <Badge tone={tone} style={{ height: 'auto', minHeight: 20, padding: '2px 7px', whiteSpace: 'normal', lineHeight: 1.3, maxWidth: '100%' }}>
+      <Badge tone={tone} style={{ height: 'auto', whiteSpace: 'normal', lineHeight: 1.3, maxWidth: '100%' }}>
         {children}
       </Badge>
     );

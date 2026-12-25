@@ -11,7 +11,7 @@ import { highlightHtml, MAX_HIGHLIGHT, type Lang } from '../lib/highlight';
 import type { Completion, Suggestion } from '../lib/soql-complete';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Spinner, srOnly } from './ui';
+import { Spinner, srOnly, sheet } from './ui';
 
 /** A problem in the text: underlined, and listed under the text with its fix. */
 export interface EditorProblem {
@@ -63,6 +63,8 @@ interface Props {
    */
   onSelection?: (from: number, to: number) => void;
   style?: CSSProperties;
+  /** The editor is a panel of its own on the page. */
+  panel?: boolean;
 }
 
 /** Problems listed before "Show more". */
@@ -157,7 +159,7 @@ const COMMENTS: Record<Lang, { line: string; block: boolean }> = {
   graphql: { line: '#', block: false },
 };
 
-export function CodeEditor({ id, label, value, onChange, onRun, placeholder, height, indent, lineNumbers, markLine, noWrap, complete, onNeed, opensOn, editorRef, toolbar, format, copyWhat, problems, problemsNote, onSave, lang, onSelection, style }: Props) {
+export function CodeEditor({ id, label, value, onChange, onRun, placeholder, height, indent, lineNumbers, markLine, noWrap, complete, onNeed, opensOn, editorRef, toolbar, format, copyWhat, problems, problemsNote, onSave, lang, onSelection, style, panel }: Props) {
   const { t, a, dark, selBg, mac, tone } = useUi();
   const { s: app, act } = useStore();
   const pal = codePalette(app.settings.codeTheme, dark);
@@ -378,6 +380,7 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
   };
 
   const lines = useMemo(() => (lineNumbers ? value.split('\n').length : 0), [lineNumbers, value]);
+  const radius = panel ? t.paneRadius : t.cardRadius;
   const fontSize = 13;
   const lineHeight = 1.55;
   // Line numbers sit beside the text area, not over its padding, so text
@@ -386,11 +389,11 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
   const padLeft = lineNumbers ? 10 : 12;
 
   return (
-    <div className="od-editor" style={{ position: 'relative', display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.fieldBg, ...(lang ? (codeVars(pal) as CSSProperties) : null), ...style }}>
+    <div className="od-editor" style={{ ...(panel ? sheet(t) : { display: 'flex', flexDirection: 'column', borderRadius: radius, border: `1px solid ${t.divider}`, background: t.fieldBg }), position: 'relative', overflow: 'visible', ...(lang ? (codeVars(pal) as CSSProperties) : null), ...style }}>
       <label htmlFor={id} style={srOnly}>
         {label}
       </label>
-      <div style={{ position: 'relative', flex: height ? '0 0 auto' : '1 1 auto', minHeight: 0, display: 'flex', background: (lang && pal.bg) || undefined, borderRadius: `calc(${t.cardRadius} - 1px) calc(${t.cardRadius} - 1px) 0 0` }}>
+      <div style={{ position: 'relative', flex: height ? '0 0 auto' : '1 1 auto', minHeight: 0, display: 'flex', background: (lang && pal.bg) || undefined, borderRadius: `calc(${radius} - 1px) calc(${radius} - 1px) 0 0` }}>
         {lineNumbers && (
           <div
             ref={gutter}

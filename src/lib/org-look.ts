@@ -6,12 +6,12 @@ import type { Org, OrgLook } from './types';
 export type EnvKey = 'dev' | 'sit' | 'uat' | 'preprod' | 'prod';
 
 /** `color` carries white text; `light` is the outline on dark themes. */
-export const ENVS: Record<EnvKey, { label: string; color: string; light: string }> = {
-  dev: { label: 'DEV', color: '#187a43', light: '#3ecf7e' },
-  sit: { label: 'SIT', color: '#1f66c7', light: '#5aa2ff' },
-  uat: { label: 'UAT', color: '#7443d6', light: '#a887ff' },
-  preprod: { label: 'PREPROD', color: '#a85d00', light: '#ffb03a' },
-  prod: { label: 'PROD', color: '#c4372c', light: '#ff6b5e' },
+export const ENVS: Record<EnvKey, { label: string; word: string; color: string; light: string }> = {
+  dev: { label: 'DEV', word: 'Development', color: '#187a43', light: '#3ecf7e' },
+  sit: { label: 'SIT', word: 'SIT', color: '#1f66c7', light: '#5aa2ff' },
+  uat: { label: 'UAT', word: 'UAT', color: '#7443d6', light: '#a887ff' },
+  preprod: { label: 'PREPROD', word: 'Pre-prod', color: '#a85d00', light: '#ffb03a' },
+  prod: { label: 'PROD', word: 'Production', color: '#c4372c', light: '#ff6b5e' },
 };
 export const ENV_KEYS = Object.keys(ENVS) as EnvKey[];
 

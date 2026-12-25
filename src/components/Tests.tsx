@@ -35,9 +35,10 @@ import { refreshProps } from '../lib/refresh';
 import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useTick } from './Overlays';
-import { NoConnection, PageShell, Placeholder, RunError, Working, useCopy, useRemembered } from './Page';
-import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, stamp } from './Panels';
-import { IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { NoConnection, PageShell, Placeholder, RunError, Working, useCopy, useRemembered, PickHint, SHEETS } from './Page';
+import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, stamp, StatRow } from './Panels';
+import { IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 const POLL_MS = 3000;
 
@@ -283,14 +284,14 @@ export function TestsView({ visible }: { visible: boolean }) {
   );
 
   return (
-    <PageShell visible={visible} title="Apex Tests" org={active} right={right}>
+    <PageShell visible={visible} title="Apex Tests" org={active} right={right} bare>
       {prefs.view === 'coverage' ? (
         <CoverageView org={active} data={coverage && coverage.org === org ? coverage.data : null} loading={loadingCoverage} error={coverageError} onRefresh={loadCoverage} />
       ) : (
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
+        <div style={SHEETS}>
           {/* Test classes */}
-          <div style={{ flex: '0 1 340px', minWidth: 270, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ ...sheet(t), flex: '0 1 340px', minWidth: 270 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <SearchField value={search} onChange={setSearch} placeholder="Find a test class" width="100%" />
                 <IconButton label="Find test classes again" {...refreshProps(mac, 'Find test classes again')} onClick={loadClasses} disabled={loadingClasses} style={{ width: 28, height: 28 }}>
@@ -337,7 +338,7 @@ export function TestsView({ visible }: { visible: boolean }) {
                 shownClasses.map((c) => {
                   const o = outcomeOf(c.name);
                   return (
-                    <label key={c.name} className="od-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, cursor: 'default' }}>
+                    <label key={c.name} className="od-row" style={{ ...listRow(t), display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', cursor: 'default' }}>
                       <input
                         type="checkbox"
                         checked={picked.has(c.name)}
@@ -367,7 +368,7 @@ export function TestsView({ visible }: { visible: boolean }) {
           </div>
 
           {/* The run */}
-          <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+          <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 0 }}>
             <RunPanel org={active} run={currentRun} past={past && past.org === org ? past.runs : null} prefs={prefs} savePrefs={savePrefs} onAbort={abort} onRunAgain={start} onOpenPast={openPast} onClear={() => setRun(null)} />
           </div>
         </div>
@@ -411,9 +412,9 @@ function RunPanel({ org, run, past, prefs, savePrefs, onAbort, onRunAgain, onOpe
   const { t } = useUi();
   if (!run) {
     return (
-      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: 18 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '26px 16px 8px', textAlign: 'left', color: t.text2 }}>
-          <strong style={{ fontSize: 14, color: t.text }}>Pick test classes and press Run, or run all tests</strong>
+      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: '16px 18px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, textAlign: 'left', color: t.text2 }}>
+          <strong style={{ fontSize: 13, fontWeight: 600, color: t.text }}>Pick test classes and press Run, or run all tests</strong>
           <span style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.5 }}>Tests run in {org.name} and don’t change its data. You’ll see each class as it finishes, then failures with their stack traces, the slowest tests and the code coverage of the run.</span>
         </div>
         <PastRuns runs={past} onOpen={onOpenPast} />
@@ -590,43 +591,44 @@ function Results({ org, run, result, prefs, savePrefs, onRunAgain, onClear }: { 
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 14, borderBottom: `1px solid ${t.divider}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <BackToRuns onClick={onClear} />
-        <div role="status" style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', padding: '9px 12px', borderRadius: t.bannerRadius, background: bg, color: fg, fontSize: 13 }}>
-          {!ok ? <CircleX size={16} strokeWidth={2.2} aria-hidden /> : aborted ? <CircleSlash size={16} strokeWidth={2.2} aria-hidden /> : <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}
-          <span title={s.start ? stamp(s.start) : undefined} style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            <strong>{aborted ? 'Run stopped' : ok ? (result.tests.length ? `All ${n} tests passed` : 'No tests ran') : `${failures.length.toLocaleString()} of ${n} tests failed`}</strong>
-            {aborted ? ` · ${result.tests.length ? (ok ? `${n} ${result.tests.length === 1 ? 'test' : 'tests'} ran, all passed` : `${failures.length.toLocaleString()} of ${n} failed`) : 'no tests ran'}` : ''}
-            <span style={{ opacity: 0.85 }}>
-              {' '}
-              · {s.start ? stamp(s.start) : ''}
-              {total !== null ? ` · ${formatSeconds(total)}` : ''}
+          <BackToRuns onClick={onClear} />
+          <div role="status" style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px', padding: '9px 12px', borderRadius: t.bannerRadius, background: bg, color: fg, fontSize: 13 }}>
+            {!ok ? <CircleX size={16} strokeWidth={2.2} aria-hidden /> : aborted ? <CircleSlash size={16} strokeWidth={2.2} aria-hidden /> : <CircleCheck size={16} strokeWidth={2.2} aria-hidden />}
+            <span title={s.start ? stamp(s.start) : undefined} style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <strong>{aborted ? 'Run stopped' : ok ? (result.tests.length ? `All ${n} tests passed` : 'No tests ran') : `${failures.length.toLocaleString()} of ${n} tests failed`}</strong>
+              {aborted ? ` · ${result.tests.length ? (ok ? `${n} ${result.tests.length === 1 ? 'test' : 'tests'} ran, all passed` : `${failures.length.toLocaleString()} of ${n} failed`) : 'no tests ran'}` : ''}
+              <span style={{ opacity: 0.85 }}>
+                {' '}
+                · {s.start ? stamp(s.start) : ''}
+                {total !== null ? ` · ${formatSeconds(total)}` : ''}
+              </span>
             </span>
-          </span>
-          <span style={{ display: 'flex', gap: 6 }}>
-            {!ok && (
-              <SecondaryButton onClick={() => onRunAgain(failedClasses)} style={{ height: 28, fontSize: 12.5 }}>
-                <RotateCcw size={13} strokeWidth={2} aria-hidden />
-                Run failed classes again
-              </SecondaryButton>
-            )}
-            {(run.classes === null || run.classes.length > 0) && (
-              <SecondaryButton onClick={() => onRunAgain(run.classes)} title={run.classes === null ? 'Run every test again' : `Run ${run.classes.length === 1 ? 'this class' : `these ${run.classes.length} classes`} again`} style={{ height: 28, fontSize: 12.5 }}>
-                <RotateCcw size={13} strokeWidth={2} aria-hidden />
-                Run again
-              </SecondaryButton>
-            )}
-          </span>
+            <span style={{ display: 'flex', gap: 6 }}>
+              {!ok && (
+                <SecondaryButton onClick={() => onRunAgain(failedClasses)} style={{ height: 28, fontSize: 12.5 }}>
+                  <RotateCcw size={13} strokeWidth={2} aria-hidden />
+                  Run failed classes again
+                </SecondaryButton>
+              )}
+              {(run.classes === null || run.classes.length > 0) && (
+                <SecondaryButton onClick={() => onRunAgain(run.classes)} title={run.classes === null ? 'Run every test again' : `Run ${run.classes.length === 1 ? 'this class' : `these ${run.classes.length} classes`} again`} style={{ height: 28, fontSize: 12.5 }}>
+                  <RotateCcw size={13} strokeWidth={2} aria-hidden />
+                  Run again
+                </SecondaryButton>
+              )}
+            </span>
+          </div>
         </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
+        <StatRow inner min={130}>
           <StatCard label="Tests" value={s.testsRan.toLocaleString()} sub={`${groups.length} ${groups.length === 1 ? 'class' : 'classes'}`} />
           <StatCard label="Pass rate" value={s.passRate || `${result.tests.length ? Math.round((result.tests.filter(passed).length / result.tests.length) * 100) : 0}%`} tone={ok ? 'green' : 'red'} sub={`${s.passing} passed · ${s.failing} failed`} />
           <StatCard label="Run coverage" value={pctText(s.runCoverage)} tone={s.runCoverage !== null ? coverageTone(s.runCoverage) : undefined} sub={`${result.coverage.length} ${result.coverage.length === 1 ? 'class' : 'classes'} touched`} />
           <StatCard label="Org-wide" value={pctText(s.orgWide)} tone={s.orgWide !== null ? coverageTone(s.orgWide) : undefined} sub={s.orgWide !== null && s.orgWide < DEPLOY_MIN ? `Below the ${DEPLOY_MIN}% deploys need` : `Deploys need ${DEPLOY_MIN}%`} />
-        </div>
+        </StatRow>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderBottom: `1px solid ${t.divider}` }}>
         <Tabs
+          line
           label="Show"
           value={tab}
           onChange={(v) => savePrefs({ tab: v })}
@@ -747,7 +749,7 @@ function Slowest({ tests }: { tests: TestRow[] }) {
 
 /** Coverage rows with a bar, and the source of the one picked. */
 function CoverageRows({ rows, picked, onPick }: { rows: CoverageRow[]; picked: string | null; onPick: (id: string) => void }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const box = useRef<HTMLDivElement | null>(null);
   // Arrow keys move through the list, like the other lists in the app.
   const onKey = (e: KeyboardEvent) => {
@@ -760,11 +762,11 @@ function CoverageRows({ rows, picked, onPick }: { rows: CoverageRow[]; picked: s
     box.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   return (
-    <div ref={box} role="listbox" aria-label="Classes and triggers" tabIndex={0} onKeyDown={onKey} style={{ outline: 'none' }}>
+    <div ref={box} role="listbox" aria-label="Classes and triggers" tabIndex={0} onKeyDown={onKey} style={{ padding: '6px 0', outline: 'none' }}>
       {rows.map((c) => {
         const on = c.id === picked;
         return (
-          <div key={c.id} data-id={c.id} role="option" aria-selected={on} className={on ? undefined : 'od-row'} onClick={() => onPick(c.id)} style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: on ? selBg : undefined, cursor: 'default' }}>
+          <div key={c.id} data-id={c.id} role="option" aria-selected={on} className={on ? undefined : 'od-row'} onClick={() => onPick(c.id)} style={{ ...listRow(t, on), display: 'flex', flexDirection: 'column', gap: 5, padding: '7px 10px', cursor: 'default' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
               {c.trigger && <Badge tone="slate">Trigger</Badge>}
@@ -927,8 +929,8 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
   const row = items.find((c) => c.id === picked) ?? null;
   const org75 = data?.orgWide ?? null;
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+    <div style={{ ...SHEETS, flexDirection: 'column' }}>
+      <StatRow>
         <StatCard label="Org-wide coverage" value={pctText(org75)} tone={org75 !== null ? coverageTone(org75) : undefined} sub={org75 === null ? (loading ? 'Loading…' : 'Run tests to measure it') : org75 >= DEPLOY_MIN ? `Deploys to production need ${DEPLOY_MIN}%` : `Below the ${DEPLOY_MIN}% deploys need`}>
           {org75 !== null && (
             <span style={{ marginTop: 3 }}>
@@ -939,11 +941,11 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
         <StatCard label="Below 75%" value={data ? stats.below.toLocaleString() : '–'} tone={stats.below ? 'amber' : undefined} sub={data ? `of ${stats.classes.toLocaleString()} classes and triggers` : ''} />
         <StatCard label="Uncovered triggers" value={data ? stats.uncoveredTriggers.toLocaleString() : '–'} tone={stats.uncoveredTriggers ? 'red' : undefined} sub={!data ? undefined : stats.uncoveredTriggers ? 'Block deploys to production' : 'Every trigger has some'} title="Salesforce needs some coverage on every trigger to deploy to production." />
         <StatCard label="Lines to 75%" value={data ? stats.toTarget.toLocaleString() : '–'} sub={data ? `${stats.covered.toLocaleString()} of ${stats.lines.toLocaleString()} lines covered` : ''} />
-      </div>
+      </StatRow>
       {error !== null && <RunError error={error} org={org} />}
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
-        <div style={{ flex: '0 1 360px', minWidth: 280, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
+        <div style={{ ...sheet(t), flex: '0 1 360px', minWidth: 280 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <SearchField value={search} onChange={setSearch} placeholder="Find a class or trigger" width="100%" />
               <IconButton label="Refresh coverage" {...refreshProps(mac, 'Refresh coverage')} onClick={onRefresh} disabled={loading} style={{ width: 28, height: 28 }}>
@@ -991,14 +993,11 @@ function CoverageView({ org, data, loading, error, onRefresh }: { org: Org; data
             )}
           </div>
         </div>
-        <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+        <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 0 }}>
           {row ? (
             <SourceView src={src} name={row.name} pct={row.pct} lines={null} org={org} />
           ) : (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
-              <strong style={{ fontSize: 14, color: t.text }}>Pick a class to see which lines tests miss</strong>
-              <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>Covered lines are green and missed ones red. Coverage comes from the tests that have run in this org, so run all tests for an up-to-date picture.</span>
-            </div>
+            <PickHint title="Pick a class to see which lines tests miss">Covered lines are green and missed ones red. Coverage comes from the tests that have run in this org, so run all tests for an up-to-date picture.</PickHint>
           )}
         </div>
       </div>

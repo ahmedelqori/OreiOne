@@ -73,12 +73,13 @@ import { refreshProps } from '../lib/refresh';
 import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useTick } from './Overlays';
-import { NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered } from './Page';
-import { Badge, Meter, SearchField, Select, StatCard, Tabs, ago } from './Panels';
+import { NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered, ScrollSheets } from './Page';
+import { Badge, Meter, SearchField, Select, StatCard, Tabs, ago, StatRow } from './Panels';
 import { HealthTab } from './OrgHealth';
 import { CompareTab } from './OrgCompare';
-import { Card, LinkButton, Loading, Muted, Toggle, solid, type Loaded } from './OrgInfoParts';
-import { IconButton, Spinner } from './ui';
+import { Card, LinkButton, Loading, Muted, Toggle, solid, type Loaded, Alone } from './OrgInfoParts';
+import { IconButton, Spinner, sheet } from './ui';
+import { GAP } from './Sidebar';
 
 type Tab = 'overview' | 'health' | 'limits' | 'licenses' | 'packages' | 'wallet' | 'compare';
 
@@ -256,8 +257,8 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
   const goTo = (tab: Tab) => savePrefs({ tab });
 
   return (
-    <PageShell visible={visible} title="Org Info" org={active} right={right}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 14, padding: '14px 18px 18px' }}>
+    <PageShell visible={visible} title="Org Info" org={active} right={right} bare>
+      <ScrollSheets>
         {prefs.tab === 'overview' && <OverviewTab org={active} overview={overview} limits={limits} licenses={licenses} goTo={goTo} />}
         {prefs.tab === 'health' && <HealthTab org={active} state={health} findings={findings} goTo={goTo} />}
         {prefs.tab === 'limits' && <LimitsTab org={active} state={limits} prefs={prefs} savePrefs={savePrefs} />}
@@ -276,7 +277,7 @@ export function OrgInfoView({ visible }: { visible: boolean }) {
             sideB={other ? { overview: overviewB, limits: limitsB, licenses: licensesB, packages: packagesB, coverage: coverageB } : null}
           />
         )}
-      </div>
+      </ScrollSheets>
     </PageShell>
   );
 }
@@ -336,6 +337,7 @@ function Rows({ children, gap = 12 }: { children: ReactNode; gap?: number }) {
 // ---------------------------------------------------------------------------
 
 function OverviewTab({ org, overview, limits, licenses, goTo }: { org: Org; overview: Loaded<Overview | null>; limits: Loaded<OrgLimit[]>; licenses: Loaded<Licenses>; goTo: (tab: Tab) => void }) {
+  const { t } = useUi();
   const ov = overview.data;
   const ls = limits.data;
   const lic = licenses.data;
@@ -352,7 +354,11 @@ function OverviewTab({ org, overview, limits, licenses, goTo }: { org: Org; over
 
   // Nothing could be read (an expired sign-in, say): the error is all there is to show.
   if (!ov && !ls && !lic && errors.length && !overview.loading && !limits.loading && !licenses.loading) {
-    return <RunError error={errors[0]} org={org} />;
+    return (
+      <Alone>
+        <RunError error={errors[0]} org={org} />
+      </Alone>
+    );
   }
 
   const storageCard = (label: string, l: OrgLimit | null, help: string) => (
@@ -375,7 +381,7 @@ function OverviewTab({ org, overview, limits, licenses, goTo }: { org: Org; over
     <>
       {errors.length > 0 && errors.slice(0, 1).map((e, i) => <RunError key={i} error={e} org={org} />)}
 
-      <div ref={kpiRef} style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10 }}>
+      <div ref={kpiRef} style={{ ...sheet(t), flex: '0 0 auto', display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         <StatCard
           label="Edition"
           value={ov ? editionShort(ov.org.edition) : none(overview)}
@@ -407,8 +413,8 @@ function OverviewTab({ org, overview, limits, licenses, goTo }: { org: Org; over
         {storageCard('File storage', file, 'Files, attachments and documents.')}
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
-        <div style={{ flex: '1.25 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', gap: GAP, alignItems: 'flex-start' }}>
+        <div style={{ flex: '1.25 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
           <Card title="Closest to the limit" aside={ls ? 'Most used first' : undefined} action={ls && <LinkButton onClick={() => goTo('limits')}>All limits</LinkButton>}>
             {!ls ? (
               limits.loading ? <Loading>Reading limits…</Loading> : <Muted>Limits aren’t available.</Muted>
@@ -418,7 +424,7 @@ function OverviewTab({ org, overview, limits, licenses, goTo }: { org: Org; over
           </Card>
           <LicenseSummary state={licenses} goTo={goTo} />
         </div>
-        <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
           <Card title="About this org">{ov ? <OrgDetailsList org={org} overview={ov} /> : overview.loading ? <Loading>Reading {org.name}…</Loading> : <Muted>The org’s details aren’t available.</Muted>}</Card>
           <Card title="Active users by profile" aside={users !== null ? `${users.toLocaleString()} users` : undefined} action={lic?.profiles && lic.profiles.length > 7 ? <LinkButton onClick={() => goTo('licenses')}>All profiles</LinkButton> : undefined}>
             {!lic ? licenses.loading ? <Loading>Counting users…</Loading> : <Muted>User counts aren’t available.</Muted> : lic.profiles ? <ProfileBars profiles={lic.profiles} max={7} /> : <Muted>Salesforce didn’t return user counts for this org.</Muted>}
@@ -732,40 +738,42 @@ function LimitsTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded<O
   const unavailable = all.filter((l) => !available(l)).length;
 
   if (!state.data) {
-    return state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading {org.name}’s limits…</Loading> : 'Limits aren’t available.'}</Placeholder>;
+    return <Alone>{state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading {org.name}’s limits…</Loading> : 'Limits aren’t available.'}</Placeholder>}</Alone>;
   }
 
   return (
     <>
       {state.error !== null && <RunError error={state.error} org={org} />}
-      <div role="group" aria-label="Areas" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: 8 }}>
+      <div role="group" aria-label="Areas" style={{ ...sheet(t), flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(168px, 1fr))' }}>
         {peaks.map((p) => (
           <AreaButton key={p.category} label={categoryLabel(p.category)} top={p.top} count={p.count} on={prefs.category === p.category} onClick={() => savePrefs({ category: prefs.category === p.category ? 'all' : p.category })} />
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <SearchField value={search} onChange={setSearch} placeholder="Find a limit" width={220} />
-        <Select
-          label="Area"
-          value={prefs.category}
-          onChange={(v) => savePrefs({ category: v })}
-          options={[{ value: 'all' as const, label: 'All areas' }, ...LIMIT_CATEGORIES.filter((c) => counts[c.key] > 0 || prefs.category === c.key).map((c) => ({ value: c.key, label: `${c.label} (${counts[c.key]})` }))]}
-        />
-        {unavailable > 0 && (
-          <Toggle on={prefs.showUnavailable} onClick={() => savePrefs({ showUnavailable: !prefs.showUnavailable })} title="Salesforce lists features this org doesn't have with a maximum of 0">
-            Show {unavailable.toLocaleString()} not in this org
-          </Toggle>
-        )}
-        <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12.5, color: t.text2 }}>
-          {shown.length.toLocaleString()} {shown.length === 1 ? 'limit' : 'limits'}
-        </span>
-      </div>
+      <div style={{ ...sheet(t), flex: '1 1 auto', minHeight: 280 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px' }}>
+          <SearchField value={search} onChange={setSearch} placeholder="Find a limit" width={220} />
+          <Select
+            label="Area"
+            value={prefs.category}
+            onChange={(v) => savePrefs({ category: v })}
+            options={[{ value: 'all' as const, label: 'All areas' }, ...LIMIT_CATEGORIES.filter((c) => counts[c.key] > 0 || prefs.category === c.key).map((c) => ({ value: c.key, label: `${c.label} (${counts[c.key]})` }))]}
+          />
+          {unavailable > 0 && (
+            <Toggle on={prefs.showUnavailable} onClick={() => savePrefs({ showUnavailable: !prefs.showUnavailable })} title="Salesforce lists features this org doesn't have with a maximum of 0">
+              Show {unavailable.toLocaleString()} not in this org
+            </Toggle>
+          )}
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 12.5, color: t.text2 }}>
+            {shown.length.toLocaleString()} {shown.length === 1 ? 'limit' : 'limits'}
+          </span>
+        </div>
 
-      <div style={{ flex: '1 1 auto', minHeight: 280, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
-        <LimitTable limits={shown} sort={prefs.sort} onSort={(sort) => savePrefs({ sort })} />
-        {!shown.length && <Placeholder>{all.length ? 'No limits match.' : 'Salesforce didn’t list any limits for this org.'}</Placeholder>}
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderTop: `1px solid ${t.divider}` }}>
+          <LimitTable limits={shown} sort={prefs.sort} onSort={(sort) => savePrefs({ sort })} />
+          {!shown.length && <Placeholder>{all.length ? 'No limits match.' : 'Salesforce didn’t list any limits for this org.'}</Placeholder>}
+        </div>
       </div>
     </>
   );
@@ -773,7 +781,7 @@ function LimitsTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded<O
 
 /** An area with the share of its most-used limit; picks the area for the table. */
 function AreaButton({ label, top, count, on, onClick }: { label: string; top: OrgLimit; count: number; on: boolean; onClick: () => void }) {
-  const { t, selBg, inspRing } = useUi();
+  const { t } = useUi();
   return (
     <button
       type="button"
@@ -781,7 +789,7 @@ function AreaButton({ label, top, count, on, onClick }: { label: string; top: Or
       className={on ? undefined : 'od-act'}
       onClick={onClick}
       title={`${count} ${count === 1 ? 'limit' : 'limits'}. Most used: ${top.label}, ${pctText(top.share)}`}
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, minWidth: 0, padding: '8px 10px 9px', border: on ? 0 : `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: on ? selBg : 'transparent', boxShadow: on ? inspRing : 'none', color: t.text, textAlign: 'left', fontFamily: 'inherit' }}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, minWidth: 0, margin: '-1px 0 0 -1px', padding: '10px 16px 11px', border: 0, borderTop: `1px solid ${t.divider}`, borderLeft: `1px solid ${t.divider}`, borderRadius: 0, background: on ? t.codeBg : 'transparent', color: t.text, textAlign: 'left' }}
     >
       <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 8, height: 18 }}>
@@ -800,7 +808,7 @@ const LIMIT_COLUMNS: { key: LimitSortKey | null; label: string; align: 'left' | 
   { key: 'used', label: 'Used', align: 'right' },
   { key: 'max', label: 'Maximum', align: 'right' },
   { key: 'remaining', label: 'Left', align: 'right' },
-  { key: 'share', label: 'Usage', align: 'left', width: 190 },
+  { key: 'share', label: 'Usage', align: 'left', width: 170 },
 ];
 
 function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitSort; onSort: (s: LimitSort) => void }) {
@@ -845,7 +853,7 @@ function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitS
           const over = l.remaining < 0;
           return (
             <tr key={l.name} className="od-row" style={{ opacity: off ? 0.6 : 1 }}>
-              <td style={{ ...td, maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <td style={{ ...td, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                   <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.label}</span>
                   <span style={{ fontFamily: t.mono, fontSize: 11, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>{l.name}</span>
@@ -879,10 +887,11 @@ function LimitTable({ limits, sort, onSort }: { limits: OrgLimit[]; sort: LimitS
 // ---------------------------------------------------------------------------
 
 function LicensesTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded<Licenses>; prefs: Prefs; savePrefs: (p: Partial<Prefs>) => void }) {
+  const { t } = useUi();
   const [search, setSearch] = useState('');
   const lic = state.data;
   if (!lic) {
-    return state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading {org.name}’s licenses…</Loading> : 'Licenses aren’t available.'}</Placeholder>;
+    return <Alone>{state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading {org.name}’s licenses…</Loading> : 'Licenses aren’t available.'}</Placeholder>}</Alone>;
   }
   const user = lic.user ? sortLicenses(filterLicenses(lic.user, search, prefs.allLicenses), prefs.licenseSort) : null;
   const sets = lic.permissionSet ? sortLicenses(filterLicenses(lic.permissionSet, search, prefs.allLicenses), prefs.licenseSort) : null;
@@ -893,7 +902,7 @@ function LicensesTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded
   return (
     <>
       {state.error !== null && <RunError error={state.error} org={org} />}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px' }}>
         <SearchField value={search} onChange={setSearch} placeholder="Find a license" width={220} />
         <Select
           label="Sort"
@@ -912,10 +921,14 @@ function LicensesTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded
         )}
       </div>
 
-      <Insights flagged={flagged} dormant={lic.dormant} />
+      {(flagged.length > 0 || !!lic.dormant) && (
+        <Card title="Worth a look">
+          <Insights flagged={flagged} dormant={lic.dormant} />
+        </Card>
+      )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
-        <div style={{ flex: '1.4 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', gap: GAP, alignItems: 'flex-start' }}>
+        <div style={{ flex: '1.4 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
           <Card title="User licenses" aside={user ? `${user.length.toLocaleString()} ${user.length === 1 ? 'type' : 'types'} · each user has one` : undefined}>
             {user === null ? <Muted>You can’t see this org’s user licenses. Viewing them needs the View Setup and Configuration permission.</Muted> : <LicenseList list={user} empty={search ? 'No user licenses match.' : 'No user licenses in use.'} />}
           </Card>
@@ -923,7 +936,7 @@ function LicensesTab({ org, state, prefs, savePrefs }: { org: Org; state: Loaded
             {sets === null ? <Muted>You can’t see this org’s permission set licenses.</Muted> : <LicenseList list={sets} empty={search ? 'No permission set licenses match.' : 'No permission set licenses in use.'} />}
           </Card>
         </div>
-        <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
           <Card title="Active users by profile" aside={users !== null ? `${users.toLocaleString()} users · ${lic.profiles?.length ?? 0} profiles` : undefined}>
             {lic.profiles ? <ProfileBars profiles={lic.profiles} /> : <Muted>Salesforce didn’t return user counts for this org.</Muted>}
           </Card>
@@ -985,11 +998,11 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
   const list = useMemo(() => state.data ?? [], [state.data]);
   const shown = useMemo(() => filterPackages(list, search), [list, search]);
   if (!state.data) {
-    return state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading the packages installed in {org.name}…</Loading> : 'Installed packages aren’t available.'}</Placeholder>;
+    return <Alone>{state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading the packages installed in {org.name}…</Loading> : 'Installed packages aren’t available.'}</Placeholder>}</Alone>;
   }
   if (!list.length) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
+      <div style={{ ...sheet(t), flex: '1 1 auto', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>No packages are installed in this org</strong>
         <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>Managed and unlocked packages show here once they’re installed, with their namespace and version.</span>
       </div>
@@ -1000,50 +1013,52 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
   return (
     <>
       {state.error !== null && <RunError error={state.error} org={org} />}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <SearchField value={search} onChange={setSearch} placeholder="Find a package or namespace" width={260} />
-        <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12.5, color: t.text2 }}>
-          {shown.length === list.length ? `${list.length.toLocaleString()} ${list.length === 1 ? 'package' : 'packages'}` : `${shown.length.toLocaleString()} of ${list.length.toLocaleString()}`}
-        </span>
-      </div>
-      <div style={{ flex: '1 1 auto', minHeight: 200, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
-        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 720, fontSize: 12.5 }}>
-            <thead>
-              <tr>
-                <th scope="col" style={th}>Package</th>
-                <th scope="col" style={th}>Namespace</th>
-                <th scope="col" style={{ ...th, textAlign: 'right' }}>Version</th>
-                <th scope="col" style={th}>Version name</th>
-                <th scope="col" style={th}>Version ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((p) => (
-                <tr key={p.id || p.versionId} className="od-row">
-                  <td style={{ ...td, fontWeight: 600, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.name}>
-                    {p.name}
-                  </td>
-                  <td style={{ ...td, fontFamily: p.namespace ? t.mono : undefined, color: p.namespace ? t.text : t.text2 }}>{p.namespace ?? 'None'}</td>
-                  <td style={{ ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.version || '–'}</td>
-                  <td style={{ ...td, color: t.text2, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.versionName}>
-                    {p.versionName || '–'}
-                  </td>
-                  <td style={{ ...td, padding: '4px 8px 4px 12px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <span style={{ fontFamily: t.mono, fontSize: 12, userSelect: 'text', WebkitUserSelect: 'text' }}>{p.versionId}</span>
-                      {p.versionId && (
-                        <IconButton label={`Copy the version ID of ${p.name}`} onClick={() => doCopy(p.versionId, 'the version ID')} style={{ width: 24, height: 24 }}>
-                          <Copy size={13} strokeWidth={2} />
-                        </IconButton>
-                      )}
-                    </span>
-                  </td>
+      <div style={{ ...sheet(t), flex: '1 1 auto', minHeight: 200 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px' }}>
+          <SearchField value={search} onChange={setSearch} placeholder="Find a package or namespace" width={260} />
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 12.5, color: t.text2 }}>
+            {shown.length === list.length ? `${list.length.toLocaleString()} ${list.length === 1 ? 'package' : 'packages'}` : `${shown.length.toLocaleString()} of ${list.length.toLocaleString()}`}
+          </span>
+        </div>
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderTop: `1px solid ${t.divider}` }}>
+          <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 720, fontSize: 12.5 }}>
+              <thead>
+                <tr>
+                  <th scope="col" style={th}>Package</th>
+                  <th scope="col" style={th}>Namespace</th>
+                  <th scope="col" style={{ ...th, textAlign: 'right' }}>Version</th>
+                  <th scope="col" style={th}>Version name</th>
+                  <th scope="col" style={th}>Version ID</th>
                 </tr>
-              ))}
-            </tbody>
-        </table>
-        {!shown.length && <Placeholder>No packages match.</Placeholder>}
+              </thead>
+              <tbody>
+                {shown.map((p) => (
+                  <tr key={p.id || p.versionId} className="od-row">
+                    <td style={{ ...td, fontWeight: 600, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.name}>
+                      {p.name}
+                    </td>
+                    <td style={{ ...td, fontFamily: p.namespace ? t.mono : undefined, color: p.namespace ? t.text : t.text2 }}>{p.namespace ?? 'None'}</td>
+                    <td style={{ ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.version || '–'}</td>
+                    <td style={{ ...td, color: t.text2, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.versionName}>
+                      {p.versionName || '–'}
+                    </td>
+                    <td style={{ ...td, padding: '4px 8px 4px 12px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ fontFamily: t.mono, fontSize: 12, userSelect: 'text', WebkitUserSelect: 'text' }}>{p.versionId}</span>
+                        {p.versionId && (
+                          <IconButton label={`Copy the version ID of ${p.name}`} onClick={() => doCopy(p.versionId, 'the version ID')} style={{ width: 24, height: 24 }}>
+                            <Copy size={13} strokeWidth={2} />
+                          </IconButton>
+                        )}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+          </table>
+          {!shown.length && <Placeholder>No packages match.</Placeholder>}
+        </div>
       </div>
     </>
   );
@@ -1056,12 +1071,12 @@ function PackagesTab({ org, state }: { org: Org; state: Loaded<InstalledPackage[
 function WalletTab({ org, state }: { org: Org; state: Loaded<Wallet> }) {
   const { t } = useUi();
   if (!state.data) {
-    return state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading Digital Wallet consumption in {org.name}…</Loading> : 'Digital Wallet isn’t available.'}</Placeholder>;
+    return <Alone>{state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Reading Digital Wallet consumption in {org.name}…</Loading> : 'Digital Wallet isn’t available.'}</Placeholder>}</Alone>;
   }
   const w = state.data;
   if (!w.available || !w.cards.length) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
+      <div style={{ ...sheet(t), flex: '1 1 auto', alignItems: 'flex-start', gap: 10, padding: '16px 18px', textAlign: 'left', color: t.text2 }}>
         <strong style={{ fontSize: 14, color: t.text }}>{w.available ? 'No consumption cards yet' : 'Digital Wallet isn’t available in this org'}</strong>
         <span style={{ maxWidth: 460, fontSize: 12.5, lineHeight: 1.5 }}>
           Digital Wallet tracks usage-based products such as Data 360 and Agentforce credits. Salesforce offers it in Enterprise and Unlimited Edition orgs with Data 360 turned on, to admins and users with the View Consumption permission.
@@ -1075,17 +1090,19 @@ function WalletTab({ org, state }: { org: Org; state: Loaded<Wallet> }) {
   return (
     <>
       {state.error !== null && <RunError error={state.error} org={org} />}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
+      <StatRow min={170}>
         <StatCard label="Consumption cards" value={w.cards.length.toLocaleString()} sub={`${w.cards.filter((c) => c.env === 'Production').length} production · ${w.cards.filter((c) => c.env !== 'Production').length} sandbox`} />
         <StatCard label="75% used or more" value={tight.toLocaleString()} tone={tight ? 'amber' : undefined} sub={tight ? 'Close to running out' : 'Every card has room'} />
         <StatCard label="Alerts triggered" value={alerts.toLocaleString()} tone={alerts ? 'amber' : undefined} sub={alerts ? 'Thresholds already passed' : 'None so far'} />
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
+      </StatRow>
+      <div style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: GAP }}>
         {w.cards.map((c) => (
           <WalletCardView key={c.key} card={c} />
         ))}
       </div>
-      <Muted>Usage is what Salesforce has counted so far, so it can differ a little from your statement. Set alerts and see usage by day in Setup, under Digital Wallet.</Muted>
+      <div style={{ flex: '0 0 auto', padding: '4px 18px' }}>
+        <Muted>Usage is what Salesforce has counted so far, so it can differ a little from your statement. Set alerts and see usage by day in Setup, under Digital Wallet.</Muted>
+      </div>
     </>
   );
 }
@@ -1095,7 +1112,7 @@ function WalletCardView({ card: c }: { card: WalletCard }) {
   const share = c.share;
   const fg = share !== null && usageLevel(share) !== 'ok' ? tone(usageTone(share))[1] : t.text;
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: '14px 16px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+    <section style={{ ...sheet(t), gap: 10, padding: '14px 18px 18px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
         <h2 title={c.developerName} style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {c.name}

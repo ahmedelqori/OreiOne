@@ -9,9 +9,9 @@ import type { Org } from '../lib/types';
 import type { ToneKey } from '../lib/orgs';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Card, LinkButton, Loading, Muted, Toggle, solid, type Loaded } from './OrgInfoParts';
+import { Card, LinkButton, Loading, Muted, Toggle, solid, type Loaded, Alone } from './OrgInfoParts';
 import { Placeholder, RunError } from './Page';
-import { Badge, Meter, StatCard } from './Panels';
+import { Badge, Meter, StatCard, StatRow } from './Panels';
 
 const LEVEL: Record<FindingLevel, { Icon: typeof Info; tone: ToneKey; label: string }> = {
   high: { Icon: TriangleAlert, tone: 'red', label: 'High' },
@@ -32,7 +32,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
   const settingsRef = useRef<HTMLDivElement>(null);
   const h = state.data;
   if (!h) {
-    return state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Running the Health Check on {org.name}…</Loading> : 'The Health Check isn’t available.'}</Placeholder>;
+    return <Alone>{state.error !== null ? <RunError error={state.error} org={org} /> : <Placeholder>{state.loading ? <Loading>Running the Health Check on {org.name}…</Loading> : 'The Health Check isn’t available.'}</Placeholder>}</Alone>;
   }
 
   const std = h.standard;
@@ -52,7 +52,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
   return (
     <>
       {state.error !== null && <RunError error={state.error} org={org} />}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
+      <StatRow min={170}>
         <StatCard
           label="Health Check score"
           value={std?.score != null ? `${std.score}%` : '–'}
@@ -75,7 +75,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
           sub={(['high', 'medium', 'low'] as const).map((l) => [l, open.filter((f) => f.level === l).length] as const).filter(([, n]) => n).map(([l, n]) => `${n.toLocaleString()} ${l}`).join(' · ') || 'Nothing needs a look'}
           title="Everything below that needs a look, from Salesforce’s settings and mdivo-sf’s own checks"
         />
-      </div>
+      </StatRow>
 
       <Card title="What to look at" aside={open.length ? 'Worst first' : undefined}>
         {open.length ? (
@@ -104,7 +104,7 @@ export function HealthTab({ org, state, findings, goTo }: { org: Org; state: Loa
         {missing.length > 0 && <NotChecked missing={missing} />}
       </Card>
 
-      <div ref={settingsRef} style={{ scrollMarginTop: 8 }}>
+      <div ref={settingsRef} style={{ flex: '0 0 auto' }}>
         <Card
           title="Salesforce’s Health Check"
           aside={std ? (std.customBaseline ? 'Measured against your custom baseline' : 'Measured against Salesforce’s baseline') : undefined}
@@ -248,7 +248,7 @@ function SettingsTable({ settings, all, onAll }: { settings: HealthSetting[]; al
           </Toggle>
         </div>
       )}
-      <div style={{ overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+      <div style={{ overflow: 'auto', margin: '0 -18px', borderTop: `1px solid ${t.divider}` }}>
         <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', minWidth: 640, fontSize: 12.5 }}>
           <thead>
             <tr>

@@ -775,7 +775,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const o = find(username);
         if (!o) return;
         patchSettings({ activeUsername: username });
-        set({ pop: null });
+        // With nothing picked, the details show the active org: a half-typed alias belongs to the last one.
+        set((p) => ({ pop: null, ...(p.inspect ? {} : { aliasDraft: null }) }));
         toast(`${o.name} is now the active connection`);
       },
 
@@ -1008,7 +1009,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       async saveAlias() {
         const st = ref.current;
-        const o = st.inspect ? find(st.inspect) : null;
+        // With nothing picked, the details are the active connection's.
+        const shown = st.inspect ?? st.settings.activeUsername;
+        const o = shown ? find(shown) : null;
         const v = slug(st.aliasDraft);
         if (!o || !v || v === o.alias) return;
         try {

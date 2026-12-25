@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Header, Filters, ExpiredBanner, OrgTable } from './components/Connections';
+import { Header, Filters, Notice, OrgTable } from './components/Connections';
 import { AboutDialog, AddDialog, DeleteScratchDialog, RemoveDialog, ScratchDialog } from './components/Dialogs';
 import { ExportDialog, ImportDialog } from './components/Transfer';
 import { FirstRun } from './components/FirstRun';
@@ -27,7 +27,7 @@ import { TableauView } from './components/Tableau';
 import { QueryView } from './components/Query';
 import { DataIOView } from './components/DataIO';
 import { SchemaView } from './components/Schema';
-import { PoolsDialog, ReminderBanner } from './components/Pools';
+import { PoolsDialog } from './components/Pools';
 import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopover } from './components/Overlays';
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
@@ -228,7 +228,8 @@ function Shell() {
   const preview = !native;
   const fakeTitleBar = preview && !mac;
   const onConnections = s.view === 'connections';
-  const inspected = onConnections && s.inspect ? s.orgs.find((o) => o.username === s.inspect) ?? null : null;
+  // With room for it, the details are always there: of the row that's picked, or of the active connection.
+  const inspected = onConnections ? (s.orgs.find((o) => o.username === (s.inspect ?? (wide ? s.settings.activeUsername : null))) ?? null) : null;
   const hasSelection = onConnections && Object.values(s.selected).some(Boolean);
 
   // In the app the window is the viewport. In a browser preview mdivo-sf draws a window on a
@@ -283,57 +284,56 @@ function Shell() {
       ) : (
         <>
           <div style={{ flex: '1 1 auto', display: 'flex', gap: GAP, minHeight: 0, position: 'relative', paddingLeft: collapsed ? GAP : 0 }}>
-          <Sidebar onSearch={openPalette} />
-          <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            {/* The Connections toolbar spans the details panel too, so its buttons stay put when the panel opens. */}
-            {onConnections && <Header />}
-            <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
-              <main style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-                {onConnections && (
-                  <Pane>
-                    <Filters />
-                    <ExpiredBanner />
-                    <ReminderBanner />
-                    {/* Room at the bottom only while the floating selection bar is showing. */}
-                    <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: `0 10px ${hasSelection ? 72 : 12}px` }}>
-                      <OrgTable />
-                    </div>
-                  </Pane>
-                )}
-                {opened.current.has('query') && <QueryView visible={view === 'query'} />}
-                {opened.current.has('data') && <DataIOView visible={view === 'data'} />}
-                {opened.current.has('graphql') && <GraphqlView visible={view === 'graphql'} />}
-                {opened.current.has('schema') && <SchemaView visible={view === 'schema'} />}
-                {opened.current.has('apex') && <ApexView visible={view === 'apex'} />}
-                {opened.current.has('logs') && <LogsView visible={view === 'logs'} />}
-                {opened.current.has('tests') && <TestsView visible={view === 'tests'} />}
-                {opened.current.has('jobs') && <JobsView visible={view === 'jobs'} />}
-                {opened.current.has('deploy') && <DeployView visible={view === 'deploy'} />}
-                {opened.current.has('analyzer') && <AnalyzerView visible={view === 'analyzer'} />}
-                {opened.current.has('packages') && <PackagesView visible={view === 'packages'} />}
-                {opened.current.has('sandboxes') && <SandboxesView visible={view === 'sandboxes'} />}
-                {opened.current.has('users') && <UsersView visible={view === 'users'} />}
-                {opened.current.has('backup') && <BackupView visible={view === 'backup'} />}
-                {opened.current.has('release') && <ReleaseView visible={view === 'release'} />}
-                {opened.current.has('pipeline') && <PipelineView visible={view === 'pipeline'} />}
-                {opened.current.has('tasks') && <TasksView visible={view === 'tasks'} />}
-                {opened.current.has('drawings') && <DrawingsView visible={view === 'drawings'} />}
-                {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
-                {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
-                {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
-                {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
-                {covered && (
-                  <PageShell visible title={PAGES.find((p) => p.view === s.view)?.label ?? ''} org={active}>
-                    {prodLock && active && <LockedPage org={active} />}
-                  </PageShell>
-                )}
-                <LastCommand />
-                {onConnections && <BulkBar />}
-                <Toast />
-              </main>
-              {inspected && <Inspector o={inspected} overlay={!wide} />}
+            <Sidebar onSearch={openPalette} />
+            <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              {/* The Connections toolbar spans the details panel too, so its buttons stay put when the panel opens. */}
+              {onConnections && <Header />}
+              <div style={{ flex: '1 1 auto', display: 'flex', minHeight: 0, position: 'relative' }}>
+                <main style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+                  {onConnections && (
+                    <Pane>
+                      <Filters />
+                      {/* Room at the bottom only while the floating selection bar is showing. */}
+                      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: `0 10px ${hasSelection ? 72 : 12}px` }}>
+                        <OrgTable />
+                      </div>
+                      {!hasSelection && <Notice />}
+                    </Pane>
+                  )}
+                  {opened.current.has('query') && <QueryView visible={view === 'query'} />}
+                  {opened.current.has('data') && <DataIOView visible={view === 'data'} />}
+                  {opened.current.has('graphql') && <GraphqlView visible={view === 'graphql'} />}
+                  {opened.current.has('schema') && <SchemaView visible={view === 'schema'} />}
+                  {opened.current.has('apex') && <ApexView visible={view === 'apex'} />}
+                  {opened.current.has('logs') && <LogsView visible={view === 'logs'} />}
+                  {opened.current.has('tests') && <TestsView visible={view === 'tests'} />}
+                  {opened.current.has('jobs') && <JobsView visible={view === 'jobs'} />}
+                  {opened.current.has('deploy') && <DeployView visible={view === 'deploy'} />}
+                  {opened.current.has('analyzer') && <AnalyzerView visible={view === 'analyzer'} />}
+                  {opened.current.has('packages') && <PackagesView visible={view === 'packages'} />}
+                  {opened.current.has('sandboxes') && <SandboxesView visible={view === 'sandboxes'} />}
+                  {opened.current.has('users') && <UsersView visible={view === 'users'} />}
+                  {opened.current.has('backup') && <BackupView visible={view === 'backup'} />}
+                  {opened.current.has('release') && <ReleaseView visible={view === 'release'} />}
+                  {opened.current.has('pipeline') && <PipelineView visible={view === 'pipeline'} />}
+                  {opened.current.has('tasks') && <TasksView visible={view === 'tasks'} />}
+                  {opened.current.has('drawings') && <DrawingsView visible={view === 'drawings'} />}
+                  {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
+                  {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
+                  {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
+                  {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
+                  {covered && (
+                    <PageShell visible title={PAGES.find((p) => p.view === s.view)?.label ?? ''} org={active}>
+                      {prodLock && active && <LockedPage org={active} />}
+                    </PageShell>
+                  )}
+                  <LastCommand />
+                  {onConnections && <BulkBar />}
+                  <Toast />
+                </main>
+                {inspected && <Inspector key={inspected.username} o={inspected} overlay={!wide} />}
+              </div>
             </div>
-          </div>
           </div>
         </>
       )}

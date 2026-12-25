@@ -49,9 +49,9 @@ import { useWidth } from './AnalyzerResults';
 import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, PickHint, SHEETS } from './Page';
 import { Badge, SearchField, Tabs, ago } from './Panels';
-import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
+import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet, listRow } from './ui';
 
 /** How often running builds are checked, and how long a failed check waits at most. */
 const POLL_MS = 10_000;
@@ -418,6 +418,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   );
 
   let body: ReactNode;
+  let split: ReactNode;
   if (!hub) {
     body = (
       <Empty title={s.orgs.length ? 'Connect a Dev Hub to see its packages' : 'Add a Dev Hub to see its packages'}>
@@ -450,11 +451,11 @@ export function PackagesView({ visible }: { visible: boolean }) {
     );
   } else {
     const listPane = (
-      <div style={{ flex: wide ? '0 0 320px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ ...sheet(t), flex: wide ? '0 0 300px' : '1 1 auto' }}>
+        <div style={{ padding: 10, borderBottom: `1px solid ${t.divider}` }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search packages" width="100%" />
         </div>
-        <div role="listbox" aria-label="Packages" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
+        <div role="listbox" aria-label="Packages" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0' }}>
           {error !== null ? (
             <div style={{ padding: 10 }}>
               <RunError error={error} org={hub} />
@@ -513,10 +514,10 @@ export function PackagesView({ visible }: { visible: boolean }) {
         onDismissBuild={(id) => setBuilds((p) => p.filter((b) => b.id !== id))}
       />
     ) : (
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontSize: 13, color: t.text2, borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>{packages?.list.length ? 'Pick a package to see its versions.' : ''}</div>
+      <div style={{ ...sheet(t), flex: 1 }}>{packages?.list.length ? <PickHint title="Pick a package">You’ll see its versions, their install links and what’s building.</PickHint> : null}</div>
     );
-    body = (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
+    split = (
+      <div style={SHEETS}>
         {(wide || !detailOnly || !pkg) && listPane}
         {(wide || (detailOnly && pkg)) && <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{detail}</div>}
       </div>
@@ -526,7 +527,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
   return (
     <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {header}
-      <Pane>{body}</Pane>
+      {split ?? <Pane>{body}</Pane>}
       {dialog?.kind === 'build' && hub && (
         <BuildDialog
           hub={hub}
@@ -572,7 +573,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
 function Empty({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useUi();
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '18px 20px', textAlign: 'left' }}>
       <strong style={{ fontSize: 16 }}>{title}</strong>
       <div style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>{children}</div>
     </div>
@@ -589,9 +590,9 @@ function TypeBadge({ type }: { type: PackageInfo['type'] }) {
 }
 
 function PackageRow({ p, current, building, onClick }: { p: PackageInfo; current: boolean; building: boolean; onClick: () => void }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   return (
-    <button type="button" role="option" aria-selected={current} onClick={onClick} className="od-row" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
+    <button type="button" role="option" aria-selected={current} onClick={onClick} className="od-row" style={{ ...listRow(t, current), display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', border: 0, color: t.text, textAlign: 'left' }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</strong>
@@ -698,8 +699,8 @@ function PackageDetail({
       </table>
     );
   return (
-    <div ref={boxRef} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', borderBottom: `1px solid ${t.divider}` }}>
+    <div ref={boxRef} style={{ ...sheet(t), flex: '1 1 auto' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 18px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
           {onBack && (
             <IconButton label="Back to packages" onClick={onBack} style={{ flex: '0 0 auto', width: 28, height: 28, marginLeft: -6 }}>
@@ -744,9 +745,10 @@ function PackageDetail({
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '0 18px', borderBottom: `1px solid ${t.divider}` }}>
         <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Versions</h3>
         <Tabs
+          line
           label="Show versions"
           value={show}
           onChange={onShow}

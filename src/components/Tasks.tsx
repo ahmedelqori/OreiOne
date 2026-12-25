@@ -10,13 +10,14 @@ import { errorText } from '../lib/types';
 import { useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Note } from './DataIO';
-import { MenuButton, PageShell, useRemembered } from './Page';
+import { MenuButton, PageShell, useRemembered, SHEETS } from './Page';
 import { SearchField, Select, Tabs } from './Panels';
 import { TaskDialog } from './TaskDialog';
 import { Card, TasksContext, useDrag, useGit, useTasks, type TasksUi } from './TaskParts';
 import { BoardSettings, CompleteSprint, ImportJira, SprintDialog } from './TaskSettings';
 import { Backlog, Branches, Conflicts, Epics, List, Reports } from './TaskViews';
-import { IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { IconButton, PrimaryButton, SecondaryButton, Spinner, sheet } from './ui';
+import { GAP } from './Sidebar';
 
 const TABS = ['board', 'backlog', 'epics', 'list', 'branches', 'conflicts', 'reports'] as const;
 type Tab = (typeof TABS)[number];
@@ -121,48 +122,48 @@ export function TasksView({ visible }: { visible: boolean }) {
             />
           </>
         }
+        bare
       >
-        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '12px 14px 0' }}>
-          <Tabs
-            label="View"
-            value={tab}
-            onChange={(k) => savePrefs({ tab: k })}
-            items={[{ key: 'board', label: 'Board' }, { key: 'backlog', label: 'Backlog' }, { key: 'epics', label: 'Epics' }, { key: 'list', label: 'List' }, { key: 'branches', label: 'Branches' }, { key: 'conflicts', label: git?.conflicts?.length ? `Conflicts (${git.conflicts.length})` : 'Conflicts' }, { key: 'reports', label: 'Reports' }]}
-          />
-          <span style={{ flex: 1 }} />
-          {filters && (
-            <>
-              <Select label="Type" value={used.kind} onChange={(kind) => put({ kind })} options={[{ value: '', label: 'Every type' }, ...KINDS]} />
-              {choices.epic.length > 0 && <Select label="Epic" value={used.epic} onChange={(epic) => put({ epic })} options={[{ value: '', label: 'Every epic' }, ...choices.epic.map((e) => ({ value: String(e.id), label: e.title }))]} width={120} />}
-              {choices.assignee.length > 0 && <Select label="Assignee" value={used.assignee} onChange={(assignee) => put({ assignee })} options={plain(choices.assignee, 'Everyone')} width={110} />}
-              {choices.label.length > 0 && <Select label="Label" value={used.label} onChange={(label) => put({ label })} options={plain(choices.label, 'Every label')} width={110} />}
-              {choices.org.length > 0 && <Select label="Org" value={used.org} onChange={(org) => put({ org })} options={[{ value: '', label: 'Every org' }, ...choices.org.map((o) => ({ value: o.username, label: o.name }))]} width={110} />}
-            </>
+        <div style={{ ...SHEETS, flexDirection: 'column' }}>
+          <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 10px 0 18px' }}>
+            <Tabs
+              line
+              label="View"
+              value={tab}
+              onChange={(k) => savePrefs({ tab: k })}
+              items={[{ key: 'board', label: 'Board' }, { key: 'backlog', label: 'Backlog' }, { key: 'epics', label: 'Epics' }, { key: 'list', label: 'List' }, { key: 'branches', label: 'Branches' }, { key: 'conflicts', label: git?.conflicts?.length ? `Conflicts (${git.conflicts.length})` : 'Conflicts' }, { key: 'reports', label: 'Reports' }]}
+            />
+            <span style={{ flex: 1 }} />
+            {filters && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '6px 0' }}>
+                <Select label="Type" value={used.kind} onChange={(kind) => put({ kind })} options={[{ value: '', label: 'Any type' }, ...KINDS]} width={96} />
+                {choices.epic.length > 0 && <Select label="Epic" value={used.epic} onChange={(epic) => put({ epic })} options={[{ value: '', label: 'Any epic' }, ...choices.epic.map((e) => ({ value: String(e.id), label: e.title }))]} width={96} />}
+                {choices.assignee.length > 0 && <Select label="Assignee" value={used.assignee} onChange={(assignee) => put({ assignee })} options={plain(choices.assignee, 'Anyone')} width={96} />}
+                {choices.label.length > 0 && <Select label="Label" value={used.label} onChange={(label) => put({ label })} options={plain(choices.label, 'Any label')} width={96} />}
+                {choices.org.length > 0 && <Select label="Org" value={used.org} onChange={(org) => put({ org })} options={[{ value: '', label: 'Any org' }, ...choices.org.map((o) => ({ value: o.username, label: o.name }))]} width={96} />}
+              </div>
+            )}
+          </div>
+          {error && <Note tone="red">{error}</Note>}
+          {tab === 'board' && <Board found={found} filtering={filtering} onComplete={(sprint) => setAsking({ what: 'complete', sprint })} />}
+          {tab === 'backlog' && <Backlog found={found} filtering={filtering} onSprint={(sprint, start) => setAsking({ what: 'sprint', sprint, start })} onComplete={(sprint) => setAsking({ what: 'complete', sprint })} />}
+          {tab === 'epics' && <Epics onPick={(epic) => { put({ ...NO_FILTER, epic: String(epic) }); savePrefs({ tab: 'list' }); }} />}
+          {tab === 'list' && <List found={found} />}
+          {tab === 'branches' && <Branches />}
+          {tab === 'conflicts' && <Conflicts />}
+          {tab === 'reports' && <Reports />}
+          {!b.tasks.length && tab === 'board' && !error && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 18px', fontSize: 12.5, color: t.text2 }}>
+              <Import size={14} aria-hidden />
+              Coming from Jira?
+              <SecondaryButton onClick={() => setAsking({ what: 'import' })}>Import a CSV file…</SecondaryButton>
+              <SecondaryButton onClick={() => setAsking({ what: 'settings' })}>
+                <Settings2 size={13} strokeWidth={2} aria-hidden />
+                Set up the board
+              </SecondaryButton>
+            </div>
           )}
         </div>
-        {error && (
-          <div style={{ padding: '14px 14px 0' }}>
-            <Note tone="red">{error}</Note>
-          </div>
-        )}
-        {tab === 'board' && <Board found={found} filtering={filtering} onComplete={(sprint) => setAsking({ what: 'complete', sprint })} />}
-        {tab === 'backlog' && <Backlog found={found} filtering={filtering} onSprint={(sprint, start) => setAsking({ what: 'sprint', sprint, start })} onComplete={(sprint) => setAsking({ what: 'complete', sprint })} />}
-        {tab === 'epics' && <Epics onPick={(epic) => { put({ ...NO_FILTER, epic: String(epic) }); savePrefs({ tab: 'list' }); }} />}
-        {tab === 'list' && <List found={found} />}
-        {tab === 'branches' && <Branches />}
-        {tab === 'conflicts' && <Conflicts />}
-        {tab === 'reports' && <Reports />}
-        {!b.tasks.length && tab === 'board' && !error && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 14px', fontSize: 12.5, color: t.text2 }}>
-            <Import size={14} aria-hidden />
-            Coming from Jira?
-            <SecondaryButton onClick={() => setAsking({ what: 'import' })}>Import a CSV file…</SecondaryButton>
-            <SecondaryButton onClick={() => setAsking({ what: 'settings' })}>
-              <Settings2 size={13} strokeWidth={2} aria-hidden />
-              Set up the board
-            </SecondaryButton>
-          </div>
-        )}
         {open && <TaskDialog key={open.id ?? 'new'} id={open.id} from={open.draft} onClose={() => setOpen(null)} />}
         {asking?.what === 'settings' && <BoardSettings onClose={() => setAsking(null)} />}
         {asking?.what === 'import' && <ImportJira onClose={() => setAsking(null)} />}
@@ -187,7 +188,7 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
   return (
     <>
       {sprint && (
-        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 0', fontSize: 12.5, color: t.text2 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '2px 4px 2px 18px', fontSize: 12.5, color: t.text2 }}>
           <Flag size={14} strokeWidth={2} aria-hidden style={{ color: t.accentText }} />
           <strong style={{ fontSize: 13.5, fontWeight: 600, color: t.text }}>{sprint.name}</strong>
           <span style={{ whiteSpace: 'nowrap' }} title={`${formatDay(sprint.start)} to ${formatDay(sprint.end)}`}>
@@ -198,15 +199,15 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
           <SecondaryButton onClick={() => onComplete(sprint)}>Complete sprint</SecondaryButton>
         </div>
       )}
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${b.columns.length}, minmax(170px, 1fr))`, gap: 10, padding: 14, overflowX: 'auto', ...noSelect }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${b.columns.length}, minmax(170px, 1fr))`, gap: GAP, overflowX: 'auto', ...noSelect }}>
         {b.columns.map((c, i) => {
           const mine = shown.filter((x) => x.status === c.id);
           const count = all.filter((x) => x.status === c.id).length;
           const over = !!c.limit && count > c.limit;
           const here = drag?.drop?.zone === c.id ? drag.drop : null;
           return (
-            <section key={c.id} data-zone={c.id} aria-label={c.name} style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, background: t.sideField, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2 }}>
-              <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 6px 8px 12px' }}>
+            <section key={c.id} data-zone={c.id} aria-label={c.name} style={{ ...sheet(t), outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2 }}>
+              <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 8px 8px 16px' }}>
                 <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</h2>
                 <span title={over ? `More than the ${c.limit} this column should hold` : undefined} style={{ flex: 1, fontSize: 12.5, whiteSpace: 'nowrap', color: over ? tone('red')[1] : t.text2, fontWeight: over ? 600 : 400 }}>
                   {filtering && mine.length !== count ? `${mine.length} of ${count}` : count}
@@ -216,7 +217,7 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
                   <Plus size={14} strokeWidth={2.2} aria-hidden />
                 </button>
               </div>
-              <div style={{ flex: '1 1 auto', minHeight: 60, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '2px 8px 10px' }}>
+              <div style={{ flex: '1 1 auto', minHeight: 60, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '2px 8px 10px' }}>
                 {mine.map((x) => (
                   <div key={x.id} style={{ display: 'contents' }}>
                     {here?.before === x.id && line}
@@ -232,8 +233,8 @@ function Board({ found, filtering, onComplete }: { found: Task[]; filtering: boo
                   </div>
                 ))}
                 {here && here.before === null && line}
-                {!mine.length && !here && <span style={{ padding: '4px 4px', fontSize: 12.5, color: t.text2 }}>{count ? 'Nothing matches' : i ? 'No tasks' : 'Nothing to do'}</span>}
-                {i === b.columns.length - 1 && hidden > 0 && <span style={{ padding: '4px 4px', fontSize: 12, color: t.text2 }}>{hidden} done earlier. Find {hidden === 1 ? 'it' : 'them'} in List.</span>}
+                {!mine.length && !here && <span style={{ padding: '4px 8px', fontSize: 12.5, color: t.text2 }}>{count ? 'Nothing matches' : i ? 'No tasks' : 'Nothing to do'}</span>}
+                {i === b.columns.length - 1 && hidden > 0 && <span style={{ padding: '4px 8px', fontSize: 12, color: t.text2 }}>{hidden} done earlier. Find {hidden === 1 ? 'it' : 'them'} in List.</span>}
               </div>
             </section>
           );
