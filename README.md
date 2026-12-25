@@ -304,6 +304,8 @@ Backups only read from the org; only a restore you confirm writes to it. Each ba
 - **Compare** a whole workspace, or only what you tick. It only reads, and shows each asset as new, changed, up to date, or not deployable because the other org lacks Data Cloud fields, listed by name. The button between the two orgs swaps them.
 - **See every change** before it goes: pick a changed asset for each value before and after, with formulas line by line.
 - **The map** draws which dashboard needs which visualization and model, and follows a deployment while it runs.
+- **Two Salesforce releases** can be compared too: each org's release shows on the route, both are read at the newest version they share, and what needs the newer release is marked as not deployable. Settings of an asset that mdivo-sf doesn't deploy are listed on it.
+- **Edited later in the other org?** Each asset shows when it was last edited in both orgs and by whom, with a warning before a later version is replaced.
 - **What's needed comes along** by itself when the other org doesn't have it, in the right order. If something needed is there in another version, mdivo-sf says so and offers to update it too.
 - **Updates replace the other org's version**, including fields and widgets only it has. That version is saved first, in *mdivo-sf Tableau Next backups* in Downloads. You can also back up the whole workspace first, or stop at the first problem.
 - **After deploying**, it compares again to check the result, can try what failed again, compare the numbers in both orgs, and save a report. If Salesforce refuses an asset, only what needs it is skipped. Production asks first.

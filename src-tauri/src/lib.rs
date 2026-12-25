@@ -221,6 +221,7 @@ pub fn run() {
             tableau::tableau_check_stop,
             tableau::tableau_create,
             tableau::tableau_compare,
+            tableau::tableau_release,
             tableau::tools::tableau_read,
             tableau::tools::tableau_read_stop,
             tableau::tools::tableau_measure,

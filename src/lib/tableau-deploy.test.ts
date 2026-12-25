@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedAsset } from './tableau';
-import { addDeployment, chainOf, deployList, mapColumns, mapLinks, propertyChanges, readDeployments, resultText, staleNeeds, undoList, type Deployment } from './tableau-deploy';
+import { addDeployment, chainOf, deployList, editedLater, mapColumns, mapLinks, propertyChanges, readDeployments, releaseGap, resultText, staleNeeds, undoList, type Deployment } from './tableau-deploy';
 
-const item = (kind: PlannedAsset['kind'], name: string, state: PlannedAsset['state'], needs: [PlannedAsset['kind'], string][] = []): PlannedAsset => ({ kind, name, label: name, picked: true, state, exists: state !== 'new', changes: null, why: null, needs: needs.map(([k, n]) => ({ kind: k, name: n })), missing: [], notes: [] });
+const item = (kind: PlannedAsset['kind'], name: string, state: PlannedAsset['state'], needs: [PlannedAsset['kind'], string][] = []): PlannedAsset => ({ kind, name, label: name, picked: true, state, exists: state !== 'new', changes: null, edited: null, editedThere: null, why: null, needs: needs.map(([k, n]) => ({ kind: k, name: n })), missing: [], notes: [] });
 const items = [
   item('model', 'M1', 'new'),
   item('model', 'M2', 'changed'),
@@ -24,6 +24,22 @@ describe('what a deployment does', () => {
     const pick = (...k: string[]) => deployList(items, new Set(k)).todo;
     expect(names(staleNeeds(items, pick('dashboard:D1')))).toEqual(['M2']);
     expect(staleNeeds(items, pick('dashboard:D1', 'model:M2'))).toEqual([]);
+  });
+});
+
+describe('what to warn about', () => {
+  it('a version that would be replaced and was changed later', () => {
+    const at = (state: PlannedAsset['state'], here: string | null, there: string | null) => ({ ...item('model', 'M', state), edited: here ? { at: here, by: null } : null, editedThere: there ? { at: there, by: null } : null });
+    expect(editedLater(at('changed', '2026-12-01T10:00:00.000Z', '2026-12-02T09:00:00Z'))).toBe(true);
+    expect(editedLater(at('changed', '2026-12-03T10:00:00.000Z', '2026-12-02T09:00:00Z'))).toBe(false);
+    expect(editedLater(at('same', '2026-12-01T10:00:00.000Z', '2026-12-02T09:00:00Z'))).toBe(false);
+    expect(editedLater(at('changed', null, '2026-12-02T09:00:00Z'))).toBe(false);
+  });
+  it('two releases, compared as numbers', () => {
+    const v = (version: string | null) => ({ version, label: null });
+    expect(releaseGap(v('100.0'), v('99.0'))).toEqual({ newer: true, shared: '99.0' });
+    expect(releaseGap(v('68.0'), v('69.0'))).toEqual({ newer: false, shared: '68.0' });
+    expect([releaseGap(v('68.0'), v('68.0')), releaseGap(v(null), v('68.0')), releaseGap(undefined, v('68.0'))]).toEqual([null, null, null]);
   });
 });
 

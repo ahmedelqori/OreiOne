@@ -12,8 +12,8 @@ import { diffTexts, foldRows } from '../lib/diff';
 import { isSameOrg } from '../lib/orgcopy';
 import { KINDS, type ToneKey } from '../lib/orgs';
 import type { Cell } from '../lib/soql';
-import { ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, type LabeledAsset, type LogLine, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
-import { addDeployment, canDeploy, chainOf, deployList, mapColumns, mapLinks, propertyChanges, readDeployments, resultText, staleNeeds, STATES, undoList, type Deployment, type DeployState, type PartDiff } from '../lib/tableau-deploy';
+import { ASSET_KINDS, assetKey, assetsText, filterAssets, lostNeed, type Edit, type LabeledAsset, type LogLine, type MoveResult, type PlannedAsset, type TableauPlan, type Workspace } from '../lib/tableau';
+import { addDeployment, canDeploy, chainOf, deployList, editedLater, mapColumns, mapLinks, propertyChanges, readDeployments, releaseGap, releaseText, resultText, staleNeeds, STATES, undoList, type Deployment, type DeployState, type OrgRelease, type PartDiff } from '../lib/tableau-deploy';
 import { kindWord } from '../lib/tableau-workspace';
 import { errorText, isSfError, type Org } from '../lib/types';
 import { useStore } from '../state/store';
@@ -97,6 +97,23 @@ export function TableauDeploy({ visible, active, names, onName, log, say, onNumb
   const opened = useRef(false);
   if (visible) opened.current = true;
   const load = opened.current;
+  const [releases, setReleases] = useState<Record<string, OrgRelease>>({});
+  useEffect(() => {
+    if (!load) return;
+    let old = false;
+    for (const o of [from, ...(to ? [to] : [])]) {
+      if (releases[o.username]) continue;
+      // Only says more about the route: comparing finds out for itself.
+      getBackend()
+        .then((b) => b.tableauRelease(o.target))
+        .then((r) => !old && setReleases((all) => ({ ...all, [o.username]: r })))
+        .catch(() => {});
+    }
+    return () => {
+      old = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, from.username, to?.username]);
   useEffect(() => {
     if (!load) return;
     let old = false;
@@ -299,6 +316,7 @@ export function TableauDeploy({ visible, active, names, onName, log, say, onNumb
         to={to}
         orgs={s.orgs}
         choices={choices}
+        releases={releases}
         list={list}
         workspace={workspace}
         locked={busy}
@@ -456,12 +474,14 @@ export function TableauDeploy({ visible, active, names, onName, log, say, onNumb
 // The route
 // ---------------------------------------------------------------------------
 
-function Route({ from, to, orgs, choices, list, workspace, locked, moving, done, onFrom, onTo, onSwap, onWorkspace, children }: { from: Org; to: Org | null; orgs: Org[]; choices: Org[]; list: Workspace[] | null; workspace: Workspace | null; locked: boolean; moving: boolean; done?: boolean; onFrom: (username: string) => void; onTo: (username: string) => void; onSwap: () => void; onWorkspace: (name: string) => void; children: ReactNode }) {
+function Route({ from, to, orgs, choices, releases, list, workspace, locked, moving, done, onFrom, onTo, onSwap, onWorkspace, children }: { from: Org; to: Org | null; orgs: Org[]; choices: Org[]; releases: Record<string, OrgRelease>; list: Workspace[] | null; workspace: Workspace | null; locked: boolean; moving: boolean; done?: boolean; onFrom: (username: string) => void; onTo: (username: string) => void; onSwap: () => void; onWorkspace: (name: string) => void; children: ReactNode }) {
   const { t, tone } = useUi();
   const option = (o: Org) => ({ value: o.username, label: `${o.name} · ${KINDS[o.kind].label}` });
   const side = { flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', gap: 12 } as const;
   const field = { flex: '1 1 auto', minWidth: 0, maxWidth: 260, display: 'flex', flexDirection: 'column', gap: 4 } as const;
-  const label = { fontSize: 12, color: t.text2 };
+  const label = { fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+  const release = (o: Org | null) => (o ? releaseText(releases[o.username]) : '');
+  const gap = to && releaseGap(releases[from.username], releases[to.username]);
   const line = done ? tone('green')[2] : moving ? t.accent : t.dashed;
   return (
     <section aria-label="Route" style={{ ...sheet(t), flex: '0 0 auto', gap: 14, padding: '14px 18px' }}>
@@ -469,7 +489,7 @@ function Route({ from, to, orgs, choices, list, workspace, locked, moving, done,
         <div style={side}>
           <OrgTile org={from} size={42} />
           <div style={field}>
-            <span style={label}>From</span>
+            <span style={label} title={release(from)}>{['From', release(from)].filter(Boolean).join(' · ')}</span>
             <Select label="Deploy from" value={from.username} onChange={onFrom} options={orgs.map(option)} width="100%" plain />
           </div>
         </div>
@@ -492,11 +512,16 @@ function Route({ from, to, orgs, choices, list, workspace, locked, moving, done,
         <div style={side}>
           {to ? <OrgTile org={to} size={42} /> : <span aria-hidden style={{ flex: '0 0 auto', width: 42, height: 42, boxSizing: 'border-box', border: `2px dashed ${t.dashed}`, borderRadius: 12 }} />}
           <div style={field}>
-            <span style={label}>To</span>
+            <span style={label} title={release(to)}>{['To', release(to)].filter(Boolean).join(' · ')}</span>
             {choices.length ? <Select label="Deploy to" value={to?.username ?? ''} onChange={onTo} options={[...(to ? [] : [{ value: '', label: 'Choose an org…' }]), ...choices.map(option)]} width="100%" plain /> : <Hint>Add a second connection to deploy to it.</Hint>}
           </div>
         </div>
       </fieldset>
+      {to && gap && (
+        <Hint tone={gap.newer ? 'amber' : undefined}>
+          {gap.newer ? `${from.name} is on a newer Salesforce release than ${to.name}. Comparing marks what needs that release as “Can’t deploy”. The rest goes at version ${gap.shared}.` : `${to.name} is on a newer Salesforce release. Both orgs are compared at version ${gap.shared}, which they share.`}
+        </Hint>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <fieldset disabled={locked} style={{ flex: '0 1 auto', minWidth: 0, margin: 0, padding: 0, border: 0 }}>
           <Select label="Workspace" value={workspace?.name ?? ''} onChange={(v) => v && onWorkspace(v)} options={[...(workspace ? [] : [{ value: '', label: list ? 'Choose a workspace…' : 'Reading the workspaces…' }]), ...(list ?? []).map((w) => ({ value: w.name, label: w.assets === null ? w.label : `${w.label} (${w.assets})` }))]} width={280} plain />
@@ -567,7 +592,7 @@ const count = (n: number, word: string) => (n ? [`${word} ${n}`] : []);
 const changeText = (c: NonNullable<PlannedAsset['changes']>) => upper([...count(c.added.length, 'adds'), ...count(c.changed.length, 'changes'), ...count(c.removed.length, 'removes')].join(', ') || 'differs');
 
 function AssetList({ rows, byKey, compared, filter, search, onTick, onPick, ...shown }: Shown & { rows: LabeledAsset[]; byKey: Map<string, PlannedAsset>; compared: boolean }) {
-  const { t } = useUi();
+  const { t, tone } = useUi();
   const { ticked, because, selected, run, locked } = shown;
   const found = filterAssets(rows, search).filter((a) => filter === 'all' || byKey.get(assetKey(a))?.state === filter);
   if (!found.length) return <Placeholder>{search.trim() ? `Nothing matches “${search.trim()}”.` : 'Nothing here.'}</Placeholder>;
@@ -601,13 +626,17 @@ function AssetList({ rows, byKey, compared, filter, search, onTick, onPick, ...s
               const i = byKey.get(key);
               const mark = markOf(run, key);
               const about = i?.state === 'blocked' ? i.why : because[key] ? `${because[key]} needs it, so it comes along` : i?.changes ? changeText(i.changes) : null;
+              const late = !mark && !!i && editedLater(i);
               return (
                 <div key={key} className={`od-rise${selected === key ? '' : ' od-row'}`} style={{ ...listRow(t, selected === key), ...later(n++), display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px' }}>
                   {mark ? <span style={{ flex: '0 0 14px', display: 'grid', placeItems: 'center' }}><Mark state={mark} /></span> : <Tick a={a} i={i} compared={compared} ticked={ticked} because={because} locked={locked} onTick={onTick} />}
                   <button type="button" aria-current={selected === key || undefined} onClick={() => (i ? onPick(key) : !locked && onTick([key], !ticked.has(key)))} style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', border: 0, background: 'transparent', color: t.text, textAlign: 'left' }}>
                     <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.label || a.name}</span>
-                      <span title={about ?? a.name} style={{ fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{about ?? a.name}</span>
+                      <span title={about ?? a.name} style={{ fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {late && <strong style={{ fontWeight: 600, color: tone('amber')[1] }}>Edited later there. </strong>}
+                        {about ?? a.name}
+                      </span>
                     </span>
                     {i ? <StateWord i={i} run={run} /> : compared && <Badge tone="gray">Not compared</Badge>}
                   </button>
@@ -752,6 +781,8 @@ function StepsList({ todo, run, about, onPick }: { todo: PlannedAsset[]; run?: R
   );
 }
 
+const editText = (e: Edit | null) => (e ? [stamp(e.at), e.by].filter(Boolean).join(', ') : '');
+
 const whatText = (i: PlannedAsset) => `${i.state === 'changed' ? 'Updates' : 'Creates'} the ${kindWord(i.kind).toLowerCase()}`;
 
 function PlanPanel({ plan, from, to, todo, because, extra, onTick, onPick, onDeploy }: { plan: Plan | null; from: Org; to: Org | null; todo: PlannedAsset[]; because: Record<string, string>; extra: number; onTick: (keys: string[], on: boolean) => void; onPick: (key: string) => void; onDeploy: () => void }) {
@@ -765,12 +796,19 @@ function PlanPanel({ plan, from, to, todo, because, extra, onTick, onPick, onDep
   const of = (state: DeployState) => plan.items.filter((i) => i.state === state);
   const [fresh, changed, blocked] = [of('new'), of('changed'), of('blocked')];
   const stale = staleNeeds(plan.items, todo);
-  const report = <MenuButton Icon={Download} iconOnly label="Save the comparison" items={saveItems((as) => void save(as, `${plan.workspace.name} compared`, ['Asset', 'API name', 'Kind', 'State', 'Adds', 'Changes', 'Removes', 'Why not'], plan.items.map((i): Cell[] => [i.label, i.name, kindWord(i.kind), WORD[i.state], i.changes?.added.join(', ') ?? '', i.changes?.changed.join(', ') ?? '', i.changes?.removed.join(', ') ?? '', [i.why, ...i.missing.map((m) => (m.fields ? `${m.object}: ${m.fields.join(', ')}` : m.object))].filter(Boolean).join(' ')])))} />;
+  const late = (todo.length ? todo : changed).filter(editedLater);
+  const lateOffer = late.length > 0 && (
+    <Offer title={late.length === 1 ? `${late[0].label} was edited later in ${plan.to.name}` : `${late.length} were edited later in ${plan.to.name}`} action={late.length === 1 ? 'See what differs' : undefined} onGo={() => onPick(assetKey(late[0]))}>
+      {lateText(late)} Deploying replaces {late.length === 1 ? 'that version' : 'those versions'}.
+    </Offer>
+  );
+  const report = <MenuButton Icon={Download} iconOnly label="Save the comparison" items={saveItems((as) => void save(as, `${plan.workspace.name} compared`, ['Asset', 'API name', 'Kind', 'State', 'Adds', 'Changes', 'Removes', `Last edited in ${from.name}`, `Last edited in ${plan.to.name}`, 'Why not'], plan.items.map((i): Cell[] => [i.label, i.name, kindWord(i.kind), WORD[i.state], i.changes?.added.join(', ') ?? '', i.changes?.changed.join(', ') ?? '', i.changes?.removed.join(', ') ?? '', editText(i.edited), editText(i.editedThere), [i.why, ...i.missing.map((m) => (m.fields ? `${m.object}: ${m.fields.join(', ')}` : m.object))].filter(Boolean).join(' ')])))} />;
   if (!todo.length)
     return (
       <Panel title={fresh.length + changed.length ? 'Tick what to deploy' : `Nothing to deploy to ${plan.to.name}`} sub={`Compared ${assetsText(plan.items)}.`} aside={report}>
         {fresh.length > 0 && <Offer title={`${fresh.length} new`} action="Tick all new" onGo={() => onTick(fresh.map(assetKey), true)}>{plan.to.name} doesn’t have {fresh.length === 1 ? 'it' : 'them'} yet.</Offer>}
         {changed.length > 0 && <Offer title={`${changed.length} changed`} action="Tick all changed" onGo={() => onTick(changed.map(assetKey), true)}>{plan.to.name} has another version. Pick one in the list to see exactly what differs.</Offer>}
+        {lateOffer}
         {blocked.length > 0 && <Offer title={`${blocked.length} can’t be deployed`}>{plan.to.name} lacks something {blocked.length === 1 ? 'it needs' : 'they need'}. Pick one to see what to add there.</Offer>}
         {!fresh.length && !changed.length && !blocked.length && <Hint>Both orgs have the same versions.</Hint>}
       </Panel>
@@ -789,6 +827,7 @@ function PlanPanel({ plan, from, to, todo, because, extra, onTick, onPick, onDep
         </>
       }
     >
+      {lateOffer}
       {stale.length > 0 && (
         <Offer title={stale.length === 1 ? `${stale[0].label} differs too` : `${stale.length} needed assets differ too`} action={stale.length === 1 ? 'Update it as well' : 'Update them as well'} onGo={() => onTick(stale.map(assetKey), true)}>
           What you’re deploying needs {stale.length === 1 ? 'it' : 'them'}. Left as {stale.length === 1 ? 'it is' : 'they are'}, the numbers can differ from {from.name}.
@@ -797,6 +836,13 @@ function PlanPanel({ plan, from, to, todo, because, extra, onTick, onPick, onDep
       <StepsList todo={todo} onPick={onPick} about={(i) => (because[assetKey(i)] ? `${whatText(i)}. ${because[assetKey(i)]} needs it.` : `${whatText(i)}.`)} />
     </Panel>
   );
+}
+
+/** Who edited the other org's versions after these, newest first. */
+function lateText(late: PlannedAsset[]): string {
+  const all = [...late].sort((a, b) => Date.parse(b.editedThere!.at) - Date.parse(a.editedThere!.at));
+  const one = (i: PlannedAsset) => `${late.length > 1 ? `${i.label}: ` : ''}${stamp(i.editedThere!.at)}${i.editedThere!.by ? ` by ${i.editedThere!.by}` : ''}`;
+  return `${all.slice(0, 3).map(one).join('. ')}${all.length > 3 ? `, and ${all.length - 3} more` : ''}.`;
 }
 
 function Offer({ title, action, onGo, children }: { title: string; action?: string; onGo?: () => void; children: ReactNode }) {
@@ -906,7 +952,7 @@ function RunPanel({ run, plan, undone, onStop, onPick, onClose, onRetry, onUndo,
 }
 
 function AssetPanel({ i, plan, result, seen, onBack, onPick }: { i: PlannedAsset; plan: Plan; result?: MoveResult; seen: Map<string, PartDiff[]>; onBack: () => void; onPick: (key: string) => void }) {
-  const { t } = useUi();
+  const { t, tone } = useUi();
   const open = useOpenAsset();
   const key = assetKey(i);
   const { from, to } = plan;
@@ -949,6 +995,19 @@ function AssetPanel({ i, plan, result, seen, onBack, onPick }: { i: PlannedAsset
       );
     });
   const line = { fontSize: 12.5, lineHeight: 1.45, overflowWrap: 'anywhere', userSelect: 'text' } as const;
+  const edits = (i.edited || i.editedThere) && (
+        <Section title="Last edited">
+          {[{ org: from, e: i.edited, late: false }, { org: to, e: i.editedThere, late: editedLater(i) }].map(
+            ({ org, e, late }) =>
+              e && (
+                <span key={org.username} style={{ ...line, color: late ? tone('amber')[1] : undefined }}>
+                  <span style={{ color: late ? undefined : t.text2 }}>{org.name}</span> {editText(e)}
+                </span>
+              ),
+          )}
+          {editedLater(i) && <Hint>Deploying replaces that later version. Look at what changes first.</Hint>}
+        </Section>
+      );
   return (
     <Panel
       title={i.label}
@@ -973,6 +1032,7 @@ function AssetPanel({ i, plan, result, seen, onBack, onPick }: { i: PlannedAsset
           {p}
         </Note>
       ))}
+      {editedLater(i) && edits}
       {i.why && <span style={line}>{i.why}</span>}
       {i.missing.length > 0 && (
         <Section title={`Missing in ${to.name}`}>
@@ -991,6 +1051,7 @@ function AssetPanel({ i, plan, result, seen, onBack, onPick }: { i: PlannedAsset
       {i.state === 'new' && <Hint>{to.name} doesn’t have it, so deploying creates it.</Hint>}
       {i.state === 'same' && <Hint>Both orgs have the same version.</Hint>}
       {differs && (error !== null ? <RunError error={error} org={to} onRetry={() => setKick((k) => k + 1)} /> : !parts ? <Loading>Reading both versions…</Loading> : <Section title={`What changes in ${to.name}`}>{parts.length ? parts.map((p, n) => <Change key={p.name} d={p} n={n} />) : <Hint>Nothing differs anymore.</Hint>}</Section>)}
+      {!editedLater(i) && edits}
       {needs.length > 0 && <Section title="Needs">{links(needs)}</Section>}
       {users.length > 0 && <Section title="Used by">{links(users)}</Section>}
     </Panel>
@@ -1133,6 +1194,7 @@ function DeployDialog({ plan, todo, onClose, onGo }: { plan: Plan; todo: Planned
   const [how, setHow] = useState<Options>({ backUp: false, stopAtProblem: false });
   const fresh = todo.filter((i) => i.state === 'new');
   const changed = todo.filter((i) => i.state === 'changed');
+  const late = changed.filter(editedLater);
   const removed = changed.reduce((n, i) => n + (i.changes?.removed.length ?? 0), 0);
   const option = (key: keyof Options, text: string) => (
     <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1158,6 +1220,11 @@ function DeployDialog({ plan, todo, onClose, onGo }: { plan: Plan; todo: Planned
         <span>
           Replaces {assetsText(changed)} with the {changed.length === 1 ? 'version' : 'versions'} from {from.name}. Edits made only in {to.name} are lost{removed ? `, with ${removed.toLocaleString()} ${removed === 1 ? 'part' : 'parts'} that only it has` : ''}. {changed.length === 1 ? 'The current version is' : 'The current versions are'} saved first, so you can undo this.
         </span>
+      )}
+      {late.length > 0 && (
+        <Note tone="amber">
+          <strong>{late.length === 1 ? `${late[0].label} was edited later in ${to.name}.` : `${late.length} of them were edited later in ${to.name}.`}</strong> {lateText(late)}
+        </Note>
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {plan.workspaceExists && option('backUp', `Back up all of ${workspace.label} in ${to.name} first`)}
