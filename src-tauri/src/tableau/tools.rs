@@ -208,6 +208,16 @@ fn check_sql(sql: &str) -> R<&str> {
     }
 }
 
+/// Whether an answer came before its rows: the query still runs, or it's over and
+/// found rows that aren't in the answer.
+fn waits_for_rows(got: &Value) -> bool {
+    let status = &got["status"];
+    match status["completionStatus"].as_str() {
+        Some("Running" | "Unspecified") => true,
+        _ => list(got, "data").is_empty() && status["rowCount"].as_u64().unwrap_or(0) > 0,
+    }
+}
+
 /// `space`: the data space, or '' for the default one.
 pub(super) async fn run_sql(side: &Side, sql: &str, space: &str) -> R<Rows> {
     let body = json!({ "sql": check_sql(sql)? });
@@ -217,10 +227,18 @@ pub(super) async fn run_sql(side: &Side, sql: &str, space: &str) -> R<Rows> {
     // A long query answers before it has rows. Its Id comes encoded already.
     let id = got.pointer("/status/queryId").and_then(Value::as_str);
     let id = id.unwrap_or("").to_owned();
-    let running = |v: &Value| v["completionStatus"] == "Running";
-    if running(&got["status"]) && !id.is_empty() {
+    let running = |v: &Value| {
+        matches!(
+            v["completionStatus"].as_str(),
+            Some("Running" | "Unspecified")
+        )
+    };
+    if waits_for_rows(&got) && !id.is_empty() {
         let mut looks = 0;
         let status = loop {
+            if !running(&got["status"]) {
+                break got["status"].clone();
+            }
             let path = format!("ssot/query-sql/{id}?dataspace={space}&waitTimeMs=10000");
             let status = side.send(&path, None).await?;
             if !running(&status) {
@@ -717,6 +735,21 @@ pub fn tableau_show_saved(app: AppHandle) -> R<()> {
 mod tests {
     use super::super::tests::{Pretend, DEV, PROD, UAT};
     use super::*;
+
+    #[test]
+    fn knows_when_rows_are_still_to_come() {
+        let answer = |status: &str, rows: u64, data: Value| {
+            waits_for_rows(
+                &json!({ "data": data, "status": { "completionStatus": status, "rowCount": rows } }),
+            )
+        };
+        assert!(answer("Running", 0, json!([])));
+        assert!(answer("Unspecified", 0, json!([])));
+        assert!(answer("ResultsProduced", 100, json!([])));
+        assert!(!answer("ResultsProduced", 0, json!([])));
+        assert!(!answer("Finished", 1, json!([[1]])));
+        assert!(!waits_for_rows(&json!({ "data": [[1]] })));
+    }
 
     const WON: &str = "SUM(IF [Lv].[Stage] = \"Won\" THEN 1 END)";
 

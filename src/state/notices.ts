@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 import { getBackend } from '../lib/backend';
 import { noDataCloud, readStreams, watch } from '../lib/datacloud';
 import type { Answer } from '../lib/loyalty';
-import { dueTasks, failedJobs, failedJobsQuery } from '../lib/notices';
+import { dueTasks, failedJobs, failedJobsQuery, type Looked } from '../lib/notices';
 import { noticeName, plural } from '../lib/orgs';
 import { isProd, prodLocked } from '../lib/prod-lock';
 import { dayKey } from '../lib/reminders';
 import { alertsOn, keepStreams, seenStreams, setAlerts } from '../lib/stream-alerts';
 import { EMPTY_BOARD, taskKey } from '../lib/tasks';
+import { onCheck } from './notes';
 import { useStore } from './store';
 
 const JOBS_EVERY = 5 * 60_000;
@@ -74,32 +75,40 @@ export function useNotices() {
   const { username, target, name } = org ?? {};
   const prod = isProd(org);
   useEffect(() => {
-    if (!native || !notifyJobs || asleep || !username || !target || !name) return;
+    if (!notifyJobs || asleep || !username || !target || !name) return;
     let stop = false;
-    const look = async () => {
-      if (prod && prodLocked()) return;
+    const look = async (): Promise<Looked[]> => {
+      if (prod && prodLocked()) return [];
+      const looked = (ok: boolean) => [{ what: `failed Apex jobs in ${noticeName(name, username)}`, ok }];
       const all = seen();
       const save = (at: string) => localStorage.setItem(SEEN, JSON.stringify({ ...seen(), [username]: at }));
       // The first time, only what fails from now on.
-      if (!all[username]) return save(new Date().toISOString());
+      if (!all[username]) {
+        save(new Date().toISOString());
+        return looked(true);
+      }
       try {
         const r = await (await getBackend()).loyaltyRead(target, [failedJobsQuery(all[username], Date.now())]);
         const found = failedJobs((r.result as Answer[])[0]?.records ?? []);
-        if (stop || !found) return;
+        if (stop || !found) return looked(true);
         save(found.newest);
         const label = noticeName(name, username);
         act.note({ ok: false, title: `${plural(found.classes.length, 'Apex job', 'Apex jobs')} failed`, text: `${label}: ${[...new Set(found.classes)].join(', ')}`, view: 'jobs', org: username });
         if (document.hasFocus()) {
           act.toast(`${plural(found.classes.length, 'Apex job', 'Apex jobs')} failed in ${label}`, 'error', { label: 'Show', run: () => act.showView('jobs') });
         } else act.tell({ what: 'jobs', org: label, classes: found.classes });
+        return looked(true);
       } catch {
-        /* the next look tries again */
+        // The next look tries again.
+        return looked(false);
       }
     };
-    look();
-    const id = setInterval(look, JOBS_EVERY);
+    const off = onCheck(look);
+    if (native) void look();
+    const id = native ? setInterval(look, JOBS_EVERY) : undefined;
     return () => {
       stop = true;
+      off();
       clearInterval(id);
     };
   }, [native, notifyJobs, asleep, username, target, name, prod, act]);
@@ -107,11 +116,10 @@ export function useNotices() {
   const all = useRef(orgs);
   all.current = orgs;
   useEffect(() => {
-    if (!native) return;
-    let busy = false;
-    const look = async () => {
-      if (busy) return;
-      busy = true;
+    let busy: Promise<Looked[]> | null = null;
+    const look = () => (busy ??= readAll().finally(() => (busy = null)));
+    const readAll = async (): Promise<Looked[]> => {
+      const looked: Looked[] = [];
       for (const o of all.current) {
         if (!alertsOn(o.username) || ['expired', 'relogin', 'down', 'signing'].includes(o.status) || (isProd(o) && prodLocked())) continue;
         try {
@@ -121,8 +129,9 @@ export function useNotices() {
           if (!alertsOn(o.username)) continue;
           const { next, failed, quiet } = watch(seenStreams(o.username), streams, Date.now());
           keepStreams(o.username, next);
-          if (!failed.length && !quiet.length) continue;
           const label = noticeName(o.name, o.username);
+          looked.push({ what: `data streams in ${label}`, ok: true });
+          if (!failed.length && !quiet.length) continue;
           const names = (list: typeof failed) => list.map((x) => x.label.slice(0, 100));
           const words = [failed.length && `${plural(failed.length, 'data stream', 'data streams')} failed`, quiet.length && `${plural(quiet.length, 'data stream', 'data streams')} went quiet`].filter(Boolean).join(', ');
           act.note({ ok: false, title: words, text: `${label}: ${names([...failed, ...quiet]).join(', ')}`, view: 'datacloud', org: o.username });
@@ -130,12 +139,17 @@ export function useNotices() {
           else act.tell({ what: 'streams', org: label, failed: names(failed), quiet: names(quiet) });
         } catch (e) {
           if (noDataCloud(e)) setAlerts(o.username, false);
-          /* another error: the next look tries again */
+          // Another error: the next look tries again.
+          else looked.push({ what: `data streams in ${noticeName(o.name, o.username)}`, ok: false });
         }
       }
-      busy = false;
+      return looked;
     };
-    const id = setInterval(look, STREAMS_EVERY);
-    return () => clearInterval(id);
+    const off = onCheck(look);
+    const id = native ? setInterval(look, STREAMS_EVERY) : undefined;
+    return () => {
+      off();
+      clearInterval(id);
+    };
   }, [native, act]);
 }

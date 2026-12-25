@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueTasks, failedJobs, failedJobsQuery, keepNotes, parseNotes, type Note } from './notices';
+import { checkedText, dueTasks, failedJobs, failedJobsQuery, keepNotes, parseNotes, type Note } from './notices';
 import { EMPTY_BOARD, newDraft, type Task, type TaskBoard } from './tasks';
 
 describe('notices', () => {
@@ -24,5 +24,11 @@ describe('notices', () => {
     expect(parseNotes(JSON.stringify([note(1, now), null, { id: 3 }]), now)).toEqual([note(1, now)]);
     expect(parseNotes('{oops', now)).toEqual([]);
     expect(parseNotes(null, now)).toEqual([]);
+  });
+  it('says what Check now looked at', () => {
+    expect(checkedText(0, [{ what: 'failed Apex jobs in uat', ok: true }])).toBe('Nothing new. Checked failed Apex jobs in uat.');
+    expect(checkedText(2, [{ what: 'a', ok: true }, { what: 'b', ok: false }])).toBe('2 new. Checked a. No answer about b.');
+    expect(checkedText(0, [{ what: 'b', ok: false }])).toBe('No answer about b.');
+    expect(checkedText(0, [])).toContain('Nothing to check');
   });
 });

@@ -3,14 +3,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
-import type { Note } from '../lib/notices';
+import { checkedText, type Note } from '../lib/notices';
 import { dayKey } from '../lib/reminders';
-import { clearNotes, readNotes, useNotes } from '../state/notes';
+import { checkNow, clearNotes, readNotes, useNotes } from '../state/notes';
+import { getBackend } from '../lib/backend';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useTick } from './Overlays';
 import { ago } from './Panels';
-import { Popover, srOnly } from './ui';
+import { Popover, SecondaryButton, Spinner, srOnly } from './ui';
 
 export function NotesBell() {
   const { s, act } = useStore();
@@ -41,13 +42,30 @@ export function NotesPopover() {
 }
 
 function NoteList() {
-  const { s, act } = useStore();
+  const { s, act, native } = useStore();
   const { t, tone } = useUi();
   const notes = useNotes();
   useTick();
   // Opening the list marks everything read, but this time the new ones still show as new.
   const [fresh] = useState(() => new Set(notes.filter((n) => !n.read).map((n) => n.id)));
   useEffect(() => void readNotes(), [notes]);
+
+  const [checking, setChecking] = useState(false);
+  const [said, setSaid] = useState('');
+  const check = async () => {
+    setChecking(true);
+    const { found, looked } = await checkNow();
+    setSaid(checkedText(found, looked));
+    setChecking(false);
+  };
+  // macOS shows no banner while mdivo-sf is in front, so this one waits for you to leave.
+  const test = () => {
+    setSaid('Switch to another app now. A Mac notification comes in 5 seconds. If none does, allow mdivo-sf in System Settings → Notifications.');
+    window.setTimeout(() => {
+      act.note({ ok: true, title: 'Notifications work', text: 'This is the test you asked for.', view: s.view });
+      if (native) getBackend().then((b) => b.notice({ what: 'test' })).catch(() => {});
+    }, 5000);
+  };
 
   const box = useRef<HTMLDivElement | null>(null);
   const [at, setAt] = useState({ top: 48, left: 8 });
@@ -76,12 +94,16 @@ function NoteList() {
     <Popover label="Notifications" style={{ ...at, zIndex: 11, width: 380, maxHeight: `calc(100% - ${at.top + 16}px)`, gap: 0, padding: 0, overflow: 'hidden' }}>
       <div ref={box} tabIndex={-1} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', outline: 'none' }}>
         <strong style={{ fontSize: 14 }}>Notifications</strong>
-        {notes.length > 0 && (
-          <button type="button" onClick={clearNotes} style={link}>
-            Clear all
-          </button>
-        )}
+        <SecondaryButton onClick={check} disabled={checking} style={{ height: 26, padding: '0 12px', fontSize: 12.5 }}>
+          {checking && <Spinner size={12} />}
+          {checking ? 'Checking…' : 'Check now'}
+        </SecondaryButton>
       </div>
+      {said && (
+        <p role="status" style={{ flex: '0 0 auto', margin: 0, padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: t.text2 }}>
+          {said}
+        </p>
+      )}
       {notes.length ? (
         <div style={{ flex: '0 1 auto', minHeight: 0, maxHeight: 480, overflowY: 'auto', padding: '0 8px 8px' }}>
           {notes.map((n, i) => (
@@ -106,10 +128,18 @@ function NoteList() {
       ) : (
         <p style={{ margin: 0, padding: '10px 16px 22px', fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>Nothing yet. Deploys, checks, releases, test runs, backups, sandboxes, failed jobs and due tasks show up here.</p>
       )}
-      <div style={{ flex: '0 0 auto', padding: '10px 16px', borderTop: `1px solid ${t.dashed}` }}>
-        <button type="button" onClick={() => act.set({ pop: 'settings' })} aria-haspopup="dialog" style={link}>
-          Notification settings
+      <div style={{ flex: '0 0 auto', display: 'flex', gap: 18, padding: '10px 16px', borderTop: `1px solid ${t.dashed}` }}>
+        <button type="button" onClick={test} style={link}>
+          Send a test
         </button>
+        <button type="button" onClick={() => act.set({ pop: 'settings' })} aria-haspopup="dialog" style={link}>
+          Settings
+        </button>
+        {notes.length > 0 && (
+          <button type="button" onClick={clearNotes} style={{ ...link, marginLeft: 'auto' }}>
+            Clear all
+          </button>
+        )}
       </div>
     </Popover>
   );

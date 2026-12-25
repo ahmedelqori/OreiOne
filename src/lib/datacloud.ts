@@ -142,6 +142,10 @@ export const ROWS = 100;
 const q = (name: string) => `"${name.replaceAll('"', '""')}"`;
 export const rowsSql = (table: string, by: string | null) => `SELECT * FROM ${q(table)}${by ? ` ORDER BY ${q(by)} DESC NULLS LAST` : ''} LIMIT ${ROWS}`;
 
+/** Why a stream shows no rows. */
+export const noRows = (s: Pick<Stream, 'at' | 'total'>): string =>
+  s.total ? `Data Cloud counts ${s.total.toLocaleString()} rows in this stream, but gave your user none of them. Usually your user can’t read this object or its data space: ask an admin for a Data Cloud permission set that has them.` : s.at ? 'This stream ran, but it has no rows.' : 'This stream has never run, so it has no rows yet.';
+
 /** Columns in the order people read them: when, the key, the data, and Salesforce's own last. */
 export function inOrder(columns: readonly string[], by: string | null, keys: readonly string[]): number[] {
   const rank = (c: string) => (c === by ? 0 : keys.includes(c) ? 1 : SYSTEM.test(c) ? 3 : 2);

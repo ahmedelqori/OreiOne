@@ -24,6 +24,13 @@ async fn side(state: &AppState, target: &str) -> R<Side> {
     })
 }
 
+/// The data space to read an object in: the default one when it's there, since the others can hold a part of it.
+fn space(lake: &Value) -> &str {
+    let all = list(lake, "dataSpaceInfo");
+    let default = all.iter().find(|d| text(d, "name") == "default");
+    default.or(all.first()).map_or("", |d| text(d, "name"))
+}
+
 /// What the window shows of a stream. Its answer also has every field, twice.
 fn stream(s: &Value) -> Value {
     let lake = &s["dataLakeObjectInfo"];
@@ -39,7 +46,7 @@ fn stream(s: &Value) -> Value {
         "label": match text(s, "label") { "" => text(s, "name"), label => label },
         "table": text(lake, "name"),
         "category": text(lake, "category"),
-        "space": list(lake, "dataSpaceInfo").first().map_or("", |d| text(d, "name")),
+        "space": space(lake),
         "connector": text(connector, "connectorType"),
         "connection": text(details, "name"),
         "fields": list(lake, "dataLakeFieldInfoRepresentation").iter().map(|f| text(f, "name")).collect::<Vec<_>>(),
@@ -375,6 +382,17 @@ mod tests {
     use super::*;
 
     /// Cut from the samples in Salesforce's API specification.
+    #[test]
+    fn reads_in_the_default_space_when_it_can() {
+        let of = |names: &[&str]| {
+            let all: Vec<Value> = names.iter().map(|n| json!({ "name": n })).collect();
+            space(&json!({ "dataSpaceInfo": all })).to_owned()
+        };
+        assert_eq!(of(&["retail", "default"]), "default");
+        assert_eq!(of(&["retail"]), "retail");
+        assert_eq!(of(&[]), "");
+    }
+
     #[test]
     fn reads_what_salesforce_documents() {
         let s = stream(&json!({

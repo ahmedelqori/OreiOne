@@ -375,7 +375,7 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 ### Everywhere
 
 - **⌘K** switches connection, opens an org, goes to a page, runs an action or loads something you saved.
-- **The bell** at the top of the sidebar lists what happened, newest first: deploys, checks, releases, test runs, scheduled or long backups, sandbox copies, failed Apex jobs, data streams that failed or went quiet, due tasks and scratch orgs that expire soon. A dot means something is new, red when something failed. Click one to open its page, in its org. It keeps the last 100, for 30 days, on your computer.
+- **The bell** at the top of the sidebar lists what happened, newest first: deploys, checks, releases, test runs, scheduled or long backups, sandbox copies, failed Apex jobs, data streams that failed or went quiet, due tasks and scratch orgs that expire soon. A dot means something is new, red when something failed. Click one to open its page, in its org. It keeps the last 100, for 30 days, on your computer. **Check now** looks for failed Apex jobs and data streams with a problem right away, and **Send a test** shows whether Mac notifications get through.
 - **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. mdivo-sf has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Turn each one off in Settings → General.
 - **⌘1 to ⌘9 and ⌘0** open the pages you choose in Settings → Shortcuts, from the number row or the number keypad.
 - **⌘R** refreshes the page you're on, as in a browser: it presses the page's refresh button, or the record panel's when that's open.
