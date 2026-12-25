@@ -183,8 +183,8 @@ export interface Backend {
   orgLimits(target: string): Promise<Ran>;
   /** How an org is doing right now, in one request, for Mission Control (src/lib/wall.ts). */
   wallRead(target: string): Promise<Ran>;
-  /** The newest changes in Setup, and who made them. */
-  wallChanges(target: string): Promise<Ran>;
+  /** What changes slowly, for the same page: the last 14 days, what's scheduled and the newest Setup changes. */
+  wallHistory(target: string): Promise<Ran>;
   /** User and permission set licenses, active users per profile, and users who haven't signed in for 90 days. */
   orgLicenses(target: string): Promise<Ran>;
   orgPackages(target: string): Promise<Ran>;
@@ -727,7 +727,7 @@ async function tauriBackend(): Promise<Backend> {
     orgOverview: (target) => invoke('org_overview', { target }),
     orgSandboxes: (target) => invoke('org_sandboxes', { target }),
     wallRead: (target) => invoke('wall_read', { target }),
-    wallChanges: (target) => invoke('wall_changes', { target }),
+    wallHistory: (target) => invoke('wall_history', { target }),
     orgLimits: (target) => invoke('org_limits', { target }),
     orgLicenses: (target) => invoke('org_licenses', { target }),
     orgPackages: (target) => invoke('org_packages', { target }),

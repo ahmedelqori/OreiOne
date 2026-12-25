@@ -1,4 +1,4 @@
-import { Expand, RefreshCw, Shrink, X } from 'lucide-react';
+import { Expand, RefreshCw, Share, Shrink, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { getBackend } from '../lib/backend';
@@ -6,12 +6,14 @@ import { ENVS, envOf } from '../lib/org-look';
 import { STATUS } from '../lib/orgs';
 import { isProd, prodLocked, useProdLock } from '../lib/prod-lock';
 import { errorText, isSfError, type Org } from '../lib/types';
-import { FULL, HIGH, LIMIT_KEYS, LIMITS, MOST, board, choices, failedJobs, hours, marks, nextRead, normalizeReading, problems, progress, progressText, stations, tally, underWay, type Amount, type BoardRow, type Change, type LimitKey, type Mark, type Reading } from '../lib/wall';
+import { toCsv } from '../lib/soql';
+import { FULL, HIGH, LIMIT_KEYS, LIMITS, MOST, RANGES, SECTIONS, board, choices, failedJobs, fortnight, loadOptions, marks, nameless, nextRead, normalizePast, normalizeReading, problems, progress, progressText, showsRow, signIns, stations, tally, ticks, underWay, withPast, type Amount, type BoardRow, type History, type LimitKey, type Mark, type Options, type Range, type Reading, type Section, type Show } from '../lib/wall';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Modal } from './Dialogs';
-import { PageShell, useRemembered } from './Page';
-import { EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, sheet } from './ui';
+import { MenuButton, PageShell, useRemembered } from './Page';
+import { Tabs } from './Panels';
+import { EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Switch, fieldStyle, sheet } from './ui';
 
 interface Seen {
   reading: Reading | null;
@@ -23,14 +25,15 @@ interface Seen {
 interface Known {
   org: Org;
   reading: Reading | null;
-  changes: Change[];
+  /** The last 14 days, and what's scheduled. */
+  history: History | null;
   /** Production, and locked. */
   shut: boolean;
   seen?: Seen;
 }
 /** Each read is an `sf` of its own. */
 const AT_ONCE = 3;
-const CHANGES_EVERY = 5 * 60_000;
+const HISTORY_EVERY = 5 * 60_000;
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 /** An org that can't answer until someone does something. */
 const away = (o: Org) => o.status === 'relogin' || o.status === 'down' || o.status === 'signing';
@@ -39,9 +42,9 @@ const away = (o: Org) => o.status === 'relogin' || o.status === 'down' || o.stat
 function useReadings(orgs: Org[], visible: boolean) {
   const { act } = useStore();
   const [seen, setSeen] = useState<Record<string, Seen>>({});
-  const [changes, setChanges] = useState<Record<string, Change[]>>({});
+  const [history, setHistory] = useState<Record<string, History>>({});
   const due = useRef<Record<string, number>>({});
-  const changesDue = useRef<Record<string, number>>({});
+  const historyDue = useRef<Record<string, number>>({});
   const busy = useRef(new Set<string>());
   const list = useRef(orgs);
   list.current = orgs;
@@ -56,11 +59,11 @@ function useReadings(orgs: Org[], visible: boolean) {
         const reading = normalizeReading(r.result);
         due.current[u] = Date.now() + nextRead(reading, false);
         setSeen((s) => ({ ...s, [u]: { reading, at: Date.now(), error: '' } }));
-        if ((changesDue.current[u] ?? 0) <= Date.now()) {
-          changesDue.current[u] = Date.now() + CHANGES_EVERY;
-          // Not everyone may see these: then the board goes without.
-          const c = await act.tool(o, '', (b, target) => b.wallChanges(target), true).catch(() => null);
-          if (c) setChanges((s) => ({ ...s, [u]: c.result as Change[] }));
+        if ((historyDue.current[u] ?? 0) <= Date.now()) {
+          historyDue.current[u] = Date.now() + HISTORY_EVERY;
+          // Without it the page still says how the org is now.
+          const h = await act.tool(o, '', (b, target) => b.wallHistory(target), true).catch(() => null);
+          if (h) setHistory((s) => ({ ...s, [u]: normalizePast(h.result) }));
         }
       } catch (e) {
         // A locked org is read as soon as it's unlocked.
@@ -90,10 +93,10 @@ function useReadings(orgs: Org[], visible: boolean) {
 
   const again = () => {
     due.current = {};
-    changesDue.current = {};
+    historyDue.current = {};
     tick();
   };
-  return { seen, changes, read, again };
+  return { seen, history, read, again };
 }
 
 export function WallView({ visible }: { visible: boolean }) {
@@ -102,13 +105,14 @@ export function WallView({ visible }: { visible: boolean }) {
   const blue = blueOf(dark);
   const lock = useProdLock();
   const looks = s.settings.orgLooks;
-  const [saved, save] = useRemembered<{ orgs: string[] | null }>('mdivo-sf.wall', (raw) => {
-    const orgs = (raw as { orgs?: unknown } | null)?.orgs;
-    return { orgs: Array.isArray(orgs) ? orgs.filter((x): x is string => typeof x === 'string') : null };
-  });
+  const [saved, save] = useRemembered<Options>('mdivo-sf.wall', loadOptions);
+  const { days } = saved;
+  const has = (x: Section) => !saved.hidden.includes(x) && (x !== 'people' || saved.names);
   const orgs = useMemo(() => stations(s.orgs, looks, saved.orgs), [s.orgs, looks, saved.orgs]);
-  const { seen, changes, read, again } = useReadings(orgs, visible);
+  const { seen, history, read, again } = useReadings(orgs, visible);
   const [choosing, setChoosing] = useState(false);
+  const [showing, setShowing] = useState<Show>('all');
+  const [more, setMore] = useState(false);
   const [full, setFull] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const [idle, setIdle] = useState(false);
@@ -120,14 +124,15 @@ export function WallView({ visible }: { visible: boolean }) {
     return () => clearInterval(id);
   }, [visible]);
 
-  const known: Known[] = orgs.map((org) => {
+  const known = orgs.map((org): Known => {
     const shut = isProd(org) && (!lock || (lock.on && lock.locked));
     const off = shut || away(org);
-    return { org, shut, seen: seen[org.username], reading: off ? null : (seen[org.username]?.reading ?? null), changes: off ? [] : (changes[org.username] ?? []) };
+    const past = off ? null : (history[org.username] ?? null);
+    const k = { org, shut, seen: seen[org.username], reading: off ? null : withPast(seen[org.username]?.reading ?? null, past), history: past };
+    return saved.names ? k : nameless(k);
   });
   const any = orgs.length > 0;
   const latest = useRef(known);
-  latest.current = known;
   const picked = known.find((k) => k.org.username === focus) ?? null;
 
   const show = useCallback((on: boolean) => {
@@ -147,7 +152,7 @@ export function WallView({ visible }: { visible: boolean }) {
         if (focus) setFocus(null);
         else if (full) show(false);
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.metaKey && !e.altKey && !e.ctrlKey) {
-        const keys = [null, ...latest.current.map((k) => k.org.username).reverse()];
+        const keys = [null, ...latest.current.map((k) => k.org.username)];
         e.preventDefault();
         setFocus(keys[(keys.indexOf(focus) + (e.key === 'ArrowDown' ? 1 : keys.length - 1)) % keys.length]);
       }
@@ -183,35 +188,47 @@ export function WallView({ visible }: { visible: boolean }) {
       awake?.release().catch(() => {});
     };
   }, [full, visible, show]);
-  // Bigger on a bigger screen, to read from across the room.
+  // Everything on the screen at once, and bigger on a bigger one.
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
     if (!full) return setZoom(1);
-    const fit = () => setZoom(Math.min(2.6, Math.max(1, Math.min(window.innerWidth / 1440, window.innerHeight / 860))));
+    const fit = () => setZoom(Math.min(2.6, Math.max(0.8, Math.min(window.innerWidth / 1500, window.innerHeight / (810 + 53 * orgs.length)))));
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [full]);
+  }, [full, orgs.length]);
 
   // Narrower than this, the figures of each org are only in its details.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(1200);
+  const [outer, setOuter] = useState(1200);
   useLayoutEffect(() => {
     if (!box) return;
-    const watch = new ResizeObserver(() => box.clientWidth && setWidth(box.clientWidth));
+    const watch = new ResizeObserver(() => {
+      if (!box.clientWidth) return;
+      setWidth(box.clientWidth);
+      setOuter(box.parentElement!.clientWidth);
+    });
     watch.observe(box);
+    watch.observe(box.parentElement!);
     return () => watch.disconnect();
   }, [box]);
   const wide = width >= 960;
+  /** Room for every figure. */
+  const roomy = width >= 1240;
   const small = width < 620;
   const nameW = small ? 116 : 176;
   const statusW = small ? 124 : 216;
 
   const troubles = (k: Known) => (k.shut || k.org.status === 'signing' ? [] : away(k.org) ? [k.org.status === 'relogin' ? 'Needs sign-in' : STATUS[k.org.status].label] : k.seen?.error ? ['Didn’t answer'] : problems(k.reading, now));
-  const rows = board(known, now);
+  const rows = board(known.map((k) => ({ ...k, changes: k.history?.changes })), now, days);
   const bad = known.filter((k) => troubles(k).length);
+  // Production first, as changes travel the other way.
+  const inTurn = [...known].reverse();
+  const shown = saved.first === 'problems' ? [...inTurn].sort((a, b) => Number(bad.includes(b)) - Number(bad.includes(a))) : inTurn;
+  latest.current = shown;
   const moving = known.reduce((n, k) => n + underWay(k.reading).length, 0);
-  const total = tally(known, now);
+  const total = tally(known, now, days);
   const prods = known.filter((k) => envOf(k.org, looks) === 'prod' || isProd(k.org));
   const prodBad = prods.some((k) => bad.includes(k));
   const prodRead = prods.length > 0 && prods.every((k) => k.reading);
@@ -225,26 +242,72 @@ export function WallView({ visible }: { visible: boolean }) {
     prods.some((k) => k.shut) && 'production is locked, so it isn’t read',
   ].filter(Boolean);
   const people = prods.some((k) => k.reading?.people != null) ? prods.reduce((n, k) => n + (k.reading?.people ?? 0), 0) : null;
-  const figures: [string, ReactNode, string?][] = [
-    ['Deployments in 24 hours', total.ended],
-    ['Succeeded', total.ended ? `${Math.floor((total.good / total.ended) * 100)}%` : '–'],
-    ['Failed jobs in 24 hours', total.jobs],
-    ['Signed in to production today', people ?? '–'],
+  const weeks = fortnight(known, now);
+  const twoWeeks = tally(known, now, 14);
+  const past = known.some((k) => k.history);
+  const daily = signIns(prods.map((k) => k.history), now);
+  const before = daily?.slice(0, -1) ?? [];
+  const add = (of: (k: Known) => number | null | undefined) => (known.some((k) => of(k) != null) ? known.reduce((n, k) => n + (of(k) ?? 0), 0) : null);
+  const scheduled = add((k) => k.history?.scheduled);
+  const share = (n: number, of: number) => `${Math.floor((n / of) * 100)}%`;
+  /** What it is, the figure, and what to compare it with. */
+  const figures: [string, ReactNode, string][] = [
+    [`Deployments in ${LAST[days]}`, total.ended, past && days < 14 ? `${twoWeeks.ended} in 14 days` : ''],
+    ['Succeeded', total.ended ? share(total.good, total.ended) : '–', past && days < 14 && twoWeeks.ended ? `${share(twoWeeks.good, twoWeeks.ended)} over 14 days` : ''],
+    ['Average deployment', total.average === null ? '–' : lasts(total.average), total.longest === null ? '' : `Longest ${lasts(total.longest)}`],
+    [`Failed jobs in ${LAST[days]}`, total.jobs, past && days < 14 ? `${twoWeeks.jobs} in 14 days` : ''],
+    ['Jobs running now', add((k) => k.reading?.running?.length) ?? '–', scheduled === null ? '' : `${scheduled} scheduled`],
+    ['In production today', people ?? '–', before.length ? `${Math.round(before.reduce((n, d) => n + d.n, 0) / before.length)} people a day on average` : 'People signed in'],
   ];
+  const next = known.flatMap((k) => (k.history?.next ?? []).map((n) => ({ ...n, org: k.org }))).filter((n) => Date.parse(n.at) > now).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+
+  const go = (o: Org, page: 'deploy' | 'jobs' | 'org') => {
+    show(false);
+    act.setActive(o.username);
+    if (page === 'deploy') act.askPage({ what: 'deployStatus', view: 'deploy' });
+    else act.showView(page);
+  };
+  const listed = rows.filter((r) => showsRow(r, showing));
+  const summary = () =>
+    [
+      `${saved.title || 'Salesforce orgs'}, ${new Date(now).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`,
+      `${headline}. ${facts.join(', ')}.`,
+      '',
+      ...figures.map(([label, value, compare]) => `${label}: ${value}${compare ? ` (${compare})` : ''}`),
+      '',
+      ...shown.map((k) => `${k.org.name}: ${troubles(k).join(', ') || sayOf(k, now).text}`),
+    ].join('\n');
+  const copySummary = () =>
+    navigator.clipboard.writeText(summary()).then(
+      () => act.toast('Summary copied', 'ok'),
+      () => act.toast('Couldn’t copy the summary', 'error'),
+    );
+  const saveActivity = () => {
+    const at = (ms: number) => new Date(ms).toISOString();
+    const csv = toCsv(['Time', 'Org', 'What', ...(saved.names ? ['Who'] : []), 'Result'], listed.map((r) => [at(r.at), r.org.name, r.what, ...(saved.names ? [r.who] : []), r.state]));
+    void act.saveFile(`mission-control-${at(now).slice(0, 10)}`, 'csv', `\uFEFF${csv}`);
+  };
 
   const open = (r: BoardRow) => {
-    if (!r.page) return setFocus(r.org.username);
-    show(false);
-    act.setActive(r.org.username);
-    if (r.page === 'deploy') act.askPage({ what: 'deployStatus', view: 'deploy' });
-    else act.showView('jobs');
+    if (r.page) go(r.org, r.page);
+    else setFocus(r.org.username);
   };
 
   const buttons = (
     <>
-      <SecondaryButton onClick={() => setChoosing(true)} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
-        Choose orgs
-      </SecondaryButton>
+      <Tabs label="Time" items={RANGES.map((d) => ({ key: String(d), label: d === 1 ? (small ? '24 h' : '24 hours') : small ? `${d} d` : `${d} days` }))} value={String(days)} onChange={(d) => save({ days: Number(d) as Range })} />
+      <IconButton label="Customize" onClick={() => setChoosing(true)}>
+        <SlidersHorizontal size={14} strokeWidth={2} />
+      </IconButton>
+      <MenuButton
+        Icon={Share}
+        label="Share"
+        iconOnly
+        items={[
+          { label: 'Copy summary', onPick: () => void copySummary() },
+          { label: 'Save activity as CSV…', onPick: saveActivity, disabled: !listed.length },
+        ]}
+      />
       <IconButton label="Refresh" data-refresh="Mission Control" onClick={again}>
         <RefreshCw size={14} strokeWidth={2} />
       </IconButton>
@@ -253,11 +316,13 @@ export function WallView({ visible }: { visible: boolean }) {
       </IconButton>
     </>
   );
+  const charts = (['deploys', 'signIns', 'people'] as const).filter(has).length;
+  const lists = (['attention', 'next', 'activity'] as const).filter(has);
   const edge = full ? 40 : 24;
-  const cols = `${nameW}px minmax(0, 1fr) ${statusW}px${wide ? ' repeat(5, 56px)' : ''}`;
+  const cols = `${nameW}px minmax(0, 1fr) ${statusW}px${wide ? ` repeat(${roomy ? 7 : 5}, 56px)` : ''}`;
   const grid: CSSProperties = { display: 'grid', gridTemplateColumns: cols, columnGap: 16, alignItems: 'stretch', padding: `0 ${edge}px` };
-  const axis = hours(now);
-  const lineW = width - 2 * edge - nameW - statusW - 32 - (wide ? 5 * 72 : 0);
+  const axis = ticks(now, days);
+  const lineW = width - 2 * edge - nameW - statusW - 32 - (wide ? (roomy ? 7 : 5) * 72 : 0);
   const small12: CSSProperties = { fontSize: 12, color: t.text2 };
   const heading: CSSProperties = { margin: 0, fontSize: 13, fontWeight: 600 };
 
@@ -265,10 +330,11 @@ export function WallView({ visible }: { visible: boolean }) {
     <>
       <PageShell visible={visible} title="Mission Control" right={full || !s.orgs.length ? undefined : buttons} bare>
         {any ? (
-          <div className={idle ? 'od-wall-idle' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 9, display: 'flex', background: dark ? '#141416' : '#ffffff', color: t.text } : { ...sheet(t), flex: 1, flexDirection: 'row', margin: '0 8px 8px 0' }}>
+          <div className={idle ? 'od-wall-idle' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 9, display: 'flex', background: dark ? '#141416' : '#ffffff', color: t.text } : { ...sheet(t), position: 'relative', flex: 1, flexDirection: 'row', margin: '0 8px 8px 0' }}>
             <div ref={setBox} style={{ zoom, flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
               <header style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: `${full ? 32 : 22}px ${edge}px 0` }}>
                 <div role="status" style={{ flex: 1, minWidth: 0 }}>
+                  {saved.title && <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600, color: t.text2 }}>{saved.title}</p>}
                   <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, fontWeight: 600, letterSpacing: -0.4, color: prodBad ? tone('red')[1] : t.text }}>{headline}</h2>
                   {!waiting && <p style={{ margin: '5px 0 0', fontSize: 14, color: t.text2 }}>{facts.join(', ')}.</p>}
                 </div>
@@ -285,80 +351,149 @@ export function WallView({ visible }: { visible: boolean }) {
                 )}
               </header>
 
-              <dl style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: `repeat(${small ? 2 : 4}, 1fr)`, rowGap: 14, margin: 0, padding: `${full ? 30 : 22}px ${edge}px` }}>
-                {figures.map(([label, value]) => (
-                  <div key={label} style={{ display: 'flex', flexDirection: 'column-reverse', gap: 2 }}>
-                    <dt style={{ fontSize: 12.5, color: t.text2 }}>{label}</dt>
-                    <dd style={{ margin: 0, fontSize: 34, lineHeight: 1.1, fontWeight: 500, letterSpacing: -0.8, fontVariantNumeric: 'tabular-nums' }}>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              {has('figures') ? (
+                <dl style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: `repeat(${small ? 2 : width < 860 ? 3 : 6}, auto)`, justifyContent: 'space-between', gap: '14px 24px', margin: 0, padding: `${full ? 30 : 22}px ${edge}px` }}>
+                  {figures.map(([label, value, compare]) => (
+                    <div key={label}>
+                      <dt style={{ fontSize: 12.5, fontWeight: 600 }}>{label}</dt>
+                      <dd style={{ margin: '3px 0 2px', fontSize: 32, lineHeight: 1.1, fontWeight: 500, letterSpacing: -0.8, fontVariantNumeric: 'tabular-nums' }}>{value}</dd>
+                      <dd style={{ margin: 0, minHeight: 16, ...small12 }}>{compare}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <div style={{ flex: '0 0 22px' }} />
+              )}
 
-              <section aria-label="The last 24 hours" style={{ flex: '3 0 auto', display: 'flex', flexDirection: 'column' }}>
+              <section aria-label={`The last ${LAST[days]}`} style={{ flex: '3 0 auto', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ ...grid, height: 30, alignItems: 'center', borderBottom: `1px solid ${t.divider}`, ...small12 }}>
-                  <span>Last 24 hours</span>
+                  <span>Last {LAST[days]}</span>
                   <span aria-hidden style={{ position: 'relative', height: 16, fontVariantNumeric: 'tabular-nums' }}>
                     {axis
-                      .filter((h, i) => h.at > 20 / lineW && h.at < 1 - 58 / lineW && (lineW > 480 || i % 2 === 0))
+                      .filter((h, i) => h.at > 20 / lineW && h.at < 1 - 58 / lineW && (lineW / axis.length > (days === 1 ? 58 : 48) || i % (lineW / axis.length > 27 ? 2 : 4) === 0))
                       .map((h) => (
                         <span key={h.ms} style={{ position: 'absolute', left: `${h.at * 100}%`, transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>
-                          {new Date(h.ms).toLocaleTimeString(undefined, { hour: 'numeric' })}
+                          {days === 1 ? new Date(h.ms).toLocaleTimeString(undefined, { hour: 'numeric' }) : new Date(h.ms).toLocaleDateString(undefined, days === 7 ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short' })}
                         </span>
                       ))}
                     <span style={{ position: 'absolute', right: 0, color: t.text, fontWeight: 600 }}>Now</span>
                   </span>
                   <span>Status</span>
-                  {wide && ['Users', 'Coverage', 'API', 'Data', 'Files'].map((h) => (
+                  {wide && (roomy ? ['Users', 'Licenses', 'Coverage', 'Tests', 'API', 'Data', 'Files'] : ['Users', 'Coverage', 'API', 'Data', 'Files']).map((h) => (
                     <span key={h} style={{ textAlign: 'right' }}>
                       {h}
                     </span>
                   ))}
                 </div>
-                {[...known].reverse().map((k) => (
-                  <Row key={k.org.username} k={k} now={now} grid={grid} wide={wide} axis={axis} on={focus === k.org.username} onPick={() => setFocus(focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
+                {shown.map((k) => (
+                  <Row key={k.org.username} k={k} now={now} days={days} grid={grid} wide={wide} roomy={roomy} axis={axis} on={focus === k.org.username} onPick={() => setFocus(focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
                 ))}
                 <div aria-hidden style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', padding: `10px ${edge}px 0`, ...small12 }}>
-                  <Key style={{ background: barOf(t) }}>Deployed</Key>
-                  <Key style={{ boxShadow: `inset 0 0 0 1.5px ${barOf(t)}` }}>Check only</Key>
+                  <Key style={{ background: barOf(dark) }}>Deployed</Key>
+                  <Key style={{ boxShadow: `inset 0 0 0 1.5px ${barOf(dark)}` }}>Check only</Key>
                   <Key style={{ background: blue }}>Under way</Key>
                   <Key style={{ background: tone('red')[2] }}>Failed</Key>
                   <Key dot style={{ background: tone('red')[2] }}>Failed job</Key>
                 </div>
               </section>
 
-              <div style={{ flex: '1 0 auto', display: 'grid', gridTemplateColumns: small ? '1fr' : 'minmax(0, 2fr) minmax(0, 3fr)', gap: small ? 20 : 40, alignItems: 'start', padding: `${full ? 32 : 24}px ${edge}px ${full ? 32 : 20}px` }}>
-                <section>
-                  <h3 style={{ ...heading, paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>Needs attention</h3>
-                  {bad.length ? (
-                    bad.map((k) => (
-                      <button key={k.org.username} type="button" className="od-wall-row" onClick={() => setFocus(k.org.username)} style={{ ...lineStyle(t), gridTemplateColumns: 'minmax(80px, 2fr) 3fr' }}>
-                        <span style={{ ...CUT, fontWeight: 600 }}>{k.org.name}</span>
-                        <span style={{ color: tone('red')[1] }}>{troubles(k).map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</span>
+              <div style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: small ? '1fr' : `repeat(${Math.max(1, charts)}, minmax(0, 1fr))`, gap: small ? 20 : 40, padding: charts ? `${full ? 28 : 24}px ${edge}px 0` : 0 }}>
+                {has('deploys') && (
+                  <section>
+                    <h3 style={heading}>Deployments a day, last 14 days</h3>
+                    <Days list={weeks.days.map((d) => ({ day: d.day, n: d.good, bad: d.failed }))} say={(d) => `${d.n + d.bad} ${d.n + d.bad === 1 ? 'deployment' : 'deployments'}${d.bad ? `, ${d.bad} failed` : ''}`} />
+                  </section>
+                )}
+                {has('signIns') && (
+                  <section>
+                    <h3 style={heading}>People in production a day</h3>
+                    {daily ? <Days list={daily.map((d) => ({ ...d, bad: 0 }))} say={(d) => `${d.n} ${d.n === 1 ? 'person' : 'people'} signed in`} /> : <p style={{ ...small12, margin: '10px 0 0' }}>{prods.some((k) => k.shut) ? 'Production is locked.' : 'Not read yet.'}</p>}
+                  </section>
+                )}
+                {has('people') && (
+                  <section>
+                    <h3 style={heading}>Who deployed, last 14 days</h3>
+                    <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13 }}>
+                      {weeks.people.slice(0, 4).map((x) => (
+                        <li key={x.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 2fr) 3fr 34px', alignItems: 'center', gap: 12 }}>
+                          <span style={CUT}>{x.name}</span>
+                          <span aria-hidden style={{ height: 8, width: `${(x.n / weeks.people[0].n) * 100}%`, minWidth: 3, borderRadius: 2, background: barOf(dark) }} />
+                          <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{x.n}</span>
+                        </li>
+                      ))}
+                      {!weeks.people.length && <li style={small12}>No deployments.</li>}
+                    </ul>
+                  </section>
+                )}
+              </div>
+
+              <div style={{ flex: '1 0 auto', display: 'grid', gridTemplateColumns: small ? '1fr' : lists.length && (wide ? lists.map((x) => (x === 'activity' ? 'minmax(0, 5fr)' : 'minmax(0, 3fr)')).join(' ') : `repeat(${Math.max(1, lists.filter((x) => x !== 'activity').length)}, minmax(0, 1fr))`) || '1fr', gap: small ? 20 : 40, alignItems: 'start', padding: `${full ? 32 : 24}px ${edge}px ${full ? 32 : 20}px` }}>
+                {has('attention') && (
+                  <section>
+                    <h3 style={{ ...heading, paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>Needs attention</h3>
+                    {bad.length ? (
+                      bad.map((k) => (
+                        <button key={k.org.username} type="button" className="od-wall-row" onClick={() => setFocus(k.org.username)} style={{ ...lineStyle(t), gridTemplateColumns: 'minmax(70px, 2fr) 3fr' }}>
+                          <span style={{ ...CUT, fontWeight: 600 }}>{k.org.name}</span>
+                          <span style={{ color: tone('red')[1] }}>{troubles(k).map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing right now.</p>
+                    )}
+                  </section>
+                )}
+                {has('next') && (
+                  <section>
+                    <h3 style={{ ...heading, paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>Scheduled next</h3>
+                    {next.slice(0, 5).map((n) => (
+                      <div key={`${n.org.username} ${n.id}`} style={{ ...lineStyle(t), gridTemplateColumns: '64px minmax(0, 1fr) auto', boxSizing: 'border-box' }}>
+                        <span style={{ ...CUT, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{clock(Date.parse(n.at))}</span>
+                        <span style={CUT} title={n.name ?? ''}>
+                          {n.name || 'Scheduled job'}
+                        </span>
+                        <span style={{ ...CUT, color: t.text2 }}>{n.org.name}</span>
+                      </div>
+                    ))}
+                    {!next.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing scheduled.</p>}
+                  </section>
+                )}
+                {has('activity') && (
+                  <section style={wide || small ? undefined : { gridColumn: '1 / -1' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 16px', paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>
+                      <h3 style={heading}>Latest activity</h3>
+                      <div role="group" aria-label="Show" style={{ display: 'flex', gap: 14 }}>
+                        {(Object.keys(SHOWS) as Show[]).map((x) => (
+                          <button key={x} type="button" aria-pressed={showing === x} onClick={() => setShowing(x)} style={{ padding: 0, border: 0, background: 'transparent', fontSize: 12, color: showing === x ? t.text : t.text2, fontWeight: showing === x ? 600 : 400 }}>
+                            {SHOWS[x]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    {listed.slice(0, more ? 100 : 5).map((r) => (
+                      <button key={r.key} type="button" className="od-wall-row" onClick={() => open(r)} style={{ ...lineStyle(t), gridTemplateColumns: '64px minmax(70px, 1fr) minmax(90px, 2.4fr) 132px' }}>
+                        <span style={{ ...CUT, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{now - r.at < 86_400_000 ? clock(r.at) : new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                        <span style={{ ...CUT, fontWeight: 600 }}>{r.org.name}</span>
+                        <span style={CUT} title={r.who ? `${r.what}, ${r.who}` : r.what}>
+                          {r.what} <span style={{ color: t.text2 }}>{r.who}</span>
+                        </span>
+                        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.tone === 'red' ? tone('red')[1] : r.tone === 'accent' ? blue : t.text2 }}>{r.state}</span>
                       </button>
-                    ))
-                  ) : (
-                    <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing right now.</p>
-                  )}
-                </section>
-                <section>
-                  <h3 style={{ ...heading, paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>Latest activity</h3>
-                  {rows.slice(0, full ? 6 : 5).map((r) => (
-                    <button key={r.key} type="button" className="od-wall-row" onClick={() => open(r)} style={{ ...lineStyle(t), gridTemplateColumns: '64px minmax(70px, 1fr) minmax(90px, 2.4fr) 136px' }}>
-                      <span style={{ ...CUT, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{clock(r.at)}</span>
-                      <span style={{ ...CUT, fontWeight: 600 }}>{r.org.name}</span>
-                      <span style={CUT} title={r.who ? `${r.what}, ${r.who}` : r.what}>
-                        {r.what} <span style={{ color: t.text2 }}>{r.who}</span>
-                      </span>
-                      <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.tone === 'red' ? tone('red')[1] : r.tone === 'accent' ? blue : t.text2 }}>{r.state}</span>
-                    </button>
-                  ))}
-                  {!rows.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing in the last day.</p>}
-                </section>
+                    ))}
+                    {!listed.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing in the last {LAST[days]}.</p>}
+                    {listed.length > 5 && (
+                      <div style={{ paddingTop: 8, fontSize: 12.5 }}>
+                        <LinkButton onClick={() => setMore(!more)}>{more ? 'Show less' : `Show ${Math.min(100, listed.length)}`}</LinkButton>
+                      </div>
+                    )}
+                  </section>
+                )}
               </div>
             </div>
             {picked && (
-              <div style={{ zoom, display: 'flex', minHeight: 0 }}>
-                <Panel key={picked.org.username} k={picked} now={now} onClose={() => setFocus(null)} onUnlock={() => read(picked.org)} />
+              // Over the page when there's no room beside it.
+              <div style={{ zoom, display: 'flex', minHeight: 0, ...(outer < 900 ? { position: 'absolute', top: 0, right: 0, bottom: 0, background: dark ? '#1f1f22' : '#ffffff', boxShadow: '0 0 28px rgba(0,0,0,0.22)' } : {}) }}>
+                <Panel key={picked.org.username} k={picked} now={now} onClose={() => setFocus(null)} onUnlock={() => read(picked.org)} onGo={(page) => go(picked.org, page)} />
               </div>
             )}
           </div>
@@ -370,13 +505,13 @@ export function WallView({ visible }: { visible: boolean }) {
           </div>
         )}
       </PageShell>
-      {choosing && <ChooseOrgs picked={orgs.map((o) => o.username)} onSave={(next) => save({ orgs: next })} onClose={() => setChoosing(false)} />}
+      {choosing && <Customize saved={saved} picked={orgs.map((o) => o.username)} onSave={save} onClose={() => setChoosing(false)} />}
     </>
   );
 }
 
 /** What an org is doing in a few words, and what it needs to answer again. */
-function useSays(k: Known, now: number): { text: string; bad: boolean; fix?: 'unlock' | 'signin' } {
+function sayOf(k: Known, now: number): { text: string; bad: boolean; fix?: 'unlock' | 'signin' } {
   const { org, reading, seen, shut } = k;
   if (shut) return { text: 'Locked', bad: false, fix: 'unlock' };
   if (org.status === 'relogin') return { text: 'Needs sign-in', bad: true, fix: 'signin' };
@@ -391,9 +526,11 @@ function useSays(k: Known, now: number): { text: string; bad: boolean; fix?: 'un
   return { text: n ? `${n} ${n === 1 ? 'job' : 'jobs'} running` : 'No problems', bad: false };
 }
 
+const LAST: Record<Range, string> = { 1: '24 hours', 7: '7 days', 14: '14 days' };
+const SHOWS: Record<Show, string> = { all: 'All', problems: 'Problems', deploys: 'Deployments', jobs: 'Jobs', setup: 'Setup' };
 const CUT: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 const blueOf = (dark: boolean) => (dark ? '#5b9df5' : '#1d66c9');
-const barOf = (t: ReturnType<typeof useUi>['t']) => `color-mix(in srgb, ${t.text} 46%, transparent)`;
+const barOf = (dark: boolean) => (dark ? '#7c7d82' : '#97989d');
 const lineStyle = (t: ReturnType<typeof useUi>['t']): CSSProperties => ({ width: '100%', display: 'grid', columnGap: 14, padding: '7px 0', border: 0, borderBottom: `1px solid ${t.divider}`, background: 'transparent', color: t.text, fontSize: 13, lineHeight: 1.4, textAlign: 'left' });
 
 function Key({ dot, style, children }: { dot?: boolean; style: CSSProperties; children: string }) {
@@ -406,13 +543,16 @@ function Key({ dot, style, children }: { dot?: boolean; style: CSSProperties; ch
 }
 
 /** One org: its last day, how it's doing now, and its figures. */
-function Row({ k, now, grid, wide, axis, on, onPick, onUnlock }: { k: Known; now: number; grid: CSSProperties; wide: boolean; axis: { at: number; ms: number }[]; on: boolean; onPick: () => void; onUnlock: () => void }) {
+function Row({ k, now, days, grid, wide, roomy, axis, on, onPick, onUnlock }: { k: Known; now: number; days: Range; grid: CSSProperties; wide: boolean; roomy: boolean; axis: { at: number; ms: number }[]; on: boolean; onPick: () => void; onUnlock: () => void }) {
   const { s, act } = useStore();
   const { t, tone, dark } = useUi();
-  const says = useSays(k, now);
+  const says = sayOf(k, now);
   const r = k.reading;
   const env = envOf(k.org, s.settings.orgLooks);
   const [d] = underWay(r);
+  const test = r?.tests;
+  const l = k.history?.licenses;
+  const licensed = l && l.total > 0 ? l.used / l.total : null;
   const blue = blueOf(dark);
   const middle: CSSProperties = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 };
   const figure = (value: string, share = 0) => (
@@ -424,7 +564,7 @@ function Row({ k, now, grid, wide, axis, on, onPick, onUnlock }: { k: Known; now
         <span style={{ ...CUT, width: '100%', fontSize: 14.5, fontWeight: 600 }}>{k.org.name}</span>
         {env && <span style={{ fontSize: 12, color: t.text2 }}>{ENVS[env].word}</span>}
       </button>
-      <Timeline list={marks(r, now)} axis={axis} now={now} />
+      <Timeline list={marks(r, now, days)} axis={axis} days={days} />
       <div style={{ ...middle, gap: 5 }}>
         <span style={{ color: says.bad ? tone('red')[1] : says.fix ? t.text2 : t.text, lineHeight: 1.3, textWrap: 'balance' }}>
           {says.text}{' '}
@@ -443,7 +583,9 @@ function Row({ k, now, grid, wide, axis, on, onPick, onUnlock }: { k: Known; now
       {wide && (
         <>
           {figure(r?.people == null ? '–' : String(r.people))}
+          {roomy && figure(licensed === null ? '–' : `${Math.floor(licensed * 100)}%`)}
           {figure(r?.coverage == null ? '–' : `${r.coverage}%`)}
+          {roomy && <span style={{ alignSelf: 'center', textAlign: 'right', color: test?.failed ? tone('red')[1] : test ? t.text : t.text2, fontWeight: test?.failed ? 600 : 400, whiteSpace: 'nowrap' }}>{!test ? '–' : test.failed ? `${test.failed} failed` : test.done < test.total ? 'Running' : 'Passed'}</span>}
           {LIMIT_KEYS.map((key) => {
             const used = r?.limits[key];
             return <span key={key} style={{ display: 'contents' }}>{figure(used == null ? '–' : `${Math.floor(used * 100)}%`, used ?? 0)}</span>;
@@ -454,12 +596,48 @@ function Row({ k, now, grid, wide, axis, on, onPick, onUnlock }: { k: Known; now
   );
 }
 
-/** An org's last 24 hours. The list of latest activity says the same in words. */
-function Timeline({ list, axis, now }: { list: Mark[]; axis: { at: number; ms: number }[]; now: number }) {
+const lasts = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)} min` : `${(ms / 3_600_000).toFixed(1)} h`);
+interface Day {
+  day: string;
+  n: number;
+  bad: number;
+}
+/** A column for each day, today last; the red part failed. */
+function Days({ list, say }: { list: Day[]; say: (d: Day) => string }) {
+  const { t, tone, dark } = useUi();
+  const [at, setAt] = useState<number | null>(null);
+  const most = Math.max(1, ...list.map((d) => d.n + d.bad));
+  const name = (d: Day) => new Date(`${d.day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const now = list[at ?? list.length - 1];
+  return (
+    <div style={{ fontSize: 12, color: t.text2 }}>
+      <div aria-hidden style={{ display: 'flex', justifyContent: 'space-between', gap: 10, margin: '3px 0 6px' }}>
+        <span style={CUT}>
+          {at === null || at === list.length - 1 ? 'Today' : name(now)}: {say(now)}
+        </span>
+        <span style={{ whiteSpace: 'nowrap' }}>Most {most}</span>
+      </div>
+      <div role="img" aria-label={list.map((d) => `${name(d)}: ${say(d)}`).join('. ')} onMouseLeave={() => setAt(null)} style={{ display: 'flex', height: 62, borderBottom: `1px solid ${t.divider}` }}>
+        {list.map((d, i) => (
+          <span key={d.day} onMouseEnter={() => setAt(i)} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: d.bad && d.n ? 1.5 : 0, opacity: at === null || at === i ? 1 : 0.5 }}>
+            {d.bad > 0 && <span style={{ width: '62%', maxWidth: 24, height: `${(d.bad / most) * 100}%`, minHeight: 2, borderRadius: '2.5px 2.5px 0 0', background: tone('red')[2] }} />}
+            {d.n > 0 && <span style={{ width: '62%', maxWidth: 24, height: `${(d.n / most) * 100}%`, minHeight: 2, borderRadius: d.bad ? 0 : '2.5px 2.5px 0 0', background: i === list.length - 1 ? t.text : barOf(dark) }} />}
+          </span>
+        ))}
+      </div>
+      <div aria-hidden style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 4 }}>
+        <span>{name(list[0])}</span>
+        <span>Today</span>
+      </div>
+    </div>
+  );
+}
+
+/** An org's last days. The list of latest activity says the same in words. */
+function Timeline({ list, axis, days }: { list: Mark[]; axis: { at: number; ms: number }[]; days: Range }) {
   const { t, tone, dark } = useUi();
   const [tip, setTip] = useState<{ m: Mark; x: number; y: number } | null>(null);
   const red = tone('red')[2];
-  const from = (m: Mark) => new Date(now - (1 - m.from) * 86_400_000);
   return (
     <div aria-hidden style={{ position: 'relative' }}>
       {axis.map((h) => (
@@ -467,7 +645,7 @@ function Timeline({ list, axis, now }: { list: Mark[]; axis: { at: number; ms: n
       ))}
       <span style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 1, background: t.text2 }} />
       {list.map((m) => {
-        const color = m.state === 'failed' ? red : m.state === 'running' ? blueOf(dark) : barOf(t);
+        const color = m.state === 'failed' ? red : m.state === 'running' ? blueOf(dark) : barOf(dark);
         const job = m.kind === 'job';
         return (
           <span
@@ -478,7 +656,7 @@ function Timeline({ list, axis, now }: { list: Mark[]; axis: { at: number; ms: n
             }}
             onMouseLeave={() => setTip(null)}
             // The part that answers the mouse is bigger than what's drawn.
-            style={{ position: 'absolute', display: 'flex', alignItems: 'center', height: 24, top: job ? 'calc(50% + 6px)' : 'calc(50% - 16px)', ...(m.state === 'running' ? { right: 0 } : { left: job ? `min(${m.from * 100}%, 100% - 5px)` : `min(${m.from * 100}%, 100% - 9px)` }), width: job ? 7 : `max(8px, ${(m.to - m.from) * 100}%)`, ...(job ? { transform: 'translateX(-50%)' } : {}) }}
+            style={{ position: 'absolute', display: 'flex', alignItems: 'center', height: 24, top: job ? 'calc(50% + 6px)' : 'calc(50% - 16px)', ...(m.state === 'running' ? { right: 0 } : { left: job ? `min(${m.from * 100}%, 100% - 5px)` : `min(${m.from * 100}%, 100% - 9px)` }), width: job ? 7 : `max(${days === 1 ? 8 : 5}px, ${(m.to - m.from) * 100}%)`, ...(job ? { transform: 'translateX(-50%)' } : {}) }}
           >
             <span style={{ width: '100%', height: job ? 7 : 14, borderRadius: job ? 4 : 2.5, ...(m.checkOnly ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }) }} />
           </span>
@@ -489,7 +667,7 @@ function Timeline({ list, axis, now }: { list: Mark[]; axis: { at: number; ms: n
           <div style={{ position: 'fixed', left: Math.min(window.innerWidth - 130, Math.max(130, tip.x)), top: tip.y - 6, transform: 'translate(-50%, -100%)', zIndex: 20, maxWidth: 240, padding: '8px 11px', borderRadius: 8, background: dark ? '#2c2c2f' : '#1d1d20', color: '#ffffff', fontSize: 12.5, lineHeight: 1.45, pointerEvents: 'none', boxShadow: '0 6px 20px rgba(0,0,0,0.28)' }}>
             <div style={{ fontWeight: 600 }}>{tip.m.title}</div>
             <div>
-              {tip.m.says}, {clock(from(tip.m).getTime())}
+              {tip.m.says}, {days === 1 ? clock(tip.m.at) : new Date(tip.m.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
             </div>
             {tip.m.who && <div style={{ opacity: 0.7 }}>{tip.m.who}</div>}
           </div>,
@@ -509,11 +687,11 @@ function LinkButton({ onClick, children }: { onClick: () => void; children: stri
 }
 
 /** Everything about one org, beside the list. */
-function Panel({ k, now, onClose, onUnlock }: { k: Known; now: number; onClose: () => void; onUnlock: () => void }) {
+function Panel({ k, now, onClose, onUnlock, onGo }: { k: Known; now: number; onClose: () => void; onUnlock: () => void; onGo: (page: 'deploy' | 'jobs' | 'org') => void }) {
   const { act } = useStore();
   const { t, tone } = useUi();
-  const says = useSays(k, now);
-  const { org, reading: r, changes } = k;
+  const says = sayOf(k, now);
+  const { org, reading: r, history: h } = k;
   const red = tone('red')[1];
   const ago = (iso: string | null) => (iso ? clock(Date.parse(iso)) : '');
   const line = (key: string, left: ReactNode, right: ReactNode, sub?: ReactNode, bad?: boolean) => (
@@ -560,6 +738,8 @@ function Panel({ k, now, onClose, onUnlock }: { k: Known; now: number; onClose: 
             <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <Fact label="Signed in today" value={r.people ?? '–'} />
               <Fact label="Apex coverage" value={r.coverage === null ? '–' : `${r.coverage}%`} />
+              <Fact label="Salesforce licenses" value={h?.licenses ? `${h.licenses.used} of ${h.licenses.total}` : '–'} />
+              <Fact label="Flows in error" value={h?.stuck ?? '–'} />
             </dl>
             {part(
               'Deployments',
@@ -572,14 +752,20 @@ function Panel({ k, now, onClose, onUnlock }: { k: Known; now: number; onClose: 
             {part('Failed jobs', failedJobs(r, now).slice(0, 5).map((j) => line(j.id, j.name, ago(j.at), undefined, true)))}
             {part('Running now', (r.running ?? []).slice(0, 5).map((j) => line(j.id, j.name, j.total ? `${j.done} of ${j.total}` : 'Working')))}
             {test && part('Last test run', [line('t', test.failed ? `${test.failed} of ${test.total} failed` : `${test.done} of ${test.total} passed`, new Date(test.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), undefined)])}
-            {part('Changed in Setup', changes.slice(0, 5).map((c) => line(c.id, <span title={c.what}>{c.what}</span>, '', `${c.by || 'Salesforce'}, ${new Date(c.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)))}
+            {part('Scheduled next', (h?.next ?? []).slice(0, 3).map((n) => line(n.id, n.name || 'Scheduled job', ago(n.at))))}
+            {part('Changed in Setup', (h?.changes ?? []).slice(0, 5).map((c) => line(c.id, <span title={c.what}>{c.what}</span>, '', `${c.by ? `${c.by}, ` : ''}${new Date(c.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)))}
           </>
         )}
       </div>
-      <div style={{ display: 'flex', gap: 8, padding: '10px 16px 14px', borderTop: `1px solid ${t.divider}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '10px 16px 14px', borderTop: `1px solid ${t.divider}` }}>
         <SecondaryButton onClick={() => act.openOrg(org)} style={{ height: 28, padding: '0 12px', fontSize: 12.5 }}>
           Open in Salesforce
         </SecondaryButton>
+        {(['deploy', 'jobs', 'org'] as const).map((page) => (
+          <LinkButton key={page} onClick={() => onGo(page)}>
+            {{ deploy: 'Deploys', jobs: 'Jobs', org: 'Info' }[page]}
+          </LinkButton>
+        ))}
       </div>
     </aside>
   );
@@ -615,17 +801,23 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function ChooseOrgs({ picked, onSave, onClose }: { picked: string[]; onSave: (orgs: string[]) => void; onClose: () => void }) {
+/** Which orgs, and what the page says about them. */
+function Customize({ saved, picked, onSave, onClose }: { saved: Options; picked: string[]; onSave: (next: Partial<Options>) => void; onClose: () => void }) {
   const { s } = useStore();
   const { t } = useUi();
   const [now, setNow] = useState(picked);
+  const [next, setNext] = useState(saved);
+  const label: CSSProperties = { margin: 0, fontSize: 13, fontWeight: 600 };
   const all = choices(s.orgs);
   return (
-    <Modal onClose={onClose} labelledBy="od-wall-orgs" width={400}>
+    <Modal onClose={onClose} labelledBy="od-wall-orgs" width={640}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 20, minHeight: 0 }}>
         <h2 id="od-wall-orgs" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-          Orgs to show
+          Customize Mission Control
         </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 28, minHeight: 0, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+            <h3 style={label}>Orgs</h3>
         <div style={{ maxHeight: 340, overflowY: 'auto', margin: '0 -8px' }}>
           {all.map((o) => {
             const on = now.includes(o.username);
@@ -642,16 +834,35 @@ function ChooseOrgs({ picked, onSave, onClose }: { picked: string[]; onSave: (or
           })}
         </div>
         <span style={{ fontSize: 12, color: t.text2 }}>Up to {MOST}. Each one gets a small request every minute, or every 10 seconds while something deploys.</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={label}>Title</span>
+              <input value={next.title} maxLength={60} placeholder="Loyalty program" onChange={(e) => setNext({ ...next, title: e.target.value })} style={fieldStyle(t)} />
+            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+              <h3 style={label}>First in the list</h3>
+              <Tabs label="First in the list" items={[{ key: 'production', label: 'Production' }, { key: 'problems', label: 'Orgs with a problem' }]} value={next.first} onChange={(first) => setNext({ ...next, first })} />
+            </div>
+            <div>
+              <h3 style={label}>Show</h3>
+              <Switch on={next.names} title="People’s names" onClick={() => setNext({ ...next, names: !next.names })} />
+              {(Object.keys(SECTIONS) as Section[]).map((x) => (
+                <Switch key={x} on={!next.hidden.includes(x) && (x !== 'people' || next.names)} disabled={x === 'people' && !next.names} title={SECTIONS[x]} onClick={() => setNext({ ...next, hidden: next.hidden.includes(x) ? next.hidden.filter((y) => y !== x) : [...next.hidden, x] })} />
+              ))}
+            </div>
+          </div>
+        </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
           <PrimaryButton
             disabled={!now.length}
             onClick={() => {
-              onSave(now);
+              onSave({ ...next, title: next.title.trim(), orgs: now.join() === picked.join() ? saved.orgs : now });
               onClose();
             }}
           >
-            Show them
+            Save
           </PrimaryButton>
         </div>
       </div>

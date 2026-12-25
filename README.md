@@ -326,17 +326,19 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 
 ### Mission Control
 
-How every org is doing, on one page, made to be shown on a big screen. The first line says whether production has a problem. Under it: how many deployments ended in the last 24 hours, how many of them succeeded, failed Apex jobs, and how many people signed in to production today.
+How every org is doing, on one page, made to be shown on a big screen. The first line says whether production has a problem. Under it are the figures of all orgs together, each with something to compare it with: deployments, how many succeeded, how long they took, failed Apex jobs, jobs running, and how many people signed in to production today.
 
 Each org then has a row, production first:
 
-- **The last 24 hours** as a timeline: deployments, checks, what failed, and what is under way. Point at one for its name, time and author.
+- **A timeline** of the last 24 hours, 7 days or 14 days, as you pick at the top: deployments, checks, what failed, and what is under way. Point at one for its name, time and author.
 - **Status:** the problem if there is one, or how far a deployment is.
-- **Figures:** people signed in today, Apex coverage, and the share of API requests, data and file storage used. They turn amber at 75% and red at 90%.
+- **Figures:** people signed in today, Apex coverage, and the share of API requests, data and file storage used. Those shares turn amber at 75% and red at 90%. A wide window also has the share of Salesforce licenses in use and the last test run.
 
-Below are the orgs that need attention and the latest activity, including Setup changes. Click an org, or use ↑ and ↓, for its details; click a deployment or a job to open it. **Full screen** fills the display, makes everything bigger and keeps the display on.
+Below are the last 14 days: deployments a day, people in production a day, and who deployed. Checks and canceled deployments don't count there. Then come the orgs that need attention, what's scheduled next, and the latest activity, including Setup changes. Click an org, or use ↑ and ↓, for its details; click a deployment or a job to open it. The activity can show only problems, deployments, jobs or Setup changes. **Full screen** fills the display, makes everything bigger and keeps the display on.
 
-It only reads: one request a minute for each org, or every 10 seconds while something deploys there, plus the Setup changes every 5 minutes. A locked production org is left alone until you unlock it.
+**Customize** picks the orgs, the parts of the page, a title, and whether orgs with a problem come before production. Turn off **People's names** to show the page without saying who did what. **Share** copies a summary to paste in a message, or saves the activity as CSV, without names when they're off.
+
+It only reads: one request a minute for each org, or every 10 seconds while something deploys there, plus the last 14 days, scheduled jobs and Setup changes every 5 minutes. A locked production org is left alone until you unlock it.
 
 ### Everywhere
 

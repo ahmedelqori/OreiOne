@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeployRow } from './deploy';
 import type { Org } from './types';
-import { board, hours, marks, normalizeReading, problems, progress, progressText, stations, tally, underWay, type Reading } from './wall';
+import { board, fortnight, lastDays, loadOptions, marks, nameless, normalizeReading, problems, progress, progressText, signIns, stations, tally, ticks, underWay, showsRow, withPast, type History, type Reading } from './wall';
 
 const NOW = Date.parse('2026-12-25T12:00:00Z');
 const org = (name: string, kind: Org['kind'], status: Org['status'] = 'connected') => ({ username: `${name}@x`, alias: name, name, kind, detectedKind: kind, status, instanceHost: '' }) as Org;
@@ -46,20 +46,43 @@ describe('Mission Control', () => {
 
   it('counts the deployments that ended in the last day, without checks', () => {
     const r = reading({ deploys: [deploy('5', 'InProgress'), deploy('4', 'Failed'), deploy('3', 'Succeeded'), deploy('2', 'Succeeded', { checkOnly: true }), deploy('1', 'Canceled'), deploy('0', 'Succeeded', { completed: '2026-12-20T00:00:00Z' })], failed: [{ id: 'j', name: 'Sync', at: '2026-12-25T06:00:00Z' }] });
-    expect(tally([{ reading: r }, { reading: null }], NOW)).toEqual({ ended: 2, good: 1, jobs: 1 });
+    expect(tally([{ reading: r }, { reading: null }], NOW)).toEqual({ ended: 2, good: 1, jobs: 1, average: 300_000, longest: 300_000 });
+  });
+
+  it('adds up the last 14 days of every org', () => {
+    const today = lastDays(NOW).at(-1)!;
+    const h = (over: Partial<History>): History => ({ deploys: null, signIns: null, failed: null, licenses: null, stuck: null, next: null, scheduled: null, changes: [], ...over });
+    const at = '2026-12-25T11:05:00Z';
+    const older = h({ deploys: [deploy('2', 'Failed', { createdBy: 'Bo' }), deploy('1', 'Succeeded', { completed: at }), deploy('c', 'Succeeded', { checkOnly: true }), deploy('x', 'Canceled'), deploy('0', 'Succeeded', { completed: '2020-01-01T00:00:00Z' })] });
+    const all = withPast(reading({ deploys: [deploy('2', 'Succeeded')], failed: null }), older);
+    expect(all?.deploys?.map((d) => d.id)).toEqual(['2', '1', 'c', 'x', '0']);
+    const f = fortnight([{ reading: withPast(reading({}), older) }, { reading: null }], NOW);
+    expect([f.days.length, f.days.at(-1), f.good, f.total, f.people]).toEqual([14, { day: today, good: 1, failed: 1 }, 1, 2, [{ name: 'Bo', n: 1 }, { name: 'Ann', n: 1 }]]);
+    const hidden = JSON.stringify(nameless({ reading: all, history: h({ deploys: older.deploys, changes: [{ id: 'c', at, by: 'Sam', section: '', what: 'x' }] }) }));
+    expect(hidden).not.toMatch(/Ann|Bo|Sam/);
+    expect(signIns([h({ signIns: [{ day: today, n: 4 }] }), h({ signIns: [{ day: today, n: 1 }] })], NOW)?.at(-1)).toEqual({ day: today, n: 5 });
+    expect(signIns([null, h({})], NOW)).toBeNull();
   });
 
   it('puts them on the timeline, from a day ago to now', () => {
     const r = reading({ deploys: [deploy('3', 'InProgress', { started: '2026-12-25T06:00:00Z' }), deploy('2', 'Failed', { started: '2026-12-24T11:00:00Z', completed: '2026-12-25T00:00:00Z' }), deploy('1', 'Pending')], failed: [{ id: 'j', name: 'Sync', at: '2026-12-25T06:00:00Z' }] });
     expect(marks(r, NOW).map((m) => [m.key, m.state, m.from, m.to])).toEqual([['2', 'failed', 0, 0.5], ['3', 'running', 0.75, 1], ['j', 'failed', 0.75, 0.75]]);
-    const all = hours(NOW);
+    const all = ticks(NOW);
     expect(all).toHaveLength(8);
     expect(all.every((h) => h.at > 0 && h.at <= 1 && new Date(h.ms).getHours() % 3 === 0)).toBe(true);
+    expect(ticks(NOW, 7)).toHaveLength(7);
+    expect(marks(r, NOW, 2).find((m) => m.key === '3')?.from).toBe(0.875);
+  });
+
+  it('keeps only choices it knows', () => {
+    expect(loadOptions({ orgs: ['a', 1], days: 7, hidden: ['people', 'nope'], names: false, first: 'problems', title: 'Loyalty' })).toEqual({ orgs: ['a'], days: 7, hidden: ['people'], names: false, first: 'problems', title: 'Loyalty' });
+    expect(loadOptions(null)).toEqual({ orgs: null, days: 1, hidden: [], names: true, first: 'production', title: '' });
   });
 
   it('lists the last day on the board, with what is running on top', () => {
     const uat = org('uat', 'sandbox');
     const rows = board([{ org: uat, reading: reading({ deploys: [deploy('2', 'InProgress'), deploy('1', 'Succeeded'), deploy('0', 'Failed', { completed: '2026-12-20T00:00:00Z' })], failed: [{ id: '7', name: 'Sync', at: '2026-12-25T11:59:00Z' }] }) }, { org: org('dev', 'sandbox'), reading: null, changes: [{ id: 'c', at: '2026-12-25T11:30:00Z', by: 'Sam', section: 'Users', what: 'Changed a profile' }] }], NOW);
+    expect((['problems', 'deploys', 'jobs', 'setup'] as const).map((x) => rows.filter((r) => showsRow(r, x)).length)).toEqual([1, 2, 1, 1]);
     expect(rows.map((r) => [r.what, r.state])).toEqual([['Deploy', '4 of 10 components'], ['Sync', 'Failed'], ['Changed a profile', 'Users'], ['Deploy', 'Deployed']]);
   });
 });

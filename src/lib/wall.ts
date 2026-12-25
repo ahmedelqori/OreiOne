@@ -112,12 +112,12 @@ export function progressText(d: Pick<DeployRow, 'components' | 'tests'>): string
   return c.total ? `${c.deployed} of ${plural(c.total, 'component', 'components')}` : 'Starting';
 }
 
-const broken = (d: DeployRow) => d.status === 'Failed' || d.status === 'SucceededPartial';
+const broken = (d: { status: string }) => d.status === 'Failed' || d.status === 'SucceededPartial';
 /** The newest deployment that ended, within a day. */
 export const lastDeploy = (r: Reading | null, now: number): DeployRow | null => r?.deploys?.find((d) => !deployRunning(d.status) && now - time(d.completed ?? d.created) < DAY) ?? null;
 
-const recent = (iso: string | null, now: number) => now - time(iso) < DAY;
-export const failedJobs = (r: Reading | null, now: number): FailedJob[] => (r?.failed ?? []).filter((j) => recent(j.at, now));
+const recent = (iso: string | null, now: number, days = 1) => now - time(iso) < days * DAY;
+export const failedJobs = (r: Reading | null, now: number, days = 1): FailedJob[] => (r?.failed ?? []).filter((j) => recent(j.at, now, days));
 
 /** What needs a look in an org, in words. */
 export function problems(r: Reading | null, now: number): string[] {
@@ -143,8 +143,8 @@ export interface BoardRow {
   page: 'deploy' | 'jobs' | null;
 }
 
-/** The last day's deployments, failed jobs and Setup changes of every org, newest first, with what's running on top. */
-export function board(all: readonly { org: Org; reading: Reading | null; changes?: readonly Change[] }[], now: number): BoardRow[] {
+/** The last days' deployments, failed jobs and Setup changes of every org, newest first, with what's running on top. */
+export function board(all: readonly { org: Org; reading: Reading | null; changes?: readonly Change[] }[], now: number, days = 1): BoardRow[] {
   const rows = all.flatMap(({ org, reading, changes }) => [
     ...(reading?.deploys ?? []).map((d): BoardRow => {
       const running = deployRunning(d.status);
@@ -156,7 +156,7 @@ export function board(all: readonly { org: Org; reading: Reading | null; changes
     ...(changes ?? []).map((c): BoardRow => ({ key: `${org.username} ${c.id}`, org, at: time(c.at), what: c.what, who: c.by, state: c.section || 'Setup', tone: null, page: null })),
   ]);
   const top = (r: BoardRow) => (r.tone === 'accent' ? 1 : 0);
-  return rows.filter((r) => top(r) || now - r.at < DAY).sort((a, b) => top(b) - top(a) || b.at - a.at);
+  return rows.filter((r) => top(r) || now - r.at < days * DAY).sort((a, b) => top(b) - top(a) || b.at - a.at);
 }
 
 const EVERY = 60_000;
@@ -164,41 +164,145 @@ const EVERY = 60_000;
 export const nextRead = (r: Reading | null, failed: boolean): number => (failed ? 2 * EVERY : underWay(r).length ? EVERY / 6 : EVERY);
 
 
-/** The last day's deployments that ended, without checks and canceled ones. */
-export function tally(all: readonly { reading: Reading | null }[], now: number): { ended: number; good: number; jobs: number } {
-  const ended = all.flatMap((k) => k.reading?.deploys ?? []).filter((d) => !d.checkOnly && !deployRunning(d.status) && d.status !== 'Canceled' && recent(d.completed ?? d.created, now));
-  return { ended: ended.length, good: ended.filter((d) => d.status === 'Succeeded').length, jobs: all.reduce((n, k) => n + failedJobs(k.reading, now).length, 0) };
+/** The last days' deployments that ended, without checks and canceled ones, and how long they took in ms. */
+export function tally(all: readonly { reading: Reading | null }[], now: number, days = 1) {
+  const ended = all.flatMap((k) => k.reading?.deploys ?? []).filter((d) => !d.checkOnly && !deployRunning(d.status) && d.status !== 'Canceled' && recent(d.completed ?? d.created, now, days));
+  const took = ended.filter((d) => d.started && d.completed).map((d) => time(d.completed) - time(d.started));
+  return {
+    ended: ended.length,
+    good: ended.filter((d) => d.status === 'Succeeded').length,
+    jobs: all.reduce((n, k) => n + failedJobs(k.reading, now, days).length, 0),
+    average: took.length ? took.reduce((a, b) => a + b, 0) / took.length : null,
+    longest: took.length ? Math.max(...took) : null,
+  };
 }
 
-/** Something on an org's timeline. `from` and `to` go from 0, a day ago, to 1, now. */
+/** What changes slowly in an org. A part it couldn't read is null. Days are `2026-12-25`. */
+export interface History {
+  deploys: DeployRow[] | null;
+  signIns: { day: string; n: number }[] | null;
+  failed: FailedJob[] | null;
+  licenses: { used: number; total: number } | null;
+  /** Flow interviews an error stopped. */
+  stuck: number | null;
+  next: { id: string; name: string | null; at: string }[] | null;
+  scheduled: number | null;
+  changes: Change[];
+}
+export function normalizePast(result: unknown): History {
+  const h = result as Omit<History, 'deploys' | 'failed'> & { deploys: unknown; failed: { id: string; name: string | null; at: string }[] | null };
+  return { ...h, deploys: h.deploys ? normalizeHistory(h.deploys) : null, failed: h.failed?.map((f) => ({ ...f, name: f.name || 'Apex' })) ?? null };
+}
+/** A reading with the older deployments and failed jobs added. The reading is newer, so it wins. */
+export function withPast(r: Reading | null, h: History | null): Reading | null {
+  if (!r || !h) return r;
+  const join = <T extends { id: string }>(a: T[] | null, b: T[] | null) => (a && b ? [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))] : (a ?? b));
+  return { ...r, deploys: join(r.deploys, h.deploys), failed: join(r.failed, h.failed) };
+}
+export const DAYS = 14;
+const dayOf = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+/** The last 14 days, today last. */
+export function lastDays(now: number): string[] {
+  const d = new Date(now);
+  return Array.from({ length: DAYS }, (_, i) => {
+    return dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (DAYS - 1 - i)));
+  });
+}
+/** Deployments of the last 14 days, without checks and canceled ones: for each day, and for each person, most first. */
+export function fortnight(all: readonly { reading: Reading | null }[], now: number) {
+  const days = lastDays(now).map((day) => ({ day, good: 0, failed: 0 }));
+  const people = new Map<string, number>();
+  for (const d of all.flatMap((k) => k.reading?.deploys ?? [])) {
+    if (d.checkOnly || (d.status !== 'Succeeded' && !broken(d))) continue;
+    const day = dayOf(new Date(time(d.completed ?? d.created)));
+    const on = days.find((x) => x.day === day);
+    if (!on) continue;
+    on[d.status === 'Succeeded' ? 'good' : 'failed']++;
+    if (d.createdBy) people.set(d.createdBy, (people.get(d.createdBy) ?? 0) + 1);
+  }
+  const good = days.reduce((n, d) => n + d.good, 0);
+  return { days, good, total: good + days.reduce((n, d) => n + d.failed, 0), people: [...people].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n) };
+}
+/** People signed in for each of the last 14 days, in these orgs together. Null when none could say. */
+export function signIns(all: readonly (History | null)[], now: number): { day: string; n: number }[] | null {
+  const read = all.flatMap((h) => (h?.signIns ? [h.signIns] : []));
+  return read.length ? lastDays(now).map((day) => ({ day, n: read.reduce((n, r) => n + (r.find((x) => x.day === day)?.n ?? 0), 0) })) : null;
+}
+
+/** Something on an org's timeline. `from` and `to` go from 0, its start, to 1, now. */
 export interface Mark {
   key: string;
   kind: 'deploy' | 'job';
   state: 'good' | 'failed' | 'running';
   checkOnly: boolean;
+  /** When it started, or failed. */
+  at: number;
   from: number;
   to: number;
   title: string;
   who: string;
   says: string;
 }
-export function marks(r: Reading | null, now: number): Mark[] {
-  const at = (ms: number) => Math.min(1, Math.max(0, 1 - (now - ms) / DAY));
+export function marks(r: Reading | null, now: number, days = 1): Mark[] {
+  const at = (ms: number) => Math.min(1, Math.max(0, 1 - (now - ms) / (days * DAY)));
   const deploys = (r?.deploys ?? [])
-    .filter((d) => d.status !== 'Canceled' && d.status !== 'Pending' && (deployRunning(d.status) || recent(d.completed ?? d.created, now)))
+    .filter((d) => d.status !== 'Canceled' && d.status !== 'Pending' && (deployRunning(d.status) || recent(d.completed ?? d.created, now, days)))
     .map((d): Mark => {
       const running = deployRunning(d.status);
-      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, from: at(time(d.started ?? d.created)), to: running ? 1 : at(time(d.completed ?? d.created)), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed' };
+      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, at: time(d.started ?? d.created), from: at(time(d.started ?? d.created)), to: running ? 1 : at(time(d.completed ?? d.created)), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed' };
     })
-    .reverse();
-  return [...deploys, ...failedJobs(r, now).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, from: at(time(j.at)), to: at(time(j.at)), title: j.name, who: 'Apex job', says: 'Failed' }))];
+    .reverse()
+    // Drawn last, so a busy day can't hide them.
+    .sort((a, b) => Number(a.state !== 'good') - Number(b.state !== 'good'));
+  return [...deploys, ...failedJobs(r, now, days).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, at: time(j.at), from: at(time(j.at)), to: at(time(j.at)), title: j.name, who: 'Apex job', says: 'Failed' }))];
 }
-/** Every third hour of the last day, by the computer's clock. */
-export function hours(now: number): { at: number; ms: number }[] {
+/** The lines on the timeline: every third hour of one day, or else each midnight. */
+export function ticks(now: number, days = 1): { at: number; ms: number }[] {
   const d = new Date(now);
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() - (d.getHours() % 3));
+  if (days > 1) d.setHours(0, 0, 0, 0);
+  else d.setHours(d.getHours() - (d.getHours() % 3), 0, 0, 0);
   const out: { at: number; ms: number }[] = [];
-  for (; now - d.getTime() < DAY; d.setHours(d.getHours() - 3)) out.unshift({ at: 1 - (now - d.getTime()) / DAY, ms: d.getTime() });
+  while (now - d.getTime() < days * DAY) {
+    out.unshift({ at: 1 - (now - d.getTime()) / (days * DAY), ms: d.getTime() });
+    if (days > 1) d.setDate(d.getDate() - 1);
+    else d.setHours(d.getHours() - 3);
+  }
   return out;
 }
+
+export const RANGES = [1, 7, 14] as const;
+export type Range = (typeof RANGES)[number];
+export const SECTIONS = { figures: 'Key figures', deploys: 'Deployments a day', signIns: 'People in production a day', people: 'Who deployed', attention: 'Needs attention', next: 'Scheduled next', activity: 'Latest activity' };
+export type Section = keyof typeof SECTIONS;
+/** What someone chose for the page. */
+export interface Options {
+  /** Null shows one org for each environment. */
+  orgs: string[] | null;
+  days: Range;
+  hidden: Section[];
+  /** Whether it says who did things. */
+  names: boolean;
+  first: 'production' | 'problems';
+  title: string;
+}
+export function loadOptions(raw: unknown): Options {
+  const o = (raw ?? {}) as Partial<Record<keyof Options, unknown>>;
+  const texts = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : null);
+  return {
+    orgs: texts(o.orgs),
+    days: RANGES.find((d) => d === o.days) ?? 1,
+    hidden: (texts(o.hidden) ?? []).filter((x): x is Section => Object.hasOwn(SECTIONS, x)),
+    names: o.names !== false,
+    first: o.first === 'problems' ? 'problems' : 'production',
+    title: typeof o.title === 'string' ? o.title.slice(0, 60) : '',
+  };
+}
+/** Someone's readings and history without any person's name. */
+export const nameless = <T extends { reading: Reading | null; history: History | null }>(k: T): T => ({
+  ...k,
+  reading: k.reading && { ...k.reading, deploys: k.reading.deploys?.map((d) => ({ ...d, createdBy: null })) ?? null },
+  history: k.history && { ...k.history, deploys: null, changes: k.history.changes.map((c) => ({ ...c, by: '' })) },
+});
+
+export type Show = 'all' | 'problems' | 'deploys' | 'jobs' | 'setup';
+export const showsRow = (r: BoardRow, show: Show) => show === 'all' || (show === 'problems' ? r.tone === 'red' : show === 'setup' ? r.page === null : r.page === (show === 'deploys' ? 'deploy' : 'jobs'));
