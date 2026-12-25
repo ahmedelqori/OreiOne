@@ -12,7 +12,7 @@
 //   ?checked=1   list connections with their status already checked
 
 import type { ProdLock } from './prod-lock';
-import type { Backend } from './backend';
+import type { Activation, Backend, IssuedKey } from './backend';
 import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query';
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
 import { mockApex, mockGraphql } from './mock-scripts';
@@ -149,6 +149,21 @@ export function mockBackend(): Backend {
     prodLockNow: async () => (lock = { ...lock, locked: lock.on }),
     prodLockTouch: async () => lock,
     prodLockSet: async (on, pin) => (lock = { ...lock, on: on ?? lock.on, locked: on ?? lock.locked, hasPin: pin === null ? lock.hasPin : !!pin }),
+  };
+  // ?activate=1: not activated yet, and the key is "demo". ?activate=owner: the owner's computer.
+  let activation: Activation = { active: p.get('activate') !== '1', code: p.get('activate') === '1' ? '7K2M-Q9XT-4HBN-0WEC' : null, owner: p.get('activate') === 'owner' };
+  let issued: IssuedKey[] = [];
+  const activationCalls: Pick<Backend, 'activation' | 'activate' | 'activationIssued' | 'activationIssue'> = {
+    activation: async () => activation,
+    async activate(key) {
+      if (key.trim() !== 'demo') fail('This key isn’t for this code. A key works once, on the computer whose code it was made for. Send the code above to get a new one.');
+      return (activation = { ...activation, active: true, code: null });
+    },
+    activationIssued: async () => issued,
+    async activationIssue(name, code) {
+      if (code.replace(/[^a-z0-9]/gi, '').length !== 16) fail('That isn’t a whole code. Copy it again from their screen.');
+      return (issued = [{ name, code: code.toUpperCase(), key: 'demo', at: new Date().toISOString() }, ...issued]);
+    },
   };
   let appVersion = APP_VERSION;
   let loginCancelled = false;
@@ -969,6 +984,7 @@ export function mockBackend(): Backend {
     },
 
     ...lockCalls,
+    ...activationCalls,
     settingsGet: async () => settings,
     async settingsSet(s) {
       settings = { ...s, sfPath: settings.sfPath };

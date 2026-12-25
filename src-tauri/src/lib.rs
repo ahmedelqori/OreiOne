@@ -1,4 +1,5 @@
 mod access;
+mod activation;
 mod analyzer;
 mod backup;
 mod backup_meta;
@@ -52,24 +53,8 @@ use settings::Settings;
 use tauri::Manager;
 
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        // Used from Rust only (pools::expiry_notify); the window can't call it directly.
-        .plugin(tauri_plugin_notification::init())
-        .setup(|app| {
-            let dir = app.path().app_config_dir()?;
-            let settings = Settings::load(&dir);
-            // The installed app carries the default icon, so only another choice needs applying.
-            if settings.app_icon != icon::DEFAULT {
-                icon::apply(app.handle(), &settings.app_icon);
-            }
-            app.manage(AppState::new(dir, settings));
-            tableau::log_to(app.handle().clone());
-            // Scheduled backups run while the app is open.
-            backup_plan::start_clock(app.handle().clone());
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
+    let commands: Box<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> =
+        Box::new(tauri::generate_handler![
             commands::cli_info,
             commands::cli_rescan,
             commands::cli_locate,
@@ -303,7 +288,42 @@ pub fn run() {
             prod_lock::prod_lock_now,
             prod_lock::prod_lock_touch,
             prod_lock::prod_lock_set,
-        ])
+            activation::activation,
+            activation::activate,
+            activation::activation_issued,
+            activation::activation_issue,
+        ]);
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        // Used from Rust only (pools::expiry_notify); the window can't call it directly.
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            let dir = app.path().app_config_dir()?;
+            let settings = Settings::load(&dir);
+            // The installed app carries the default icon, so only another choice needs applying.
+            if settings.app_icon != icon::DEFAULT {
+                icon::apply(app.handle(), &settings.app_icon);
+            }
+            app.manage(activation::Activation::load(&dir));
+            app.manage(AppState::new(dir, settings));
+            tableau::log_to(app.handle().clone());
+            // Scheduled backups run while the app is open.
+            backup_plan::start_clock(app.handle().clone());
+            Ok(())
+        })
+        .invoke_handler(move |invoke| {
+            let it = invoke
+                .message
+                .webview_ref()
+                .state::<activation::Activation>();
+            if it.allows(invoke.message.command()) {
+                return commands(invoke);
+            }
+            invoke
+                .resolver
+                .reject(sf::SfError::Invalid("Activate mdivo-sf first.".into()));
+            true
+        })
         .run(tauri::generate_context!())
         .expect("error while running mdivo-sf");
 }

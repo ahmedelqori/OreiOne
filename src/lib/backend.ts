@@ -26,6 +26,21 @@ import type { BackupPick, BackupPlan, BackupStatus } from './backup';
 import type { CopyChoice, CopyInput, CopyStatus } from './orgcopy';
 import type { RestoreChoice, RestoreStatus } from './restore';
 
+/** Whether this computer may use mdivo-sf (src-tauri/src/activation.rs). */
+export interface Activation {
+  active: boolean;
+  /** What to send the owner for a key, while it isn't active. */
+  code: string | null;
+  /** Whether this computer can make keys. */
+  owner: boolean;
+}
+export interface IssuedKey {
+  name: string;
+  code: string;
+  key: string;
+  at: string;
+}
+
 export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw';
 
 /** A drawing on the Drawings page, without what's in it. */
@@ -190,6 +205,12 @@ export interface Backend {
   connectionsImport(username: string, alias: string | null): Promise<Ran>;
   /** Forgets the opened file and its sign-ins. */
   connectionsClose(): Promise<void>;
+
+  activation(): Promise<Activation>;
+  activate(key: string): Promise<Activation>;
+  /** The keys the owner gave out, newest first. */
+  activationIssued(): Promise<IssuedKey[]>;
+  activationIssue(name: string, code: string): Promise<IssuedKey[]>;
 
   settingsGet(): Promise<Settings>;
   settingsSet(settings: Settings): Promise<Settings>;
@@ -710,6 +731,10 @@ async function tauriBackend(): Promise<Backend> {
 
     settingsGet: () => invoke('settings_get'),
     settingsSet: (settings) => invoke('settings_set', { settings }),
+    activation: () => invoke('activation'),
+    activate: (key) => invoke('activate', { key }),
+    activationIssued: () => invoke('activation_issued'),
+    activationIssue: (name, code) => invoke('activation_issue', { name, code }),
     prodLock: () => invoke('prod_lock'),
     prodUnlock: (how, pin) => invoke('prod_unlock', { how, pin }),
     prodLockNow: () => invoke('prod_lock_now'),

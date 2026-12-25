@@ -287,8 +287,10 @@ pub fn start_clock(app: AppHandle) {
         loop {
             let state = app.state::<AppState>();
             let now = Local::now();
+            let active = app.state::<crate::activation::Activation>().active();
             let ready = load(&state.dir)
                 .into_iter()
+                .filter(|_| active)
                 .find(|(_, p)| p.folder.is_some() && due(&p.schedule, p.last_auto.as_deref(), now));
             if let Some((username, plan)) = ready {
                 if !crate::backup::is_running(&state) {

@@ -35,6 +35,7 @@ import { isRefreshShortcut, refreshButton, refreshWhat } from './lib/refresh';
 import { GAP, PAGES, Sidebar, isSidebarShortcut, pageForShortcut } from './components/Sidebar';
 import { Pane, PageShell } from './components/Page';
 import { LockDialog, LockedPage } from './components/ProdLock';
+import { ActivationGate } from './components/Activation';
 import { AppIcon } from './components/ui';
 import { getBackend } from './lib/backend';
 import { isProd, useProdLock } from './lib/prod-lock';
@@ -388,10 +389,12 @@ function FakeLights() {
 
 export function App() {
   return (
-    <StoreProvider>
-      <PoolsProvider>
-        <Shell />
-      </PoolsProvider>
-    </StoreProvider>
+    <ActivationGate>
+      <StoreProvider>
+        <PoolsProvider>
+          <Shell />
+        </PoolsProvider>
+      </StoreProvider>
+    </ActivationGate>
   );
 }

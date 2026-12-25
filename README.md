@@ -38,6 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | `?accent=grape` | Start with that accent color |
 | `?code=dracula` | Start with those code colors |
 | `?firstrun=1` | Start as if the Salesforce CLI isn't installed |
+| `?activate=1` | Start as if this computer isn't activated (the key is `demo`; `?activate=owner` is the owner's computer) |
 | `?empty=1` | Start with no connections |
 | `?cmds=1` | Start with *Show sf commands* on |
 | `?group=org` | Start with Connections grouped by org (`type`, `org` or `none`) |
@@ -333,6 +334,7 @@ Both orgs need Tableau Next, on an API version that can read the assets (68.0 fo
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.
 - **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so mdivo-sf takes them out before a query runs.
 - **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
+- **Activation:** mdivo-sf does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. No server is involved.
 - **First run:** if the Salesforce CLI isn't installed, mdivo-sf downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
 - **You always see which org you're in**: it stays at the top of the sidebar and under every page title, with a red badge when it's production.
@@ -373,6 +375,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/drawings.rs` | The Drawings page's files and their list |
 | `src/components/DrawingEditor.tsx` | Excalidraw itself, loaded when a drawing opens. Its fonts are bundled in `vite.config.ts` |
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |
+| `src-tauri/src/activation.rs` | Activation: this computer's code, checking a key, and making keys on the owner's Mac |
+| `scripts/make-owner-key.mjs` | Makes the owner's key pair, once. Another owner needs their own to build an app they can give keys for |
 | `src-tauri/src/prod_lock.rs` | The production lock: which commands it holds back, the PIN and Touch ID |
 | `src/lib/prod-lock.ts` | The lock in the window: asks to unlock, then runs what you clicked again |
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |

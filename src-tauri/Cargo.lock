@@ -2269,6 +2269,7 @@ dependencies = [
  "objc2-foundation",
  "png",
  "rfd",
+ "ring",
  "rust_xlsxwriter",
  "serde",
  "serde_json",
