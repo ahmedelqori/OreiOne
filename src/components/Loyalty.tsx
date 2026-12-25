@@ -1,4 +1,4 @@
-// The Loyalty page: the program at a glance, members with their points and activity,
+// The Loyalty Cloud page: the program at a glance, members with their points and activity,
 // transaction journals with everything that belongs to them, promotions, and checks
 // that find what went wrong. It only reads the org (src/lib/loyalty.ts).
 
@@ -38,6 +38,7 @@ import type { Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useListKeys } from './Jobs';
+import { SetupTab } from './LoyaltySetup';
 import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered, PickHint, SHEETS, ScrollSheets, Pane } from './Page';
 import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, StatRow } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
@@ -50,11 +51,12 @@ const TABS = [
   { key: 'transactions', label: 'Transactions' },
   { key: 'promotions', label: 'Promotions' },
   { key: 'checks', label: 'Checks' },
+  { key: 'setup', label: 'Setup' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
 /** What the tabs share: the org, the refresh count, and moving between them. */
-interface Ctx {
+export interface Ctx {
   org: Org;
   on: boolean;
   tick: number;
@@ -76,7 +78,7 @@ const inWords = (status: string) => (status === 'ProcessingError' ? 'Processing 
 const many = (n: number, max: number) => `${n.toLocaleString()}${n >= max ? '+' : ''}`;
 
 /** Runs queries together while the tab shows, again when they change or on refresh. A late answer to an older question is dropped. */
-function useRead({ org, on, tick, busy }: Ctx, queries: string[] | null, wait = 0) {
+export function useRead({ org, on, tick, busy }: Ctx, queries: string[] | null, wait = 0) {
   const { act } = useStore();
   const key = queries ? JSON.stringify([org.username, tick, queries]) : '';
   const [got, setGot] = useState<{ key: string; answers: Answer[] | null; error: unknown }>({ key: '', answers: null, error: null });
@@ -108,7 +110,7 @@ export function LoyaltyView({ visible }: { visible: boolean }) {
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   if (!active)
     return (
-      <PageShell visible={visible} title="Loyalty" org={null}>
+      <PageShell visible={visible} title="Loyalty Cloud" org={null}>
         <NoConnection what="see its loyalty program" />
       </PageShell>
     );
@@ -161,14 +163,14 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   return (
     <PageShell
       visible={visible}
-      title="Loyalty"
+      title="Loyalty Cloud"
       org={org}
       bare
       inset={viewing && beside ? PANEL_WIDTH : 0}
       side={viewing && <RecordViewer org={org} start={viewing} overlay={!beside} onClose={() => setViewing(null)} />}
       right={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Tabs items={[...TABS]} value={prefs.tab} onChange={(tab) => savePrefs({ tab })} label="Loyalty" />
+          <Tabs items={[...TABS]} value={prefs.tab} onChange={(tab) => savePrefs({ tab })} label="Loyalty Cloud" />
           <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh this tab' })} onClick={() => setTick((n) => n + 1)} disabled={reading > 0} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
             {reading > 0 ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
           </IconButton>
@@ -181,6 +183,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       {panel('transactions', (c) => <Transactions c={c} filter={filter} onFilter={setFilter} />)}
       {panel('promotions', (c) => <Promotions c={c} />)}
       {panel('checks', (c) => <Checks c={c} />)}
+      {panel('setup', (c) => <SetupTab c={c} />)}
     </PageShell>
   );
 }
@@ -188,7 +191,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
 const scroll = { flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: '16px 18px 20px' } as const;
 
 /** Why there's nothing to show: no Loyalty in this org, or the error itself. */
-function Failed({ error, org }: { error: unknown; org: Org }) {
+export function Failed({ error, org }: { error: unknown; org: Org }) {
   if (!noLoyalty(error)) return <RunError error={error} org={org} />;
   return <Placeholder>{org.name} has no Loyalty Management, or your user can’t see it. It needs the Loyalty Management license and one of its permission sets.</Placeholder>;
 }
@@ -236,7 +239,7 @@ export function Grid({ head, right = [], rows }: { head: string[]; right?: numbe
   );
 }
 
-function Link({ onClick, children, title }: { onClick: () => void; children: ReactNode; title?: string }) {
+export function Link({ onClick, children, title }: { onClick: () => void; children: ReactNode; title?: string }) {
   const { t } = useUi();
   return (
     <button

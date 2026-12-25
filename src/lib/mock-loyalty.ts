@@ -46,7 +46,31 @@ const accounts = members.map((m, i): Row => ({ Id: sid('0lz', i), LoyaltyMemberI
 const counts = (labels: string[]): Row[] => [...new Set(labels)].map((label) => ({ label, n: labels.filter((l) => l === label).length }));
 const total = (f: string) => accounts.reduce((n, a) => n + Number(a[f]), 0);
 
-function answer(q: string): Row[] {
+/** How the sample program is set up. `other`: an org that's a little behind. */
+function setup(object: string, other: boolean): Row[] | null {
+  const P = sid('0lp', 1);
+  const G = sid('0lg', 1);
+  const tier = (n: number, Name: string, from: number, to: number | null): Row => ({ Id: sid('0lt', n), Name, LoyaltyTierGroupId: G, SequenceNumber: n, MinimumEligibleBalance: from, MaximumEligibleBalance: to });
+  const type = (n: number, Name: string): Row => ({ Id: sid('0lj', n), Name, IsActive: true, UsageType: 'LoyaltyManagement' });
+  const all: Record<string, Row[]> = {
+    LoyaltyProgram: [{ Id: P, Name: 'Acme Rewards', Status: 'Active', IsPrimary: true }],
+    LoyaltyProgramCurrency: [{ Id: sid('0lc', 1), Name: POINTS.Name, CurrencyType: 'NonQualifying', IsActive: true, LoyaltyProgramId: P }, { Id: sid('0lc', 2), Name: 'Tier Points', CurrencyType: 'Qualifying', IsActive: true, LoyaltyProgramId: P }],
+    LoyaltyTierGroup: [{ Id: G, Name: 'Status', TierModel: 'Fixed', IsPrimary: true, LoyaltyProgramId: P }],
+    LoyaltyTier: [tier(1, 'Silver', 0, 4999), tier(2, 'Gold', other ? 4000 : 5000, 19999), tier(3, 'Platinum', 20000, null)],
+    Benefit: ['Free delivery', 'Lounge access', 'Birthday points'].slice(0, other ? 2 : 3).map((Name, n) => ({ Id: sid('0ji', n), Name, IsActive: true })),
+    LoyaltyTierBenefit: [[2, 0], [3, 0], [3, 1]].map(([t, b], n) => ({ Id: sid('0lb', n), Name: `LTB-${n}`, LoyaltyTierId: sid('0lt', t), BenefitId: sid('0ji', b) })),
+    LoyaltyProgramPartner: [{ Id: sid('0lr', 1), Name: 'Skyline Travel', Status: 'Active', ProgramId: P }],
+    JournalType: [type(1, 'Accrual'), type(2, 'Redemption'), type(3, 'Accrual Reversal')],
+    JournalSubType: (other ? ['Purchase', 'Bonus'] : ['Purchase', 'Bonus', 'Referral']).map((Name, n) => ({ Id: sid('0ls', n), Name, JournalTypeId: sid('0lj', 1) })),
+    VoucherDefinition: [],
+  };
+  return all[object] ?? null;
+}
+
+function answer(q: string, other: boolean): Row[] {
+  const object = /^SELECT FIELDS\(STANDARD\) FROM (\w+)/.exec(q)?.[1];
+  const found = object && setup(object, other);
+  if (found) return found;
   const from = /\bFROM (\w+)(?!.*\bFROM\b)/.exec(q.replace(/\(SELECT.*?\)/g, ''))?.[1];
   const member = /MemberId = '(\w+)'/.exec(q)?.[1];
   const limit = Number(/LIMIT (\d+)$/.exec(q)?.[1] ?? 2000);
@@ -97,4 +121,4 @@ function answer(q: string): Row[] {
   }
 }
 
-export const mockLoyalty = (queries: string[]): Answer[] => queries.map((q) => ({ records: answer(q) }));
+export const mockLoyalty = (queries: string[], other = false): Answer[] => queries.map((q) => ({ records: answer(q, other) }));
