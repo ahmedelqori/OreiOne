@@ -5,16 +5,22 @@ import { ChevronDown, Search } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { ToneKey } from '../lib/orgs';
 import { useUi } from '../theme/theme';
-import { srOnly } from './ui';
+import { sheet, srOnly } from './ui';
 
-/** A number people look for first, under its name. */
+/** Numbers side by side in one panel, split by hairlines. `inner` is for a row inside another panel. */
+export function StatRow({ children, inner, min = 140 }: { children: ReactNode; inner?: boolean; min?: number }) {
+  const { t } = useUi();
+  return <div style={{ ...(inner ? { border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' } : sheet(t)), flex: '0 0 auto', display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>{children}</div>;
+}
+
+/** A number people look for first, under its name. It goes in a StatRow, whose edge hides the outer hairlines. */
 export function StatCard({ label, value, sub, tone, children, title }: { label: string; value: ReactNode; sub?: ReactNode; tone?: ToneKey; children?: ReactNode; title?: string }) {
   const { t, tone: toneOf } = useUi();
   const fg = tone ? toneOf(tone)[1] : t.text;
   return (
-    <div title={title} style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 14px 12px', borderRadius: t.cardRadius, background: t.codeBg }}>
+    <div title={title} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, margin: '-1px 0 0 -1px', padding: '11px 16px 12px', borderTop: `1px solid ${t.divider}`, borderLeft: `1px solid ${t.divider}` }}>
       <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-      <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.25, color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
+      <span style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-0.01em', color: fg, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
       {sub && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>}
       {children}
     </div>
@@ -43,11 +49,14 @@ export interface TabItem<K extends string> {
   tone?: ToneKey;
 }
 
-/** A row of tabs in the segmented style the app uses for filters. */
-export function Tabs<K extends string>({ items, value, onChange, label, style }: { items: TabItem<K>[]; value: K; onChange: (k: K) => void; label: string; style?: CSSProperties }) {
+/** Plain words with a line under the chosen one, for what a panel shows. The line sits on the panel's hairline. */
+export const lineTab = (t: ReturnType<typeof useUi>['t'], on: boolean, height = 38): CSSProperties => ({ flex: '0 0 auto', height, marginBottom: -1, padding: 0, display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderBottom: `2px solid ${on ? t.text : 'transparent'}`, borderTop: '2px solid transparent', boxSizing: 'border-box', background: 'transparent', color: on ? t.text : t.text2, fontSize: 12.5, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' });
+
+/** A row of tabs: the segmented control for a page's own parts, or `line` for what a panel shows. */
+export function Tabs<K extends string>({ items, value, onChange, label, style, line }: { items: TabItem<K>[]; value: K; onChange: (k: K) => void; label: string; style?: CSSProperties; line?: boolean }) {
   const { t, seg, tone } = useUi();
   return (
-    <div role="tablist" aria-label={label} style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack, ...style }}>
+    <div role="tablist" aria-label={label} style={line ? { display: 'flex', minWidth: 0, gap: 16, overflowX: 'auto', overflowY: 'hidden', paddingBottom: 1, marginBottom: -1, ...style } : { display: 'inline-flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack, ...style }}>
       {items.map((it) => {
         const on = it.key === value;
         return (
@@ -57,7 +66,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, style }:
             role="tab"
             aria-selected={on}
             onClick={() => onChange(it.key)}
-            style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, whiteSpace: 'nowrap', ...seg(on) }}
+            style={line ? lineTab(t, on) : { height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, whiteSpace: 'nowrap', ...seg(on) }}
           >
             {it.label}
             {it.count !== undefined && <span style={{ fontSize: 11.5, opacity: it.tone ? 1 : 0.8, color: it.tone && it.count ? tone(it.tone)[1] : undefined, fontWeight: it.tone && it.count ? 700 : undefined }}>{it.count.toLocaleString()}</span>}
@@ -102,12 +111,11 @@ export function SearchField({ value, onChange, placeholder, label, width = 200, 
   );
 }
 
-/** A small colored label: Pass, Fail, 92%… */
+/** A short state in its colour: Pass, Fail, 92%… Words only, so a list of them stays quiet. */
 export function Badge({ tone, children, title, style }: { tone: ToneKey; children: ReactNode; title?: string; style?: CSSProperties }) {
-  const { tone: toneOf } = useUi();
-  const [bg, fg] = toneOf(tone);
+  const { t, tone: toneOf } = useUi();
   return (
-    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 19, padding: '0 8px', boxSizing: 'border-box', borderRadius: 10, background: bg, color: fg, fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
+    <span title={title} style={{ display: 'inline-flex', alignItems: 'center', flex: '0 0 auto', gap: 4, height: 19, color: tone === 'gray' ? t.text2 : toneOf(tone)[1], fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
       {children}
     </span>
   );

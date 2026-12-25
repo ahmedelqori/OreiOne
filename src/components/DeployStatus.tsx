@@ -38,9 +38,10 @@ import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal } from './Dialogs';
 import { DeployDetails, DeployHeadline, StatusIcon } from './DeployParts';
-import { Placeholder, RunError, useCopy } from './Page';
+import { Placeholder, RunError, useCopy, PickHint, SHEETS } from './Page';
 import { Badge, SearchField, Tabs, ago, stamp } from './Panels';
-import { CloseButton, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CloseButton, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 /** How often the list is read again while a deployment runs or waits its turn. */
 const LIST_POLL_MS = 5000;
@@ -392,8 +393,9 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
 
   const freshness = !rows || rows.org !== who ? '' : missed !== null ? 'Couldn’t reach Salesforce just now. Trying again' : running ? 'Updating every 5 seconds' : `Updated ${ago(new Date(rows.at).toISOString(), Math.max(now, rows.at))}`;
   const toolbar = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '14px 18px 10px' }}>
+    <div style={{ ...sheet(t), flex: '0 0 auto', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '0 14px', padding: '0 10px 0 16px' }}>
       <Tabs<HistoryFilter>
+        line
         label="Show"
         value={filter}
         onChange={pickFilter}
@@ -405,7 +407,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
           { key: 'validations', label: 'Validations' },
         ]}
       />
-      <SearchField value={search} onChange={setSearch} placeholder="Find by name, person or ID" width={220} />
+      <SearchField value={search} onChange={setSearch} placeholder="Find by name, person or ID" width={210} />
       <span style={{ flex: 1 }} />
       {freshness && width >= 1060 && (
         <span role="status" title={missed !== null ? errorText(missed) : undefined} style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>
@@ -431,8 +433,8 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
 
   const row = (r: DeployRow) => <HistoryRow key={r.id} r={r} on={r.id === picked} now={now} onClick={() => { setPicked(r.id); if (!wide) setDetailOnly(true); }} />;
   const listPane = (
-    <div style={{ flex: wide ? '0 1 440px' : '1 1 auto', minWidth: wide ? 340 : 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div role="listbox" aria-label="Deployments" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
+    <div style={{ ...sheet(t), flex: wide ? '0 1 400px' : '1 1 auto', minWidth: wide ? 320 : 0 }}>
+      <div role="listbox" aria-label="Deployments" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: groups ? '0 0 6px' : '6px 0' }}>
         {error !== null ? (
           <div style={{ padding: 10 }}>
             <RunError error={error} org={org} />
@@ -449,7 +451,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         ) : groups ? (
           groups.map((g) => (
             <div key={g.stage} role="group" aria-label={STAGE_LABEL[g.stage]}>
-              <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px 4px', fontSize: 12, fontWeight: 600, color: t.text2 }} title={STAGE_HINT[g.stage]}>
                 {STAGE_LABEL[g.stage]}
                 <span style={{ fontWeight: 400 }}>{g.rows.length}</span>
               </div>
@@ -465,11 +467,11 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
 
   const info = detail?.id === picked && detail.info ? detail.info : pickedRow ? rowInfo(pickedRow) : null;
   const detailPane = (
-    <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+    <div style={{ ...sheet(t), flex: '1 1 0' }}>
       {!picked || !info ? (
-        <Placeholder>{list?.length ? 'Pick a deployment to see what it did, its errors and its test failures.' : ''}</Placeholder>
+        list?.length ? <PickHint title="Pick a deployment">You’ll see what it did, its errors and its test failures.</PickHint> : null
       ) : (
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: 16 }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: '16px 18px' }}>
           {!wide && (
             <div>
               <SecondaryButton onClick={() => setDetailOnly(false)} style={{ height: 28, fontSize: 12.5 }}>
@@ -529,7 +531,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
 
   const cancelRow = askCancel ? list?.find((r) => r.id === askCancel) ?? null : null;
   return (
-    <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
+    <div ref={pageRef} style={{ ...SHEETS, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {askCancel && (
         <Modal onClose={() => setAskCancel(null)} labelledBy="od-cancel-title" width={460}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 10px' }}>
@@ -560,7 +562,7 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
         </Modal>
       )}
       {toolbar}
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '0 18px 14px' }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
         {(wide || !detailOnly || !picked) && listPane}
         {(wide || (detailOnly && picked)) && detailPane}
       </div>
@@ -602,13 +604,13 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
 }
 
 function HistoryRow({ r, on, now, onClick }: { r: DeployRow; on: boolean; now: number; onClick: () => void }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const took = deployDuration(r, now);
   const when = r.started ?? r.created;
   const c = r.components;
   const tt = r.tests;
   return (
-    <button type="button" role="option" aria-selected={on} className="od-row" data-state={on ? 'on' : undefined} onClick={onClick} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', padding: '9px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: on ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
+    <button type="button" role="option" aria-selected={on} className="od-row" data-state={on ? 'on' : undefined} onClick={onClick} style={{ ...listRow(t, on), display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 10px', border: 0, color: t.text, textAlign: 'left' }}>
       <span style={{ marginTop: 1 }}>
         <StatusIcon status={r.status} />
       </span>

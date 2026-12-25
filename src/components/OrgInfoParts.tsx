@@ -3,7 +3,7 @@
 import { ArrowRight } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useUi } from '../theme/theme';
-import { Spinner, SwitchTrack } from './ui';
+import { Spinner, SwitchTrack, sheet } from './ui';
 
 export interface Loaded<T> {
   data: T | null;
@@ -11,11 +11,11 @@ export interface Loaded<T> {
   loading: boolean;
 }
 
-/** A block under a rule, with a title, an optional note and an optional action. */
+/** A panel with a title, an optional note and an optional action. */
 export function Card({ title, aside, action, children, style }: { title: string; aside?: ReactNode; action?: ReactNode; children: ReactNode; style?: CSSProperties }) {
   const { t } = useUi();
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: '10px 0 20px', borderTop: `1px solid ${t.divider}`, ...style }}>
+    <section style={{ ...sheet(t), flex: '0 0 auto', gap: 10, padding: '14px 18px 18px', ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 22 }}>
         <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</h2>
         {aside && <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{aside}</span>}
@@ -25,6 +25,12 @@ export function Card({ title, aside, action, children, style }: { title: string;
       {children}
     </section>
   );
+}
+
+/** The one panel of a tab with nothing to show yet: loading, an error, or empty. */
+export function Alone({ children }: { children: ReactNode }) {
+  const { t } = useUi();
+  return <div style={{ ...sheet(t), flex: '1 1 auto' }}>{children}</div>;
 }
 
 /** A quiet text button: "All limits →". */

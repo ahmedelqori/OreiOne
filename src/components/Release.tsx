@@ -16,16 +16,17 @@ import { isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
-import { Hint, Labeled, Note, Step, Steps } from './DataIO';
+import { Hint, Labeled, Note, Step, Steps, Block } from './DataIO';
 import { DeployDetails, DeployHeadline } from './DeployParts';
 import { useCancelDeploy } from './DeployStatus';
 import { Footer, Modal } from './Dialogs';
 import { Toggle } from './OrgInfoParts';
-import { MenuButton, NoConnection, needsSignIn, PageShell, Placeholder, RunError, ShowSaved, useCopy, useRemembered } from './Page';
-import { ago, Badge, SearchField, Section, Select, Tabs } from './Panels';
+import { MenuButton, NoConnection, needsSignIn, PageShell, Placeholder, RunError, ShowSaved, useCopy, useRemembered, ScrollSheets, SHEETS } from './Page';
+import { ago, SearchField, Section, Select, Tabs, lineTab } from './Panels';
 import { History } from './ReleaseHistory';
 import { failedText, FileDiffs, Names, ProductionNote, useFollow, type Job } from './ReleaseParts';
-import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 /** How many rows the list draws; filters find the rest. */
 const MAX_ROWS = 600;
@@ -140,7 +141,6 @@ export function useComparison(visible: boolean) {
 
 export function ReleaseView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
-  const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.release', loadPrefs);
   const [tab, setTab] = useState<'compare' | 'history'>('compare');
@@ -160,21 +160,23 @@ export function ReleaseView({ visible }: { visible: boolean }) {
     />
   );
   return (
-    <PageShell visible={visible} title="Release" org={active} sub={cmp && tab === 'compare' ? `${cmp.from.name} → ${cmp.to.name}` : undefined} right={tabs}>
+    <PageShell visible={visible} title="Release" org={active} sub={cmp && tab === 'compare' ? `${cmp.from.name} → ${cmp.to.name}` : undefined} right={tabs} bare={!!active}>
       {!active ? (
         <NoConnection what="release from one org to another" />
       ) : (
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
+        <>
           {/* Setup and the comparison stay behind the other tab, so coming back finds them as they were. */}
           <div style={{ flex: '1 1 auto', minHeight: 0, display: tab === 'compare' ? 'flex' : 'none', flexDirection: 'column' }}>
-            {!cmp && job && (
-              <div style={{ flex: '0 1 auto', overflowY: 'auto', padding: '16px 18px 0' }}>
-                <JobPanel job={job} now={now} verified={verified} setJob={setJob} />
-              </div>
-            )}
             {!cmp ? (
               <Setup
                 active={active}
+                top={
+                  job && (
+                    <Block>
+                      <JobPanel job={job} now={now} verified={verified} setJob={setJob} />
+                    </Block>
+                  )
+                }
                 prefs={prefs}
                 savePrefs={savePrefs}
                 busy={running}
@@ -238,7 +240,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
               }}
             />
           )}
-        </div>
+        </>
       )}
     </PageShell>
   );
@@ -250,7 +252,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
 
 type Save = (patch: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)) => void;
 
-function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: { active: Org; prefs: Prefs; savePrefs: Save; busy: boolean; carry: Ref[] | null; onDropCarry: () => void; onDone: (c: Comparison) => void }) {
+function Setup({ active, top, prefs, savePrefs, busy, carry, onDropCarry, onDone }: { top: ReactNode; active: Org; prefs: Prefs; savePrefs: Save; busy: boolean; carry: Ref[] | null; onDropCarry: () => void; onDone: (c: Comparison) => void }) {
   const { s, act } = useStore();
   const { t } = useUi();
   const [working, setWorking] = useState(false);
@@ -283,11 +285,11 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
   };
 
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+    <ScrollSheets>
+      {top}
       <Steps visible>
         {carry && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-            <Badge tone="slate">Kept</Badge>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 18px', fontSize: 13 }}>
             <span>{carry.length === 1 ? 'One component gets' : `${carry.length} components get`} ticked again after comparing.</span>
             <IconButton label="Forget them" onClick={onDropCarry} style={{ width: 24, height: 24 }}>
               <X size={13} strokeWidth={2} />
@@ -322,7 +324,7 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
           <AreaPicker areas={prefs.areas} onChange={(areas) => savePrefs({ areas })} />
           <Hint>Profiles aren’t here: Salesforce only sends part of one, so releasing it could take access away. Use permission sets.</Hint>
         </Step>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingLeft: 24 }}>
+        <Block>
           {error && <RunError error={error.error} org={error.org} />}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {working ? (
@@ -350,9 +352,9 @@ function Setup({ active, prefs, savePrefs, busy, carry, onDropCarry, onDone }: {
               ))}
             </div>
           )}
-        </div>
+        </Block>
       </Steps>
-    </div>
+    </ScrollSheets>
   );
 }
 
@@ -405,7 +407,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   saveDialog?: (picks: ReturnType<typeof splitPicks>, close: () => void) => ReactNode;
 }) {
   const { act } = useStore();
-  const { t, tone, selBg } = useUi();
+  const { t, tone } = useUi();
   const copy = useCopy();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [sinceKey, setSinceKey] = useState('0');
@@ -483,103 +485,105 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   const stateTab = (key: Filter['state'], label: string, n: number) => {
     const on = filter.state === key && !filter.pickedOnly;
     return (
-      <button key={key} type="button" aria-pressed={on} title={key === 'differ' ? 'New and changed' : STATE_WORDS[key].hint} onClick={() => set({ state: key, pickedOnly: false })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: on ? t.chipBg : 'transparent', color: on ? t.accentText : t.text2, fontSize: 12.5, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>
+      <button key={key} type="button" aria-pressed={on} title={key === 'differ' ? 'New and changed' : STATE_WORDS[key].hint} onClick={() => set({ state: key, pickedOnly: false })} style={lineTab(t, on, 34)}>
         {label} <span style={{ fontVariantNumeric: 'tabular-nums' }}>{n.toLocaleString()}</span>
       </button>
     );
   };
 
   return (
-    <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '8px 12px' }}>
-        <IconButton label="Back, to compare again" onClick={onBack} style={{ width: 28, height: 28 }}>
-          <ArrowLeft size={15} strokeWidth={2} />
-        </IconButton>
-        {stateTab('differ', 'Differ', counts.new + counts.changed)}
-        {(['new', 'changed', 'targetOnly', 'same'] as ItemState[]).map((k) => stateTab(k, STATE_WORDS[k].label, counts[k]))}
-        <button type="button" aria-pressed={filter.pickedOnly} onClick={() => set({ pickedOnly: !filter.pickedOnly })} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 7, background: filter.pickedOnly ? t.chipBg : 'transparent', color: filter.pickedOnly ? t.accentText : t.text2, fontSize: 12.5, fontWeight: filter.pickedOnly ? 600 : 400 }}>
-          Ticked {total}
-        </button>
-        <span style={{ flex: 1 }} />
-        {saved && <ShowSaved />}
-        <MenuButton
-          Icon={ListChecks}
-          label="Tick"
-          groups={[
-            {
-              label: '',
-              items: [
-                { label: 'From a package.xml…', onPick: () => file.current?.click() },
-                { label: last ? `What went in “${last.name}”` : 'What went in the last release', disabled: !last, onPick: () => last && use(last.items, last.name) },
-                { label: 'Nothing', disabled: !picked.size, onPick: () => setPicked(() => new Set()) },
-              ],
-            },
-            ...(prefs.lists.length ? [{ label: 'Your lists', items: prefs.lists.map((l) => ({ label: l.name, onPick: () => use(l.refs, l.name) })) }] : []),
-          ]}
-        />
-        <MenuButton
-          Icon={FileDown}
-          label="Save"
-          groups={[
-            {
-              label: 'What’s shown',
-              items: [
-                {
-                  label: 'As an Excel file',
-                  disabled: !rows.length,
-                  onPick: async () => setSaved(!!(await act.saveXlsx(`differences-${cmp.from.name}-${cmp.to.name}`, 'Differences', TABLE_COLUMNS, tableRows(rows)))),
-                },
-              ],
-            },
-            {
-              label: 'What’s ticked',
-              items: [
-                { label: 'As a list to use again…', disabled: !total, onPick: () => setDialog('list') },
-                { label: 'Copy package.xml', disabled: !picks.send.length, onPick: () => copy(packageTexts(picks).package, 'the package.xml') },
-                { label: 'Copy destructiveChanges.xml', disabled: !picks.remove.length, onPick: () => copy(packageTexts(picks).destructive ?? '', 'the destructiveChanges.xml') },
-              ],
-            },
-          ]}
-        />
-        {prefs.hidden.length > 0 && (
-          <MenuButton Icon={EyeOff} iconOnly label={`${prefs.hidden.length} always hidden`} items={[{ label: `Show the ${prefs.hidden.length} hidden again`, onPick: () => savePrefs({ hidden: [] }) }]} />
-        )}
-        <input
-          ref={file}
-          type="file"
-          accept=".xml"
-          aria-label="Open a package.xml"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) openPackage(f);
-          }}
-        />
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0 12px 10px', borderBottom: `1px solid ${t.divider}` }}>
-        <SearchField value={filter.search} onChange={(search) => set({ search })} placeholder="Find a component" width={220} />
-        <Select label="Type" value={filter.type} onChange={(type) => set({ type })} options={[{ value: '', label: 'Every type' }, ...types.map((x) => ({ value: x, label: typeLabel(x) }))]} />
-        <Select label="Changed by" value={filter.by} onChange={(by) => set({ by })} options={[{ value: '', label: 'Anyone' }, ...people.map((p) => ({ value: p.name, label: `${p.name} (${p.count})` }))]} />
-        <Select
-          label="Changed in the source"
-          value={sinceKey}
-          onChange={(v) => {
-            setSinceKey(v);
-            set({ since: v === 'last' ? (last?.created ?? 0) : Number(v) ? Date.now() - Number(v) * 86_400_000 : 0 });
-          }}
-          options={[...SINCE, ...(last ? [{ value: 'last', label: 'Since the last release' }] : [])]}
-        />
-        {(cmp.unread.length > 0 || cmp.skipped.length > 0 || cmp.notes.length > 0) && (
-          <span style={{ fontSize: 12, color: tone('amber')[1] }} title={[...cmp.skipped.map((x) => `${typeLabel(x)}: not in one of the orgs`), ...cmp.unread.slice(0, 20).map((u) => `${u.name}: Salesforce didn’t send it`), ...cmp.notes.slice(0, 10)].join('\n')}>
-            {cmp.unread.length + cmp.skipped.length + cmp.notes.length} couldn’t be compared
-          </span>
-        )}
+    <div style={{ ...SHEETS, flexDirection: 'column' }}>
+      <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 14px', padding: '6px 12px 8px' }}>
+          <IconButton label="Back, to compare again" onClick={onBack} style={{ width: 28, height: 28 }}>
+            <ArrowLeft size={15} strokeWidth={2} />
+          </IconButton>
+          {stateTab('differ', 'Differ', counts.new + counts.changed)}
+          {(['new', 'changed', 'targetOnly', 'same'] as ItemState[]).map((k) => stateTab(k, STATE_WORDS[k].label, counts[k]))}
+          <button type="button" aria-pressed={filter.pickedOnly} onClick={() => set({ pickedOnly: !filter.pickedOnly })} style={lineTab(t, filter.pickedOnly, 34)}>
+            Ticked {total}
+          </button>
+          <span style={{ flex: 1 }} />
+          {saved && <ShowSaved />}
+          <MenuButton
+            Icon={ListChecks}
+            label="Tick"
+            groups={[
+              {
+                label: '',
+                items: [
+                  { label: 'From a package.xml…', onPick: () => file.current?.click() },
+                  { label: last ? `What went in “${last.name}”` : 'What went in the last release', disabled: !last, onPick: () => last && use(last.items, last.name) },
+                  { label: 'Nothing', disabled: !picked.size, onPick: () => setPicked(() => new Set()) },
+                ],
+              },
+              ...(prefs.lists.length ? [{ label: 'Your lists', items: prefs.lists.map((l) => ({ label: l.name, onPick: () => use(l.refs, l.name) })) }] : []),
+            ]}
+          />
+          <MenuButton
+            Icon={FileDown}
+            label="Save"
+            groups={[
+              {
+                label: 'What’s shown',
+                items: [
+                  {
+                    label: 'As an Excel file',
+                    disabled: !rows.length,
+                    onPick: async () => setSaved(!!(await act.saveXlsx(`differences-${cmp.from.name}-${cmp.to.name}`, 'Differences', TABLE_COLUMNS, tableRows(rows)))),
+                  },
+                ],
+              },
+              {
+                label: 'What’s ticked',
+                items: [
+                  { label: 'As a list to use again…', disabled: !total, onPick: () => setDialog('list') },
+                  { label: 'Copy package.xml', disabled: !picks.send.length, onPick: () => copy(packageTexts(picks).package, 'the package.xml') },
+                  { label: 'Copy destructiveChanges.xml', disabled: !picks.remove.length, onPick: () => copy(packageTexts(picks).destructive ?? '', 'the destructiveChanges.xml') },
+                ],
+              },
+            ]}
+          />
+          {prefs.hidden.length > 0 && (
+            <MenuButton Icon={EyeOff} iconOnly label={`${prefs.hidden.length} always hidden`} items={[{ label: `Show the ${prefs.hidden.length} hidden again`, onPick: () => savePrefs({ hidden: [] }) }]} />
+          )}
+          <input
+            ref={file}
+            type="file"
+            accept=".xml"
+            aria-label="Open a package.xml"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) openPackage(f);
+            }}
+          />
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0 12px 10px' }}>
+          <SearchField value={filter.search} onChange={(search) => set({ search })} placeholder="Find a component" width={220} />
+          <Select label="Type" value={filter.type} onChange={(type) => set({ type })} options={[{ value: '', label: 'Every type' }, ...types.map((x) => ({ value: x, label: typeLabel(x) }))]} />
+          <Select label="Changed by" value={filter.by} onChange={(by) => set({ by })} options={[{ value: '', label: 'Anyone' }, ...people.map((p) => ({ value: p.name, label: `${p.name} (${p.count})` }))]} />
+          <Select
+            label="Changed in the source"
+            value={sinceKey}
+            onChange={(v) => {
+              setSinceKey(v);
+              set({ since: v === 'last' ? (last?.created ?? 0) : Number(v) ? Date.now() - Number(v) * 86_400_000 : 0 });
+            }}
+            options={[...SINCE, ...(last ? [{ value: 'last', label: 'Since the last release' }] : [])]}
+          />
+          {(cmp.unread.length > 0 || cmp.skipped.length > 0 || cmp.notes.length > 0) && (
+            <span style={{ fontSize: 12, color: tone('amber')[1] }} title={[...cmp.skipped.map((x) => `${typeLabel(x)}: not in one of the orgs`), ...cmp.unread.slice(0, 20).map((u) => `${u.name}: Salesforce didn’t send it`), ...cmp.notes.slice(0, 10)].join('\n')}>
+              {cmp.unread.length + cmp.skipped.length + cmp.notes.length} couldn’t be compared
+            </span>
+          )}
+        </div>
       </div>
 
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-        <div style={{ flex: '0 0 40%', maxWidth: 480, minWidth: 280, minHeight: 0, display: 'flex', flexDirection: 'column', borderRight: `1px solid ${t.divider}` }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
+        <div style={{ ...sheet(t), flex: '0 0 40%', maxWidth: 480, minWidth: 280 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 18px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
             <input
               type="checkbox"
               disabled={!sendable.length}
@@ -606,14 +610,14 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                 tick([refKey(item)], !picked.has(refKey(item)));
               }
             }}
-            style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', outline: 'none' }}
+            style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '6px 0', outline: 'none' }}
           >
             {!rows.length && <Placeholder>{counts.new + counts.changed + counts.targetOnly === 0 ? 'The two are the same here.' : filter.pickedOnly ? 'Nothing is ticked.' : 'Nothing matches these filters.'}</Placeholder>}
             {rows.slice(0, MAX_ROWS).map((i) => {
               const k = refKey(i);
               const word = STATE_WORDS[i.state];
               return (
-                <div key={k} id={`od-rel-${k}`} role="option" aria-selected={k === current} className="od-row" data-state={k === current ? 'on' : undefined} onClick={() => show(i)} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 12px', borderBottom: `1px solid ${t.divider}`, background: k === current ? selBg : undefined }}>
+                <div key={k} id={`od-rel-${k}`} role="option" aria-selected={k === current} className="od-row" data-state={k === current ? 'on' : undefined} onClick={() => show(i)} style={{ ...listRow(t, k === current), display: 'flex', alignItems: 'center', gap: 9, padding: '6px 12px'}}>
                   <input type="checkbox" aria-label={`${i.state === 'targetOnly' ? 'Delete' : saveDialog ? 'Save' : 'Release'} ${i.name}`} checked={picked.has(k)} disabled={i.state === 'same'} onClick={(e) => e.stopPropagation()} onChange={() => tick([k], !picked.has(k))} style={{ margin: 0, accentColor: i.state === 'targetOnly' ? t.danger : t.accent }} />
                   <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <span title={i.name} style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
@@ -633,9 +637,10 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
           </div>
         </div>
 
-        <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '6px 10px', borderBottom: `1px solid ${t.divider}` }}>
+        <div style={{ ...sheet(t), flex: '1 1 auto' }}>
+          <div style={{ padding: '0 18px', borderBottom: `1px solid ${t.divider}` }}>
             <Tabs
+              line
               label="Details"
               value={panel === 'job' && !job ? 'diff' : panel}
               onChange={setPanel}
@@ -647,7 +652,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
             />
           </div>
           {panel === 'job' && job ? (
-            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 16px 32px' }}>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 18px 18px' }}>
               <JobPanel
                 job={job}
                 now={now}
@@ -681,7 +686,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
               />
             </div>
           ) : panel === 'review' ? (
-            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 16px 32px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 18px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               {!total ? (
                 <Placeholder>Tick what to release, and what to watch out for shows here.</Placeholder>
               ) : (
@@ -748,7 +753,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ ...sheet(t), flex: '0 0 auto', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 12px 10px 18px' }}>
         <span style={{ fontSize: 13 }}>
           {total ? (
             <>
@@ -813,7 +818,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

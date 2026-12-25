@@ -260,7 +260,7 @@ function OrgCard() {
           {org && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.sideText2, whiteSpace: 'nowrap' }}>
               <StatusDot status={org.status} size={7} />
-              <EnvTag org={org} />
+              <EnvTag org={org} solid />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {/* The tag says enough, unless a production org was given another one. */}
                 {[(!env || (org.kind === 'prod' && env !== 'prod')) && KINDS[org.kind].label, STATUS[org.status].attention && org.statusLabel].filter(Boolean).join(', ')}

@@ -46,9 +46,9 @@ import { useLinkedProject, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { EngineOptionsDialog, RulesDialog } from './AnalyzerDialogs';
 import { ResultsPanel, useWidth, type Finished, type LeftOut } from './AnalyzerResults';
-import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, Pane, useRemembered } from './Page';
+import { ErrorAlert, RunButton, HEADER_PAD, PageTitle, Pane, useRemembered, SHEETS } from './Page';
 import { Badge, Tabs } from './Panels';
-import { IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
+import { IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet } from './ui';
 
 const PLUGIN = '@salesforce/plugin-code-analyzer';
 const JAVA_URL = 'https://adoptium.net/temurin/releases/';
@@ -321,6 +321,7 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   );
 
   let body: ReactNode;
+  let split: ReactNode;
   if (!tools) {
     body = toolsError ? (
       <Centered>
@@ -388,13 +389,13 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
       />
     );
     const doneCount = run.state === 'done' ? run.done.results.total : undefined;
-    body = wide ? (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: `${width >= 1280 ? 380 : 340}px minmax(0, 1fr)`, gap: 12, padding: '14px 18px' }}>
+    split = wide ? (
+      <div style={{ ...SHEETS, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', gridTemplateColumns: `${width >= 1280 ? 360 : 330}px minmax(0, 1fr)` }}>
         {setup}
         {results}
       </div>
     ) : (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
+      <div style={{ ...SHEETS, flexDirection: 'column' }}>
         <Tabs
           label="Code Analyzer"
           value={tab}
@@ -413,7 +414,7 @@ export function AnalyzerView({ visible }: { visible: boolean }) {
   return (
     <div ref={pageRef} style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       {header}
-      <Pane>{body}</Pane>
+      {split ?? <Pane>{body}</Pane>}
       {dragging && <DropOverlay />}
       {optionsFor && (
         <EngineOptionsDialog
@@ -685,7 +686,7 @@ function SetupPanel({
   const badTargets = targetLines.map((x) => ({ x, p: targetProblem(x) })).filter((x) => x.p);
 
   return (
-    <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+    <div style={{ ...sheet(t), overflow: 'auto' }}>
       {/* The project */}
       <SetupSection
         first

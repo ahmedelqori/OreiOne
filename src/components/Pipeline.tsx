@@ -16,13 +16,13 @@ import { errorText, isSfError, type Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
-import { Hint, Labeled, Note, Step, Steps } from './DataIO';
+import { Hint, Labeled, Note, Step, Steps, Block } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { Toggle } from './OrgInfoParts';
-import { PageShell, Placeholder, RunError, useRemembered } from './Page';
+import { PageShell, Placeholder, RunError, useRemembered, ScrollSheets } from './Page';
 import { ago, SearchField, Select, Tabs } from './Panels';
 import { AreaPicker, JobPanel, Results, useComparison } from './Release';
-import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, sheet } from './ui';
 import { SalesforceLogo } from './icons';
 
 const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
@@ -111,6 +111,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
   return (
     <PageShell
       visible={visible}
+      bare
       title="Pipeline"
       sub={flow ? (flow.save ? `${flow.org.name} → ${flow.branch} branch` : `${flow.branch} branch → ${flow.org.name}`) : repo && !setup ? repo.web.replace('https://', '') : 'A branch for each org, in GitHub or GitLab'}
       right={
@@ -133,7 +134,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
         )
       }
     >
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {setup ? (
           <Setup
             prefs={prefs}
@@ -191,7 +192,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
             />
           )
         ) : (
-          <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '16px 18px 32px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <ScrollSheets>
             {error !== null && <Note tone="red">{errorText(error)}</Note>}
             {done && (
               <Note tone="green">
@@ -205,7 +206,11 @@ export function PipelineView({ visible }: { visible: boolean }) {
               </Note>
             )}
             {board?.problems.map((p) => <Note key={p} tone="amber">{p}</Note>)}
-            {job && <JobPanel job={job} now={work.now} verified={work.verified} setJob={setJob} />}
+            {job && (
+              <Block>
+                <JobPanel job={job} now={work.now} verified={work.verified} setJob={setJob} />
+              </Block>
+            )}
             {!repo && loading && (
               <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
                 <Spinner size={12} />
@@ -231,7 +236,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
                 {board && <Matrix board={board} stages={stages} />}
               </>
             )}
-          </div>
+          </ScrollSheets>
         )}
       </div>
     </PageShell>
@@ -288,7 +293,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
   };
 
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+    <ScrollSheets>
       <Steps visible>
         <Step n={1} title="Connect the repository" done={!!repo}>
           <form
@@ -349,7 +354,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
                   <OrgTile org={o} size={32} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</span>
-                    <EnvTag org={o} />
+                    <span style={{ fontSize: 12 }}><EnvTag org={o} /></span>
                   </span>
                   {stage && (
                     <Select
@@ -374,7 +379,7 @@ function Setup({ prefs, onCancel, onDone }: { prefs: Prefs; onCancel?: () => voi
           </span>
         </Step>
       </Steps>
-    </div>
+    </ScrollSheets>
   );
 }
 
@@ -402,7 +407,7 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
     }
   };
   return (
-    <ol aria-label="Stages" style={{ margin: 0, padding: '0 0 6px', listStyle: 'none', display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: '0 0 auto' }}>
+    <ol aria-label="Stages" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: '0 0 auto' }}>
       {stages.map((x, i) => {
         const o = x.orgRow;
         const b = repo.branches.find((y) => y.name === x.branch);
@@ -414,12 +419,12 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
         const both = !!b && !!next && has(next.branch);
         return (
           <li key={x.org} style={{ display: 'flex', flex: '1 0 auto' }}>
-            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, borderRadius: t.cardRadius, border: t.paneBorder, background: t.headFill }}>
+            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 14, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <OrgTile org={o} size={38} />
                 <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                   <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</strong>
-                  <EnvTag org={o} />
+                  <span style={{ fontSize: 12 }}><EnvTag org={o} /></span>
                 </span>
               </span>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, width: 174, fontSize: 12, color: t.text2 }}>
@@ -495,7 +500,7 @@ function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
   const types = useMemo(() => [...new Set(board.rows.map((r) => r.type))], [board]);
   const q = find.trim().toLowerCase();
   const rows = board.rows.filter((r) => (!type || r.type === type) && (!q || r.name.toLowerCase().includes(q)));
-  const grid = { display: 'grid', gridTemplateColumns: `minmax(200px, 1fr) repeat(${stages.length}, minmax(76px, 112px))`, alignItems: 'center', columnGap: 8, padding: '0 12px' };
+  const grid = { display: 'grid', gridTemplateColumns: `minmax(200px, 1fr) repeat(${stages.length}, minmax(76px, 112px))`, alignItems: 'center', columnGap: 8, padding: '0 18px' };
   if (!board.rows.length) {
     const known = board.total > 0;
     return <Note tone={known ? 'green' : 'amber'}>{known ? `The branches have the same ${board.total.toLocaleString()} components.` : 'There’s no metadata in these branches yet. Start with Save, on your first org.'}</Note>;
@@ -505,15 +510,15 @@ function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
     return <span key={i} role="cell" style={{ fontSize: 12, fontWeight: color === 'amber' ? 600 : 400, color: color === 'gray' ? t.text2 : tone(color)[1] }}>{word}</span>;
   };
   return (
-    <section aria-label="What differs" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+    <section aria-label="What differs" style={{ ...sheet(t), flex: '0 0 auto' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px 10px 18px' }}>
         <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>What differs</h2>
         <span style={{ fontSize: 12.5, color: t.text2 }}>{board.differ.toLocaleString()} of {board.total.toLocaleString()} components</span>
         <span style={{ flex: 1 }} />
         <SearchField value={find} onChange={setFind} placeholder="Find a component" width={200} />
         <Select label="Type" value={type} onChange={setType} options={[{ value: '', label: 'Every type' }, ...types.map((x) => ({ value: x, label: typeLabel(x) }))]} />
       </div>
-      <div role="table" aria-label="Components in each branch" style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflowX: 'auto' }}>
+      <div role="table" aria-label="Components in each branch" style={{ borderTop: `1px solid ${t.divider}`, overflowX: 'auto' }}>
         <div role="row" style={{ ...grid, height: 30, fontSize: 12, fontWeight: 600, color: t.text2 }}>
           <span role="columnheader">Component</span>
           {stages.map((x) => <span key={x.org} role="columnheader" title={x.branch} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{envLabel(x.orgRow, s.settings.orgLooks)}</span>)}
@@ -530,7 +535,9 @@ function Matrix({ board, stages }: { board: Board; stages: StageRow[] }) {
         {!rows.length && <Placeholder>Nothing matches.</Placeholder>}
         {rows.length > MAX_ROWS && <Placeholder>{(rows.length - MAX_ROWS).toLocaleString()} more. Search or pick a type to see them.</Placeholder>}
       </div>
-      <Hint>Each column is compared with the one before it. This compares the branches, not the orgs: Save and Deploy read the org itself.</Hint>
+      <div style={{ padding: '9px 18px 11px', borderTop: `1px solid ${t.divider}` }}>
+        <Hint>Each column is compared with the one before it. This compares the branches, not the orgs: Save and Deploy read the org itself.</Hint>
+      </div>
     </section>
   );
 }
@@ -573,42 +580,44 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
     </span>
   );
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 18px 40px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1040 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <IconButton label="Back to the pipeline" onClick={() => { if (working) stop(); onBack(); }}>
-          <ArrowLeft size={15} strokeWidth={2} />
-        </IconButton>
-        <OrgTile org={org} size={36} />
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{save ? `Save ${org.name} to ${branch}` : `Deploy ${branch} to ${org.name}`}</h2>
-          <Hint>{save ? 'Reads the org, shows what its branch doesn’t have yet, and you pick what to save. What’s newer in the branch starts unticked.' : 'Compares the branch with the org, and you pick what to deploy. Nothing is sent before you confirm.'}</Hint>
-        </span>
-      </div>
-      {!save && org.kind === 'prod' && <Note tone="amber">{org.name} is a production org. Comparing only reads it. Deploying asks again.</Note>}
-      <div inert={working || undefined} style={{ opacity: working ? 0.5 : 1 }}>
-        <AreaPicker areas={areas} onChange={onAreas} />
-      </div>
-      {error !== null && <RunError error={error} org={org} />}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        {working ? (
-          <SecondaryButton onClick={stop}>
-            <Square size={12} strokeWidth={2} aria-hidden />
-            Stop
-          </SecondaryButton>
-        ) : (
-          <PrimaryButton onClick={go} disabled={!areas.length}>
-            Compare
-          </PrimaryButton>
-        )}
-        {working && <Spinner size={13} />}
-      </div>
-      {working && (
-        <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 12.5 }}>
-          {side(org.name, save ? progress.source : progress.target)}
-          {side(`${branch} branch`, save ? progress.target : progress.source)}
+    <ScrollSheets>
+      <Block>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <IconButton label="Back to the pipeline" onClick={() => { if (working) stop(); onBack(); }}>
+            <ArrowLeft size={15} strokeWidth={2} />
+          </IconButton>
+          <OrgTile org={org} size={36} />
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{save ? `Save ${org.name} to ${branch}` : `Deploy ${branch} to ${org.name}`}</h2>
+            <Hint>{save ? 'Reads the org, shows what its branch doesn’t have yet, and you pick what to save. What’s newer in the branch starts unticked.' : 'Compares the branch with the org, and you pick what to deploy. Nothing is sent before you confirm.'}</Hint>
+          </span>
         </div>
-      )}
-    </div>
+        {!save && org.kind === 'prod' && <Note tone="amber">{org.name} is a production org. Comparing only reads it. Deploying asks again.</Note>}
+        <div inert={working || undefined} style={{ opacity: working ? 0.5 : 1 }}>
+          <AreaPicker areas={areas} onChange={onAreas} />
+        </div>
+        {error !== null && <RunError error={error} org={org} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {working ? (
+            <SecondaryButton onClick={stop}>
+              <Square size={12} strokeWidth={2} aria-hidden />
+              Stop
+            </SecondaryButton>
+          ) : (
+            <PrimaryButton onClick={go} disabled={!areas.length}>
+              Compare
+            </PrimaryButton>
+          )}
+          {working && <Spinner size={13} />}
+        </div>
+        {working && (
+          <div role="status" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 12.5 }}>
+            {side(org.name, save ? progress.source : progress.target)}
+            {side(`${branch} branch`, save ? progress.target : progress.source)}
+          </div>
+        )}
+      </Block>
+    </ScrollSheets>
   );
 }
 

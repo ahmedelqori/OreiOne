@@ -16,8 +16,8 @@ import { useUi } from '../theme/theme';
 import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, RunError, ShowSaved, ToolButton, Working, copyItems, matchText, rowsText, saveItems, seconds, useCopy, useFindShortcut, useRemembered, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableSort } from './Page';
-import { Spinner } from './ui';
+import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, RunError, ShowSaved, ToolButton, Working, copyItems, matchText, rowsText, saveItems, seconds, useCopy, useFindShortcut, useRemembered, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableSort, SHEETS } from './Page';
+import { Spinner, sheet } from './ui';
 
 const SHOW_ROWS = 500;
 /** JSON longer than this shows in plain text, without colours. */
@@ -240,10 +240,11 @@ export function GraphqlView({ visible }: { visible: boolean }) {
   ) : null;
 
   return (
-    <PageShell visible={visible} title="GraphQL" org={active} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
-      <div ref={body} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
-        <div style={{ padding: '14px 18px 0' }}>
+    <PageShell visible={visible} title="GraphQL" org={active} bare inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
+      <div ref={body} style={{ ...SHEETS, flexDirection: 'column' }}>
+        <div style={{ flex: '0 0 auto' }}>
           <CodeEditor
+            panel
             format={formatGraphql}
             copyWhat="query"
             id="graphql"
@@ -285,10 +286,10 @@ export function GraphqlView({ visible }: { visible: boolean }) {
           />
         </div>
 
-        <section aria-label="Response" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 12px' }}>
+        <section aria-label="Response" style={{ ...sheet(t), flex: '1 1 auto' }}>
           {running && <Working />}
           {(status || res) && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 12.5, color: t.text2 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 44, boxSizing: 'border-box', padding: '7px 10px 7px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
               <span role="status" style={{ flex: '1 1 240px', minWidth: 0 }}>
                 {status}
               </span>
@@ -348,30 +349,34 @@ export function GraphqlView({ visible }: { visible: boolean }) {
             </div>
           )}
 
-          {problem && !running && <ErrorAlert>{problem}</ErrorAlert>}
-          {error !== null && !running && <RunError error={error} org={active} />}
-          {res && !running && httpError && <ErrorAlert>{httpMessage(res)}</ErrorAlert>}
-          {res && !running && errors.length > 0 && (
-            <ErrorAlert>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {errors.slice(0, 8).map((e, i) => (
-                  <span key={i}>
-                    {e.line !== null && (
-                      <button type="button" onClick={() => goTo(e.line ?? 1, e.column ?? 1)} style={{ marginRight: 6, padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>
-                        Line {e.line}
-                        {e.column !== null && `, column ${e.column}`}
-                      </button>
-                    )}
-                    {e.message}
-                  </span>
-                ))}
-                {errors.length > 8 && <span>And {errors.length - 8} more. The JSON view has all of them.</span>}
-              </span>
-            </ErrorAlert>
+          {!running && (problem || error !== null || (res && (httpError || errors.length > 0))) && (
+          <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 8, padding: 10 }}>
+            {problem && <ErrorAlert>{problem}</ErrorAlert>}
+            {error !== null && <RunError error={error} org={active} />}
+            {res && httpError && <ErrorAlert>{httpMessage(res)}</ErrorAlert>}
+            {res && errors.length > 0 && (
+              <ErrorAlert>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {errors.slice(0, 8).map((e, i) => (
+                    <span key={i}>
+                      {e.line !== null && (
+                        <button type="button" onClick={() => goTo(e.line ?? 1, e.column ?? 1)} style={{ marginRight: 6, padding: 0, border: 0, background: 'transparent', color: 'inherit', font: 'inherit', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}>
+                          Line {e.line}
+                          {e.column !== null && `, column ${e.column}`}
+                        </button>
+                      )}
+                      {e.message}
+                    </span>
+                  ))}
+                  {errors.length > 8 && <span>And {errors.length - 8} more. The JSON view has all of them.</span>}
+                </span>
+              </ErrorAlert>
+            )}
+          </div>
           )}
 
           {(res || (!error && !problem) || running) && (
-            <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+            <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
               {!res ? (
                 <Placeholder>{running ? 'Waiting for Salesforce…' : 'Write a query, then press Run. Records come back as a table, and the JSON is one click away.'}</Placeholder>
               ) : view === 'table' && table ? (

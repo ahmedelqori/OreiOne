@@ -14,7 +14,7 @@ import type { Editor } from './DrawingEditor';
 import { Loading } from './OrgInfoParts';
 import { MenuButton, PageShell, Placeholder } from './Page';
 import { SearchField, Select } from './Panels';
-import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, srOnly } from './ui';
+import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, srOnly, listRow } from './ui';
 
 const DrawingEditor = lazy(() => import('./DrawingEditor'));
 const EMPTY = JSON.stringify({ type: 'excalidraw', version: 2, source: 'mdivo-sf', elements: [], appState: {}, files: {} });
@@ -105,13 +105,13 @@ export function DrawingsView({ visible }: { visible: boolean }) {
       {open && current ? (
         <Drawn key={open.id} d={current} content={open.content} visible={visible} handle={editing} onBack={() => go(async () => null)} onGone={() => { setOpen(null); load(); }} />
       ) : rows.length ? (
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: 14 }}>
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-            {rows.map((d, i) => {
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+          <ul style={{ margin: 0, padding: '6px 0', listStyle: 'none' }}>
+            {rows.map((d) => {
               const x = taskOf(d);
               return (
-                <li key={d.id} style={{ borderTop: i ? `1px solid ${t.divider}` : 0 }}>
-                  <button type="button" className="od-row" onClick={() => show(d.id)} disabled={busy} style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', minHeight: 48, padding: '6px 12px', border: 0, background: 'transparent', color: t.text, textAlign: 'left' }}>
+                <li key={d.id}>
+                  <button type="button" className="od-row" onClick={() => show(d.id)} disabled={busy} style={{ ...listRow(t), display: 'flex', alignItems: 'center', gap: 11, minHeight: 44, padding: '6px 12px', border: 0, color: t.text, textAlign: 'left' }}>
                     <PenTool size={16} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.accentText }} />
                     <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
                     {x && <span title={x.title} style={{ fontSize: 12.5, color: t.text2 }}>{taskKey(s.board, x)}</span>}

@@ -43,10 +43,10 @@ import { restBase, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
-import { ErrorAlert, MenuButton, NoConnection, PageShell, RunError, needsSignIn, useCopy, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, NoConnection, PageShell, RunError, needsSignIn, useCopy, useRemembered, PickHint, SHEETS } from './Page';
 import { Badge, SearchField, Tabs } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
 
 type Tab = 'permsets' | 'logins' | 'details';
 
@@ -274,12 +274,12 @@ export function UsersView({ visible }: { visible: boolean }) {
   }
 
   const listPane = (
-    <div style={{ flex: wide ? '0 0 360px' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+    <div style={{ ...sheet(t), flex: wide ? '0 0 340px' : '1 1 auto' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px 0', borderBottom: `1px solid ${t.divider}` }}>
         <SearchField value={search} onChange={setSearch} placeholder="Search name, username or email" width="100%" />
-        <Tabs label="Show users" value={prefs.show} onChange={(show) => savePrefs({ show })} items={USER_SHOWS.map((k) => ({ key: k, label: SHOW_LABEL[k], count: shownCounts?.[k] ?? undefined }))} style={{ alignSelf: 'flex-start' }} />
+        <Tabs label="Show users" value={prefs.show} onChange={(show) => savePrefs({ show })} items={USER_SHOWS.map((k) => ({ key: k, label: SHOW_LABEL[k], count: shownCounts?.[k] ?? undefined }))} line />
       </div>
-      <div role="listbox" aria-label="Users" aria-busy={!exact || undefined} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', opacity: fading ? 0.5 : 1, transition: 'opacity 120ms' }}>
+      <div role="listbox" aria-label="Users" aria-busy={!exact || undefined} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', opacity: fading ? 0.5 : 1, transition: 'opacity 120ms' }}>
         {shownError ? (
           <div style={{ padding: 10 }}>
             <RunError error={shownError} org={org} />
@@ -327,7 +327,7 @@ export function UsersView({ visible }: { visible: boolean }) {
         onEdit={() => editUser(current.user.id)}
       />
     ) : (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, padding: 16, borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+      <div style={{ ...sheet(t), flex: 1, gap: 10, padding: 16 }}>
         {!wide && (
           <IconButton label="Back to users" onClick={() => setDetailOnly(false)} style={{ width: 28, height: 28, marginLeft: -6 }}>
             <ArrowLeft size={15} strokeWidth={2} />
@@ -344,7 +344,7 @@ export function UsersView({ visible }: { visible: boolean }) {
       </div>
     )
   ) : (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontSize: 13, color: t.text2, borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>{users?.length ? 'Pick someone to see their access and logins.' : ''}</div>
+    <div style={{ ...sheet(t), flex: 1 }}>{users?.length ? <PickHint title="Pick someone">You’ll see their access, their logins and what you can do for them.</PickHint> : null}</div>
   );
 
   return (
@@ -353,6 +353,7 @@ export function UsersView({ visible }: { visible: boolean }) {
       title="Users"
       org={org}
       right={right}
+      bare
       inset={viewing && viewBeside ? PANEL_WIDTH : 0}
       side={
         viewing && (
@@ -372,7 +373,7 @@ export function UsersView({ visible }: { visible: boolean }) {
       }
     >
       <span ref={shell} hidden />
-      <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
+      <div ref={pageRef} style={SHEETS}>
         {(wide || !detailOnly || !pickedId) && listPane}
         {(wide || (detailOnly && pickedId)) && <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{detailPane}</div>}
       </div>
@@ -421,7 +422,7 @@ function TypeBadge({ u, style }: { u: { username: string; type: string | null };
 }
 
 function UserItem({ u, current, onClick }: { u: UserRow; current: boolean; onClick: () => void }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   return (
     <button
       type="button"
@@ -430,7 +431,7 @@ function UserItem({ u, current, onClick }: { u: UserRow; current: boolean; onCli
       onClick={onClick}
       className="od-row"
       title={[u.profile, u.role].filter(Boolean).join(' · ') || undefined}
-      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', border: 0, borderBottom: `1px solid ${t.divider}`, background: current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}
+      style={{ ...listRow(t, current), display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', border: 0, color: t.text, textAlign: 'left' }}
     >
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, height: 17 }}>
@@ -495,8 +496,8 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
   const loginTitle = can.loginAs ?? `Open Salesforce as ${u.name}. Your org has to let admins log in as any user, and Salesforce may ask you to verify it’s you first.`;
 
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px', borderBottom: `1px solid ${t.divider}` }}>
+    <div style={{ ...sheet(t), flex: '1 1 auto' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 18px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
           {onBack && (
             <IconButton label="Back to users" onClick={onBack} style={{ flex: '0 0 auto', width: 28, height: 28, marginLeft: -6, marginTop: 6 }}>
@@ -563,8 +564,9 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '10px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px 0 18px', borderBottom: `1px solid ${t.divider}` }}>
         <Tabs
+          line
           label="About this user"
           value={tab}
           onChange={onTab}

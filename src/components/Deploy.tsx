@@ -58,10 +58,11 @@ import { CompareSummary, DeployDetails, DeployHeadline, DiffView, FileList, Pick
 import { EDITABLE, EditPanel, asTyped, fileName, isDirty, type EditableKind, type OpenFile } from './DeployEdit';
 import { DeployStatusView, QuickDeploy, useCancelDeploy } from './DeployStatus';
 import { savedProject, useProject } from './Packages';
-import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered } from './Page';
+import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered, SHEETS, Pane } from './Page';
 import { Tabs } from './Panels';
 import { Toggle } from './OrgInfoParts';
-import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
+import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet } from './ui';
+import { GAP } from './Sidebar';
 
 const POLL_MS = 3000;
 
@@ -483,6 +484,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const sourceTabs = (
     <Tabs<'project' | 'org'>
+      line
       label="Pick from"
       value={source}
       onChange={(v) => savePrefs({ source: v })}
@@ -524,8 +526,8 @@ export function DeployView({ visible }: { visible: boolean }) {
     );
 
   const pickerPane = (
-    <div style={{ flex: wide ? '0 1 340px' : '1 1 auto', minWidth: wide ? 280 : 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+    <div style={{ ...sheet(t), flex: wide ? '0 1 340px' : '1 1 auto', minWidth: wide ? 280 : 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 0 16px', borderBottom: `1px solid ${t.divider}` }}>
         {sourceTabs}
         <span style={{ flex: 1 }} />
         <IconButton label={source === 'project' ? 'List the project’s components again' : 'Read the org’s types again'} {...refreshProps(mac, source === 'project' ? 'List the project’s components again' : 'Read the org’s types again')} onClick={() => (source === 'project' ? loadInventory() : (setMembers({ org: '', map: {} }), loadTypes()))} disabled={source === 'project' ? loadingInventory : loadingTypes} style={{ width: 28, height: 28 }}>
@@ -538,6 +540,7 @@ export function DeployView({ visible }: { visible: boolean }) {
 
   const panelTabs = (
     <Tabs<Panel>
+      line
       label="Show"
       value={panel}
       onChange={setPanel}
@@ -646,8 +649,8 @@ export function DeployView({ visible }: { visible: boolean }) {
   } else panelBody = job ? <JobPanel job={job} org={active} now={now} cancelling={cancelling} onCancel={cancelDeploy} onQuick={(id) => startedDeploy(id, active.username)} onShowStatus={(id) => { savePrefs({ tab: 'status' }); setStatusFocus({ id, n: Date.now() }); }} onStopRetrieve={() => getBackend().then((b) => b.retrieveCancel())} project={projectPath} onIgnored={loadInventory} /> : null;
 
   const rightPane = (
-    <div style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+    <div style={{ ...sheet(t), flex: '1 1 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px 0 8px', borderBottom: `1px solid ${t.divider}` }}>
         <IconButton label={showPicker ? 'Hide the components list' : 'Show the components list'} onClick={() => setPickerHidden((h) => (wide ? !h : !showPicker ? false : true))} style={{ width: 28, height: 28 }}>
           {showPicker ? <PanelLeftClose size={15} strokeWidth={2} /> : <PanelLeftOpen size={15} strokeWidth={2} />}
         </IconButton>
@@ -658,7 +661,7 @@ export function DeployView({ visible }: { visible: boolean }) {
   );
 
   const actionsBar = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '14px 18px 10px' }}>
+    <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 10px' }}>
       <ProjectChip project={project} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />
       <MenuButton
         Icon={FileCode2}
@@ -703,25 +706,27 @@ export function DeployView({ visible }: { visible: boolean }) {
   if (tab === 'status') body = null;
   else if (!project && !opening)
     body = (
+      <Pane>
       <Centered>
         <strong style={{ fontSize: 15 }}>Choose your project folder</strong>
         <span style={{ maxWidth: 440, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>Deploys send components from your Salesforce DX project to {active.name}, and retrieves bring them back into it. Pick the folder with sfdx-project.json.</span>
         <ProjectChip project={null} opening={opening} error={projectError} recent={prefs.recent} onOpen={openProject} />
       </Centered>
+      </Pane>
     );
   else
     body = (
-      <>
+      <div style={{ ...SHEETS, flexDirection: 'column' }}>
         {actionsBar}
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '0 18px 14px' }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
           {showPicker && pickerPane}
           {(wide || !showPicker || panel !== 'picked') && rightPane}
         </div>
-      </>
+      </div>
     );
 
   return (
-    <PageShell visible={visible} title="Deploy & Retrieve" org={active} right={tabs}>
+    <PageShell visible={visible} title="Deploy & Retrieve" org={active} right={tabs} bare>
       <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {body}
         <DeployStatusView org={active} visible={visible && tab === 'status'} refreshKey={statusRefresh} focus={statusFocus} onRunning={setRunningCount} />

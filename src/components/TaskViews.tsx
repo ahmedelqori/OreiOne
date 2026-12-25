@@ -1,7 +1,7 @@
 // The Tasks page's other views: Backlog, Epics, List, Branches and Reports.
 
 import { ArrowDown, ArrowUp, Flag, GitBranch, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { typeLabel } from '../lib/deploy';
 import { formatDay, plural } from '../lib/orgs';
 import { activeSprint, burndown, columnName, draftFromBranch, draftOf, epicOf, epics, isDone, KINDS, PRIORITIES, taskById, taskKey, type Burndown, type Sprint, type Task } from '../lib/tasks';
@@ -9,13 +9,16 @@ import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
 import { Loading } from './OrgInfoParts';
-import { Placeholder } from './Page';
 import { ago, Badge, SearchField, Select } from './Panels';
 import { cut, DueMark, EpicMark, KindMark, Person, Points, PriorityMark, ReachMark, useDrag, useTasks } from './TaskParts';
-import { IconButton, SecondaryButton } from './ui';
+import { IconButton, SecondaryButton, sheet } from './ui';
+import { GAP } from './Sidebar';
 
 const MAX_ROWS = 300;
-const scroll = { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: 14 } as const;
+/** A view in one panel that scrolls. */
+const scroll = (t: ReturnType<typeof useUi>['t']): CSSProperties => ({ ...sheet(t), flex: '1 1 auto', overflowY: 'auto', gap: 10, padding: '14px 18px 18px' });
+/** A list across the whole panel. */
+const flush = { flex: '0 0 auto', margin: '0 -18px' } as const;
 const sum = (l: Task[]) => l.reduce((n, x) => n + (x.points ?? 0), 0);
 
 // ---------------------------------------------------------------------------
@@ -49,8 +52,8 @@ export function Backlog({ found, filtering, onSprint, onComplete }: { found: Tas
   const block = (id: number, title: string, mine: Task[], total: Task[], aside: ReactNode, buttons: ReactNode, empty: string) => {
     const here = drag?.drop?.zone === String(id) ? drag.drop : null;
     return (
-      <section key={id} data-zone={id} aria-label={title} style={{ flex: '0 0 auto', borderRadius: t.cardRadius, background: t.sideField, outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2, padding: '0 8px 8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 0 0 4px' }}>
+      <section key={id} data-zone={id} aria-label={title} style={{ ...sheet(t), flex: '0 0 auto', outline: here ? `2px solid ${t.accent}` : 'none', outlineOffset: -2, padding: '0 10px 10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 0 0 8px' }}>
           <h2 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</h2>
           <span style={{ ...cut, flex: 1, fontSize: 12.5, color: t.text2 }}>
             {filtering && mine.length !== total.length ? `${mine.length} of ${total.length}` : plural(total.length, 'task', 'tasks')}
@@ -63,20 +66,20 @@ export function Backlog({ found, filtering, onSprint, onComplete }: { found: Tas
           {mine.slice(0, MAX_ROWS).map((x) => (
             <div key={x.id} style={{ display: 'contents' }}>
               {here?.before === x.id && line}
-              <button type="button" data-task={x.id} onPointerDown={(e) => grab(x.id, e)} onClick={click(() => open(x.id))} style={{ display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 8, background: t.contentBg, color: 'inherit', textAlign: 'left', opacity: drag?.id === x.id ? 0.4 : 1, touchAction: 'none' }}>
+              <button type="button" data-task={x.id} onPointerDown={(e) => grab(x.id, e)} onClick={click(() => open(x.id))} style={{ display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 8, background: 'transparent', color: 'inherit', textAlign: 'left', opacity: drag?.id === x.id ? 0.4 : 1, touchAction: 'none' }}>
                 {row(x)}
               </button>
             </div>
           ))}
           {here && here.before === null && line}
           {mine.length > MAX_ROWS && <Hint>{(mine.length - MAX_ROWS).toLocaleString()} more. Search to see them.</Hint>}
-          {!mine.length && !here && <span style={{ padding: '2px 4px 6px', fontSize: 12.5, color: t.text2 }}>{total.length ? 'Nothing matches' : empty}</span>}
+          {!mine.length && !here && <span style={{ padding: '2px 8px 6px', fontSize: 12.5, color: t.text2 }}>{total.length ? 'Nothing matches' : empty}</span>}
         </div>
       </section>
     );
   };
   return (
-    <div data-scroll style={{ ...scroll, ...noSelect }}>
+    <div data-scroll style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: GAP, borderRadius: t.paneRadius, ...noSelect }}>
       {b.sprints.filter((x) => x.state !== 'closed').sort((x, y) => Number(y.state === 'active') - Number(x.state === 'active')).map((x) => {
         const total = b.tasks.filter((y) => y.sprint === x.id && y.kind !== 'subtask');
         const active = x.state === 'active';
@@ -152,7 +155,7 @@ export function Epics({ onPick }: { onPick: (id: number) => void }) {
   const { t } = useUi();
   const all = epics(b);
   return (
-    <div style={scroll}>
+    <div style={scroll(t)}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>An epic groups the stories, tasks and bugs of one bigger goal.</span>
         <SecondaryButton onClick={() => create({ kind: 'epic' })}>
@@ -161,9 +164,9 @@ export function Epics({ onPick }: { onPick: (id: number) => void }) {
         </SecondaryButton>
       </div>
       {all.length > 0 && (
-        <div style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden', flex: '0 0 auto' }}>
-          {all.map(({ epic, tasks, done, points }, i) => (
-            <div key={epic.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(120px, 240px) 170px auto', alignItems: 'center', gap: 14, minHeight: 54, padding: '6px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
+        <div style={flush}>
+          {all.map(({ epic, tasks, done, points }) => (
+            <div key={epic.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(120px, 240px) 170px auto', alignItems: 'center', gap: 14, minHeight: 54, padding: '6px 18px', borderTop: `1px solid ${t.divider}` }}>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                 <button type="button" onClick={() => open(epic.id)} style={{ ...cut, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13.5, fontWeight: 600, textAlign: 'left' }}>{epic.title}</button>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: t.text2 }}>
@@ -223,12 +226,12 @@ export function List({ found }: { found: Task[] }) {
     }).map((r) => r.x);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b, found, sort]);
-  if (!rows.length) return <Placeholder>{b.tasks.length ? 'Nothing matches.' : 'No tasks yet.'}</Placeholder>;
+  if (!rows.length) return <div style={scroll(t)}><Hint>{b.tasks.length ? 'Nothing matches.' : 'No tasks yet.'}</Hint></div>;
   const cell = { padding: '6px 8px', borderTop: `1px solid ${t.divider}`, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const;
   return (
-    <div style={{ ...scroll, gap: 8 }}>
+    <div style={scroll(t)}>
       <Hint>{plural(rows.length, 'task', 'tasks')}{sum(rows) > 0 && `, ${plural(sum(rows), 'point', 'points')}`}</Hint>
-      <div style={{ flex: '0 0 auto', overflowX: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
+      <div style={{ ...flush, padding: '0 10px', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
           <thead>
             <tr>
@@ -300,8 +303,8 @@ export function Branches() {
   const { t } = useUi();
   const [find, setFind] = useState('');
   const [show, setShow] = useState<'without' | 'with' | 'all'>('without');
-  if (!git) return <div style={scroll}><ConnectFirst /></div>;
-  if (!git.track) return <div style={scroll}>{git.error ? <Note tone="red">{git.error}</Note> : <Loading>Reading the repository…</Loading>}</div>;
+  if (!git) return <div style={scroll(t)}><ConnectFirst /></div>;
+  if (!git.track) return <div style={scroll(t)}>{git.error ? <Note tone="red">{git.error}</Note> : <Loading>Reading the repository…</Loading>}</div>;
   const owners = (name: string) => b.tasks.filter((x) => git.track?.tasks[taskKey(b, x)]?.branches.includes(name));
   const q = find.trim().toLowerCase();
   const all = git.track.branches.map((x) => ({ x, tasks: owners(x.name) }));
@@ -312,7 +315,7 @@ export function Branches() {
     if (x) change({ do: 'save', id: x.id, draft: { ...draftOf(x), branches: [...x.branches, name] } }, `Linked to ${taskKey(b, x)}`);
   };
   return (
-    <div style={{ ...scroll, gap: 10 }}>
+    <div style={scroll(t)}>
       {git.error && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {git.error}</Note>}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{plural(rows.length, 'branch', 'branches')}</span>
@@ -320,9 +323,9 @@ export function Branches() {
         <Select label="Show" value={show} onChange={setShow} plain options={[{ value: 'without', label: 'Without a task' }, { value: 'with', label: 'With a task' }, { value: 'all', label: 'Every branch' }]} />
       </div>
       {rows.length > 0 && (
-        <div style={{ flex: '0 0 auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-          {rows.slice(0, MAX_ROWS).map(({ x, tasks }, i) => (
-            <div key={x.name} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, padding: '5px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
+        <div style={flush}>
+          {rows.slice(0, MAX_ROWS).map(({ x, tasks }) => (
+            <div key={x.name} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, padding: '5px 18px', borderTop: `1px solid ${t.divider}` }}>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span title={x.name} style={{ ...cut, fontFamily: t.mono, fontSize: 12.5, userSelect: 'text' }}>{x.name}</span>
                 <span title={x.subject} style={{ ...cut, fontSize: 11.5, color: t.text2 }}>{x.by}, {ago(x.at)}: {x.subject}</span>
@@ -361,22 +364,22 @@ export function Conflicts() {
   const { b, git, open } = useTasks();
   const { t } = useUi();
   const [find, setFind] = useState('');
-  if (!git) return <div style={scroll}><ConnectFirst /></div>;
+  if (!git) return <div style={scroll(t)}><ConnectFirst /></div>;
   const failed = git.conflictsError || git.error;
-  if (!git.conflicts) return <div style={scroll}>{failed ? <Note tone="red">{failed}</Note> : <Loading>Comparing the branches…</Loading>}</div>;
+  if (!git.conflicts) return <div style={scroll(t)}>{failed ? <Note tone="red">{failed}</Note> : <Loading>Comparing the branches…</Loading>}</div>;
   const q = find.trim().toLowerCase();
   const rows = git.conflicts.filter((c) => !q || `${c.name} ${c.type} ${c.branches.map((x) => `${x.name} ${x.by}`).join(' ')}`.toLowerCase().includes(q));
   return (
-    <div style={{ ...scroll, gap: 10 }}>
+    <div style={scroll(t)}>
       {failed && <Note tone="amber">Couldn’t read what’s new, so this is from the last time: {failed}</Note>}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{plural(rows.length, 'component', 'components')} changed in more than one branch</span>
         <SearchField value={find} onChange={setFind} placeholder="Find a component, branch or author" width={240} />
       </div>
       {rows.length > 0 && (
-        <div style={{ flex: '0 0 auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-          {rows.slice(0, MAX_ROWS).map((c, i) => (
-            <div key={`${c.type} ${c.name}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '9px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
+        <div style={flush}>
+          {rows.slice(0, MAX_ROWS).map((c) => (
+            <div key={`${c.type} ${c.name}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '9px 18px', borderTop: `1px solid ${t.divider}` }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span title={c.name} style={{ ...cut, fontSize: 13, fontWeight: 600, userSelect: 'text' }}>{c.name}</span>
                 <span style={{ flex: 1, fontSize: 12, color: t.text2 }}>{typeLabel(c.type)}</span>
@@ -434,7 +437,7 @@ export function Reports() {
   const h2 = { margin: 0, fontSize: 14, fontWeight: 600 } as const;
   const openTasks = b.tasks.filter((x) => x.kind !== 'epic' && !isDone(b, x));
   return (
-    <div style={{ ...scroll, gap: 26 }}>
+    <div style={{ ...scroll(t), gap: 26 }}>
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 760 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <h2 style={{ ...h2, flex: 1 }}>Burndown</h2>

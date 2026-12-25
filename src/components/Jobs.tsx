@@ -50,9 +50,10 @@ import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useCopy, useRemembered } from './Page';
-import { Badge, Meter, SearchField, Select, StatCard, Tabs, ago, limitTone, stamp } from './Panels';
-import { CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, SwitchTrack } from './ui';
+import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useCopy, useRemembered, SHEETS, PickHint } from './Page';
+import { Badge, Meter, SearchField, Select, StatCard, Tabs, ago, limitTone, stamp, StatRow } from './Panels';
+import { CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 /** While something runs or waits, the list is read again this often; otherwise once a minute. */
 const BUSY_MS = 15_000;
@@ -209,9 +210,9 @@ export function JobsView({ visible }: { visible: boolean }) {
   const loadingText = !data && loading ? 'Reading the jobs…' : '';
 
   return (
-    <PageShell visible={visible} title="Jobs" org={active} right={right}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+    <PageShell visible={visible} title="Jobs" org={active} right={right} bare>
+      <div style={{ ...SHEETS, flexDirection: 'column' }}>
+        <StatRow>
           <StatCard label="Running" value={data?.jobs ? stats.running.toLocaleString() : '–'} tone={stats.running ? 'green' : undefined} sub={data?.jobs ? stats.runningTypes || 'Nothing running now' : loadingText || ' '} />
           <StatCard
             label="Waiting"
@@ -239,30 +240,26 @@ export function JobsView({ visible }: { visible: boolean }) {
               </span>
             )}
           </StatCard>
-        </div>
+        </StatRow>
 
         {error !== null && <RunError error={error} org={active} />}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Tabs
-            label="Jobs"
-            value={tab}
-            onChange={(k) => savePrefs({ tab: k })}
-            items={[
-              { key: 'apex', label: 'Apex jobs', count: data?.jobs ? jobs.length : undefined },
-              { key: 'scheduled', label: 'Scheduled jobs', count: data?.scheduled ? scheduled.length : undefined },
-            ]}
-          />
-          <span style={{ fontSize: 12, color: t.text2 }}>
-            {tab === 'apex' ? 'Batch, queueable and future jobs. Salesforce keeps finished ones for 7 days.' : `Scheduled Apex, reports, dashboards and flows. ${apexScheduled.toLocaleString()} of ${SCHEDULED_APEX_MAX} scheduled Apex jobs used.`}
-          </span>
-        </div>
-
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
-          <div style={{ flex: '0 1 420px', minWidth: 260, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
+          <div style={{ ...sheet(t), flex: '0 1 420px', minWidth: 260 }}>
+            <Tabs
+              line
+              label="Jobs"
+              value={tab}
+              onChange={(k) => savePrefs({ tab: k })}
+              items={[
+                { key: 'apex', label: 'Apex jobs', count: data?.jobs ? jobs.length : undefined },
+                { key: 'scheduled', label: 'Scheduled jobs', count: data?.scheduled ? scheduled.length : undefined },
+              ]}
+              style={{ flex: '0 0 auto', padding: '0 14px 1px', borderBottom: `1px solid ${t.divider}`, marginBottom: 0 }}
+            />
             {tab === 'apex' ? (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
                   <SearchField value={search} onChange={setSearch} placeholder="Search class, user or error" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={type} onChange={(v) => setType(v as JobType | 'all')} options={[{ value: 'all', label: 'All types' }, ...JOB_TYPES.map((k) => ({ value: k.key, label: k.label }))]} />
@@ -314,7 +311,7 @@ export function JobsView({ visible }: { visible: boolean }) {
               </>
             ) : (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
                   <SearchField value={sSearch} onChange={setSSearch} placeholder="Search name, class or schedule" width="100%" />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                     <Select label="Type" value={group} onChange={(v) => setGroup(v as ScheduledGroup | 'all')} options={[{ value: 'all', label: 'All types' }, ...SCHEDULED_GROUPS.map((g) => ({ value: g.key, label: g.label }))]} />
@@ -364,22 +361,22 @@ export function JobsView({ visible }: { visible: boolean }) {
                 )}
               </>
             )}
+            <span style={{ padding: '8px 14px', borderTop: `1px solid ${t.divider}`, fontSize: 12, lineHeight: 1.45, color: t.text2 }}>
+              {tab === 'apex' ? 'Batch, queueable and future jobs. Salesforce keeps finished ones for 7 days.' : `Scheduled Apex, reports, dashboards and flows. ${apexScheduled.toLocaleString()} of ${SCHEDULED_APEX_MAX} scheduled Apex jobs used.`}
+            </span>
           </div>
 
-          <div style={{ flex: '1 1 0', minWidth: 280, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+          <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 280 }}>
             {tab === 'apex' && job ? (
               <JobDetail key={job.id} job={job} org={active} askedAt={stopping.get(job.id) ?? null} onAbort={() => setAsked({ kind: 'apex', ids: [job.id] })} />
             ) : tab === 'scheduled' && sched ? (
               <ScheduledDetail key={sched.id} row={sched} org={active} onUnschedule={() => setAsked({ kind: 'scheduled', ids: [sched.id] })} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
-                <strong style={{ fontSize: 14, color: t.text }}>{tab === 'apex' ? 'Pick a job to see how it went' : 'Pick a scheduled job to see when it runs'}</strong>
-                <span style={{ maxWidth: 380, fontSize: 12.5, lineHeight: 1.5 }}>
-                  {tab === 'apex'
-                    ? 'You’ll see its progress, its first error, who started it and how long it took. Running and waiting jobs can be aborted.'
-                    : 'You’ll see its schedule in plain words, its next and last run, and the Apex class it runs. Unschedule the ones you no longer need.'}
-                </span>
-              </div>
+              <PickHint title={tab === 'apex' ? 'Pick a job to see how it went' : 'Pick a scheduled job to see when it runs'}>
+                {tab === 'apex'
+                  ? 'You’ll see its progress, its first error, who started it and how long it took. Running and waiting jobs can be aborted.'
+                  : 'You’ll see its schedule in plain words, its next and last run, and the Apex class it runs. Unschedule the ones you no longer need.'}
+              </PickHint>
             )}
           </div>
         </div>
@@ -444,11 +441,10 @@ function JobIcon({ state, size = 14 }: { state: JobState; size?: number }) {
   );
 }
 
-/** A colored label for a state; `accent` follows the app's accent color. */
+/** A state in its color; `accent` follows the app's accent color. */
 function StatePill({ tone: key, children }: { tone: 'green' | 'amber' | 'red' | 'slate' | 'gray' | 'accent'; children: ReactNode }) {
-  const { t, tone, selBg } = useUi();
-  const [bg, fg] = key === 'accent' ? [selBg, t.accentText] : tone(key);
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: '0 0 auto', height: 22, padding: '0 8px', borderRadius: 6, background: bg, color: fg, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{children}</span>;
+  const { t, tone } = useUi();
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flex: '0 0 auto', height: 22, color: key === 'accent' ? t.accentText : key === 'gray' ? t.text2 : tone(key)[1], fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{children}</span>;
 }
 
 /** Arrow keys move through a list, and the picked row stays in view. */
@@ -474,13 +470,13 @@ export function useListKeys<R extends { id: string }>(rows: R[], picked: string 
 }
 
 function JobList({ rows, picked, checked, onPick, onCheck, empty }: { rows: JobRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
-  const { t, tone, selBg } = useUi();
+  const { t, tone } = useUi();
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
   if (!rows.length) return <Placeholder>{empty || 'No jobs.'}</Placeholder>;
   const [, red] = tone('red');
   const [, amber] = tone('amber');
   return (
-    <div ref={box} role="listbox" aria-label="Apex jobs" tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', outline: 'none' }}>
+    <div ref={box} role="listbox" aria-label="Apex jobs" tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}>
       {rows.slice(0, count).map((j) => {
         const on = j.id === picked;
         const st = jobState(j);
@@ -495,7 +491,7 @@ function JobList({ rows, picked, checked, onPick, onCheck, empty }: { rows: JobR
             aria-selected={on}
             className={on ? undefined : 'od-row'}
             onClick={() => onPick(j.id)}
-            style={{ display: 'flex', alignItems: 'flex-start', gap: 9, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, background: on ? selBg : undefined, cursor: 'default' }}
+            style={{ ...listRow(t, on), display: 'flex', alignItems: 'flex-start', gap: 9, padding: '7px 8px', cursor: 'default' }}
           >
             {canAbort(j) ? (
               <input type="checkbox" aria-label={`Select ${title}`} checked={checked.has(j.id)} onClick={(e) => e.stopPropagation()} onChange={() => onCheck(j.id)} style={{ margin: '3px 0 0', accentColor: t.accent, flex: '0 0 auto' }} />
@@ -681,11 +677,11 @@ function JobDetail({ job, org, askedAt, onAbort }: { job: JobRow; org: Org; aske
 const KIND_ICONS: Record<string, LucideIcon> = { '3': LayoutDashboard, '4': ChartColumn, '6': Workflow, '7': Braces, '8': ChartColumn, '9': Braces, A: ChartColumn };
 
 function ScheduledList({ rows, picked, checked, onPick, onCheck, empty }: { rows: ScheduledRow[]; picked: string | null; checked: Set<string>; onPick: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
   if (!rows.length) return <Placeholder>{empty || 'Nothing scheduled.'}</Placeholder>;
   return (
-    <div ref={box} role="listbox" aria-label="Scheduled jobs" tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', outline: 'none' }}>
+    <div ref={box} role="listbox" aria-label="Scheduled jobs" tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}>
       {rows.slice(0, count).map((r) => {
         const on = r.id === picked;
         const st = scheduledState(r.state);
@@ -701,7 +697,7 @@ function ScheduledList({ rows, picked, checked, onPick, onCheck, empty }: { rows
             aria-selected={on}
             className={on ? undefined : 'od-row'}
             onClick={() => onPick(r.id)}
-            style={{ display: 'flex', alignItems: 'flex-start', gap: 9, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, background: on ? selBg : undefined, cursor: 'default' }}
+            style={{ ...listRow(t, on), display: 'flex', alignItems: 'flex-start', gap: 9, padding: '7px 8px', cursor: 'default' }}
           >
             <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={() => onCheck(r.id)} style={{ margin: '3px 0 0', accentColor: t.accent, flex: '0 0 auto' }} />
             <span role="img" aria-label={scheduledKind(r.kind).label} title={scheduledKind(r.kind).label} style={{ flex: '0 0 auto', display: 'inline-flex', marginTop: 2, color: t.text2 }}>

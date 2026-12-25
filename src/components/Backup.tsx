@@ -67,17 +67,16 @@ import { refreshProps } from '../lib/refresh';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle, Fold, Problem } from './BackupParts';
-import { Hint, Note, Step, Steps } from './DataIO';
+import { Hint, Note, Step, Steps, Block, flushTable } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, SignInAgain, useRemembered, needsSignIn } from './Page';
-import { ago, Badge, Meter, SearchField, Select, StatCard, Tabs } from './Panels';
+import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, SignInAgain, useRemembered, needsSignIn, ScrollSheets } from './Page';
+import { ago, Badge, Meter, SearchField, Select, StatCard, Tabs, StatRow } from './Panels';
 import { RestorePanel, useRestoreStatus } from './Restore';
 import { PrimaryButton, SecondaryButton, Spinner, Switch } from './ui';
 
 export function BackupView({ visible }: { visible: boolean }) {
   const { s } = useStore();
-  const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [prefs, savePrefs] = useRemembered('mdivo-sf.backup', loadBackupPrefs);
   const [status, refreshStatus] = useBackupStatus(visible);
@@ -93,13 +92,11 @@ export function BackupView({ visible }: { visible: boolean }) {
     />
   );
   return (
-    <PageShell visible={visible} title="Backup" org={active} right={tabs}>
+    <PageShell visible={visible} title="Backup" org={active} right={tabs} bare={!!active}>
       {active ? (
         <OrgBackup key={active.username} visible={visible} org={active} prefs={prefs} savePrefs={savePrefs} status={status} refreshStatus={refreshStatus} />
       ) : (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
-          <NoConnection what="back up an org" />
-        </div>
+        <NoConnection what="back up an org" />
       )}
     </PageShell>
   );
@@ -252,23 +249,18 @@ function useObjects(org: Org, visible: boolean) {
 }
 
 function OrgBackup({ visible, org, prefs, savePrefs, status, refreshStatus }: { visible: boolean; org: Org; prefs: BackupPrefs; savePrefs: (p: Partial<BackupPrefs>) => void; status: BackupStatus | null; refreshStatus: (next?: BackupStatus) => void }) {
-  const { t } = useUi();
   const { plan, error: planError, update } = usePlan(org);
   const objects = useObjects(org, visible && prefs.tab === 'backup');
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', borderTop: `1px solid ${t.divider}` }}>
-      {planError !== null && (
-        <div style={{ padding: '16px 18px 0' }}>
-          <ErrorAlert>Couldn’t read the backup settings: {errorText(planError)}</ErrorAlert>
-        </div>
-      )}
+    <ScrollSheets>
+      {planError !== null && <ErrorAlert>Couldn’t read the backup settings: {errorText(planError)}</ErrorAlert>}
       {plan && (
         <>
           <BackupPanel visible={visible && prefs.tab === 'backup'} org={org} plan={plan} update={update} objects={objects} group={prefs.group} setGroup={(group) => savePrefs({ group })} status={status} refreshStatus={refreshStatus} showHistory={() => savePrefs({ tab: 'history' })} />
           <HistoryPanel visible={visible && prefs.tab === 'history'} org={org} plan={plan} status={status} />
         </>
       )}
-    </div>
+    </ScrollSheets>
   );
 }
 
@@ -600,7 +592,7 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
   const share = overallProgress(run);
   const other = run.username !== org.username;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Spinner size={14} />
         <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
@@ -617,12 +609,12 @@ function RunPanel({ run, org, onStop }: { run: BackupStatus; org: Org; onStop: (
         </SecondaryButton>
       </div>
       <Meter value={share} tone="accent" height={8} label="Backup progress" />
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <StatRow inner>
         <StatCard label="Records" value={p.records.toLocaleString()} sub={run.kind === 'changes' ? 'changed since the last backup' : 'copied so far'} />
         <StatCard label="Objects" value={`${(p.done + p.unchanged + p.failed).toLocaleString()} / ${p.total.toLocaleString()}`} sub={p.failed ? `${p.failed.toLocaleString()} failed` : p.unchanged ? `${p.unchanged.toLocaleString()} unchanged` : 'done'} tone={p.failed ? 'amber' : undefined} />
         <StatCard label="Size" value={formatBytes(p.bytes + run.files.bytes)} sub={run.filesWanted && run.files.total ? `${(run.files.done + run.files.failed).toLocaleString()} of ${filesText(run.files.total)}` : 'on disk'} />
         <StatCard label="Time" value={tookText(run.started, null)} sub={`Started ${new Date(run.started).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`} />
-      </div>
+      </StatRow>
       {run.phase === 'records' && p.exporting.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>Exporting now</span>
@@ -762,10 +754,9 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
   }
   if (!plan.folder) {
     return (
-      <Placeholder>
-        <br />
-        Choose where backups go on the Back up tab, and they’ll be listed here.
-      </Placeholder>
+      <Block>
+        <Hint>Choose where backups go on the Back up tab, and they’ll be listed here.</Hint>
+      </Block>
     );
   }
   const reveal = async (p: PastBackup) => {
@@ -780,64 +771,66 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
   const restoreFrom = restore ? ((list ?? []).find((p) => p.path === restore.backup) ?? null) : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1100, padding: '20px 18px 48px' }}>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+    <>
+      <StatRow>
         <StatCard label="Last backup" value={last ? ago(last.started) : 'None yet'} sub={last ? pastState(last).label : 'Back up from the first tab'} tone={last ? (pastState(last).tone === 'gray' ? undefined : pastState(last).tone) : undefined} />
         <StatCard label="Last full backup" value={lastFull ? ago(lastFull.started) : '–'} sub={lastFull ? recordsText(lastFull.records) : 'needed to restore everything'} />
         <StatCard label="Next backup" value={next ? whenText(next, new Date()).replace(/^on /, '') : 'Not scheduled'} sub={scheduleText(plan.schedule)} />
         <StatCard label="In the folder" value={formatBytes(total)} sub={`${backupsText((list ?? []).length)}${plan.keep ? `, keeps ${plan.keep}` : ''}`} />
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <FolderBox path={plan.folder} />
-        <SecondaryButton onClick={() => setRound((n) => n + 1)} {...refreshProps(mac, 'Read the backups folder again', { what: 'Refresh the backup history' })} style={{ height: 28, fontSize: 12.5 }}>
-          <RefreshCw size={13} strokeWidth={2} aria-hidden />
-          Refresh
-        </SecondaryButton>
-      </div>
-      {restore && (restoreFrom || restoreBusy(restore)) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg, fontSize: 13 }}>
-          {restoreBusy(restore) ? <Spinner size={12} /> : <Undo2 size={14} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />}
-          <span style={{ flex: '1 1 240px' }}>{restoreLine(restore)}</span>
-          {restoreFrom && (
-            <SecondaryButton onClick={() => setRestoring(restoreFrom)} style={{ height: 28, fontSize: 12.5 }}>
-              Open
-            </SecondaryButton>
-          )}
+      </StatRow>
+      <Block>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <FolderBox path={plan.folder} />
+          <SecondaryButton onClick={() => setRound((n) => n + 1)} {...refreshProps(mac, 'Read the backups folder again', { what: 'Refresh the backup history' })} style={{ height: 28, fontSize: 12.5 }}>
+            <RefreshCw size={13} strokeWidth={2} aria-hidden />
+            Refresh
+          </SecondaryButton>
         </div>
-      )}
-      {error !== null && <ErrorAlert>Couldn’t read the folder: {errorText(error)}</ErrorAlert>}
-      {!list && error === null && (
-        <Hint>
-          <Spinner size={10} /> Reading the folder…
-        </Hint>
-      )}
-      {list && !list.length && <Placeholder>No backups of {org.name} in this folder yet.</Placeholder>}
-      {list && list.length > 0 && (
-        <div role="table" aria-label="Backups" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-          <HistoryRow header />
-          {list.map((p) => (
-            <HistoryRow
-              key={p.path}
-              past={p}
-              onOpen={() => setDetails(p)}
-              menu={
-                <MenuButton
-                  Icon={MoreHorizontal}
-                  label={`Actions for the backup of ${new Date(p.started).toLocaleString()}`}
-                  iconOnly
-                  items={[
-                    { label: 'Details', onPick: () => setDetails(p) },
-                    { label: 'Restore…', onPick: () => setRestoring(p), disabled: p.state === 'running' || p.state === 'stopping' },
-                    { label: mac ? 'Show in Finder' : 'Show in File Explorer', onPick: () => reveal(p) },
-                    { label: 'Delete…', onPick: () => setRemoving(p), danger: true, disabled: p.state === 'running' || p.state === 'stopping' },
-                  ]}
-                />
-              }
-            />
-          ))}
-        </div>
-      )}
-      <Hint>Each backup is a folder with a CSV file per object in data/, the files in files/ with files/files.csv saying where each belongs, the metadata in metadata/, and backup.json describing it all. A zipped backup holds that same folder in one .zip. A backup of changes holds only records created, changed or deleted since the one before (deleted ones have IsDeleted true). To put records back, pick Restore… in a backup’s menu.</Hint>
+        {restore && (restoreFrom || restoreBusy(restore)) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+            {restoreBusy(restore) ? <Spinner size={12} /> : <Undo2 size={14} strokeWidth={2} aria-hidden style={{ color: t.text2 }} />}
+            <span style={{ flex: '1 1 240px' }}>{restoreLine(restore)}</span>
+            {restoreFrom && (
+              <SecondaryButton onClick={() => setRestoring(restoreFrom)} style={{ height: 28, fontSize: 12.5 }}>
+                Open
+              </SecondaryButton>
+            )}
+          </div>
+        )}
+        {error !== null && <ErrorAlert>Couldn’t read the folder: {errorText(error)}</ErrorAlert>}
+        {!list && error === null && (
+          <Hint>
+            <Spinner size={10} /> Reading the folder…
+          </Hint>
+        )}
+        {list && !list.length && <Hint>No backups of {org.name} in this folder yet.</Hint>}
+        {list && list.length > 0 && (
+          <div role="table" aria-label="Backups" style={flushTable(t)}>
+            <HistoryRow header />
+            {list.map((p) => (
+              <HistoryRow
+                key={p.path}
+                past={p}
+                onOpen={() => setDetails(p)}
+                menu={
+                  <MenuButton
+                    Icon={MoreHorizontal}
+                    label={`Actions for the backup of ${new Date(p.started).toLocaleString()}`}
+                    iconOnly
+                    items={[
+                      { label: 'Details', onPick: () => setDetails(p) },
+                      { label: 'Restore…', onPick: () => setRestoring(p), disabled: p.state === 'running' || p.state === 'stopping' },
+                      { label: mac ? 'Show in Finder' : 'Show in File Explorer', onPick: () => reveal(p) },
+                      { label: 'Delete…', onPick: () => setRemoving(p), danger: true, disabled: p.state === 'running' || p.state === 'stopping' },
+                    ]}
+                  />
+                }
+              />
+            ))}
+          </div>
+        )}
+        <Hint>Each backup is a folder with a CSV file per object in data/, the files in files/ with files/files.csv saying where each belongs, the metadata in metadata/, and backup.json describing it all. A zipped backup holds that same folder in one .zip. A backup of changes holds only records created, changed or deleted since the one before (deleted ones have IsDeleted true). To put records back, pick Restore… in a backup’s menu.</Hint>
+      </Block>
       {details && (
         <DetailsDialog
           past={details}
@@ -865,7 +858,7 @@ function HistoryPanel({ visible, org, plan, status }: { visible: boolean; org: O
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -876,7 +869,7 @@ function HistoryRow({ header, past, onOpen, menu }: { header?: boolean; past?: P
   const cell = { minWidth: 0, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' };
   if (header || !past) {
     return (
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
         <span role="columnheader">Started</span>
         <span role="columnheader">Type</span>
         <span role="columnheader">Status</span>
@@ -895,7 +888,7 @@ function HistoryRow({ header, past, onOpen, menu }: { header?: boolean; past?: P
   const d = new Date(past.started);
   const extras = [past.files ? `${(past.files.saved ?? 0).toLocaleString()} files` : null, past.metadata?.state === 'done' ? 'metadata' : null].filter(Boolean).join(' · ');
   return (
-    <div role="row" onDoubleClick={onOpen} style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
+    <div role="row" onDoubleClick={onOpen} style={{ display: 'grid', gridTemplateColumns: HISTORY_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
       <span role="cell" style={{ ...cell, display: 'flex', flexDirection: 'column' }}>
         <button type="button" onClick={onOpen} style={{ ...cell, padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 13, fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
           {d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, {d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}

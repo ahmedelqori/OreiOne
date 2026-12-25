@@ -2,7 +2,7 @@
 // violations, grouped, filtered and each with the code around it.
 
 import { ArrowLeft, ChevronDown, ChevronRight, Copy, ExternalLink, FileCode2, FileText, FolderOpen, Info, Lightbulb, ScanSearch, SlidersHorizontal, TriangleAlert, Wrench } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ENGINES,
   SEVERITIES,
@@ -30,8 +30,9 @@ import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { ErrorAlert, Working } from './Page';
 import { Badge, SearchField, Select, ago } from './Panels';
-import { CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet } from './ui';
 import type { RunState } from './Analyzer';
+import { GAP } from './Sidebar';
 
 /** A finished scan. */
 /** Something in the project Code Analyzer couldn't be given, and why. */
@@ -78,8 +79,6 @@ export function planText(input: AnalyzerRunInput, engines: EngineKey[], ruleSet:
   return [engines.length === 1 ? engineLabel(engines[0]) : `${engines.length} engines`, ruleSet === 'all' ? 'all rules' : 'recommended rules', input.targets.length ? `${input.targets.length} path${input.targets.length === 1 ? '' : 's'}` : 'whole project'].join(' · ');
 }
 
-const panel = (t: ReturnType<typeof useUi>['t']): CSSProperties => ({ minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' });
-
 export function ResultsPanel({
   run,
   project,
@@ -111,7 +110,7 @@ export function ResultsPanel({
   if (run.state === 'running') return <Running run={run} onStop={onStop} />;
   const done = run.state === 'done' ? run.done : run.state === 'error' ? run.prev : null;
   return (
-    <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
       {run.state === 'error' && (
         <ErrorAlert
           action={
@@ -126,16 +125,10 @@ export function ResultsPanel({
       {done ? (
         <Done key={done.at} done={done} group={group} onGroup={onGroup} onOptions={onOptions} />
       ) : (
-        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '16px 18px', textAlign: 'left', overflow: 'auto' }}>
-          <strong style={{ fontSize: 16 }}>Ready to scan {project.name}</strong>
+        <div style={{ ...sheet(t), flex: '1 1 auto', alignItems: 'flex-start', gap: 10, padding: '18px 20px', overflow: 'auto' }}>
+          <strong style={{ fontSize: 17, fontWeight: 600 }}>Ready to scan {project.name}</strong>
           {input && <span style={{ fontSize: 13, color: t.text2 }}>{planText(input, engines, ruleSet)}</span>}
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 6, maxWidth: 480 }}>
-            {engines.map((k) => (
-              <Badge key={k} tone="slate">
-                {engineLabel(k)}
-              </Badge>
-            ))}
-          </div>
+          <span style={{ fontSize: 13, color: t.text2 }}>{names(engines)}</span>
           {problem ? (
             <span role="note" style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
               {problem}
@@ -168,7 +161,7 @@ function Running({ run, onStop }: { run: Extract<RunState, { state: 'running' }>
   const secs = Math.max(0, Math.floor((now - run.started) / 1000));
   const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
   return (
-    <div style={{ ...panel(t), flex: '1 1 auto' }}>
+    <div style={{ ...sheet(t), flex: '1 1 auto' }}>
       <div style={{ padding: '6px 0 0' }}>
         <Working />
       </div>
@@ -218,38 +211,40 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
 
   let rows = 0;
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
       {/* What the scan found */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }}>
-        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-          <strong style={{ fontSize: 15 }}>{r.total ? `${r.total.toLocaleString()} ${r.total === 1 ? 'violation' : 'violations'} in ${r.files.toLocaleString()} ${r.files === 1 ? 'file' : 'files'}` : 'No violations'}</strong>
-          <div style={{ fontSize: 12, color: t.text2, marginTop: 2 }}>
-            {done.project} · {names(done.engines)} · {(done.ms / 1000).toFixed(1)} s · {ago(new Date(done.at).toISOString())}
+      <div style={{ ...sheet(t), flex: '0 0 auto' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', padding: '14px 18px' }}>
+          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+            <strong style={{ fontSize: 17, fontWeight: 600 }}>{r.total ? `${r.total.toLocaleString()} ${r.total === 1 ? 'violation' : 'violations'} in ${r.files.toLocaleString()} ${r.files === 1 ? 'file' : 'files'}` : 'No violations'}</strong>
+            <div style={{ fontSize: 12, color: t.text2, marginTop: 2 }}>
+              {done.project} · {names(done.engines)} · {(done.ms / 1000).toFixed(1)} s · {ago(new Date(done.at).toISOString())}
+            </div>
           </div>
+          {done.reports.length > 0 && (
+            <div role="group" aria-label="Report files" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, color: t.text2 }}>Reports</span>
+              {done.reports.map((name) => {
+                const ext = name.slice(name.lastIndexOf('.') + 1).toUpperCase();
+                return (
+                  <SecondaryButton key={name} onClick={() => openReport(name, false)} title={`Open ${name}`} style={{ height: 26, padding: '0 9px 0 8px', fontSize: 12 }}>
+                    <FileText size={12} strokeWidth={2} aria-hidden />
+                    {ext}
+                  </SecondaryButton>
+                );
+              })}
+              <IconButton label={mac ? 'Show in Finder' : 'Show in File Explorer'} onClick={() => openReport(done.reports[0], true)} style={{ width: 26, height: 26, border: t.btnBorder, background: t.btnBg }}>
+                <FolderOpen size={13} strokeWidth={2} />
+              </IconButton>
+            </div>
+          )}
         </div>
-        {done.reports.length > 0 && (
-          <div role="group" aria-label="Report files" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, color: t.text2 }}>Reports</span>
-            {done.reports.map((name) => {
-              const ext = name.slice(name.lastIndexOf('.') + 1).toUpperCase();
-              return (
-                <SecondaryButton key={name} onClick={() => openReport(name, false)} title={`Open ${name}`} style={{ height: 26, padding: '0 9px 0 8px', fontSize: 12 }}>
-                  <FileText size={12} strokeWidth={2} aria-hidden />
-                  {ext}
-                </SecondaryButton>
-              );
-            })}
-            <IconButton label={mac ? 'Show in Finder' : 'Show in File Explorer'} onClick={() => openReport(done.reports[0], true)} style={{ width: 26, height: 26, border: t.btnBorder, background: t.btnBg }}>
-              <FolderOpen size={13} strokeWidth={2} />
-            </IconButton>
-          </div>
-        )}
-      </div>
 
-      <div role="group" aria-label="Filter by severity" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8 }}>
-        {SEVERITIES.map((x) => (
-          <SeverityTile key={x.n} n={x.n} count={r.counts[x.n]} on={sevs.includes(x.n)} onClick={() => setSevs((p) => (p.includes(x.n) ? p.filter((y) => y !== x.n) : [...p, x.n]))} />
-        ))}
+        <div role="group" aria-label="Filter by severity" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', borderTop: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+          {SEVERITIES.map((x) => (
+            <SeverityTile key={x.n} n={x.n} count={r.counts[x.n]} on={sevs.includes(x.n)} onClick={() => setSevs((p) => (p.includes(x.n) ? p.filter((y) => y !== x.n) : [...p, x.n]))} />
+          ))}
+        </div>
       </div>
 
       {done.skipped.length > 0 && <LeftOutBanner items={done.skipped} />}
@@ -261,7 +256,7 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
       ))}
 
       {!r.total ? (
-        <div style={{ ...panel(t), flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '16px 18px', textAlign: 'left' }}>
+        <div style={{ ...sheet(t), flex: '1 1 auto', alignItems: 'flex-start', gap: 10, padding: '18px 20px' }}>
           <strong style={{ fontSize: 16 }}>No violations found</strong>
           <span style={{ maxWidth: 420, fontSize: 13, lineHeight: 1.5, color: t.text2 }}>
             {r.problems.length ? `The engines that ran found nothing in ${done.project}. Fix what stopped the others, then scan again.` : `${names(done.engines)} found nothing to fix in ${done.project}.`}
@@ -269,9 +264,9 @@ function Done({ done, group, onGroup, onOptions }: { done: Finished; group: Grou
           {r.versions['code-analyzer'] && <span style={{ fontSize: 12, color: t.text2 }}>Code Analyzer {r.versions['code-analyzer']}</span>}
         </div>
       ) : (
-        <div ref={bodyRef} style={{ ...panel(t), flex: '1 1 auto' }}>
+        <div ref={bodyRef} style={{ ...sheet(t), flex: '1 1 auto' }}>
           {/* Toolbar */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
             <SearchField value={search} onChange={setSearch} placeholder="Search rules, files, messages" width={side ? 240 : '100%'} />
             <Select
               label="Group by"
@@ -390,20 +385,21 @@ function SeverityTile({ n, count, on, onClick }: { n: Severity; count: number; o
         flexDirection: 'column',
         alignItems: 'flex-start',
         gap: 2,
-        padding: '8px 12px',
-        borderRadius: t.cardRadius,
-        border: `1px solid ${on ? t.accent : t.divider}`,
-        boxShadow: on ? `inset 0 0 0 1px ${t.accent}` : undefined,
-        background: t.fieldBg,
+        margin: '-1px 0 0 -1px',
+        padding: '10px 18px 12px',
+        border: 0,
+        borderTop: `1px solid ${t.divider}`,
+        borderLeft: `1px solid ${t.divider}`,
+        background: on ? t.codeBg : 'transparent',
         color: t.text,
         textAlign: 'left',
       }}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: t.text2 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: on ? 600 : 400, color: on ? t.text : t.text2 }}>
         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: dot }} />
         {severityLabel(n)}
       </span>
-      <span style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', color: count ? fg : t.text2 }}>{count.toLocaleString()}</span>
+      <span style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums', color: count ? fg : t.text2 }}>{count.toLocaleString()}</span>
     </button>
   );
 }
@@ -615,7 +611,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
 
       {file && (
         <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 6, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', padding: '6px 6px 6px 10px', borderBottom: `1px solid ${t.divider}` }}>
             <FileCode2 size={14} strokeWidth={1.9} aria-hidden style={{ flex: '0 0 auto', color: t.text2 }} />
             <span title={file} style={{ flex: '1 1 120px', minWidth: 0, fontFamily: t.mono, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left', userSelect: 'text', WebkitUserSelect: 'text' }}>
               <bdi>{file}</bdi>

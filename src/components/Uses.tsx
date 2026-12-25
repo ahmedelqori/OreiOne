@@ -11,10 +11,10 @@ import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
 import { Loading } from './OrgInfoParts';
-import { NoConnection, PageShell, Placeholder, RunError, ToolButton, useCopy } from './Page';
+import { NoConnection, PageShell, RunError, ToolButton, useCopy, SHEETS, PickHint } from './Page';
 import { Badge, SearchField, Section } from './Panels';
 import { cut } from './TaskParts';
-import { IconButton } from './ui';
+import { IconButton, sheet } from './ui';
 
 export function UsesView({ visible }: { visible: boolean }) {
   const { s } = useStore();
@@ -29,7 +29,7 @@ export function UsesView({ visible }: { visible: boolean }) {
 }
 
 function Uses({ visible, org }: { visible: boolean; org: Org }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const { act } = useStore();
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<{ of: string; things: Thing[]; missed: number; full: boolean; error: unknown } | null>(null);
@@ -71,11 +71,11 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, enough]);
 
-  const pane = { minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' } as const;
+  const pane = { ...sheet(t), overflow: 'hidden auto' };
   return (
-    <PageShell visible={visible} title="Where Used" org={org}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(230px, 320px) minmax(0, 1fr)' }}>
-        <div style={{ ...pane, gap: 10, padding: 12, borderRight: `1px solid ${t.divider}` }}>
+    <PageShell visible={visible} title="Where Used" org={org} bare>
+      <div style={{ ...SHEETS, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', gridTemplateColumns: 'minmax(230px, 320px) minmax(0, 1fr)' }}>
+        <div style={{ ...pane, gap: 10, padding: 12 }}>
           <div style={{ flex: '0 0 auto', display: 'flex' }}>
             <SearchField value={search} onChange={setSearch} placeholder="Tier__c or Account.Tier__c" label="Find a field, class or other component" width="100%" />
           </div>
@@ -93,7 +93,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
                 {found.things.map((x) => {
                   const on = picked?.id === x.id;
                   return (
-                    <button key={x.id} type="button" className="od-act" aria-pressed={on} onClick={() => setPicked(x)} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '6px 8px', border: 0, borderRadius: 8, background: on ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
+                    <button key={x.id} type="button" className="od-act" aria-pressed={on} onClick={() => setPicked(x)} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '6px 8px', border: 0, borderRadius: t.rowRadius, background: on ? t.codeBg : 'transparent', color: t.text, textAlign: 'left' }}>
                       <span title={x.name} style={{ ...cut, maxWidth: '100%', fontFamily: t.mono, fontSize: 12.5 }}>{x.name}</span>
                       <span style={{ fontSize: 11.5, color: t.text2 }}>{thingLabel(x.type)}</span>
                     </button>
@@ -104,7 +104,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
             </>
           )}
         </div>
-        <div style={pane}>{picked ? <UsedBy key={picked.id} x={picked} org={org} /> : <Placeholder>Pick a component to see every flow, class, page layout and report that uses it, before you change or delete it.</Placeholder>}</div>
+        <div style={pane}>{picked ? <UsedBy key={picked.id} x={picked} org={org} /> : <PickHint title="Pick a component">You’ll see every flow, class, page layout and report that uses it, before you change or delete it.</PickHint>}</div>
       </div>
     </PageShell>
   );
@@ -152,10 +152,10 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
   };
   const done = !!main && (!!reports || !!reportsError);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '16px 18px 20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 title={x.name} style={{ ...cut, margin: 0, fontFamily: t.mono, fontSize: 15, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{x.name}</h2>
+          <h2 title={x.name} style={{ ...cut, margin: 0, fontFamily: t.mono, fontSize: 16, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{x.name}</h2>
           <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{main ? `Used in ${plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
         </div>
         {n > 0 && <ToolButton Icon={Copy} onClick={() => copy(usesText(groups), plural(n, 'name', 'names'))} title="Copy the list, ready to paste in a spreadsheet">Copy list</ToolButton>}
@@ -167,9 +167,9 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
       {done && !error && !n && !reportsError && <Note tone="amber">Salesforce knows of nothing that uses it. That isn’t proof: see below.</Note>}
       {groups.map((g) => (
         <Section key={g.type} title={thingLabel(g.type)} aside={g.uses.length.toLocaleString()}>
-          <div style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-            {g.uses.map((u, i) => (
-              <div key={u.id || u.name} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, padding: '2px 6px 2px 12px', borderTop: i ? `1px solid ${t.divider}` : 0 }}>
+          <div>
+            {g.uses.map((u) => (
+              <div key={u.id || u.name} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, padding: '2px 0', borderTop: `1px solid ${t.divider}` }}>
                 <span title={u.name} style={{ ...cut, flex: 1, fontSize: 13, userSelect: 'text', WebkitUserSelect: 'text' }}>{u.name}</span>
                 {u.count > 1 && <Badge tone="gray" title="Older versions of the flow count too">{u.count} versions</Badge>}
                 {OPENS.has(g.type) && u.id && (

@@ -54,9 +54,10 @@ import { useUi } from '../theme/theme';
 import { DebugLines, FullLog } from './Apex';
 import { Field, Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { NoConnection, PageShell, Placeholder, RunError, ShowSaved, ToolButton, useCopy, useRemembered } from './Page';
-import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, limitTone, stamp } from './Panels';
-import { IconButton, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, fieldStyle } from './ui';
+import { NoConnection, PageShell, Placeholder, RunError, ShowSaved, ToolButton, useCopy, useRemembered, PickHint, SHEETS } from './Page';
+import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, limitTone, stamp, StatRow } from './Panels';
+import { IconButton, PrimaryButton, SecondaryButton, Spinner, SwitchTrack, fieldStyle, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 const LIST_LIMIT = 500;
 const SHOW_ENTRIES = 5000;
@@ -243,11 +244,11 @@ export function LogsView({ visible }: { visible: boolean }) {
   );
 
   return (
-    <PageShell visible={visible} title="Debug Logs" org={active} right={right}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 18px' }}>
+    <PageShell visible={visible} title="Debug Logs" org={active} right={right} bare>
+      <div style={{ ...SHEETS, flexDirection: 'column' }}>
         <LoggingStrip flags={live} loaded={!!traces && traces.org === org} onStop={(f) => stopTrace(f)} onExtend={(f) => setLogging({ preset: f })} onStart={() => setLogging({ preset: null })} />
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <StatRow>
           <StatCard label="Logs" value={data ? shown.length.toLocaleString() : '–'} sub={data ? (filtered ? `of ${logs.length.toLocaleString()} loaded` : data.total !== null && data.total > logs.length ? `newest of ${data.total.toLocaleString()} in the org` : 'in the org') : 'Loading…'} />
           <StatCard label="Errors" value={data ? errors.length.toLocaleString() : '–'} tone={errors.length ? 'red' : undefined} sub={errors.length ? `${Math.round((errors.length / Math.max(1, shown.length)) * 100)}% of these failed` : 'No failed transactions'} />
           <StatCard label="Slowest" value={slowest ? formatSeconds(slowest.durationMs) : '–'} sub={slowest ? `${operation(slowest.operation).label} · ${slowest.user}` : 'Nothing yet'} />
@@ -256,14 +257,14 @@ export function LogsView({ visible }: { visible: boolean }) {
               <Meter value={bytes / ORG_LOG_BYTES} tone={limitTone(bytes / ORG_LOG_BYTES)} height={5} label="Log storage used" />
             </span>
           </StatCard>
-        </div>
+        </StatRow>
 
         {error !== null && <RunError error={error} org={active} />}
 
-        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
           {/* The list */}
-          <div style={{ flex: '0 1 400px', minWidth: 300, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+          <div style={{ ...sheet(t), flex: '0 1 400px', minWidth: 300 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
               <SearchField value={search} onChange={setSearch} placeholder="Search operation, user or error" width="100%" />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
                 <Select label="User" value={user} onChange={setUser} options={[{ value: 'all', label: 'All users' }, ...users.map(([id, name]) => ({ value: id, label: name }))]} />
@@ -331,14 +332,11 @@ export function LogsView({ visible }: { visible: boolean }) {
           </div>
 
           {/* The chosen log */}
-          <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
+          <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 0 }}>
             {row ? (
               <LogDetail key={row.id} row={row} body={body && body.id === row.id ? body : null} org={active} tab={prefs.tab} setTab={(tab) => savePrefs({ tab })} cats={prefs.cats} setCats={(cats) => savePrefs({ cats })} onDelete={() => setToDelete([row.id])} />
             ) : (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 10, padding: 24, textAlign: 'left', color: t.text2 }}>
-                <strong style={{ fontSize: 14, color: t.text }}>Pick a log to see what happened</strong>
-                <span style={{ maxWidth: 360, fontSize: 12.5, lineHeight: 1.5 }}>You’ll get its queries, DML, limits and errors at a glance, and the full log with filters for debug lines, SOQL, DML and more.</span>
-              </div>
+              <PickHint title="Pick a log to see what happened">You’ll get its queries, DML, limits and errors at a glance, and the full log with filters for debug lines, SOQL, DML and more.</PickHint>
             )}
           </div>
         </div>
@@ -380,9 +378,9 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
   if (!loaded) return null;
   const logging = flags.some((f) => makesLogs(f.kind));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ ...sheet(t), flex: '0 0 auto' }}>
       {!logging && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px 8px 16px', fontSize: 12.5, color: t.text2 }}>
           <Radio size={15} strokeWidth={2} aria-hidden />
           <span style={{ flex: 1 }}>
             {flags.length
@@ -395,12 +393,12 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
         </div>
       )}
       {flags.length > 0 && (
-        <div role="region" aria-label="Trace flags" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div role="region" aria-label="Trace flags" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 20px', padding: '4px 10px 4px 16px', borderTop: logging ? undefined : `1px solid ${t.divider}` }}>
           {[...flags.filter((f) => makesLogs(f.kind)), ...flags.filter((f) => !makesLogs(f.kind))].map((f) => {
             const code = !makesLogs(f.kind);
             const color = code && !logging ? idle : dot;
             return (
-              <div key={f.id} title={code ? 'Changes how much detail logs record inside this code. It doesn’t save logs by itself.' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '6px 6px 6px 12px', borderRadius: t.bannerRadius, background: t.fieldBg, border: `1px solid ${t.divider}`, fontSize: 12.5 }}>
+              <div key={f.id} title={code ? 'Changes how much detail logs record inside this code. It doesn’t save logs by itself.' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, minHeight: 34, fontSize: 12.5 }}>
                 {code ? (
                   f.kind === 'trigger' ? <Zap size={13} strokeWidth={2.2} color={color} aria-hidden style={{ flex: '0 0 auto' }} /> : <Braces size={13} strokeWidth={2.2} color={color} aria-hidden style={{ flex: '0 0 auto' }} />
                 ) : (
@@ -435,7 +433,7 @@ function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: Tra
 }
 
 function LogList({ logs, selected, checked, onSelect, onCheck, empty }: { logs: LogRow[]; selected: string | null; checked: Set<string>; onSelect: (id: string) => void; onCheck: (id: string) => void; empty: string }) {
-  const { t, tone, selBg } = useUi();
+  const { t, tone } = useUi();
   const box = useRef<HTMLDivElement | null>(null);
   const [visibleCount, setVisibleCount] = useState(150);
   useEffect(() => setVisibleCount(150), [logs]);
@@ -462,7 +460,7 @@ function LogList({ logs, selected, checked, onSelect, onCheck, empty }: { logs: 
         const el = e.currentTarget;
         if (el.scrollTop + el.clientHeight > el.scrollHeight - 400 && visibleCount < logs.length) setVisibleCount((n) => n + 150);
       }}
-      style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', outline: 'none' }}
+      style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}
     >
       {logs.slice(0, visibleCount).map((l) => {
         const on = l.id === selected;
@@ -476,7 +474,7 @@ function LogList({ logs, selected, checked, onSelect, onCheck, empty }: { logs: 
             aria-selected={on}
             className={on ? undefined : 'od-row'}
             onClick={() => onSelect(l.id)}
-            style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, background: on ? selBg : undefined, cursor: 'default' }}
+            style={{ ...listRow(t, on), display: 'flex', alignItems: 'flex-start', gap: 10, padding: '7px 8px', cursor: 'default' }}
           >
             <input type="checkbox" aria-label={`Select ${op.label} at ${stamp(l.start)}`} checked={checked.has(l.id)} onClick={(e) => e.stopPropagation()} onChange={() => onCheck(l.id)} style={{ margin: '3px 0 0', accentColor: t.accent, flex: '0 0 auto' }} />
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -590,8 +588,9 @@ function LogDetail({ row, body, org, tab, setTab, cats, setCats, onDelete }: { r
         </dl>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 14px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 10px', minHeight: 38, padding: '0 14px', borderBottom: `1px solid ${t.divider}` }}>
         <Tabs
+          line
           label="Show"
           value={tab}
           onChange={setTab}
@@ -653,7 +652,7 @@ function Chip({ on, onClick, label, count, danger }: { on: boolean; onClick: () 
       aria-pressed={on}
       onClick={onClick}
       className={on ? undefined : 'od-act'}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: 4, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 500 }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', border: on ? `1px solid ${t.accent}` : `1px solid ${t.divider}`, borderRadius: t.pillRadius, background: on ? selBg : 'transparent', color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 500 }}
     >
       {label}
       <span style={{ fontSize: 11.5, color: danger && count ? red : on ? t.accentText : t.text2, fontWeight: danger && count ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{count.toLocaleString()}</span>
@@ -700,14 +699,14 @@ function Insights({ insights: x, onShow }: { insights: ReturnType<typeof logInsi
         </div>
       ))}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+      <StatRow inner>
         <StatCard label="SOQL queries" value={x.soql.toLocaleString()} sub={`${x.soqlRows.toLocaleString()} rows`} tone={x.soql >= 90 ? 'red' : undefined} />
         <StatCard label="DML statements" value={x.dml.toLocaleString()} sub={`${x.dmlRows.toLocaleString()} rows`} />
         <StatCard label="CPU time" value={cpu ? `${cpu.used.toLocaleString()} ms` : '–'} sub={cpu ? `of ${cpu.max.toLocaleString()} ms allowed` : 'Not in this log'} tone={cpu && share(cpu) >= 0.8 ? 'red' : undefined} />
         <StatCard label="Heap" value={heap ? limitBytes(heap.used) : '–'} sub={heap ? `of ${limitBytes(heap.max)} allowed` : 'Not in this log'} tone={heap && share(heap) >= 0.8 ? 'red' : undefined} />
         <StatCard label="Callouts" value={x.callouts.toLocaleString()} sub="HTTP requests" />
         <StatCard label="Debug lines" value={x.debugLines.toLocaleString()} sub={x.ms !== null ? `over ${formatSeconds(x.ms)} logged` : 'System.debug'} />
-      </div>
+      </StatRow>
 
       {limits.length > 0 && (
         <Section title="Governor limits" aside="Highest use in this transaction">

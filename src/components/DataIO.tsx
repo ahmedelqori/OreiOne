@@ -16,10 +16,11 @@ import { useUi } from '../theme/theme';
 import { CopyPanel } from './DataCopy';
 import { ExportPanel } from './DataExport';
 import { ImportPanel } from './DataImport';
-import { NoConnection, PageShell, useRemembered } from './Page';
+import { NoConnection, PageShell, useRemembered, ScrollSheets } from './Page';
 import { Tabs } from './Panels';
-import { srOnly } from './ui';
+import { srOnly, sheet } from './ui';
 import { useSchema } from './useSchema';
+import { GAP } from './Sidebar';
 
 type Tab = 'import' | 'export' | 'copy';
 
@@ -61,7 +62,6 @@ function loadPrefs(raw: unknown): DataPrefs {
 
 export function DataIOView({ visible }: { visible: boolean }) {
   const { s } = useStore();
-  const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [prefs, save] = useRemembered('mdivo-sf.dataio', loadPrefs);
   const tabs = (
@@ -77,13 +77,13 @@ export function DataIOView({ visible }: { visible: boolean }) {
     />
   );
   return (
-    <PageShell visible={visible} title="Import & Export" org={active} right={tabs} sub={prefs.tab === 'copy' ? 'From one org to another of the same family' : undefined}>
+    <PageShell visible={visible} title="Import & Export" org={active} right={tabs} sub={prefs.tab === 'copy' ? 'From one org to another of the same family' : undefined} bare={!!active}>
       {active ? (
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', borderTop: `1px solid ${t.divider}` }}>
+        <ScrollSheets>
           <ImportPanel visible={visible && prefs.tab === 'import'} org={active} prefs={prefs} save={save} />
           <ExportPanel visible={visible && prefs.tab === 'export'} org={active} prefs={prefs} save={save} />
           <CopyPanel visible={visible && prefs.tab === 'copy'} org={active} prefs={prefs} save={save} />
-        </div>
+        </ScrollSheets>
       ) : (
         <NoConnection what="import or export records" />
       )}
@@ -95,29 +95,41 @@ export function DataIOView({ visible }: { visible: boolean }) {
 // Shared pieces
 // ---------------------------------------------------------------------------
 
-/** The page's column of steps. */
+/** The page's column of steps, a panel each. */
 export function Steps({ visible, children }: { visible: boolean; children: ReactNode }) {
-  return <div style={{ display: visible ? 'flex' : 'none', flexDirection: 'column', gap: 26, maxWidth: 1040, padding: '20px 18px 48px' }}>{children}</div>;
+  return <div style={{ flex: '0 0 auto', display: visible ? 'flex' : 'none', flexDirection: 'column', gap: GAP }}>{children}</div>;
 }
 
-/** One numbered step. A step that can't be used yet is dimmed; `done` puts a check in its number. */
+/** One numbered step. One whose turn hasn't come shows only its name; `done` puts a check in its number. */
 export function Step({ n, title, done, off, aside, children }: { n: number; title: string; done?: boolean; off?: boolean; aside?: ReactNode; children?: ReactNode }) {
   const { t } = useUi();
+  const later = off && !done;
   return (
-    <section aria-label={title} style={{ display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr)', columnGap: 8, opacity: off ? 0.5 : 1 }}>
+    // Not clipped: a step's pickers open over its edge.
+    <section aria-label={title} style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr)', columnGap: 10, padding: later ? '10px 18px' : '14px 18px 18px', opacity: off ? 0.55 : 1 }}>
       <span aria-hidden style={{ height: 24, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 600, color: done ? t.okColor : t.text2 }}>
         {done ? <Check size={14} strokeWidth={2.6} /> : n}
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10, pointerEvents: off ? 'none' : undefined }} inert={off || undefined}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, minHeight: 24 }}>
           <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{title}</h2>
-          {aside}
+          {!later && aside}
         </div>
-        {children}
+        {/* Kept while hidden, so nothing typed in it is lost. */}
+        <div style={{ display: later ? 'none' : 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: 1040 }}>{children}</div>
       </div>
     </section>
   );
 }
+
+/** A panel between or after the steps: progress, a result, or the buttons that go on. */
+export function Block({ children }: { children: ReactNode }) {
+  const { t } = useUi();
+  return <div style={{ ...sheet(t), flex: '0 0 auto', overflow: 'visible', gap: 12, padding: '14px 18px 18px' }}>{children}</div>;
+}
+
+/** A table across the whole of its Block. */
+export const flushTable = (t: ReturnType<typeof useUi>['t']): CSSProperties => ({ display: 'flex', flexDirection: 'column', margin: '0 -18px', borderTop: `1px solid ${t.divider}` });
 
 /** A label above a control. */
 export function Labeled({ label, children, style }: { label: string; children: ReactNode; style?: CSSProperties }) {

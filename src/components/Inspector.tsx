@@ -1,4 +1,4 @@
-import { CircleDot, Dices, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, ImageUp, RefreshCw, Settings as Gear, X } from 'lucide-react';
+import { ChevronRight, CircleDot, Dices, EyeOff, ExternalLink, FlaskConical, FolderOpen, KeyRound, Link, ImageUp, RefreshCw, Settings as Gear, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { folderName } from '../lib/analyzer';
 import { getBackend } from '../lib/backend';
@@ -37,11 +37,12 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
   else if (o.status === 'relogin') primary = { label: 'Sign in again', open: false, cmd: cmd.login(o.instanceUrl, o.alias), run: () => act.relogin([o.username]), danger: false };
   else if (expired) primary = { label: 'Remove expired org', open: false, cmd: cmd.logout(o), run: () => act.askRemove([o.username]), danger: true };
 
-  const actions = [
-    { key: 'setup', label: 'Open Setup', icon: <Gear size={16} strokeWidth={1.8} />, cmd: cmd.open(o, 'setup'), disabled: expired || busy, run: () => act.openOrg(o, 'setup') },
-    { key: 'private', label: 'Open in a private window', icon: <EyeOff size={16} strokeWidth={1.8} />, cmd: cmd.open(o, undefined, true), disabled: expired || busy, run: () => act.openOrg(o, undefined, true) },
-    { key: 'link', label: 'Copy login link', icon: <Link size={16} strokeWidth={1.8} />, cmd: cmd.loginLink(o), disabled: expired || busy, run: () => act.copyLoginLink(o) },
-    { key: 'access', label: 'Share access…', icon: <KeyRound size={16} strokeWidth={1.8} />, cmd: 'Access token, SFDX auth URL or login file for sf', disabled: expired || busy, run: () => act.openAccess(o) },
+  /** The four used most are buttons with an icon; the rest, and all of them when commands show, are a list. */
+  const actions: { key: string; short?: string; label: string; icon: ReactNode; cmd: string; disabled: boolean; run: () => void }[] = [
+    { key: 'setup', short: 'Setup', label: 'Open Setup', icon: <Gear size={16} strokeWidth={1.8} />, cmd: cmd.open(o, 'setup'), disabled: expired || busy, run: () => act.openOrg(o, 'setup') },
+    { key: 'private', short: 'Private', label: 'Open in a private window', icon: <EyeOff size={16} strokeWidth={1.8} />, cmd: cmd.open(o, undefined, true), disabled: expired || busy, run: () => act.openOrg(o, undefined, true) },
+    { key: 'link', short: 'Login link', label: 'Copy login link', icon: <Link size={16} strokeWidth={1.8} />, cmd: cmd.loginLink(o), disabled: expired || busy, run: () => act.copyLoginLink(o) },
+    { key: 'access', short: 'Share', label: 'Share access…', icon: <KeyRound size={16} strokeWidth={1.8} />, cmd: 'Access token, SFDX auth URL or login file for sf', disabled: expired || busy, run: () => act.openAccess(o) },
     {
       key: 'active',
       label: isActive ? 'This is the active connection' : 'Make this the active connection',
@@ -82,12 +83,12 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
       }}
     >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <OrgTile org={o} size={56} />
+          <OrgTile org={o} size={44} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: 15, lineHeight: '22px', fontWeight: 600, overflowWrap: 'anywhere' }}><SalesforceLogo size={17} />{o.name}</h2>
+            <h2 style={{ margin: 0, fontSize: 17, lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: 600, overflowWrap: 'anywhere' }}><SalesforceLogo size={17} />{o.name}</h2>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{o.username}</p>
           </div>
-          <CloseButton label="Close details" onClick={() => act.set({ inspect: null })} />
+          {(overlay || !s.settings.activeUsername) && <CloseButton label="Close details" onClick={() => act.set({ inspect: null })} />}
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
@@ -96,20 +97,30 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <PrimaryButton onClick={primary.run} disabled={busy} danger={primary.danger} style={{ padding: '0 14px 0 12px' }}>
+          <PrimaryButton onClick={primary.run} disabled={busy} danger={primary.danger} style={{ flex: '1 1 auto', height: 32 }}>
             {primary.open && <ExternalLink size={14} strokeWidth={2.2} aria-hidden />}
             <span>{primary.label}</span>
           </PrimaryButton>
           {canSignInAgain(o) && o.status !== 'relogin' && !busy && (
-            <SecondaryButton onClick={() => act.relogin([o.username])}>Sign in again</SecondaryButton>
+            <SecondaryButton onClick={() => act.relogin([o.username])} style={{ height: 32 }}>Sign in again</SecondaryButton>
           )}
         </div>
         {showCmds && (
           <code style={{ marginTop: -6, padding: '5px 8px', borderRadius: 6, background: t.codeBg, fontFamily: t.mono, fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text' }}>{primary.cmd}</code>
         )}
 
+        {!showCmds && (
+          <div role="group" aria-label="Open and share" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4, margin: '-2px -6px -6px' }}>
+            {actions.filter((x) => x.short).map((x) => (
+              <button key={x.key} type="button" className="od-act" onClick={x.run} disabled={x.disabled} aria-label={x.label} title={x.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '9px 2px 8px', border: 0, borderRadius: t.cardRadius, background: 'transparent', color: t.text, fontSize: 11.5 }}>
+                <span aria-hidden style={{ display: 'inline-flex', color: t.text2 }}>{x.icon}</span>
+                {x.short}
+              </button>
+            ))}
+          </div>
+        )}
         <div role="group" aria-label="More actions" style={{ display: 'flex', flexDirection: 'column', gap: 1, margin: '0 -8px' }}>
-          {actions.map((x) => (
+          {actions.filter((x) => showCmds || !x.short).filter((x) => x.key !== 'active' || !isActive).map((x) => (
             <button
               key={x.key}
               type="button"
@@ -129,8 +140,6 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
           ))}
         </div>
 
-        <Look key={o.username} o={o} />
-
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.5, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
           <Fact label="Type">
             {KINDS[o.kind].label}
@@ -144,6 +153,8 @@ export function Inspector({ o, overlay }: { o: Org; overlay: boolean }) {
           {o.expirationDate && <Fact label={expired ? 'Expired' : 'Expires'}>{formatDay(o.expirationDate)}</Fact>}
           <Fact label="Last used">{relTime(o.lastUsedMs, Date.now())}</Fact>
         </div>
+
+        <Look o={o} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor="od-alias" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
@@ -358,62 +369,68 @@ function Look({ o }: { o: Org }) {
     }
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
-      <span id="od-env" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
-        Environment
-      </span>
-      <div role="group" aria-labelledby="od-env" style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
-        {[null, ...ENV_KEYS].map((k) => {
-          const on = (look?.env ?? null) === k;
-          const fill = k ? ENVS[k].color : t.accent;
-          return (
-            <button
-              key={k ?? 'auto'}
-              type="button"
-              aria-pressed={on}
-              title={k ? undefined : `Found from the org’s name: ${guess ? ENVS[guess].label : 'nothing'}`}
-              onClick={() => act.setLook(o, { env: k })}
-              style={{ height: 24, padding: '0 5px', border: on ? `1px solid ${fill}` : t.btnBorder, borderRadius: t.btnRadius, background: on ? fill : t.btnBg, color: on ? '#ffffff' : t.text, fontSize: 11, fontWeight: 600 }}
-            >
-              {k ? ENVS[k].label : 'Auto'}
-            </button>
-          );
-        })}
-      </div>
-      <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
-      <span id="od-picture" style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: t.text2 }}>
-        Picture
-      </span>
-      <div role="group" aria-labelledby="od-picture" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          aria-hidden
-          tabIndex={-1}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) void upload(f);
-          }}
-          style={srOnly}
-        />
-        <SecondaryButton onClick={() => file.current?.click()} style={small}>
-          <ImageUp size={14} strokeWidth={1.9} aria-hidden />
-          Upload…
-        </SecondaryButton>
-        {look?.image ? (
-          <SecondaryButton onClick={() => act.setLook(o, { image: null })} style={small}>
-            Remove
+    <details className="od-fold" style={{ borderTop: `1px solid ${t.divider}`, paddingTop: 12 }}>
+      <summary style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+        <ChevronRight className="od-fold-i" size={13} strokeWidth={2.2} aria-hidden style={{ color: t.text2 }} />
+        Picture and environment
+      </summary>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10 }}>
+        <span id="od-env" style={{ fontSize: 12, fontWeight: 600, color: t.text2 }}>
+          Environment
+        </span>
+        <div role="group" aria-labelledby="od-env" style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+          {[null, ...ENV_KEYS].map((k) => {
+            const on = (look?.env ?? null) === k;
+            const fill = k ? ENVS[k].color : t.accent;
+            return (
+              <button
+                key={k ?? 'auto'}
+                type="button"
+                aria-pressed={on}
+                title={k ? undefined : `Found from the org’s name: ${guess ? ENVS[guess].label : 'nothing'}`}
+                onClick={() => act.setLook(o, { env: k })}
+                style={{ height: 24, padding: '0 5px', border: on ? `1px solid ${fill}` : t.btnBorder, borderRadius: t.btnRadius, background: on ? fill : t.btnBg, color: on ? '#ffffff' : t.text, fontSize: 11, fontWeight: 600 }}
+              >
+                {k ? ENVS[k].label : 'Auto'}
+              </button>
+            );
+          })}
+        </div>
+        <span style={{ fontSize: 11.5, color: t.text2 }}>{o.kind === 'prod' ? 'Sets the outline and label only. mdivo-sf still treats it as production.' : 'Sets the color of the outline and the label.'}</span>
+        <span id="od-picture" style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: t.text2 }}>
+          Picture
+        </span>
+        <div role="group" aria-labelledby="od-picture" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <input
+            ref={file}
+            type="file"
+            accept="image/*"
+            aria-hidden
+            tabIndex={-1}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void upload(f);
+            }}
+            style={srOnly}
+          />
+          <SecondaryButton onClick={() => file.current?.click()} style={small}>
+            <ImageUp size={14} strokeWidth={1.9} aria-hidden />
+            Upload…
           </SecondaryButton>
-        ) : (
-          <SecondaryButton onClick={() => act.setLook(o, { seed: (look?.seed ?? 0) + 1 })} title="Draw another pattern" style={small}>
-            <Dices size={14} strokeWidth={1.9} aria-hidden />
-            Shuffle
-          </SecondaryButton>
-        )}
+          {look?.image ? (
+            <SecondaryButton onClick={() => act.setLook(o, { image: null })} style={small}>
+              Remove
+            </SecondaryButton>
+          ) : (
+            <SecondaryButton onClick={() => act.setLook(o, { seed: (look?.seed ?? 0) + 1 })} title="Draw another pattern" style={small}>
+              <Dices size={14} strokeWidth={1.9} aria-hidden />
+              Shuffle
+            </SecondaryButton>
+          )}
+        </div>
+        {error && <span role="alert" style={{ fontSize: 11.5, color: t.danger }}>{error}</span>}
       </div>
-      {error && <span role="alert" style={{ fontSize: 11.5, color: t.danger }}>{error}</span>}
-    </div>
+    </details>
   );
 }

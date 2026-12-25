@@ -38,8 +38,10 @@ import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { DeleteRecordsDialog, SelectionBar } from './DeleteRecords';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort } from './Page';
-import { PopHeader, Popover, SecondaryButton, Spinner, srOnly } from './ui';
+import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort, SHEETS } from './Page';
+import { PopHeader, Popover, SecondaryButton, Spinner, srOnly, sheet } from './ui';
+import { GAP } from './Sidebar';
+import { OBJECT_ICONS } from './icons';
 
 const STORE_KEY = 'mdivo-sf.query';
 /** Rows drawn in the table. Copy, Save and Select all always cover every row (every matching row while searching). */
@@ -396,9 +398,9 @@ export function QueryView({ visible }: { visible: boolean }) {
   };
 
   return (
-    <PageShell visible={visible} title="Query" org={active} right={apiSwitch} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
-      <div ref={body} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', borderTop: `1px solid ${t.divider}` }}>
-        <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ flex: '0 0 248px', width: 248, minHeight: 0, display: 'flex', flexDirection: 'column', borderRight: `1px solid ${t.divider}` }}>
+    <PageShell bare visible={visible} title="Query" org={active} right={apiSwitch} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
+      <div ref={body} style={SHEETS}>
+        <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ ...sheet(t), flex: '0 0 236px' }}>
           {picked ? (
             <FieldPane
               object={picked}
@@ -421,9 +423,10 @@ export function QueryView({ visible }: { visible: boolean }) {
           )}
         </aside>
 
-        <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '14px 18px 0' }}>
+        <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
+          <div style={{ flex: '0 0 auto' }}>
             <CodeEditor
+              panel
               format={(q) => formatSoql(q)}
               copyWhat="query"
               id="soql"
@@ -536,7 +539,9 @@ function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry
   const { t } = useUi();
   const list = load?.state === 'ready' ? load.value : [];
   const q = search.trim();
-  const shown = q ? list.filter((n) => lower(n).includes(lower(q))) : list;
+  // The ones people reach for most come first, with Salesforce's own icon.
+  const common = q ? [] : list.filter((n) => OBJECT_ICONS[lower(n)]);
+  const shown = q ? list.filter((n) => lower(n).includes(lower(q))) : list.filter((n) => !OBJECT_ICONS[lower(n)]);
   const exact = list.some((n) => lower(n) === lower(q));
   return (
     <>
@@ -571,6 +576,11 @@ function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry
                 <ObjectRow name={q} label={`Use “${q}”`} onPick={onPick} />
               </li>
             )}
+            {common.map((n, i) => (
+              <li key={n} style={{ marginBottom: i === common.length - 1 ? 12 : 0 }}>
+                <ObjectRow name={n} on={!!current && lower(current) === lower(n)} onPick={onPick} />
+              </li>
+            ))}
             {shown.slice(0, SHOW_OBJECTS).map((n) => (
               <li key={n}>
                 <ObjectRow name={n} on={!!current && lower(current) === lower(n)} onPick={onPick} />
@@ -588,6 +598,7 @@ function ObjectPane({ load, tooling, search, setSearch, current, onPick, onRetry
 
 function ObjectRow({ name, label, on, onPick }: { name: string; label?: string; on?: boolean; onPick: (n: string) => void }) {
   const { t, selBg } = useUi();
+  const icon = label ? undefined : OBJECT_ICONS[lower(name)];
   return (
     <button
       type="button"
@@ -611,6 +622,7 @@ function ObjectRow({ name, label, on, onPick }: { name: string; label?: string; 
         textAlign: 'left',
       }}
     >
+      {icon && <img src={icon.src} width={18} height={18} alt="" draggable={false} style={{ flex: '0 0 auto', borderRadius: 5, background: icon.color }} />}
       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label ?? name}</span>
       {!label && name.endsWith('__c') && <span style={{ flex: '0 0 auto', fontSize: 10.5, color: t.text2 }}>custom</span>}
     </button>
@@ -900,10 +912,10 @@ function Results({
   };
 
   return (
-    <section aria-label="Results" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 12px' }}>
+    <section aria-label="Results" style={{ ...sheet(t), flex: '1 1 auto' }}>
       {running && <Working />}
       {(status || result) && (
-        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 28, fontSize: 12.5, color: t.text2 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', minHeight: 44, boxSizing: 'border-box', padding: '7px 8px 7px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
           <span role="status" style={{ flex: '1 1 240px', minWidth: 0 }}>
             {status}
           </span>
@@ -923,7 +935,11 @@ function Results({
           )}
         </div>
       )}
-      {error && !running && <ErrorAlert action={signIn ? <SignInAgain org={org} /> : undefined}>{error}</ErrorAlert>}
+      {error && !running && (
+        <div style={{ padding: 10 }}>
+          <ErrorAlert action={signIn ? <SignInAgain org={org} /> : undefined}>{error}</ErrorAlert>
+        </div>
+      )}
       {result && !running && can?.ok && ids.length > 0 && (
         <SelectionBar
           object={can.object}
@@ -940,7 +956,7 @@ function Results({
       )}
 
       {(result || !error || running) && (
-        <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', borderRadius: t.cardRadius, border: `1px solid ${t.divider}` }}>
+        <div ref={scroller} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
           {!result ? (
             <Placeholder>{running ? (
                 'Waiting for Salesforce…'

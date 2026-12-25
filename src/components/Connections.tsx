@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, FlaskConical, GripVertical, Plus, RefreshCw, Search, TriangleAlert, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Ellipsis, ExternalLink, GripVertical, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { CATS, DEFAULT_SORT, FILTERS, FIRST_DIR, KINDS, matches, moveName, nameList, relTime, sortOrgs, type FilterKey, type Sort, type SortKey } from '../lib/orgs';
 import { groupFamilies, OTHERS_KEY } from '../lib/families';
 import { menuOrigin } from '../lib/menu';
+import { envOf } from '../lib/org-look';
 import type { GroupBy, Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { devHubs, liveStatus, useStore } from '../state/store';
@@ -10,13 +11,13 @@ import { useUi } from '../theme/theme';
 import { Chip, EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, StatusText, srOnly } from './ui';
 import { SalesforceLogo } from './icons';
 import { ConnectionMenu } from './ConnectionMenu';
-import { Select } from './Panels';
+import { lineTab, Select } from './Panels';
 import { MenuButton, HEADER_PAD, PageTitle, useTypeToSearch } from './Page';
 import { useImportPicker } from './Transfer';
-import { PoolsButton } from './Pools';
+import { reminderText } from '../lib/reminders';
 import { usePools } from '../state/pools';
 
-const GRID = '16px minmax(180px, 2fr) minmax(110px, 1.3fr) minmax(128px, 1fr) 88px 60px';
+const GRID = '16px minmax(190px, 2.4fr) 96px minmax(120px, 1fr) 84px 60px';
 
 export function useVisibleOrgs(): Org[] {
   const { s } = useStore();
@@ -32,6 +33,8 @@ export function useVisibleOrgs(): Org[] {
 export function Header() {
   const { s, act } = useStore();
   const { t, mac } = useUi();
+  const { pools, fill, act: poolAct } = usePools();
+  const hasHub = devHubs(s.orgs).length > 0;
   const [picker, pickFile] = useImportPicker();
   const shown = useFilters().find((f) => f.on);
   const searchBox = useRef<HTMLInputElement | null>(null);
@@ -84,19 +87,14 @@ export function Header() {
       <MenuButton
         iconOnly
         Icon={Ellipsis}
-        label="Import and export"
+        label="More"
         items={[
+          ...(hasHub ? [{ label: 'New scratch org…', onPick: () => act.openScratch() }] : []),
+          ...(s.settings.showPools && (hasHub || pools.length) ? [{ label: fill ? 'Scratch org pools (filling one)…' : 'Scratch org pools…', onPick: () => poolAct.openDialog() }] : []),
           { label: 'Import connections…', onPick: pickFile },
           { label: 'Export connections…', onPick: () => act.openExport(), disabled: !s.orgs.some((o) => o.status !== 'expired') },
         ]}
       />
-      <PoolsButton />
-      {devHubs(s.orgs).length > 0 && (
-        <SecondaryButton className="od-tb-scratch" onClick={() => act.openScratch()} aria-label="New scratch org" title="New scratch org" style={{ flex: '0 0 auto', padding: '0 12px 0 10px' }}>
-          <FlaskConical size={15} strokeWidth={2} aria-hidden />
-          <span className="od-tb-text">New scratch org</span>
-        </SecondaryButton>
-      )}
       <PrimaryButton className="od-tb-add" onClick={() => act.openAdd()} aria-label="Add connection" title="Add connection" style={{ flex: '0 0 auto', padding: '0 14px 0 10px' }}>
         <Plus size={15} strokeWidth={2.4} aria-hidden />
         <span className="od-tb-text">Add connection</span>
@@ -132,20 +130,19 @@ export function useFilters(): { key: FilterKey | 'soon'; label: string; count: n
 
 export function Filters() {
   const { s, act } = useStore();
-  const { t, seg } = useUi();
+  const { t } = useUi();
   const filters = useFilters();
   if (!filters.length) return null;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px', padding: '12px 14px 10px' }}>
-      <div role="group" aria-label="Show" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: t.segPad, borderRadius: t.segRadius, background: t.segTrack }}>
+    <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 14, padding: '0 10px 0 18px', borderBottom: `1px solid ${t.divider}` }}>
+      <div role="group" aria-label="Show" style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', gap: 16, overflowX: 'auto', overflowY: 'hidden', paddingBottom: 1, marginBottom: -1 }}>
         {filters.map((f) => (
-          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ height: 24, padding: '0 11px', display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, borderRadius: t.segItemRadius, fontSize: 12.5, ...seg(f.on) }}>
+          <button key={f.key} type="button" onClick={f.pick} aria-pressed={f.on} style={{ ...lineTab(t, f.on, 44), fontSize: 13 }}>
             {f.label}
             <span style={{ fontSize: 11.5, opacity: 0.8 }}>{f.count}</span>
           </button>
         ))}
       </div>
-      <span style={{ flex: 1 }} />
       <Select<GroupBy>
         plain
         label="Group connections"
@@ -161,26 +158,45 @@ export function Filters() {
   );
 }
 
-export function ExpiredBanner() {
+/** What needs a look, in one line under the list: scratch orgs that expired, and ones that soon will. */
+export function Notice() {
   const { s, act } = useStore();
   const { t } = useUi();
-  const expired = s.orgs.filter((o) => o.status === 'expired');
-  const n = expired.length;
-  if (!n || s.bannerHidden) return null;
+  const { reminders, only, act: pools } = usePools();
+  const expired = s.bannerHidden ? [] : s.orgs.filter((o) => o.status === 'expired');
+  if (!expired.length && !reminders.length) return null;
+  const showing = !!only && reminders.every((r) => only.includes(r.username));
+  const small = { height: 26, padding: '0 12px', fontSize: 12.5 };
   return (
-    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
-      <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
-        <TriangleAlert size={16} strokeWidth={2} />
-      </span>
+    <div role="status" style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', minHeight: 42, boxSizing: 'border-box', padding: '6px 8px 6px 18px', borderTop: `1px solid ${t.divider}`, fontSize: 12.5, color: t.text2 }}>
       <span style={{ flex: '1 1 260px' }}>
-        {n === 1 ? `Scratch org ${expired[0].name} has expired.` : `${n} scratch orgs have expired: ${nameList(expired.map((o) => o.name))}.`} Clean up removes their leftover
-        sign-ins from this computer.
+        {expired.length > 0 && (
+          <span title={`${nameList(expired.map((o) => o.name))}. Clean up removes their leftover sign-ins from this computer.`}>
+            <strong style={{ color: t.text, fontWeight: 600 }}>{expired.length === 1 ? expired[0].name : `${expired.length} scratch orgs`} expired.</strong>{' '}
+          </span>
+        )}
+        {reminders.length > 0 && reminderText(reminders)}
       </span>
-      <SecondaryButton onClick={() => act.cleanUp()} disabled={s.cleaning} style={{ height: 24, padding: '0 10px', fontSize: 12.5 }}>
-        {s.cleaning && <Spinner size={12} />}
-        {s.cleaning ? 'Cleaning up…' : 'Clean up'}
-      </SecondaryButton>
-      <IconButton label="Dismiss" onClick={() => act.set({ bannerHidden: true })} style={{ width: 28, height: 28 }}>
+      {reminders.length > 0 && !showing && (
+        <SecondaryButton onClick={() => pools.showExpiring()} style={small}>
+          Show
+        </SecondaryButton>
+      )}
+      {expired.length > 0 && (
+        <SecondaryButton onClick={() => act.cleanUp()} disabled={s.cleaning} style={small}>
+          {s.cleaning && <Spinner size={12} />}
+          {s.cleaning ? 'Cleaning up…' : 'Clean up'}
+        </SecondaryButton>
+      )}
+      <IconButton
+        label="Dismiss"
+        title={reminders.length ? 'Dismiss. mdivo-sf reminds you again on the last day.' : undefined}
+        onClick={() => {
+          if (expired.length) act.set({ bannerHidden: true });
+          if (reminders.length) pools.dismissReminders();
+        }}
+        style={{ width: 28, height: 28 }}
+      >
         <X size={13} strokeWidth={2.2} aria-hidden />
       </IconButton>
     </div>
@@ -193,10 +209,10 @@ export function ExpiredBanner() {
  */
 function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: Org; child?: boolean; menuOn?: string; onMenu: (o: Org, e: MouseEvent<HTMLDivElement>) => void; dragged: boolean; line?: 'top' | 'bottom'; onGrab?: (o: Org, e: ReactPointerEvent<HTMLDivElement>) => void; onStep: (o: Org, by: 1 | -1) => void }) {
   const { s, act } = useStore();
-  const { t, mac, selBg, inspBg, inspRing } = useUi();
+  const { t, mac, selBg } = useUi();
   const { members } = usePools();
   const sel = !!s.selected[o.username];
-  const insp = s.inspect === o.username;
+  const insp = (s.inspect ?? s.settings.activeUsername) === o.username;
   const live = liveStatus(s, o);
   const inspect = () => act.set({ inspect: o.username, aliasDraft: null });
   const cell = { fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
@@ -227,11 +243,10 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
         gridTemplateColumns: `var(--org-grid, ${GRID})`,
         alignItems: 'center',
         columnGap: 12,
-        minHeight: 50,
+        minHeight: 56,
         padding: '0 8px',
         borderRadius: t.rowRadius,
-        background: sel ? selBg : insp ? inspBg : undefined,
-        boxShadow: insp ? inspRing : 'none',
+        background: sel ? selBg : insp ? t.codeBg : undefined,
       }}
     >
       {onGrab && <GripVertical className="od-grip" size={12} strokeWidth={2} aria-hidden style={{ position: 'absolute', left: -1, top: 'calc(50% - 6px)', color: t.text2 }} />}
@@ -247,7 +262,7 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
         }}
         style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 50, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
         {child && <span aria-hidden style={{ flex: '0 0 auto', width: 8, height: 12, margin: '-10px 0 0 8px', borderLeft: `1px solid ${t.dashed}`, borderBottom: `1px solid ${t.dashed}` }} />}
-        <OrgTile org={o} size={36} />
+        <OrgTile org={o} size={34} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><SalesforceLogo />{o.name}</span>
@@ -257,17 +272,14 @@ function Row({ o, child, menuOn, onMenu, dragged, line, onGrab, onStep }: { o: O
             {s.settings.showPools && members.has(o.username) && <Chip>In pool</Chip>}
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <EnvTag org={o} />
             <span title={o.username} style={{ ...cell, fontSize: 12 }}>
               {o.username}
             </span>
           </span>
         </span>
       </button>
-      <span title={`${KINDS[o.kind].label}${o.sub ? ` · ${o.sub}` : ''}`} style={{ ...cell, color: t.text }}>
-        {/* Under a heading that names the kind, only what's particular to this org. */}
-        {s.settings.groupBy === 'type' && o.sub ? o.sub : KINDS[o.kind].label}
-        {s.settings.groupBy !== 'type' && o.sub && <span style={{ color: t.text2 }}> {o.sub}</span>}
+      <span title={`${KINDS[o.kind].label}${o.sub ? ` · ${o.sub}` : ''}`} style={cell}>
+        {envOf(o, s.settings.orgLooks) ? <EnvTag org={o} /> : KINDS[o.kind].label}
       </span>
       <StatusText status={live.status} label={live.label} />
       <span className="od-org-used" style={cell}>{relTime(o.lastUsedMs, Date.now())}</span>
@@ -293,7 +305,7 @@ const SORT_KEY = 'mdivo-sf.sort';
 const SORT_WORDS: Record<SortKey, { label: string; asc: string; desc: string }> = {
   mine: { label: 'My order', asc: 'your way', desc: 'your way' },
   name: { label: 'Name', asc: 'A to Z', desc: 'Z to A' },
-  type: { label: 'Type', asc: 'Production first', desc: 'scratch orgs first' },
+  type: { label: 'Environment', asc: 'Production first', desc: 'scratch orgs first' },
   status: { label: 'Status', asc: 'needs attention first', desc: 'connected first' },
   used: { label: 'Last used', asc: 'oldest first', desc: 'newest first' },
 };

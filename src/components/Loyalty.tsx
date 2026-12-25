@@ -38,10 +38,11 @@ import type { Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useListKeys } from './Jobs';
-import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered } from './Page';
-import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago } from './Panels';
+import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered, PickHint, SHEETS, ScrollSheets, Pane } from './Page';
+import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, StatRow } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { IconButton, Spinner } from './ui';
+import { IconButton, Spinner, sheet, listRow } from './ui';
+import { GAP } from './Sidebar';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -162,6 +163,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       visible={visible}
       title="Loyalty"
       org={org}
+      bare
       inset={viewing && beside ? PANEL_WIDTH : 0}
       side={viewing && <RecordViewer org={org} start={viewing} overlay={!beside} onClose={() => setViewing(null)} />}
       right={
@@ -183,7 +185,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   );
 }
 
-const scroll = { flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: '14px 18px 18px' } as const;
+const scroll = { flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 18, padding: '16px 18px 20px' } as const;
 
 /** Why there's nothing to show: no Loyalty in this org, or the error itself. */
 function Failed({ error, org }: { error: unknown; org: Org }) {
@@ -191,22 +193,23 @@ function Failed({ error, org }: { error: unknown; org: Org }) {
   return <Placeholder>{org.name} has no Loyalty Management, or your user can’t see it. It needs the Loyalty Management license and one of its permission sets.</Placeholder>;
 }
 
-/** One answer of several, or its own error. */
-function Part({ title, aside, answer, empty, children }: { title: string; aside?: ReactNode; answer: Answer | undefined; empty: string; children: (rows: Row[]) => ReactNode }) {
+/** One answer of several, or its own error. `panel` gives it a panel of its own. */
+function Part({ title, aside, answer, empty, panel, children }: { panel?: boolean; title: string; aside?: ReactNode; answer: Answer | undefined; empty: string; children: (rows: Row[]) => ReactNode }) {
   const { t } = useUi();
-  return (
+  const body = (
     <Section title={title} aside={aside}>
       {answer?.error ? <ErrorAlert>{answer.error.message}</ErrorAlert> : answer?.records?.length ? children(answer.records) : <span style={{ fontSize: 12.5, color: t.text2 }}>{answer ? empty : 'Reading…'}</span>}
     </Section>
   );
+  return panel ? <div style={{ ...sheet(t), flex: '0 0 auto', padding: '14px 18px 16px' }}>{body}</div> : body;
 }
 
 /** A plain table: names and dates on the left, `right` columns are numbers. */
 function Grid({ head, right = [], rows }: { head: string[]; right?: number[]; rows: { key: string; cells: ReactNode[]; onClick?: () => void; on?: boolean }[] }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const align = (i: number) => (right.includes(i) ? 'right' : 'left') as 'right' | 'left';
   return (
-    <div style={{ overflowX: 'auto', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
+    <div style={{ overflowX: 'auto', margin: '0 -10px' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
         <thead>
           <tr>
@@ -219,7 +222,7 @@ function Grid({ head, right = [], rows }: { head: string[]; right?: number[]; ro
         </thead>
         <tbody>
           {rows.map((r, n) => (
-            <tr key={r.key} className={r.onClick && !r.on ? 'od-row' : undefined} onClick={r.onClick} style={{ background: r.on ? selBg : undefined }}>
+            <tr key={r.key} className={r.onClick && !r.on ? 'od-row' : undefined} onClick={r.onClick} style={{ background: r.on ? t.codeBg : undefined }}>
               {r.cells.map((c, i) => (
                 <td key={i} style={{ maxWidth: 260, padding: '6px 10px', borderBottom: n < rows.length - 1 ? `1px solid ${t.divider}` : 0, textAlign: align(i), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>
                   {c}
@@ -258,22 +261,32 @@ const StatusBadge = ({ status }: { status: string }) => (status ? <Badge tone={s
 function Overview({ c }: { c: Ctx }) {
   const { t } = useUi();
   const { answers, error } = useRead(c, OVERVIEW);
-  if (error) return <Failed error={error} org={c.org} />;
+  if (error)
+    return (
+      <Pane>
+        <Failed error={error} org={c.org} />
+      </Pane>
+    );
   const [programs, members, currencies, tiers, journals] = answers ?? [];
-  if (programs?.error && noLoyalty(programs.error)) return <Failed error={programs.error} org={c.org} />;
+  if (programs?.error && noLoyalty(programs.error))
+    return (
+      <Pane>
+        <Failed error={programs.error} org={c.org} />
+      </Pane>
+    );
   const total = (a: Answer | undefined) => (a?.records ?? []).reduce((n, r) => n + num(r, 'n'), 0);
   const count = (a: Answer | undefined, want: (status: string) => boolean) => (a?.records ?? []).filter((r) => want(str(r, 'label'))).reduce((n, r) => n + num(r, 'n'), 0);
   const shown = (a: Answer | undefined, n: number) => (a?.records ? n.toLocaleString() : '–');
   const failed = count(journals, (s) => /Error/.test(s));
   return (
-    <div style={scroll}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+    <ScrollSheets>
+      <StatRow>
         <StatCard label="Members" value={shown(members, total(members))} sub={members?.records ? `${count(members, (s) => s === 'Active').toLocaleString()} active` : ' '} />
         <StatCard label="Transactions" value={shown(journals, total(journals))} sub="Created in the last 30 days" />
         <StatCard label="Pending" value={shown(journals, count(journals, (s) => s === 'Pending'))} tone={count(journals, (s) => s === 'Pending') ? 'amber' : undefined} sub="In the last 30 days" />
         <StatCard label="Failed" value={shown(journals, failed)} tone={failed ? 'red' : undefined} sub="In the last 30 days" />
-      </div>
-      <Part title="Points" aside="All members together" answer={currencies} empty="No member has a points balance yet.">
+      </StatRow>
+      <Part panel title="Points" aside="All members together" answer={currencies} empty="No member has a points balance yet.">
         {(rows) => (
           <Grid
             head={['Currency', 'Members', 'Balance', 'Accrued', 'Redeemed', 'Expired']}
@@ -282,14 +295,14 @@ function Overview({ c }: { c: Ctx }) {
           />
         )}
       </Part>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
-        <Part title="Members by tier" answer={tiers} empty="No member has a tier.">
+      <div style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: GAP }}>
+        <Part panel title="Members by tier" answer={tiers} empty="No member has a tier.">
           {(rows) => <Bars rows={rows} />}
         </Part>
-        <Part title="Transactions by status" aside="Last 30 days" answer={journals} empty="None in the last 30 days.">
+        <Part panel title="Transactions by status" aside="Last 30 days" answer={journals} empty="None in the last 30 days.">
           {(rows) => <Bars rows={rows} />}
         </Part>
-        <Part title="Programs" answer={programs} empty="No loyalty program yet.">
+        <Part panel title="Programs" answer={programs} empty="No loyalty program yet.">
           {(rows) => (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
               {rows.map((r) => (
@@ -303,7 +316,7 @@ function Overview({ c }: { c: Ctx }) {
           )}
         </Part>
       </div>
-    </div>
+    </ScrollSheets>
   );
 }
 
@@ -337,15 +350,14 @@ interface Item {
 
 /** A list on the left that fills the panel beside it. */
 function Split({ top, items, picked, onPick, label, error, org, loading, empty, note, children }: { top: ReactNode; items: Item[] | null; picked: string | null; onPick: (id: string) => void; label: string; error: unknown; org: Org; loading: boolean; empty: string; note: string; children: ReactNode }) {
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const rows = useMemo(() => items ?? [], [items]);
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
-  const card = { display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' } as const;
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12, padding: '14px 18px' }}>
-      <div style={{ ...card, flex: '0 1 340px', minWidth: 250 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, borderBottom: `1px solid ${t.divider}` }}>{top}</div>
-        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
+    <div style={SHEETS}>
+      <div style={{ ...sheet(t), flex: '0 1 340px', minWidth: 250 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 10px 0' }}>{top}</div>
+        <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 31, boxSizing: 'border-box', padding: '6px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
           {loading && <Spinner size={11} />}
           {loading ? 'Reading…' : note}
         </div>
@@ -356,9 +368,9 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
         ) : items && !rows.length && !loading ? (
           <Placeholder>{empty}</Placeholder>
         ) : (
-          <div ref={box} role="listbox" aria-label={label} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', outline: 'none' }}>
+          <div ref={box} role="listbox" aria-label={label} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}>
             {rows.slice(0, count).map((r) => (
-              <div key={r.id} data-id={r.id} role="option" aria-selected={r.id === picked} className={r.id === picked ? undefined : 'od-row'} onClick={() => onPick(r.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, background: r.id === picked ? selBg : undefined }}>
+              <div key={r.id} data-id={r.id} role="option" aria-selected={r.id === picked} className={r.id === picked ? undefined : 'od-row'} onClick={() => onPick(r.id)} style={{ ...listRow(t, r.id === picked), display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px' }}>
                 <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
                   <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
@@ -369,7 +381,7 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
           </div>
         )}
       </div>
-      <div style={{ ...card, flex: '1 1 0', minWidth: 0 }}>{children}</div>
+      <div style={{ ...sheet(t), flex: '1 1 0' }}>{children}</div>
     </div>
   );
 }
@@ -394,7 +406,7 @@ function Members({ c, search, onSearch, picked, onPick }: { c: Ctx; search: stri
       empty={search ? 'No members match.' : 'No members yet.'}
       note={items ? `${many(items.length, MEMBERS_MAX)} ${items.length === 1 ? 'member' : 'members'}, last active first` : ''}
     >
-      {picked ? <MemberDetail key={picked.id} c={c} id={picked.id} title={picked.title} row={rows?.find((r) => str(r, 'Id') === picked.id)} /> : <Placeholder>Pick a member to see their points, tier, ledger and transactions.</Placeholder>}
+      {picked ? <MemberDetail key={picked.id} c={c} id={picked.id} title={picked.title} row={rows?.find((r) => str(r, 'Id') === picked.id)} /> : <PickHint title="Pick a member">You’ll see their points, tier, ledger and transactions.</PickHint>}
     </Split>
   );
 }
@@ -402,7 +414,7 @@ function Members({ c, search, onSearch, picked, onPick }: { c: Ctx; search: stri
 function DetailHead({ title, status, children }: { title: string; status: string; children?: ReactNode }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{title}</h2>
+      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{title}</h2>
       <StatusBadge status={status} />
       <span style={{ flex: 1 }} />
       {children}
@@ -558,7 +570,7 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
       empty="No transactions match."
       note={items ? `${many(items.length, JOURNALS_MAX)} ${items.length === 1 ? 'transaction' : 'transactions'}, newest first` : ''}
     >
-      {row ? <JournalDetail key={id} c={c} row={row} /> : <Placeholder>Pick a transaction to see its parent, bonuses and reversals, and the points each one moved.</Placeholder>}
+      {row ? <JournalDetail key={id} c={c} row={row} /> : <PickHint title="Pick a transaction">You’ll see its parent, bonuses and reversals, and the points each one moved.</PickHint>}
     </Split>
   );
 }
@@ -613,37 +625,48 @@ function JournalDetail({ c, row }: { c: Ctx; row: Row }) {
 function Promotions({ c }: { c: Ctx }) {
   const { answers, error, loading } = useRead(c, [PROMOTIONS]);
   const [search, setSearch] = useState('');
-  if (error) return <Failed error={error} org={c.org} />;
+  if (error)
+    return (
+      <Pane>
+        <Failed error={error} org={c.org} />
+      </Pane>
+    );
   const all = answers?.[0]?.records;
-  if (!all) return <Placeholder>{loading ? 'Reading the promotions…' : ''}</Placeholder>;
-  if (!all.length) return <Placeholder>No promotions yet.</Placeholder>;
+  if (!all?.length)
+    return (
+      <Pane>
+        <Placeholder>{all ? 'No promotions yet.' : loading ? 'Reading the promotions…' : ''}</Placeholder>
+      </Pane>
+    );
   const rows = all.filter((r) => str(r, 'Name').toLowerCase().includes(search.trim().toLowerCase()));
   const day = today();
   return (
-    <div style={scroll}>
-      <SearchField value={search} onChange={setSearch} placeholder="Search promotions" width={240} />
-      {rows.length ? (
-        <Grid
-          head={['Promotion', 'State', 'Type', 'Starts', 'Ends', 'Program']}
-          rows={rows.map((r) => {
-            const state = promotionState(r, day);
-            return {
-              key: str(r, 'Id'),
-              cells: [
-                <Link onClick={() => c.view(str(r, 'Id'), 'Promotion')}>{str(r, 'Name')}</Link>,
-                <Badge tone={state.tone}>{state.label}</Badge>,
-                str(r, 'LoyaltyPromotionType'),
-                formatDay(str(r, 'StartDate')),
-                formatDay(str(r, 'EndDate')) || 'No end',
-                str(r, 'LoyaltyProgram.Name'),
-              ],
-            };
-          })}
-        />
-      ) : (
-        <Placeholder>No promotions match.</Placeholder>
-      )}
-    </div>
+    <Pane>
+      <div style={{ ...scroll, gap: 10 }}>
+        <SearchField value={search} onChange={setSearch} placeholder="Search promotions" width={240} />
+        {rows.length ? (
+          <Grid
+            head={['Promotion', 'State', 'Type', 'Starts', 'Ends', 'Program']}
+            rows={rows.map((r) => {
+              const state = promotionState(r, day);
+              return {
+                key: str(r, 'Id'),
+                cells: [
+                  <Link onClick={() => c.view(str(r, 'Id'), 'Promotion')}>{str(r, 'Name')}</Link>,
+                  <Badge tone={state.tone}>{state.label}</Badge>,
+                  str(r, 'LoyaltyPromotionType'),
+                  formatDay(str(r, 'StartDate')),
+                  formatDay(str(r, 'EndDate')) || 'No end',
+                  str(r, 'LoyaltyProgram.Name'),
+                ],
+              };
+            })}
+          />
+        ) : (
+          <Placeholder>No promotions match.</Placeholder>
+        )}
+      </div>
+    </Pane>
   );
 }
 
@@ -656,7 +679,12 @@ function Checks({ c }: { c: Ctx }) {
   const [failed, pending, unposted, accounts] = answers ?? [];
   const rows = fresh ? accounts?.records : undefined;
   const sums = useRead(c, useMemo(() => (rows?.length ? ledgerSums(rows) : null), [rows]));
-  if (error) return <Failed error={error} org={c.org} />;
+  if (error)
+    return (
+      <Pane>
+        <Failed error={error} org={c.org} />
+      </Pane>
+    );
   const result = rows && (!rows.length || (sums.fresh && (sums.answers || sums.error))) ? compareBalances(rows, sums.error ? [{ error: { message: '', name: null } }] : (sums.answers ?? [])) : null;
   const open = (q: string) => (
     <ToolButton Icon={ExternalLink} onClick={() => act.openQuery(q, false)}>
@@ -667,7 +695,7 @@ function Checks({ c }: { c: Ctx }) {
   const n = (a: Answer | undefined) => a?.records?.length;
   const unpostedTotal = (unposted?.records ?? []).reduce((x, r) => x + num(r, 'n'), 0);
   return (
-    <div style={{ ...scroll, gap: 12 }}>
+    <ScrollSheets>
       <Check
         title="Balances against the ledger"
         help="Adds up each member’s ledger and compares it with the balance on their account, for spendable points. Points earned or spent during the check can show here, so refresh before you act on one."
@@ -701,8 +729,8 @@ function Checks({ c }: { c: Ctx }) {
       >
         {unposted?.records && <Bars rows={unposted.records} />}
       </Check>
-      <span style={{ fontSize: 12, color: t.text2 }}>These checks only read. Nothing in the org is changed.</span>
-    </div>
+      <span style={{ flex: '0 0 auto', padding: '4px 18px', fontSize: 12, color: t.text2 }}>These checks only read. Nothing in the org is changed.</span>
+    </ScrollSheets>
   );
 }
 
@@ -713,7 +741,7 @@ function Check({ title, help, state, good, bad, error, action, soft, children }:
   const color = state === null ? t.text2 : state === 0 ? tone('green')[1] : tone(state === 'unknown' || soft ? 'amber' : 'red')[1];
   const Icon = state === 0 ? CircleCheck : TriangleAlert;
   return (
-    <section aria-label={title} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius }}>
+    <section aria-label={title} style={{ ...sheet(t), flex: '0 0 auto', gap: 10, padding: '14px 18px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <span aria-hidden style={{ display: 'inline-flex', width: 17, marginTop: 1, color }}>
           {state === null ? <Spinner size={14} /> : <Icon size={17} strokeWidth={2} />}

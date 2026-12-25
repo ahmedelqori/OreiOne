@@ -131,6 +131,7 @@ export function mockBackend(): Backend {
     recentConnections: ['admin@acme.example.uat', 'test-x7ak2lqm@example.com', 'devhub@acme.example'],
     theme: (p.get('theme') as Settings['theme']) || DEFAULT_SETTINGS.theme,
     accent: (p.get('accent') as Settings['accent']) || DEFAULT_SETTINGS.accent,
+    palette: (p.get('palette') as Settings['palette']) || DEFAULT_SETTINGS.palette,
     showCommands: p.get('cmds') === '1',
     codeTheme: isCodeTheme(p.get('code')) ? (p.get('code') as CodeThemeKey) : DEFAULT_SETTINGS.codeTheme,
     groupBy: (['type', 'org', 'none'] as const).find((g) => g === p.get('group')) ?? DEFAULT_SETTINGS.groupBy,

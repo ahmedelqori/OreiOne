@@ -540,8 +540,8 @@ export function SandboxesView({ visible }: { visible: boolean }) {
       );
     }
     body = (
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '14px 18px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderBottom: `1px solid ${t.divider}` }}>
           <SearchField value={search} onChange={setSearch} placeholder="Search sandboxes" width={240} disabled={!all?.length} />
           {all && all.length > 0 && (
             <span style={{ fontSize: 12.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -745,7 +745,7 @@ function StatusCell({ sb, now, behind, onActivate }: { sb: Sandbox; now: number;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 360 }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <Badge tone={st.tone} style={busy && sb.phase !== 'queued' ? { background: t.chipBg, color: t.accentText } : undefined}>
+        <Badge tone={st.tone} style={busy && sb.phase !== 'queued' ? { color: t.accentText } : undefined}>
           {busy && sb.phase !== 'queued' && <Spinner size={9} width={1.6} />}
           {st.label}
         </Badge>

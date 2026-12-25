@@ -15,8 +15,9 @@ import { useUi } from '../theme/theme';
 import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { useSchema } from './useSchema';
-import { ErrorAlert, NoConnection, PageShell, Placeholder, RunButton, RunError, ShowSaved, ToolButton, Working, seconds, useCopy, useRemembered } from './Page';
-import { PrimaryButton, SecondaryButton, Spinner, SwitchTrack, srOnly } from './ui';
+import { ErrorAlert, NoConnection, PageShell, Placeholder, RunButton, RunError, ShowSaved, ToolButton, Working, seconds, useCopy, useRemembered, SHEETS } from './Page';
+import { PrimaryButton, SecondaryButton, Spinner, SwitchTrack, srOnly, sheet } from './ui';
+import { GAP } from './Sidebar';
 
 /** Log entries drawn on the page. Copy and Save always include the whole log. */
 const SHOW_ENTRIES = 5000;
@@ -267,9 +268,9 @@ export function ApexView({ visible }: { visible: boolean }) {
   });
 
   return (
-    <PageShell visible={visible} title="Anonymous Apex" org={active}>
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: `1px solid ${t.divider}` }}>
-        <div ref={strip} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 4, padding: '8px 18px 0' }}>
+    <PageShell visible={visible} title="Anonymous Apex" org={active} bare>
+      <div style={{ ...SHEETS, flexDirection: 'column' }}>
+        <div ref={strip} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 4 }}>
           <div role="tablist" aria-label="Scripts" style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflowX: 'auto', padding: 2 }}>
             {tabs.map((x) => {
               const on = x.id === tab.id;
@@ -367,9 +368,10 @@ export function ApexView({ visible }: { visible: boolean }) {
           )}
         </div>
 
-        <div role="tabpanel" aria-label={tab.title} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '8px 18px 0' }}>
+        <div role="tabpanel" aria-label={tab.title} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
+          <div style={{ flex: '0 0 auto' }}>
             <CodeEditor
+              panel
               key={tab.id}
               id="apex"
               lang="apex"
@@ -424,7 +426,7 @@ export function ApexView({ visible }: { visible: boolean }) {
             />
           </div>
 
-          <section aria-label="Result and debug log" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 18px 12px' }}>
+          <section aria-label="Result and debug log" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: GAP }}>
             {runningTab === tab.id && <Working />}
             {askProd && runningTab === null && (
               <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
@@ -602,8 +604,8 @@ function LogPanel({
   const total = debugOnly ? debugCount : entries.length;
   const q = search.trim();
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, overflow: 'hidden' }}>
-      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '6px 8px 6px 12px', borderBottom: `1px solid ${t.divider}`, background: t.headFill }}>
+    <div style={{ ...sheet(t), flex: '1 1 auto' }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '7px 10px 7px 16px', borderBottom: `1px solid ${t.divider}` }}>
         <strong style={{ fontSize: 12.5 }}>Debug log</strong>
         {hasRun && (
           <span style={{ fontSize: 12, color: t.text2 }}>
@@ -660,7 +662,7 @@ export function DebugLines({ entries, onGoTo }: { entries: LogEntry[]; onGoTo?: 
   return (
     <ol style={{ listStyle: 'none', margin: 0, padding: '4px 0', fontSize: 12.5, userSelect: 'text', WebkitUserSelect: 'text' }}>
       {entries.map((e) => {
-        const [bg, fg] = tone(LEVEL_TONE[e.level ?? 'DEBUG'] ?? 'gray');
+        const level = LEVEL_TONE[e.level ?? 'DEBUG'] ?? 'gray';
         return (
           <li key={e.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '4px 12px', borderBottom: `1px solid ${t.divider}` }}>
             <span style={{ flex: '0 0 auto', width: 74, fontFamily: t.mono, fontSize: 11.5, lineHeight: '20px', color: t.text2 }}>{e.time}</span>
@@ -673,7 +675,7 @@ export function DebugLines({ entries, onGoTo }: { entries: LogEntry[]; onGoTo?: 
             ) : (
               <span style={{ flex: '0 0 auto', width: 52 }} />
             )}
-            <span style={{ flex: '0 0 auto', minWidth: 50, height: 18, marginTop: 1, padding: '0 6px', boxSizing: 'border-box', borderRadius: 4, background: bg, color: fg, fontSize: 10.5, fontWeight: 600, lineHeight: '18px', textAlign: 'center' }}>{e.level}</span>
+            <span style={{ flex: '0 0 auto', width: 50, color: level === 'gray' ? t.text2 : tone(level)[1], fontSize: 11, fontWeight: 600, lineHeight: '20px' }}>{e.level}</span>
             <span style={{ flex: '1 1 auto', minWidth: 0, fontFamily: t.mono, fontSize: 12.5, lineHeight: '20px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: t.text }}>{e.text}</span>
           </li>
         );

@@ -396,7 +396,7 @@ function PickerList({ top, left }: { top: number; left: number }) {
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <StatusDot status={o.status} size={6} />
-            <EnvTag org={o} />
+            <EnvTag org={o} solid />
             {KINDS[o.kind].label} · {o.statusLabel}
           </span>
         </span>

@@ -35,12 +35,13 @@ import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle, Fold, Problem } from './BackupParts';
-import { Hint, Note, Step } from './DataIO';
+import { Hint, Note, Step, Block, flushTable } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { useTick } from './Overlays';
 import { ErrorAlert, Placeholder, RunError, SignInAgain } from './Page';
-import { Badge, Meter, SearchField, Select, StatCard, Tabs } from './Panels';
+import { Badge, Meter, SearchField, Select, StatCard, Tabs, StatRow } from './Panels';
 import { PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { GAP } from './Sidebar';
 
 /** Production orgs confirmed this session for a restore, by target: they aren't asked about again. */
 const confirmedOrgs = new Map<string, ProductionOrg>();
@@ -116,20 +117,22 @@ export function RestorePanel({ org, past, status, refresh, onBack }: { org: Org;
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1100, padding: '16px 18px 48px' }}>
-      <div>
-        <SecondaryButton onClick={onBack} style={{ height: 28, fontSize: 12.5 }}>
-          <ArrowLeft size={13} strokeWidth={2} aria-hidden />
-          All backups
-        </SecondaryButton>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
-        <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
-          {source ? `Records as they were then, read from ${chainText(source)}.` : sourceError === null ? 'Reading the backup…' : ''}
-          {past.zipBytes !== null ? ' It’s zipped; mdivo-sf reads it without unzipping.' : ''}
-        </span>
-      </div>
+    <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: GAP }}>
+      <Block>
+        <div>
+          <SecondaryButton onClick={onBack} style={{ height: 28, fontSize: 12.5 }}>
+            <ArrowLeft size={13} strokeWidth={2} aria-hidden />
+            All backups
+          </SecondaryButton>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Restore from the {past.kind === 'full' ? 'full backup' : 'backup'} of {when(past.started)}</h2>
+          <span style={{ fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>
+            {source ? `Records as they were then, read from ${chainText(source)}.` : sourceError === null ? 'Reading the backup…' : ''}
+            {past.zipBytes !== null ? ' It’s zipped; mdivo-sf reads it without unzipping.' : ''}
+          </span>
+        </div>
+      </Block>
       {sourceError !== null && <ErrorAlert>Couldn’t read the backup: {errorText(sourceError)}</ErrorAlert>}
       {other && (
         <Note tone="amber">
@@ -191,7 +194,7 @@ function Setup({ org, past, source, last, busyElsewhere, refresh }: { org: Org; 
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
       {last && last.state === 'failed' && last.error && (
         <ErrorAlert action={last.signIn && lastTarget && lastTarget.kind !== 'scratch' ? <SignInAgain org={lastTarget} /> : undefined}>Comparing failed: {last.error}</ErrorAlert>
       )}
@@ -274,7 +277,7 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
   const sum = (list: RestoreObject[], f: (o: RestoreObject) => number) => list.reduce((n, o) => n + f(o), 0);
   const compared = s.objects.filter((o) => o.state === 'compared' || o.state === 'failed');
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
+    <Block>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Spinner size={14} />
         <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
@@ -295,7 +298,7 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
         </SecondaryButton>
       </div>
       <Meter value={share} tone="accent" height={8} label={comparing ? 'Comparing' : 'Restore progress'} />
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <StatRow inner>
         {comparing ? (
           <>
             <StatCard label="Objects" value={`${compared.length.toLocaleString()} / ${s.objects.length.toLocaleString()}`} sub="compared" />
@@ -310,13 +313,13 @@ function Working({ s, onStop }: { s: RestoreStatus; onStop: () => void }) {
           </>
         )}
         <StatCard label="Time" value={tookText(s.started, null)} sub={`Started ${new Date(s.started).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`} />
-      </div>
+      </StatRow>
       <Hint>
         {comparing
           ? 'Comparing only reads. You can leave this page or work elsewhere in mdivo-sf meanwhile.'
           : 'You can leave this page or work elsewhere in mdivo-sf meanwhile. Stopping keeps what’s already written, and the log lists it.'}
       </Hint>
-    </div>
+    </Block>
   );
 }
 
@@ -346,22 +349,23 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
   const plan = planLines(totals);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+    <Block>
+      <StatRow inner>
         <StatCard label="Deleted since" value={sum(deletedOf).toLocaleString()} sub={`${sum((o) => o.bin).toLocaleString()} still in the Recycle Bin`} tone={sum(deletedOf) ? 'amber' : undefined} />
         <StatCard label="Changed since" value={sum((o) => o.changed).toLocaleString()} sub="records the backup has older values of" />
         <StatCard label="New since" value={sum((o) => o.added).toLocaleString()} sub="not in the backup; left as they are" />
         <StatCard label="Compared" value={objectsText(compared.length)} sub={failed.length ? `${failed.length.toLocaleString()} couldn’t be compared` : `with ${into}`} tone={failed.length ? 'amber' : undefined} />
-      </div>
+      </StatRow>
       {s.otherOrg && (
         <Note tone="amber">
           The backup is of another org (org ID {s.otherOrg}). Records are matched by Id, so unless {into} is a sandbox copied from it after the backup, every record looks deleted and putting them back inserts copies.
         </Note>
       )}
       {!s.whole && <Note tone="amber">There’s no full backup before this one, so only records these backups of changes copied can come back.</Note>}
-      <div role="table" aria-label="Objects compared" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 10px', borderBottom: `1px solid ${t.divider}` }}>
+      <div role="table" aria-label="Objects compared" style={flushTable(t)}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '0 18px', borderBottom: `1px solid ${t.divider}` }}>
           <Tabs
+            line
             items={[
               { key: 'diff', label: 'With differences', count: withDiffs.length },
               { key: 'all', label: 'All', count: s.objects.length },
@@ -372,7 +376,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
           />
           <SearchField value={search} onChange={setSearch} placeholder="Search objects" width={200} />
         </div>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             In backup
@@ -391,7 +395,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
           const bad = o.state === 'failed';
           const top = [...o.fields].sort((a, b) => b.count - a.count).slice(0, 3);
           return (
-            <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
+            <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: COMPARED_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 13, borderBottom: `1px solid ${t.divider}` }}>
               <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{o.label}</span>
                 {o.label !== o.name && <span style={{ fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere' }}>{o.name}</span>}
@@ -436,7 +440,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
         {!shown.length && <Placeholder>{q ? `No objects match “${search.trim()}”.` : show === 'diff' ? `Nothing was deleted or changed since the backup in the objects compared. ${into} has every record the backup has, as it was.` : 'No objects.'}</Placeholder>}
       </div>
       <Hint>Put back undeletes records still in the Recycle Bin, which keep their Ids, and inserts the rest again with new Ids. Roll back gives changed records the backup’s values again, replacing edits made since. Records created since the backup are left as they are.</Hint>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 14px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ flex: '1 1 300px', fontSize: 13, lineHeight: 1.45 }}>{plan.length ? <>Restoring will {joinWords(plan)}, in {objectsText(totals.objects)}.</> : <span style={{ color: t.text2 }}>Tick Put back or Roll back on the objects you want restored.</span>}</span>
         <SecondaryButton onClick={onAgain}>Compare again</SecondaryButton>
         <PrimaryButton onClick={() => setConfirming(true)} disabled={!plan.length}>
@@ -445,7 +449,7 @@ function Compared({ s, refresh, onAgain }: { s: RestoreStatus; refresh: (next?: 
       </div>
       {fieldsOf && <FieldsDialog o={fieldsOf} fields={choices[fieldsOf.name]?.fields ?? null} onClose={() => setFieldsOf(null)} onPick={(fields) => set(fieldsOf.name, { fields, rollBack: true })} />}
       {confirming && <ConfirmDialog s={s} choices={choices} onClose={() => setConfirming(false)} onStarted={(next) => refresh(next)} />}
-    </div>
+    </Block>
   );
 }
 
@@ -599,7 +603,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
   const badge = (o: RestoreObject) =>
     o.state === 'restored' ? (o.failed ? <Badge tone="amber">Partly</Badge> : <Badge tone="green">Done</Badge>) : o.state === 'failed' ? <Badge tone="red">Failed</Badge> : o.state === 'skipped' ? <Badge tone="gray">Not reached</Badge> : <Badge tone="gray">{o.state}</Badge>;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Block>
       <Note tone={restoreTone(s)}>
         <strong>{restoreSummary(s)}</strong> Took {tookText(s.started, s.finished)}.
         {s.linked ? ` Pointed ${s.linked.toLocaleString()} ${s.linked === 1 ? 'lookup' : 'lookups'} at records that came back with new Ids.` : ''}
@@ -614,8 +618,8 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
         <SecondaryButton onClick={onAgain}>Compare again</SecondaryButton>
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
-      <div role="table" aria-label="What was restored" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+      <div role="table" aria-label="What was restored" style={flushTable(t)}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={{ textAlign: 'right' }}>
             Undeleted
@@ -632,7 +636,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
           <span role="columnheader">Status</span>
         </div>
         {picked.map((o) => (
-          <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
+          <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 10, alignItems: 'center', padding: '7px 18px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
             <span role="cell" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{o.label}</span>
               {o.message && <span style={{ fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere' }}>{o.message}</span>}
@@ -667,7 +671,7 @@ function Result({ s, onAgain, onDone }: { s: RestoreStatus; onAgain: () => void;
       <Hint>
         The log is a folder next to the backup: a CSV per object with each record’s old Id, its new Id, what was done and any problem, and restore.json describing the restore. {canPutBackAny(picked) ? 'Restored records with new Ids are linked to their restored parents.' : ''}
       </Hint>
-    </div>
+    </Block>
   );
 }
 

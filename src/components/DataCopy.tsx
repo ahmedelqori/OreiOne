@@ -41,11 +41,11 @@ import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle, Fold, Problem } from './BackupParts';
-import { Hint, Labeled, Note, ObjectPicker, Step, Steps, type DataPrefs } from './DataIO';
+import { Hint, Labeled, Note, ObjectPicker, Step, Steps, type DataPrefs, Block, flushTable } from './DataIO';
 import { Footer, Modal, NumberField } from './Dialogs';
 import { useTick } from './Overlays';
 import { ErrorAlert, Placeholder, RunError, SignInAgain } from './Page';
-import { ago, Badge, Meter, SearchField, Select, StatCard } from './Panels';
+import { ago, Badge, Meter, SearchField, Select, StatCard, StatRow } from './Panels';
 import { PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 import { useSchema } from './useSchema';
 
@@ -479,7 +479,7 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
   const picked = s.objects.filter((o) => o.copy || o.update);
   const sum = (f: (o: CopyObject) => number) => (checking ? s.objects : picked).reduce((n, o) => n + f(o), 0);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
+    <Block>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Spinner size={14} />
         <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
@@ -500,7 +500,7 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
         </SecondaryButton>
       </div>
       <Meter value={share} tone="accent" height={8} label={checking ? 'Check progress' : 'Copy progress'} />
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <StatRow inner>
         {checking ? (
           <>
             <StatCard label="Read" value={s.read.toLocaleString()} sub={`records in ${s.fromName}`} />
@@ -514,13 +514,13 @@ function Working({ s, onStop }: { s: CopyStatus; onStop: () => void }) {
           </>
         )}
         <StatCard label="Time" value={tookText(s.started, null)} sub={`Started ${new Date(s.started).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`} />
-      </div>
+      </StatRow>
       <Hint>
         {checking
           ? 'Checking only reads. You can leave this page or work elsewhere in mdivo-sf meanwhile.'
           : 'You can leave this page or work elsewhere in mdivo-sf meanwhile. Stopping keeps what’s already copied, and copying again carries on from there.'}
       </Hint>
-    </div>
+    </Block>
   );
 }
 
@@ -551,8 +551,8 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
   const verbs = [totals.insert ? `add ${recordsText(totals.insert)}` : '', totals.update ? `update ${recordsText(totals.update)}` : ''].filter(Boolean).join(' and ');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+    <Block>
+      <StatRow inner>
         <StatCard label="New" value={sum(freshOf).toLocaleString()} sub={`${s.toName} doesn’t have them`} />
         <StatCard label="Already there" value={sum((o) => o.same).toLocaleString()} sub="and the same; left alone" />
         <StatCard label="There, but different" value={differs.toLocaleString()} sub="updated only if you say so" />
@@ -561,13 +561,13 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
         ) : (
           <StatCard label="Relationships" value="All kept" sub="every lookup has its record" tone="green" />
         )}
-      </div>
+      </StatRow>
       {tight && (
         <Note tone="amber">
           <strong>They may not fit.</strong> {s.toName} has {s.storage?.freeMb.toLocaleString()} MB of data storage left, and these records take about {s.storage?.neededMb.toLocaleString()} MB. Copy fewer of them, or make room first.
         </Note>
       )}
-      <div role="table" aria-label="What would be copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
+      <div role="table" aria-label="What would be copied" style={flushTable(t)}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: CHECKED_COLUMNS, gap: 18, alignItems: 'center', padding: '8px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader">Add new</span>
@@ -642,7 +642,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
         Updating gives records in {s.toName} the values they have in {s.fromName}. It never empties a field or changes an owner.
         {left.length > 0 ? ` You left out new ${left.map((o) => o.label).join(', ')} records: ones that point to them lose that lookup, or fail when they can’t do without it.` : ''}
       </Hint>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 14px', borderRadius: t.cardRadius, border: `1px solid ${t.divider}`, background: t.contentBg }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ flex: '1 1 260px', fontSize: 13, lineHeight: 1.45 }}>
           {totals.objects ? (
             <>
@@ -662,7 +662,7 @@ function Checked({ s, refresh, onBack }: { s: CopyStatus; refresh: (next?: CopyS
         </PrimaryButton>
       </div>
       {confirming && <ConfirmDialog s={s} choices={choices} onClose={() => setConfirming(false)} onStarted={(next) => refresh(next)} />}
-    </div>
+    </Block>
   );
 }
 
@@ -759,7 +759,7 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
     o.state === 'skipped' ? <Badge tone="gray">Not reached</Badge> : o.state === 'failed' ? <Badge tone="red">Failed</Badge> : o.failed || o.problems.length ? <Badge tone="amber">Partly</Badge> : <Badge tone="green">Done</Badge>;
   const right = { textAlign: 'right' as const };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Block>
       <Note tone={copyTone(s)}>
         <strong>{copySummary(s)}</strong> Took {tookText(s.started, s.finished)}.
         {s.linked ? ` Set ${s.linked.toLocaleString()} ${s.linked === 1 ? 'lookup' : 'lookups'} between records that point to each other once both were in.` : ''}
@@ -772,8 +772,8 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
         </SecondaryButton>
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </div>
-      <div role="table" aria-label="What was copied" style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, background: t.contentBg, overflow: 'hidden' }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
+      <div role="table" aria-label="What was copied" style={flushTable(t)}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 18px', fontSize: 11.5, fontWeight: 600, color: t.text2, borderBottom: `1px solid ${t.divider}` }}>
           <span role="columnheader">Object</span>
           <span role="columnheader" style={right}>
             Added
@@ -787,7 +787,7 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
           <span role="columnheader">Status</span>
         </div>
         {picked.map((o) => (
-          <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 12px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
+          <div key={o.name} role="row" style={{ display: 'grid', gridTemplateColumns: RESULT_COLUMNS, gap: 18, alignItems: 'center', padding: '7px 18px', fontSize: 13, borderBottom: `1px solid ${t.divider}`, fontVariantNumeric: 'tabular-nums' }}>
             <span role="cell" style={{ minWidth: 0, fontWeight: 600, overflowWrap: 'anywhere' }}>
               {o.label}
             </span>
@@ -817,6 +817,6 @@ function Result({ s, signInOrg, onDone }: { s: CopyStatus; signInOrg: Org | unde
       <Hint>
         The log is a folder in Downloads: a CSV per object with each record’s ID in both orgs, what was done and any problem. mdivo-sf remembers which record became which, so copying again, in either direction, finds them instead of adding them twice.
       </Hint>
-    </div>
+    </Block>
   );
 }

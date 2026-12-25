@@ -10,29 +10,30 @@ import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
-import { Hint, Note } from './DataIO';
+import { Hint, Note, Block, flushTable } from './DataIO';
 import { Footer, Modal } from './Dialogs';
-import { MenuButton, Placeholder, RunError, useCopy } from './Page';
+import { MenuButton, RunError, useCopy, ScrollSheets, SHEETS } from './Page';
 import { ago, Badge, Section, stamp } from './Panels';
 import { FileDiffs, Names, ProductionNote } from './ReleaseParts';
-import { CloseButton, PrimaryButton, SecondaryButton, Spinner } from './ui';
+import { CloseButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
+import { Loading } from './OrgInfoParts';
 
 const WORDS = { add: ['New', 'green'], change: ['Changed', 'amber'], delete: ['Deleted', 'red'] } as const;
 const small = { height: 28, padding: '0 12px', fontSize: 12.5 } as const;
 
 export function History({ releases, error, busy, focus, onFocus, onReload, onUndone, onReuse }: { releases: Release[] | null; error: unknown; busy: boolean; focus: string | null; onFocus: (id: string) => void; onReload: () => void; onUndone: (s: Started, org: Org) => void; onReuse: (r: Release) => void }) {
   const { s } = useStore();
-  const { t, selBg } = useUi();
+  const { t } = useUi();
   const nameOf = (u: string) => s.orgs.find((o) => o.username === u)?.name ?? u;
   const current = releases?.find((r) => r.id === focus) ?? releases?.[0] ?? null;
-  if (error) return <div style={{ padding: 18 }}><Note tone="red">{errorText(error)}</Note></div>;
-  if (!releases) return <span role="status" style={{ display: 'flex', gap: 8, padding: 18, fontSize: 12.5, color: t.text2 }}><Spinner size={12} />Reading your releases…</span>;
-  if (!current) return <Placeholder>Releases you make here are listed with what they changed, ready to undo.</Placeholder>;
+  if (error) return <ScrollSheets><Note tone="red">{errorText(error)}</Note></ScrollSheets>;
+  if (!releases) return <ScrollSheets><Block><Loading>Reading your releases…</Loading></Block></ScrollSheets>;
+  if (!current) return <ScrollSheets><Block><Hint>Releases you make here are listed with what they changed, ready to undo.</Hint></Block></ScrollSheets>;
   return (
-    <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-      <div role="listbox" aria-label="Releases" style={{ flex: '0 0 300px', minHeight: 0, overflowY: 'auto', borderRight: `1px solid ${t.divider}` }}>
+    <div style={SHEETS}>
+      <div role="listbox" aria-label="Releases" style={{ ...sheet(t), display: 'block', flex: '0 0 300px', overflowY: 'auto', padding: '6px 0' }}>
         {releases.map((r) => (
-          <button key={r.id} type="button" role="option" aria-selected={r === current} className="od-row" data-state={r === current ? 'on' : undefined} onClick={() => onFocus(r.id)} style={{ display: 'flex', flexDirection: 'column', gap: 3, width: '100%', padding: '9px 14px', border: 0, borderBottom: `1px solid ${t.divider}`, background: r === current ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
+          <button key={r.id} type="button" role="option" aria-selected={r === current} className="od-row" data-state={r === current ? 'on' : undefined} onClick={() => onFocus(r.id)} style={{ ...listRow(t, r === current), display: 'flex', flexDirection: 'column', gap: 3, padding: '8px 12px', border: 0, color: t.text, textAlign: 'left' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <strong style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name || 'Release'}</strong>
               <StatusBadge r={r} />
@@ -91,9 +92,9 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
   };
 
   return (
-    <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, overflowY: 'auto', padding: '16px 18px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ ...sheet(t), flex: '1 1 auto', overflowY: 'auto', padding: '16px 18px 18px', gap: 16 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name || 'Release'}</h2>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name || 'Release'}</h2>
         <span style={{ fontSize: 12.5, color: t.text2 }}>
           {nameOf(r.source)} → {nameOf(r.target)} · {stamp(new Date(r.created).toISOString())} · {actionText(r.items)}
         </span>
@@ -144,11 +145,11 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
       )}
 
       <Section title="Components" aside="Click one to see what changed">
-        <div style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
+        <div style={flushTable(t)}>
           {r.items.map((i, n) => {
             const [word, key] = WORDS[i.action];
             return (
-              <button key={refKey(i)} type="button" className="od-row" aria-expanded={open === refKey(i)} onClick={() => setOpen(open === refKey(i) ? null : refKey(i))} style={{ display: 'flex', alignItems: 'baseline', gap: 8, width: '100%', padding: '7px 12px', border: 0, borderTop: n ? `1px solid ${t.divider}` : 0, background: 'transparent', color: t.text, fontSize: 12.5, textAlign: 'left' }}>
+              <button key={refKey(i)} type="button" className="od-row" aria-expanded={open === refKey(i)} onClick={() => setOpen(open === refKey(i) ? null : refKey(i))} style={{ display: 'flex', alignItems: 'baseline', gap: 8, width: '100%', padding: '7px 18px', border: 0, borderTop: n ? `1px solid ${t.divider}` : 0, color: t.text, fontSize: 12.5, textAlign: 'left' }}>
                 <span style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
                   <strong style={{ fontWeight: 600 }}>{i.name}</strong> <span style={{ fontSize: 11.5, color: t.text2 }}>{typeLabel(i.type)}</span>
                 </span>

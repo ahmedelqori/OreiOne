@@ -39,7 +39,7 @@ import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Labeled, Note, ObjectPicker, Step, Steps, type DataPrefs } from './DataIO';
 import { DataTable, MenuButton, RunError, ShowSaved, rowsText, type TableSort } from './Page';
-import { Meter, StatCard, Tabs } from './Panels';
+import { Meter, StatCard, Tabs, StatRow } from './Panels';
 import { PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle } from './ui';
 
 /** Production orgs confirmed on this page this session, by username. */
@@ -866,11 +866,11 @@ function Finished({
         {!r && !failedJob ? ' Nothing changed in the org.' : ''}
       </Note>
       {r && (
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <StatRow inner>
           <StatCard label="Succeeded" value={r.successful.toLocaleString()} tone={r.successful ? 'green' : undefined} />
           <StatCard label="Failed" value={r.failed.toLocaleString()} tone={r.failed ? 'red' : undefined} />
           {(r.unprocessed > 0 || stopped || failedJob) && <StatCard label="Not processed" value={r.unprocessed.toLocaleString()} tone={r.unprocessed ? 'amber' : undefined} />}
-        </div>
+        </StatRow>
       )}
       {r && r.errors.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

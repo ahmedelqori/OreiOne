@@ -15,9 +15,9 @@ import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { TableauLog, type Say } from './TableauLog';
-import { Hint, Labeled, Note, Step, Steps } from './DataIO';
+import { Hint, Labeled, Note, Step, Steps, Block, flushTable } from './DataIO';
 import { Footer, Modal } from './Dialogs';
-import { ErrorAlert, needsSignIn, NoConnection, PageShell, Placeholder, RunError } from './Page';
+import { ErrorAlert, needsSignIn, NoConnection, PageShell, Placeholder, RunError, ScrollSheets } from './Page';
 import { Badge, Meter, SearchField, Section, Select } from './Panels';
 import { PrimaryButton, SecondaryButton, Spinner } from './ui';
 
@@ -38,7 +38,6 @@ interface Move {
 
 export function TableauView({ visible }: { visible: boolean }) {
   const { s } = useStore();
-  const { t } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [plan, setPlan] = useState<Plan | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
@@ -64,14 +63,15 @@ export function TableauView({ visible }: { visible: boolean }) {
       title="Tableau Next"
       org={active}
       sub={plan ? `Moving to ${plan.to.name}` : undefined}
+      bare={!!active}
       foot={active && <TableauLog log={log} open={open} onOpen={setOpen} onClear={() => setLog((l) => l.filter((x) => x.state === 'running'))} />}
     >
       {active ? (
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', borderTop: `1px solid ${t.divider}` }}>
+        <ScrollSheets>
           {/* The steps stay behind a plan, so going back finds everything still ticked. */}
           <Setup key={active.username} visible={visible && !plan} org={active} onPlan={setPlan} say={say} />
           {plan && <Checked visible={visible} plan={plan} onBack={() => setPlan(null)} say={say} />}
-        </div>
+        </ScrollSheets>
       ) : (
         <NoConnection what="move Tableau Next assets" />
       )}
@@ -359,80 +359,82 @@ function Checked({ visible, plan, onBack, say }: { visible: boolean; plan: Plan;
   const wrong = results.filter((r) => r.problems.length).length;
   return (
     <Steps visible={visible}>
-      {move && !busy && (
-        <Note tone={wrong || move.state === 'stopped' ? 'amber' : 'green'}>
-          <strong>
-            {move.state === 'stopped' ? 'Stopped. ' : ''}{[fresh.length ? `Created ${made} of ${fresh.length}` : '', todo.length > fresh.length ? `${fresh.length ? 'updated' : 'Updated'} ${renewed} of ${todo.length - fresh.length}` : ''].filter(Boolean).join(', ')} in {to.name}.
-          </strong>{' '}
-          {wrong ? `${wrong} had problems, listed below. ` : ''}
-          {renewed ? 'The versions that were replaced are in Downloads, in “mdivo-sf Tableau Next backups”. ' : ''}
-          Compare a few numbers in both orgs before people use them.
-        </Note>
-      )}
-      {!move && !plan.workspaceExists && fresh.length > 0 && <Hint>{to.name} has no workspace {workspace.name} yet, so moving creates it.</Hint>}
-      {!move && blocked > 0 && <Note tone="amber">{blocked === 1 ? 'One asset can’t' : `${blocked} assets can’t`} be moved until {to.name} has what’s missing. Add it there, then check again.</Note>}
+      <Block>
+        {move && !busy && (
+          <Note tone={wrong || move.state === 'stopped' ? 'amber' : 'green'}>
+            <strong>
+              {move.state === 'stopped' ? 'Stopped. ' : ''}{[fresh.length ? `Created ${made} of ${fresh.length}` : '', todo.length > fresh.length ? `${fresh.length ? 'updated' : 'Updated'} ${renewed} of ${todo.length - fresh.length}` : ''].filter(Boolean).join(', ')} in {to.name}.
+            </strong>{' '}
+            {wrong ? `${wrong} had problems, listed below. ` : ''}
+            {renewed ? 'The versions that were replaced are in Downloads, in “mdivo-sf Tableau Next backups”. ' : ''}
+            Compare a few numbers in both orgs before people use them.
+          </Note>
+        )}
+        {!move && !plan.workspaceExists && fresh.length > 0 && <Hint>{to.name} has no workspace {workspace.name} yet, so moving creates it.</Hint>}
+        {!move && blocked > 0 && <Note tone="amber">{blocked === 1 ? 'One asset can’t' : `${blocked} assets can’t`} be moved until {to.name} has what’s missing. Add it there, then check again.</Note>}
 
-      {!move && differ.length > 0 && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <input type="checkbox" checked={updates.size === differ.length} onChange={() => setUpdates(updates.size === differ.length ? new Set() : new Set(differ.map(assetKey)))} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
-          Update everything that changed ({differ.length})
-        </label>
-      )}
+        {!move && differ.length > 0 && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <input type="checkbox" checked={updates.size === differ.length} onChange={() => setUpdates(updates.size === differ.length ? new Set() : new Set(differ.map(assetKey)))} style={{ width: 14, height: 14, margin: 0, accentColor: t.accent }} />
+            Update everything that changed ({differ.length})
+          </label>
+        )}
 
-      {ASSET_KINDS.map(({ kind, many }) => {
-        const rows = items.filter((i) => i.kind === kind);
-        return rows.length ? (
-          <Section key={kind} title={many[0].toUpperCase() + many.slice(1)}>
-            <div style={{ border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
-              {rows.map((i, n) => (
-                <PlanRow key={i.name} i={i} first={!n} result={move?.results[assetKey(i)]} now={move?.now === assetKey(i)} ended={!!move && !busy} update={updates.has(assetKey(i))} onUpdate={move ? undefined : (on) =>
-                  setUpdates((u) => {
-                    const next = new Set(u);
-                    if (on) next.add(assetKey(i));
-                    else next.delete(assetKey(i));
-                    return next;
-                  })
-                } />
-              ))}
+        {ASSET_KINDS.map(({ kind, many }) => {
+          const rows = items.filter((i) => i.kind === kind);
+          return rows.length ? (
+            <Section key={kind} title={many[0].toUpperCase() + many.slice(1)}>
+              <div style={flushTable(t)}>
+                {rows.map((i, n) => (
+                  <PlanRow key={i.name} i={i} first={!n} result={move?.results[assetKey(i)]} now={move?.now === assetKey(i)} ended={!!move && !busy} update={updates.has(assetKey(i))} onUpdate={move ? undefined : (on) =>
+                    setUpdates((u) => {
+                      const next = new Set(u);
+                      if (on) next.add(assetKey(i));
+                      else next.delete(assetKey(i));
+                      return next;
+                    })
+                  } />
+                ))}
+              </div>
+            </Section>
+          ) : null;
+        })}
+        {!items.length && <Placeholder>There’s nothing to move.</Placeholder>}
+
+        {busy ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: '1 1 auto' }}>
+              <Meter value={results.length / Math.max(1, todo.length)} tone="accent" label={`${results.length} of ${todo.length} done`} />
             </div>
-          </Section>
-        ) : null;
-      })}
-      {!items.length && <Placeholder>There’s nothing to move.</Placeholder>}
-
-      {busy ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ flex: '1 1 auto' }}>
-            <Meter value={results.length / Math.max(1, todo.length)} tone="accent" label={`${results.length} of ${todo.length} done`} />
+            <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>
+              {results.length} of {todo.length}
+            </span>
+            <SecondaryButton
+              disabled={move.state === 'stopping'}
+              onClick={() => {
+                stop.current = true;
+                setMove((m) => m && { ...m, state: 'stopping' });
+              }}
+            >
+              {move.state === 'stopping' ? 'Finishing this one…' : 'Stop'}
+            </SecondaryButton>
           </div>
-          <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>
-            {results.length} of {todo.length}
-          </span>
-          <SecondaryButton
-            disabled={move.state === 'stopping'}
-            onClick={() => {
-              stop.current = true;
-              setMove((m) => m && { ...m, state: 'stopping' });
-            }}
-          >
-            {move.state === 'stopping' ? 'Finishing this one…' : 'Stop'}
-          </SecondaryButton>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <SecondaryButton onClick={onBack}>
-            <ArrowLeft size={13} strokeWidth={2} aria-hidden />
-            {move ? 'Move something else' : 'Change what’s moved'}
-          </SecondaryButton>
-          {!move && (
-            <PrimaryButton onClick={() => setConfirming(true)} disabled={!todo.length}>
-              {fresh.length ? 'Move…' : 'Update…'}
-            </PrimaryButton>
-          )}
-          {!move && !todo.length && <Hint>{differ.length ? 'Tick what to update.' : `${to.name} has nothing to create or update.`}</Hint>}
-        </div>
-      )}
-      {confirming && <ConfirmDialog plan={plan} fresh={fresh} changed={todo.filter((i) => i.state === 'changed')} onClose={() => setConfirming(false)} onGo={run} />}
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <SecondaryButton onClick={onBack}>
+              <ArrowLeft size={13} strokeWidth={2} aria-hidden />
+              {move ? 'Move something else' : 'Change what’s moved'}
+            </SecondaryButton>
+            {!move && (
+              <PrimaryButton onClick={() => setConfirming(true)} disabled={!todo.length}>
+                {fresh.length ? 'Move…' : 'Update…'}
+              </PrimaryButton>
+            )}
+            {!move && !todo.length && <Hint>{differ.length ? 'Tick what to update.' : `${to.name} has nothing to create or update.`}</Hint>}
+          </div>
+        )}
+        {confirming && <ConfirmDialog plan={plan} fresh={fresh} changed={todo.filter((i) => i.state === 'changed')} onClose={() => setConfirming(false)} onGo={run} />}
+      </Block>
     </Steps>
   );
 }
@@ -470,7 +472,7 @@ function PlanRow({ i, first, result, now, ended, update, onUpdate }: { i: Planne
   );
   const line = { fontSize: 12, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' as const, userSelect: 'text' as const };
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '8px 12px', fontSize: 13, borderTop: first ? 0 : `1px solid ${t.divider}` }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '8px 18px', fontSize: 13, borderTop: first ? 0 : `1px solid ${t.divider}` }}>
       <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <AssetName a={i} />
         {!i.picked && <span style={line}>Needed by something you ticked</span>}

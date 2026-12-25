@@ -1,13 +1,13 @@
-// Scratch org pools: the Pools button on Connections, the dialog that lists, fills,
-// hands out and edits pools, and the expiry reminder (banner and sidebar badge).
+// Scratch org pools: the dialog that lists, fills, hands out and edits pools, and
+// the sidebar's expiry badge.
 
-import { ArrowLeft, BellRing, Ellipsis, ExternalLink, Layers, Plus, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, Ellipsis, ExternalLink, Plus, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { devHubs, useStore } from '../state/store';
 import { poolCmd, usePools } from '../state/pools';
 import { canonicalFeature, buildDefinition, featureProblem, parseScratchDef, toggledFeatures, withFeature, EDITIONS, type EditionKey } from '../lib/scratch';
 import { definitionSummary, expiresText, fillCheck, MAX_POOL_SIZE, nextAliases, pickToTake, poolProblem, poolState, REPLACE_DAYS, suggestPrefix, type FillCheck, type Pool, type PoolOrg } from '../lib/pools';
-import { monthDay, reminderText } from '../lib/reminders';
+import { monthDay } from '../lib/reminders';
 import { plural, slug, type ToneKey } from '../lib/orgs';
 import { errorText, type Org } from '../lib/types';
 import { useUi } from '../theme/theme';
@@ -15,24 +15,6 @@ import { DefinitionFields, Field, Footer, Modal, Note, NumberField, type Definit
 import { MenuButton } from './Page';
 import { Badge, Meter, limitTone } from './Panels';
 import { CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, fieldStyle, srOnly } from './ui';
-
-// ---------------------------------------------------------------------------
-// The toolbar button
-// ---------------------------------------------------------------------------
-
-/** "Pools" on the Connections toolbar. Its label drops to the icon when the toolbar is narrow. */
-export function PoolsButton() {
-  const { s } = useStore();
-  const { pools, fill, act } = usePools();
-  if (!s.settings.showPools || (!devHubs(s.orgs).length && !pools.length)) return null;
-  const tip = fill ? 'Pools. Filling a pool' : 'Scratch org pools';
-  return (
-    <SecondaryButton className="od-tb-pools" onClick={() => act.openDialog()} aria-label={tip} title={tip} style={{ flex: '0 0 auto', padding: '0 12px 0 10px' }}>
-      {fill ? <Spinner size={13} /> : <Layers size={15} strokeWidth={2} aria-hidden />}
-      <span className="od-tb-text">Pools</span>
-    </SecondaryButton>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // The dialog
@@ -724,30 +706,6 @@ function Gone({ onBack }: { onBack: () => void }) {
 // ---------------------------------------------------------------------------
 // Expiry reminders
 // ---------------------------------------------------------------------------
-
-/** On Connections: the scratch orgs you use that expire soon, with Show and a way to dismiss it. */
-export function ReminderBanner() {
-  const { reminders, only, act } = usePools();
-  const { t } = useUi();
-  if (!reminders.length) return null;
-  const showing = !!only && reminders.every((r) => only.includes(r.username));
-  return (
-    <div role="status" style={{ margin: '0 14px 8px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', padding: '4px 4px 4px 10px', borderRadius: t.bannerRadius, background: t.bannerBg, border: t.bannerBorder, fontSize: 12.5 }}>
-      <span aria-hidden style={{ display: 'inline-flex', color: t.bannerIcon }}>
-        <BellRing size={16} strokeWidth={2} />
-      </span>
-      <span style={{ flex: '1 1 260px' }}>{reminderText(reminders)} Scratch orgs can’t be extended.</span>
-      {!showing && (
-        <SecondaryButton onClick={() => act.showExpiring()} style={{ height: 24, padding: '0 10px', fontSize: 12.5 }}>
-          Show
-        </SecondaryButton>
-      )}
-      <IconButton label="Dismiss" title="Dismiss. mdivo-sf reminds you again on the last day." onClick={() => act.dismissReminders()} style={{ width: 28, height: 28 }}>
-        <X size={13} strokeWidth={2.2} aria-hidden />
-      </IconButton>
-    </div>
-  );
-}
 
 /** What the sidebar says about a waiting reminder, or null. */
 export function useReminderNote(): string | null {
