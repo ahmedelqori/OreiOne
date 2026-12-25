@@ -14,6 +14,7 @@ import { useUi } from '../theme/theme';
 import { Modal } from './Dialogs';
 import { MenuButton, PageShell, useRemembered } from './Page';
 import { Tabs } from './Panels';
+import { DeployPanel } from './WallDeploy';
 import { EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Switch, fieldStyle, sheet } from './ui';
 
 interface Seen {
@@ -116,6 +117,8 @@ export function WallView({ visible }: { visible: boolean }) {
   const [more, setMore] = useState(false);
   const [full, setFull] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
+  /** The deployment shown on the right, and those it was picked from. */
+  const [deploy, setDeploy] = useState<{ org: string; id: string; ids: string[] } | null>(null);
   const [idle, setIdle] = useState(false);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -135,10 +138,19 @@ export function WallView({ visible }: { visible: boolean }) {
   const any = orgs.length > 0;
   const latest = useRef(known);
   const picked = known.find((k) => k.org.username === focus) ?? null;
+  const from = deploy && known.find((k) => k.org.username === deploy.org);
+  const shownDeploy = from?.reading?.deploys?.find((d) => d.id === deploy!.id);
+  const pick = (org: string | null) => {
+    setDeploy(null);
+    setFocus(org);
+  };
 
   const show = useCallback((on: boolean) => {
     setFull(on);
-    if (!on) setFocus(null);
+    if (!on) {
+      setFocus(null);
+      setDeploy(null);
+    }
     document.documentElement.classList.toggle('od-full', on);
     getBackend()
       .then((b) => b.setFullscreen(on))
@@ -150,9 +162,16 @@ export function WallView({ visible }: { visible: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('[aria-modal="true"], [role="dialog"]') || (e.target as HTMLElement).closest?.('input, textarea, select')) return;
       if (e.key === 'Escape') {
-        if (focus) setFocus(null);
+        if (deploy) setDeploy(null);
+        else if (focus) setFocus(null);
         else if (full) show(false);
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.metaKey && !e.altKey && !e.ctrlKey) {
+        if (deploy) {
+          e.preventDefault();
+          const id = deploy.ids[deploy.ids.indexOf(deploy.id) + (e.key === 'ArrowDown' ? 1 : -1)];
+          if (id) setDeploy({ ...deploy, id });
+          return;
+        }
         const keys = [null, ...latest.current.map((k) => k.org.username)];
         e.preventDefault();
         setFocus(keys[(keys.indexOf(focus) + (e.key === 'ArrowDown' ? 1 : keys.length - 1)) % keys.length]);
@@ -160,7 +179,7 @@ export function WallView({ visible }: { visible: boolean }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visible, full, focus, show]);
+  }, [visible, full, focus, deploy, show]);
 
   useEffect(() => {
     if (!full) return;
@@ -290,8 +309,9 @@ export function WallView({ visible }: { visible: boolean }) {
   };
 
   const open = (r: BoardRow) => {
-    if (r.page) go(r.org, r.page, r.id);
-    else setFocus(r.org.username);
+    if (r.id) setDeploy({ org: r.org.username, id: r.id, ids: [r.id] });
+    else if (r.page) go(r.org, r.page);
+    else pick(r.org.username);
   };
 
   const buttons = (
@@ -387,7 +407,7 @@ export function WallView({ visible }: { visible: boolean }) {
                   ))}
                 </div>
                 {shown.map((k) => (
-                  <Row key={k.org.username} k={k} now={now} days={days} grid={grid} wide={wide} roomy={roomy} axis={axis} lineW={lineW} onOpen={(m) => go(k.org, m.kind === 'job' ? 'jobs' : 'deploy', m.kind === 'job' ? undefined : m.key)} on={focus === k.org.username} onPick={() => setFocus(focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
+                  <Row key={k.org.username} k={k} now={now} days={days} grid={grid} wide={wide} roomy={roomy} axis={axis} lineW={lineW} onOpen={(m, ids) => (m.kind === 'job' ? go(k.org, 'jobs') : setDeploy({ org: k.org.username, id: m.key, ids }))} on={(deploy?.org ?? focus) === k.org.username} onPick={() => pick(!deploy && focus === k.org.username ? null : k.org.username)} onUnlock={() => read(k.org)} />
                 ))}
                 <div aria-hidden style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', padding: `10px ${edge}px 0`, ...small12 }}>
                   <Key style={{ background: barOf(dark) }}>Deployed</Key>
@@ -434,7 +454,7 @@ export function WallView({ visible }: { visible: boolean }) {
                     <h3 style={{ ...heading, paddingBottom: 7, borderBottom: `1px solid ${t.divider}` }}>Needs attention</h3>
                     {bad.length ? (
                       bad.map((k) => (
-                        <button key={k.org.username} type="button" className="od-wall-row" onClick={() => setFocus(k.org.username)} style={{ ...lineStyle(t), gridTemplateColumns: 'minmax(70px, 2fr) 3fr' }}>
+                        <button key={k.org.username} type="button" className="od-wall-row" onClick={() => pick(k.org.username)} style={{ ...lineStyle(t), gridTemplateColumns: 'minmax(70px, 2fr) 3fr' }}>
                           <span style={{ ...CUT, fontWeight: 600 }}>{k.org.name}</span>
                           <span style={{ color: tone('red')[1] }}>{troubles(k).map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</span>
                         </button>
@@ -491,10 +511,14 @@ export function WallView({ visible }: { visible: boolean }) {
                 )}
               </div>
             </div>
-            {picked && (
+            {(shownDeploy || picked) && (
               // Over the page when there's no room beside it.
               <div style={{ zoom, display: 'flex', minHeight: 0, ...(outer < 900 ? { position: 'absolute', top: 0, right: 0, bottom: 0, background: dark ? '#1f1f22' : '#ffffff', boxShadow: '0 0 28px rgba(0,0,0,0.22)' } : {}) }}>
+                {shownDeploy ? (
+                  <DeployPanel org={from!.org} row={shownDeploy} now={now} ids={deploy!.ids} onPick={(id) => setDeploy({ ...deploy!, id })} onClose={() => setDeploy(null)} onOpen={() => go(from!.org, 'deploy', shownDeploy.id)} />
+                ) : picked && (
                 <Panel key={picked.org.username} k={picked} now={now} onClose={() => setFocus(null)} onUnlock={() => read(picked.org)} onGo={(page) => go(picked.org, page)} />
+                )}
               </div>
             )}
           </div>
@@ -544,7 +568,7 @@ function Key({ dot, style, children }: { dot?: boolean; style: CSSProperties; ch
 }
 
 /** One org: its last day, how it's doing now, and its figures. */
-function Row({ k, now, days, grid, wide, roomy, axis, lineW, on, onPick, onOpen, onUnlock }: { k: Known; now: number; days: Range; grid: CSSProperties; wide: boolean; roomy: boolean; axis: { at: number; ms: number }[]; lineW: number; on: boolean; onPick: () => void; onOpen: (m: Mark) => void; onUnlock: () => void }) {
+function Row({ k, now, days, grid, wide, roomy, axis, lineW, on, onPick, onOpen, onUnlock }: { k: Known; now: number; days: Range; grid: CSSProperties; wide: boolean; roomy: boolean; axis: { at: number; ms: number }[]; lineW: number; on: boolean; onPick: () => void; onOpen: (m: Mark, ids: string[]) => void; onUnlock: () => void }) {
   const { s, act } = useStore();
   const { t, tone, dark } = useUi();
   const says = sayOf(k, now);
@@ -635,7 +659,7 @@ function Days({ list, say }: { list: Day[]; say: (d: Day) => string }) {
 }
 
 /** An org's last days. Its blocks aren't tab stops: the list of latest activity has the same, one by one. */
-function Timeline({ name, list, now, axis, days, width, onOpen }: { name: string; list: Mark[]; now: number; axis: { at: number; ms: number }[]; days: Range; width: number; onOpen: (m: Mark) => void }) {
+function Timeline({ name, list, now, axis, days, width, onOpen }: { name: string; list: Mark[]; now: number; axis: { at: number; ms: number }[]; days: Range; width: number; onOpen: (m: Mark, ids: string[]) => void }) {
   const { t, tone, dark } = useUi();
   const [tip, setTip] = useState<{ text: string; when: string; x: number; y: number } | null>(null);
   // By their keys, as a running one moves on while the list is open.
@@ -710,24 +734,35 @@ function Timeline({ name, list, now, axis, days, width, onOpen }: { name: string
           </div>,
           document.body,
         )}
-      {open && inside.length > 0 && <Inside title={`${name}, ${open.when}`} list={inside} at={open.at} onClose={() => setOpen(null)} onOpen={(m) => { setOpen(null); onOpen(m); }} />}
+      {open && inside.length > 0 && <Inside title={`${name}, ${open.when}`} list={inside} at={open.at} onClose={() => setOpen(null)} onOpen={(m, ids) => { setOpen(null); onOpen(m, ids); }} />}
     </div>
   );
 }
 
 /** Everything in one block of the timeline, to pick from. */
-function Inside({ title, list, at, onClose, onOpen }: { title: string; list: Mark[]; at: DOMRect; onClose: () => void; onOpen: (m: Mark) => void }) {
+function Inside({ title, list, at, onClose, onOpen }: { title: string; list: Mark[]; at: DOMRect; onClose: () => void; onOpen: (m: Mark, ids: string[]) => void }) {
   const { t, tone, dark } = useUi();
   const box = useRef<HTMLDivElement>(null);
+  const [only, setOnly] = useState<'all' | 'deploys' | 'checks' | 'failed'>('all');
+  const kinds = {
+    all: list,
+    deploys: list.filter((m) => m.kind === 'deploy' && !m.checkOnly),
+    checks: list.filter((m) => m.checkOnly),
+    failed: list.filter((m) => m.state === 'failed'),
+  };
+  // Only filters that would leave something out.
+  const items = ([['all', 'All'], ['deploys', 'Deployments'], ['checks', 'Checks'], ['failed', 'Failed']] as const).filter(([key]) => key === 'all' || (kinds[key].length > 0 && kinds[key].length < list.length)).map(([key, label]) => ({ key, label, count: kinds[key].length }));
+  // One that was running may have ended meanwhile, and its filter with it.
+  const showing = items.some((x) => x.key === only) ? kinds[only] : list;
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
     const el = box.current!;
     const middle = at.left + at.width / 2 + el.offsetWidth / 2;
     setSpot(dropSpot({ left: at.left, top: at.top, bottom: at.bottom, right: middle }, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight));
-  }, [at]);
+  }, [at, only]);
   const placed = spot !== null;
   useEffect(() => {
-    if (placed) box.current?.querySelector('button')?.focus();
+    if (placed) box.current?.querySelector<HTMLButtonElement>('[data-row]')?.focus();
   }, [placed]);
   useEffect(() => {
     window.addEventListener('resize', onClose);
@@ -741,29 +776,33 @@ function Inside({ title, list, at, onClose, onOpen }: { title: string; list: Mar
         role="dialog"
         aria-label={title}
         onKeyDown={(e) => {
-          const all = [...e.currentTarget.querySelectorAll('button')];
+          const all = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-row]')];
           const i = all.indexOf(document.activeElement as HTMLButtonElement);
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
             all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
           }
-          if (e.key === 'Escape' || e.key === 'Tab') {
+          if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             onClose();
           }
         }}
-        style={{ position: 'fixed', left: spot?.left ?? 0, top: spot?.top ?? 0, visibility: spot ? 'visible' : 'hidden', width: 340, maxWidth: 'calc(100vw - 16px)', maxHeight: 'min(360px, calc(100vh - 16px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderRadius: t.popRadius, background: dark ? '#242427' : '#ffffff', border: t.glassBorder, boxShadow: t.glassShadow, color: t.text, fontSize: 13 }}
+        style={{ position: 'fixed', left: spot?.left ?? 0, top: spot?.top ?? 0, visibility: spot ? 'visible' : 'hidden', width: 440, maxWidth: 'calc(100vw - 16px)', maxHeight: 'min(440px, calc(100vh - 16px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderRadius: t.popRadius, background: dark ? '#242427' : '#ffffff', border: t.glassBorder, boxShadow: t.glassShadow, color: t.text, fontSize: 13 }}
       >
-        <div style={{ padding: '11px 14px 7px', fontWeight: 600 }}>
-          {title} <span style={{ color: t.text2, fontWeight: 400 }}>{list.length}</span>
-        </div>
+        <div style={{ padding: '12px 14px 8px', fontWeight: 600 }}>{title}</div>
+        {items.length > 1 && (
+          <div style={{ padding: '0 14px 8px' }}>
+            <Tabs label="Show" items={items} value={only} onChange={setOnly} />
+          </div>
+        )}
         <div style={{ minHeight: 0, overflowY: 'auto', padding: '0 6px 6px' }}>
-          {list.map((m) => (
-            <button key={m.key} type="button" className="od-act" onClick={() => onOpen(m)} style={{ width: '100%', display: 'grid', gridTemplateColumns: '62px minmax(0, 1fr) auto', columnGap: 8, padding: '6px 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
+          {showing.map((m) => (
+            <button key={m.key} type="button" data-row className="od-act" onClick={() => onOpen(m, showing.map((x) => x.key))} style={{ width: '100%', display: 'grid', gridTemplateColumns: '62px minmax(0, 1fr) auto', columnGap: 8, padding: '6px 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.text, fontSize: 13, textAlign: 'left' }}>
               <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{clock(m.at)}</span>
               <span style={CUT}>
                 {m.title} <span style={{ color: t.text2 }}>{m.who}</span>
+                {m.note && <span style={{ ...CUT, display: 'block', marginTop: 1, fontSize: 12, color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{m.note}</span>}
               </span>
               <span style={{ color: m.state === 'failed' ? tone('red')[1] : m.state === 'running' ? blueOf(dark) : t.text2, fontWeight: m.state === 'failed' ? 600 : 400 }}>{m.says}</span>
             </button>

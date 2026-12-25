@@ -37,7 +37,9 @@ const COVERAGE: &str = "SELECT PercentCovered FROM ApexOrgWideCoverage";
 const PEOPLE: &str = "SELECT COUNT_DISTINCT(UserId) n FROM LoginHistory WHERE LoginTime = TODAY";
 /// Every deployment of the last 14 days.
 const PAST: &str = "SELECT Id, Status, Type, ChangeSetName, CheckOnly, CreatedDate, StartDate, \
-                    CompletedDate, CreatedBy.Name FROM DeployRequest \
+                    CompletedDate, CreatedBy.Name, NumberComponentsTotal, \
+                    NumberComponentsDeployed, NumberComponentErrors, NumberTestsTotal, \
+                    NumberTestsCompleted, NumberTestErrors FROM DeployRequest \
                     WHERE CreatedDate = LAST_N_DAYS:14 ORDER BY CreatedDate DESC";
 /// The last 14 days, today included, in the days of the user's own time zone.
 const SIGN_INS: &str = "SELECT DAY_ONLY(convertTimezone(LoginTime)) d, COUNT_DISTINCT(UserId) n \

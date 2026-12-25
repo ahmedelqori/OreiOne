@@ -2,7 +2,7 @@
 // needs attention, and where things sit on the 24-hour timeline. The core reads
 // each org (src-tauri/src/wall.rs).
 
-import { deployKind, deployRunning, normalizeHistory, type DeployRow } from './deploy';
+import { deployDuration, deployKind, deployRunning, durationText, normalizeHistory, type DeployRow } from './deploy';
 import { plural } from './orgs';
 import { inOrder, suggestStages } from './pipeline';
 import type { Org, OrgLook } from './types';
@@ -249,15 +249,25 @@ export interface Mark {
   title: string;
   who: string;
   says: string;
+  /** How big it was and how long it took, or what went wrong. */
+  note: string;
+}
+function noteOf(d: DeployRow, now: number): string {
+  const { components: c, tests } = d;
+  return [
+    c.errors ? `${plural(c.errors, 'error', 'errors')} in ${plural(c.total, 'component', 'components')}` : c.total ? plural(c.total, 'component', 'components') : '',
+    tests.errors ? `${tests.errors} of ${plural(tests.total, 'test', 'tests')} failed` : tests.total ? plural(tests.total, 'test', 'tests') : '',
+    durationText(deployDuration(d, now)),
+  ].filter(Boolean).join(', ');
 }
 export function marks(r: Reading | null, now: number, days = 1): Mark[] {
   const deploys = (r?.deploys ?? [])
     .filter((d) => d.status !== 'Canceled' && d.status !== 'Pending' && (deployRunning(d.status) || recent(d.completed ?? d.created, now, days)))
     .map((d): Mark => {
       const running = deployRunning(d.status);
-      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, at: time(d.started ?? d.created), end: running ? now : time(d.completed ?? d.created), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed' };
+      return { key: d.id, kind: 'deploy', state: running ? 'running' : broken(d) ? 'failed' : 'good', checkOnly: d.checkOnly, at: time(d.started ?? d.created), end: running ? now : time(d.completed ?? d.created), title: deployKind(d), who: d.createdBy ?? '', says: running ? progressText(d) : broken(d) ? 'Failed' : d.checkOnly ? 'Passed' : 'Deployed', note: noteOf(d, now) };
     });
-  return [...deploys, ...failedJobs(r, now, days).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, at: time(j.at), end: time(j.at), title: j.name, who: 'Apex job', says: 'Failed' }))].sort((a, b) => a.at - b.at);
+  return [...deploys, ...failedJobs(r, now, days).map((j): Mark => ({ key: j.id, kind: 'job', state: 'failed', checkOnly: false, at: time(j.at), end: time(j.at), title: j.name, who: 'Apex job', says: 'Failed', note: '' }))].sort((a, b) => a.at - b.at);
 }
 /** Marks drawn as one, so each can be reached: a day's, or on one day's timeline those that would touch. In pixels. */
 export interface Group {

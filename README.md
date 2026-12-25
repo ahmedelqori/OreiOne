@@ -330,11 +330,11 @@ How every org is doing, on one page, made to be shown on a big screen. The first
 
 Each org then has a row, production first:
 
-- **A timeline** of the last 24 hours, 7 days or 14 days, as you pick at the top: deployments, checks, what failed, and what is under way. Over 7 and 14 days each day is one block with its number of deployments, and on a busy day those that would overlap share a block. Click a block for the list of what's in it, and click one there to open it.
+- **A timeline** of the last 24 hours, 7 days or 14 days, as you pick at the top: deployments, checks, what failed, and what is under way. Over 7 and 14 days each day is one block with its number of deployments, and on a busy day those that would overlap share a block. Click a block for the list of what's in it, with their size, tests and time, and filters for deployments, checks and failed ones. Click one there to see what it deployed and its errors on the right, without leaving the page; ↑ and ↓ go through the rest, and a button opens it in Deploy & Retrieve.
 - **Status:** the problem if there is one, or how far a deployment is.
 - **Figures:** people signed in today, Apex coverage, and the share of API requests, data and file storage used. Those shares turn amber at 75% and red at 90%. A wide window also has the share of Salesforce licenses in use and the last test run.
 
-Below are the last 14 days: deployments a day, people in production a day, and who deployed. Checks and canceled deployments don't count there. Then come the orgs that need attention, what's scheduled next, and the latest activity, including Setup changes. Click an org, or use ↑ and ↓, for its details; click a deployment or a job to open it. The activity can show only problems, deployments, jobs or Setup changes. **Full screen** fills the display, makes everything bigger and keeps the display on.
+Below are the last 14 days: deployments a day, people in production a day, and who deployed. Checks and canceled deployments don't count there. Then come the orgs that need attention, what's scheduled next, and the latest activity, including Setup changes. Click an org, or use ↑ and ↓, for its details; click a deployment to see it on the right, or a job to open it. The activity can show only problems, deployments, jobs or Setup changes. **Full screen** fills the display, makes everything bigger and keeps the display on.
 
 **Customize** picks the orgs, the parts of the page, a title, and whether orgs with a problem come before production. Turn off **People's names** to show the page without saying who did what. **Share** copies a summary to paste in a message, or saves the activity as CSV, without names when they're off.
 
