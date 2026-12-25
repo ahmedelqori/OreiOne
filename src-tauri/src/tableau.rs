@@ -17,7 +17,7 @@ use crate::commands::{
     args, cancel, cancellable, download_file_name, get_sf, org_class, AppState, TempFile, R,
 };
 use crate::dataio::rest_body;
-use crate::orginfo::data_api;
+use crate::orginfo::{data_api, known_release};
 use crate::sf::{self, Sf, SfError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -140,7 +140,10 @@ impl Drop for Logged {
 struct Side {
     sf: Sf,
     target: String,
+    /// Where assets are read and written: the newest version both orgs have, when there are two.
     api: String,
+    /// The org's own newest version.
+    own: String,
 }
 
 impl Side {
@@ -150,8 +153,30 @@ impl Side {
         Ok(Side {
             sf: s.clone(),
             target,
+            own: api.clone(),
             api,
         })
+    }
+
+    /// The same org at its own newest version.
+    fn newest(&self) -> Side {
+        Side {
+            api: self.own.clone(),
+            ..self.clone()
+        }
+    }
+
+    /// An asset, and whether it takes a newer version than the two orgs share to read it.
+    async fn read(&self, a: &Asset) -> R<(Option<Value>, bool)> {
+        let r = self.asset(a).await;
+        // An older version can also answer that there's no such thing.
+        let unsure = matches!(&r, Ok(None)) || matches!(&r, Err(e) if too_new(e));
+        if self.api != self.own && unsure {
+            let found = self.newest().asset(a).await?;
+            let newer = found.is_some();
+            return Ok((found, newer));
+        }
+        Ok((r?, false))
     }
 
     /// A GET, or `write` with its method and body, shown in the log.
@@ -215,9 +240,7 @@ impl Side {
     }
 
     async fn needed(&self, a: &Asset) -> R<Value> {
-        self.asset(a)
-            .await?
-            .ok_or_else(|| invalid(format!("{} isn't in the source org anymore.", a.name)))
+        self.asset(a).await?.ok_or_else(|| gone(a))
     }
 
     async fn write(&self, method: &str, path: &str, body: &Value) -> R<Value> {
@@ -228,6 +251,37 @@ impl Side {
             e => e,
         })
     }
+}
+
+/// Whether an error says the asset was made with a newer version than it's asked for at.
+fn too_new(e: &SfError) -> bool {
+    const SAID: &str = "DOWNGRADE_VERSION";
+    let SfError::Command { message, name } = e else {
+        return false;
+    };
+    message.contains(SAID) || name.as_deref().is_some_and(|n| n.contains(SAID))
+}
+
+fn gone(a: &Asset) -> SfError {
+    invalid(format!("{} isn't in the source org anymore.", a.name))
+}
+
+/// "68.0" of `services/data/v68.0`, as a number to compare.
+fn version_of(api: &str) -> f64 {
+    let v = api.rsplit('v').next().unwrap_or_default();
+    v.parse().unwrap_or_default()
+}
+
+/// Has both orgs asked at the older one's version: two versions can describe the
+/// same asset in two ways, and the older org can't take the newer way.
+fn level(a: &mut Side, b: &mut Side) {
+    let older = if version_of(&a.own) <= version_of(&b.own) {
+        a.own.clone()
+    } else {
+        b.own.clone()
+    };
+    a.api = older.clone();
+    b.api = older;
 }
 
 /// Whether an error says the thing asked for doesn't exist, as each API puts it.
@@ -394,6 +448,91 @@ fn object_fields(body: &Value) -> HashSet<String> {
     lake.chain(list(body, "fields"))
         .map(|f| text(f, "name").to_owned())
         .collect()
+}
+
+/// Filled settings that aren't sent and that Salesforce doesn't just work out itself.
+/// A newer release can bring some that mdivo-sf doesn't know yet.
+fn left_out(kind: Kind, body: &Value) -> Option<String> {
+    let mut known = vec![
+        "id",
+        "url",
+        "createdBy",
+        "createdDate",
+        "lastModifiedBy",
+        "lastModifiedDate",
+        "permissions",
+    ];
+    known.extend_from_slice(match kind {
+        Kind::Workspace => return None,
+        Kind::Model => &[
+            // Has its own message.
+            "baseModels",
+            "cacheKey",
+            // Where the boxes are in Salesforce's diagram.
+            "extProperties",
+            "isAiDrafted",
+            "isEphemeral",
+            "isGoalEditingBlocked",
+            "isLocked",
+            "isPartialSdm",
+            "isQueryable",
+            "isUpsertable",
+            "hasUnmapped",
+            "lockedActions",
+            "semanticModelInfo",
+            "sourceCreation",
+            "workspaceId",
+        ],
+        Kind::Visualization => &["sourceVersion", "targetVersion", "templateSource"],
+        // Has its own message.
+        Kind::Dashboard => &["customViews"],
+    });
+    let sent = comparable(kind, body);
+    let names: Vec<&str> = body
+        .as_object()?
+        .iter()
+        .filter(|(k, v)| {
+            filled(v)
+                && **v != Value::Bool(false)
+                && !k.ends_with("Url")
+                && sent.get(k.as_str()).is_none()
+                && !known.contains(&k.as_str())
+        })
+        .map(|(k, _)| k.as_str())
+        .collect();
+    (!names.is_empty()).then(|| {
+        format!(
+            "mdivo-sf doesn't deploy these settings of it: {}. Set them in the other org yourself.",
+            names.join(", ")
+        )
+    })
+}
+
+fn key_names<'a>(v: &'a Value, out: &mut BTreeSet<&'a str>) {
+    match v {
+        Value::Object(o) => o.iter().filter(|(_, v)| filled(v)).for_each(|(k, v)| {
+            out.insert(k);
+            key_names(v, out);
+        }),
+        Value::Array(a) => a.iter().for_each(|v| key_names(v, out)),
+        _ => {}
+    }
+}
+
+/// Settings that are gone when an asset is read at the older version both orgs have:
+/// Salesforce leaves them out without a word.
+fn lost_to_version(kind: Kind, own: &Value, shared: &Value) -> Option<String> {
+    let (own, shared) = (comparable(kind, own), comparable(kind, shared));
+    let (mut all, mut kept) = (BTreeSet::new(), BTreeSet::new());
+    key_names(&own, &mut all);
+    key_names(&shared, &mut kept);
+    let lost: Vec<&str> = all.difference(&kept).copied().collect();
+    (!lost.is_empty()).then(|| {
+        format!(
+            "The other org's release doesn't have these settings, so they aren't deployed: {}.",
+            lost.join(", ")
+        )
+    })
 }
 
 /// What moving leaves out or can't check.
@@ -785,6 +924,15 @@ async fn read_workspaces(side: &Side) -> R<Vec<Value>> {
         .collect())
 }
 
+/// The org's Salesforce release: `version` ("68.0") and `label` ("Winter '27"),
+/// each null when it can't be read.
+#[tauri::command]
+pub async fn tableau_release(state: State<'_, AppState>, target: String) -> R<Value> {
+    let target = sf::check_target(&target)?;
+    let r = known_release(&get_sf(&state).await?, &target).await;
+    Ok(json!({ "version": r.get("version"), "label": r.get("label") }))
+}
+
 /// The org's Tableau Next workspaces.
 #[tauri::command]
 pub async fn tableau_workspaces(state: State<'_, AppState>, target: String) -> R<Vec<Value>> {
@@ -838,6 +986,51 @@ pub struct Missing {
     pub fields: Option<Vec<String>>,
 }
 
+/// When an asset was last changed, and by whom.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Edit {
+    pub at: String,
+    pub by: Option<String>,
+}
+
+fn edit(body: &Value) -> Option<Edit> {
+    let at = Some(text(body, "lastModifiedDate")).filter(|a| !a.is_empty())?;
+    let by = body.get("lastModifiedBy")?;
+    // Models give only the person's Id; `name_people` looks it up.
+    let by = by.as_str().or_else(|| by.get("name")?.as_str());
+    Some(Edit {
+        at: at.into(),
+        by: by.map(unescape),
+    })
+}
+
+fn is_user_id(s: &str) -> bool {
+    s.len() == 18 && s.starts_with("005") && s.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// Puts names where there are only Ids. Someone who can't be read stays unnamed.
+async fn name_people(side: &Side, edits: Vec<&mut Edit>) -> R<()> {
+    let id = |e: &Edit| e.by.clone().filter(|b| is_user_id(b));
+    let ids: BTreeSet<String> = edits.iter().filter_map(|e| id(e)).collect();
+    let names: BTreeMap<String, Option<String>> = each(ids.into_iter().collect(), |id| {
+        let side = side.newest();
+        async move {
+            let user = side.get(&format!("sobjects/User/{id}?fields=Name")).await;
+            let name = user.ok().map(|u| text(&u, "Name").to_owned());
+            Ok((id, name.filter(|n| !n.is_empty())))
+        }
+    })
+    .await?
+    .into_iter()
+    .collect();
+    for e in edits {
+        if let Some(id) = id(e) {
+            e.by = names.get(&id).cloned().flatten();
+        }
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Planned {
     #[serde(flatten)]
@@ -851,6 +1044,11 @@ pub struct Planned {
     pub exists: bool,
     /// What updating it would do, when it's there and differs.
     pub changes: Option<Changes>,
+    /// Its last change in the source org.
+    pub edited: Option<Edit>,
+    /// Its last change in the other org.
+    #[serde(rename = "editedThere")]
+    pub edited_there: Option<Edit>,
     pub why: Option<String>,
     pub needs: BTreeSet<Asset>,
     pub missing: Vec<Missing>,
@@ -898,13 +1096,15 @@ async fn sides(state: &AppState, from: &str, to: &str) -> R<(Side, Side)> {
     if from == to || (a.org_id.is_some() && a.org_id == b.org_id) {
         return Err(invalid("Both connections are the same org. Pick another."));
     }
-    Ok((Side::new(&s, &from).await?, Side::new(&s, &to).await?))
+    let (mut from, mut to) = tokio::try_join!(Side::new(&s, &from), Side::new(&s, &to))?;
+    level(&mut from, &mut to);
+    Ok((from, to))
 }
 
 pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
     let workspace = check_name(&input.workspace)?;
     if input.items.is_empty() || input.items.len() > MAX_ITEMS {
-        return Err(invalid(format!("Pick 1 to {MAX_ITEMS} assets to move.")));
+        return Err(invalid(format!("Pick 1 to {MAX_ITEMS} assets to deploy.")));
     }
     for i in &input.items {
         check_name(&i.name)?;
@@ -914,7 +1114,7 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
     }
     let (from, to) = sides(state, &input.from, &input.to).await?;
     // Also says so when the other org has no Tableau Next.
-    let workspace_exists = read_workspaces(&to)
+    let workspace_exists = read_workspaces(&to.newest())
         .await?
         .iter()
         .any(|w| text(w, "name").eq_ignore_ascii_case(&workspace));
@@ -927,11 +1127,23 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
     while !wave.is_empty() {
         let found = each(wave, |a| {
             let (from, to) = (from.clone(), to.clone());
-            async move { Ok((from.needed(&a).await?, to.asset(&a).await?, a)) }
+            async move {
+                let ((body, newer), there) = tokio::try_join!(from.read(&a), to.read(&a))?;
+                let body = body.ok_or_else(|| gone(&a))?;
+                let mut left = left_out(a.kind, &body);
+                if from.api != from.own && !newer {
+                    let own = from.newest().needed(&a).await?;
+                    left = left_out(a.kind, &own)
+                        .into_iter()
+                        .chain(lost_to_version(a.kind, &own, &body))
+                        .reduce(|a, b| format!("{a} {b}"));
+                }
+                Ok((body, newer, left, there, a))
+            }
         })
         .await?;
         wave = Vec::new();
-        for (body, there, asset) in found {
+        for (body, newer, left, (there, newer_there), asset) in found {
             let needs = needs(asset.kind, &body);
             for n in &needs {
                 check_name(&n.name)?;
@@ -942,6 +1154,8 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
             let changes = there.as_ref().and_then(|t| changes(asset.kind, &body, t));
             let state = match (&there, &changes) {
                 (None, _) => "new",
+                // Read at two versions, so being alike says little.
+                (Some(_), None) if newer => "changed",
                 (Some(_), Some(_)) => "changed",
                 (Some(_), None) => "same",
             };
@@ -952,15 +1166,28 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
                 state,
                 exists: there.is_some(),
                 changes,
-                why: extends
-                    .then(|| "It extends another model, which mdivo-sf can't deploy yet.".into()),
+                edited: edit(&body),
+                edited_there: there.as_ref().and_then(edit),
+                why: if newer {
+                    Some("It needs a newer Salesforce release than the other org has.".into())
+                } else {
+                    extends.then(|| {
+                        "It extends another model, which mdivo-sf can't deploy yet.".into()
+                    })
+                },
                 needs,
                 missing: Vec::new(),
                 notes: if state == "same" {
                     Vec::new()
                 } else {
                     notes(asset.kind, &body)
-                },
+                }
+                .into_iter()
+                .chain(left)
+                .chain((newer_there && state != "same").then(|| {
+                    "The other org's version was made with a newer Salesforce release. Updating replaces it with an older one.".into()
+                }))
+                .collect(),
                 asset: asset.clone(),
             });
             if state != "same" && asset.kind == Kind::Model {
@@ -979,7 +1206,7 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
             .filter_map(|k| object_path(&k.0, &k.1).map(|p| (k, p)))
             .collect(),
         |(k, p)| {
-            let to = to.clone();
+            let to = to.newest();
             async move { Ok((k, to.find(&p).await?.map(|b| object_fields(&b)))) }
         },
     )
@@ -1006,6 +1233,13 @@ pub(crate) async fn check(state: &AppState, input: CheckInput) -> R<Plan> {
             });
         }
     }
+    // Only where it matters who: a version that would be replaced.
+    let (mut ours, mut theirs) = (Vec::new(), Vec::new());
+    for i in items.iter_mut().filter(|i| i.state == "changed") {
+        ours.extend(i.edited.as_mut());
+        theirs.extend(i.edited_there.as_mut());
+    }
+    tokio::try_join!(name_people(&from, ours), name_people(&to, theirs))?;
     block(&mut items);
     Ok(Plan {
         workspace_exists,
@@ -1034,7 +1268,9 @@ pub struct CompareInput {
 async fn compare(state: &AppState, input: CompareInput) -> R<Vec<PartDiff>> {
     check_name(&input.asset.name)?;
     let (from, to) = sides(state, &input.from, &input.to).await?;
-    let (source, there) = tokio::try_join!(from.needed(&input.asset), to.asset(&input.asset))?;
+    let ((source, _), (there, _)) =
+        tokio::try_join!(from.read(&input.asset), to.read(&input.asset))?;
+    let source = source.ok_or_else(|| gone(&input.asset))?;
     Ok(part_diffs(input.asset.kind, &source, there.as_ref()))
 }
 
@@ -1136,7 +1372,8 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
         return exists();
     }
     // Looked up again right before, so nothing is replaced without being asked to.
-    let there = to.asset(&asset).await?;
+    // At its own version, so what's saved is all of it.
+    let there = to.newest().asset(&asset).await?;
     let there = match (there, input.update) {
         (Some(_), false) => return exists(),
         (None, true) => {
@@ -1147,7 +1384,15 @@ pub(crate) async fn create(state: &AppState, input: CreateInput, kept: &Path) ->
         }
         (there, _) => there,
     };
-    let source = from.needed(&asset).await?;
+    let source = match from.read(&asset).await? {
+        (Some(_), true) => {
+            return Err(invalid(format!(
+                "{} needs a newer Salesforce release than the other org has.",
+                asset.name
+            )))
+        }
+        (source, _) => source.ok_or_else(|| gone(&asset))?,
+    };
     let saved = Saved {
         folder: kept,
         org_id: org.org_id.as_deref(),
@@ -1190,6 +1435,7 @@ async fn place(
 ) -> R<Created> {
     let (Home::Named(workspace) | Home::Id(workspace)) = home;
     let path = asset.kind.path();
+    let own = to.newest();
     let mut later = Vec::new();
     let mut kept = None;
     // An updated asset stays in the workspace it's in.
@@ -1203,7 +1449,7 @@ async fn place(
                     Home::Named(name) => {
                         let kind = Kind::Workspace;
                         let name = name.to_owned();
-                        let w = to.asset(&Asset { kind, name }).await?.ok_or_else(|| {
+                        let w = own.asset(&Asset { kind, name }).await?.ok_or_else(|| {
                             invalid(format!("{} doesn't have the workspace yet.", to.target))
                         })?;
                         text(&w, "id").to_owned()
@@ -1228,7 +1474,7 @@ async fn place(
             for name in named {
                 let kind = Kind::Model;
                 let model = Asset { kind, name };
-                if let Some(found) = to.asset(&model).await? {
+                if let Some(found) = own.asset(&model).await? {
                     ids.insert(model.name, text(&found, "id").to_owned());
                 }
             }
@@ -1532,12 +1778,29 @@ mod tests {
         orgs[UAT]["has"][m]["semanticCalculatedMeasurements"][0]["expression"] = json!("SUM(2)");
         orgs[UAT]["has"][d]["widgets"]["new"] = json!({"id": "0Wd9", "type": "filter", "label": "Region", "source": {"name": "Sales_Model", "type": "SemanticModel"}});
         orgs[DEV]["has"][m]["semanticParameters"] = json!([{"apiName": "Theirs_prm"}]);
+        let (ann, bob) = ("005000000000001AAA", "005000000000002AAA");
+        orgs[UAT]["has"][m]["lastModifiedDate"] = json!("2026-12-01T10:00:00.000Z");
+        orgs[UAT]["has"][m]["lastModifiedBy"] = json!(ann);
+        orgs[DEV]["has"][m]["lastModifiedDate"] = json!("2026-12-02T10:00:00.000Z");
+        orgs[DEV]["has"][m]["lastModifiedBy"] = json!(bob);
+        orgs[DEV]["has"][format!("sobjects/User/{bob}?fields=Name")] = json!({"Name": "Bob"});
         std::fs::write(&file, orgs.to_string()).unwrap();
         let (model_id, old) = (orgs[DEV]["has"][m]["id"].clone(), p.has(DEV)[m].clone());
 
         let plan = p.check(DEV).await.unwrap();
         let found: Vec<_> = plan.items.iter().map(|i| i.state).collect();
         assert_eq!(found, ["changed", "same", "changed"]);
+        // The other org says who; this one doesn't, and an Id is no name.
+        let edited = |at: &str, by: Option<&str>| {
+            Some(Edit {
+                at: at.into(),
+                by: by.map(str::to_owned),
+            })
+        };
+        let first = &plan.items[0];
+        assert_eq!(first.edited, edited("2026-12-01T10:00:00.000Z", None));
+        let theirs = edited("2026-12-02T10:00:00.000Z", Some("Bob"));
+        assert_eq!(first.edited_there, theirs);
         let c = plan.items[0].changes.clone().unwrap();
         assert_eq!(c.changed, ["Won_clc"]);
         assert_eq!(c.removed, ["Theirs_prm"]);
@@ -1606,6 +1869,68 @@ mod tests {
         let mark = saved.as_object_mut().unwrap().remove(MARK).unwrap();
         assert_eq!(mark, json!({"kind": "model", "org": "00D000000000002AAA"}));
         assert_eq!(saved, old);
+    }
+
+    #[tokio::test]
+    async fn two_releases_compare_at_the_older_version_and_newer_assets_are_blocked() {
+        // Names of their own: an org's version is remembered for the whole run.
+        const OLD: &str = "ann@acme.example.old";
+        const NEW: &str = "ann@acme.example.new";
+        let viz = "tableau/visualizations/Won_Deals";
+        let p = Pretend::new("releases", |orgs| {
+            orgs[NEW] = orgs[UAT].clone();
+            orgs[NEW]["version"] = json!("69.0");
+            orgs[NEW]["since"] = json!({ viz: 69 });
+            // An older version reads the model without it.
+            orgs[NEW]["has"]["ssot/semantic/models/Sales_Model"]["semanticParameters"] =
+                json!([{"apiName": "A_prm", "brandNew": 69}]);
+            orgs[OLD] = orgs[DEV].clone();
+            orgs[OLD]["version"] = json!("68.0");
+        });
+        let (from, to) = sides(&p.state, NEW, OLD).await.unwrap();
+        assert_eq!(from.api, to.api);
+        assert!(from.api.ends_with("v68.0") && from.own.ends_with("v69.0"));
+        let mut i = input(OLD, vec![]);
+        i.from = NEW.into();
+        i.items = vec![Asset {
+            kind: Kind::Dashboard,
+            name: "Sales_Dashboard".into(),
+        }];
+        let plan = check(&p.state, i).await.unwrap();
+        let found: Vec<_> = plan.items.iter().map(|i| i.state).collect();
+        assert_eq!(found, ["new", "blocked", "blocked"]);
+        let why = plan.items[1].why.as_deref().unwrap();
+        assert!(why.contains("newer Salesforce release"), "{why}");
+        let notes = &plan.items[0].notes;
+        assert!(
+            notes.iter().any(|n| n.ends_with("deployed: brandNew.")),
+            "{notes:?}"
+        );
+        // Nor is it sent when asked for directly.
+        let sent = CreateInput {
+            from: NEW.into(),
+            to: OLD.into(),
+            workspace: "Sales".into(),
+            asset: plan.items[1].asset.clone(),
+            update: false,
+            confirmed: None,
+        };
+        let r = create(&p.state, sent, &p.dir.join("kept")).await;
+        assert!(matches!(r, Err(SfError::Invalid(_))), "{r:?}");
+        assert!(p.has(OLD).get(viz).is_none());
+    }
+
+    #[test]
+    fn settings_that_arent_sent_are_named() {
+        let mut m = model();
+        assert_eq!(left_out(Kind::Model, &m), None);
+        assert_eq!(left_out(Kind::Visualization, &visualization()), None);
+        assert_eq!(left_out(Kind::Dashboard, &dashboard()), None);
+        m["tags"] = json!([]);
+        m["isLocked"] = json!(false);
+        m["shinyNewThing"] = json!({"on": true});
+        let said = left_out(Kind::Model, &m).unwrap();
+        assert!(said.contains("of it: shinyNewThing."), "{said}");
     }
 
     #[tokio::test]

@@ -5,7 +5,7 @@
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
-import type { PartDiff } from './tableau-deploy';
+import type { OrgRelease, PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
 import type { Board, Repo, Saved } from './pipeline';
 import type { Look, Release, ReleaseStart, Scan, Started } from './release';
@@ -398,6 +398,7 @@ export interface Backend {
   /** Commits what's picked and pushes it: to the org's branch, or to a new one (`to`). */
   pipelineSave(input: { id: number; items: Item[]; deletes: Item[]; message: string; to: string | null }): Promise<Saved>;
   tableauWorkspaces(target: string): Promise<Workspace[]>;
+  tableauRelease(target: string): Promise<OrgRelease>;
   /** A workspace's assets; `listed` also counts the data objects it lists. */
   tableauAssets(target: string, workspace: string): Promise<{ assets: LabeledAsset[]; listed: number }>;
   /** What moving assets to another org would do (only reads). */
@@ -833,6 +834,7 @@ async function tauriBackend(): Promise<Backend> {
     pipelineTrack: (input) => invoke('pipeline_track', { input }),
     pipelineCompare: (input) => invoke('pipeline_compare', { input }),
     pipelineSave: (input) => invoke('pipeline_save', { input }),
+    tableauRelease: (target) => invoke('tableau_release', { target }),
     tableauWorkspaces: (target) => invoke('tableau_workspaces', { target }),
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
     tableauCheck: (input) => invoke('tableau_check', { input }),

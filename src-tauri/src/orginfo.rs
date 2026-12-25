@@ -89,9 +89,9 @@ pub fn org_details(r: &Value) -> Value {
 /// The REST API version used when the org's own can't be read: Winter '27's.
 pub const API_FALLBACK: &str = "68.0";
 
-/// The newest API version each org offers, as read this run, by target.
-fn versions() -> &'static Mutex<HashMap<String, String>> {
-    static V: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+/// Each org's newest release, as read this run, by target.
+fn releases() -> &'static Mutex<HashMap<String, Value>> {
+    static V: OnceLock<Mutex<HashMap<String, Value>>> = OnceLock::new();
     V.get_or_init(Default::default)
 }
 
@@ -111,24 +111,27 @@ fn api_version_ok(v: &str) -> bool {
 /// version the org offers. It's read once per org each run (Org Info reads it
 /// too), and API_FALLBACK stands in when it can't be read.
 pub(crate) async fn data_api(s: &Sf, target: &str) -> String {
-    let known = versions().lock().ok().and_then(|m| m.get(target).cloned());
-    let v = match known {
+    let known = known_release(s, target).await;
+    let v = known.get("version").and_then(Value::as_str);
+    format!(
+        "services/data/v{}",
+        v.filter(|v| api_version_ok(v)).unwrap_or(API_FALLBACK)
+    )
+}
+
+/// `release`, read once per org each run.
+pub(crate) async fn known_release(s: &Sf, target: &str) -> Value {
+    let known = releases().lock().ok().and_then(|m| m.get(target).cloned());
+    match known {
         Some(v) => v,
         None => {
             let read = release(s, target).await;
-            let v = read
-                .get("version")
-                .and_then(Value::as_str)
-                .filter(|v| api_version_ok(v))
-                .unwrap_or(API_FALLBACK)
-                .to_owned();
-            if let Ok(mut m) = versions().lock() {
-                m.insert(target.to_owned(), v.clone());
+            if let Ok(mut m) = releases().lock() {
+                m.insert(target.to_owned(), read.clone());
             }
-            v
+            read
         }
-    };
-    format!("services/data/v{v}")
+    }
 }
 
 /// The newest API version the org offers, with its release name ("Winter '27"),
@@ -139,8 +142,8 @@ pub(crate) async fn release(s: &Sf, target: &str) -> Value {
     let found = read_release(s, target).await;
     if let Some(v) = found.get("version").and_then(Value::as_str) {
         if api_version_ok(v) {
-            if let Ok(mut m) = versions().lock() {
-                m.insert(target.to_owned(), v.to_owned());
+            if let Ok(mut m) = releases().lock() {
+                m.insert(target.to_owned(), found.clone());
             }
         }
     }

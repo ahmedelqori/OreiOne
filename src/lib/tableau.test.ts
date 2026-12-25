@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addLine, assetsText, filterAssets, logText, lostNeed, someNames, type LogLine, type PlannedAsset } from './tableau';
 
-const item = (kind: PlannedAsset['kind'], name: string, needs: PlannedAsset['needs'] = []): PlannedAsset => ({ kind, name, label: `The ${name}`, picked: true, state: 'new', exists: false, changes: null, why: null, needs, missing: [], notes: [] });
+const item = (kind: PlannedAsset['kind'], name: string, needs: PlannedAsset['needs'] = []): PlannedAsset => ({ kind, name, label: `The ${name}`, picked: true, state: 'new', exists: false, changes: null, edited: null, editedThere: null, why: null, needs, missing: [], notes: [] });
 
 describe('tableau', () => {
   it('counts assets in words', () => {

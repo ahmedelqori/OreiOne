@@ -14,7 +14,7 @@ interface Host {
   fail(message: string, name?: string): never;
 }
 
-type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCompare' | 'tableauCreate' | 'onTableauLog' | ToolCall>;
+type Calls = Pick<Backend, 'tableauWorkspaces' | 'tableauRelease' | 'tableauAssets' | 'tableauCheck' | 'tableauCheckStop' | 'tableauCompare' | 'tableauCreate' | 'onTableauLog' | ToolCall>;
 type ToolCall = Extract<keyof Backend, `tableau${'Read' | 'Measure' | 'Sql' | 'Formula' | 'Duplicate' | 'AddWorkspace' | 'BackUp' | 'Saved' | 'Restore' | 'ShowSaved'}${string}`>;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -104,6 +104,8 @@ export function mockTableauCalls(host: Host): Calls {
   // UAT starts with some of it, so there's something to update.
   const moved = new Map<string, Set<string>>([['admin@acme.example.uat', new Set(['workspace:Sales_Analytics', 'model:Sales_Model', 'visualization:Win_Rate', 'visualization:Pipeline_by_Stage', 'dashboard:Pipeline_Overview'])]]);
   const updated = new Set<string>();
+  /** UAT is on the next release already, as preview sandboxes are. */
+  const preview = (target: string) => host.signedIn(target).username.endsWith('.uat');
   const has = (target: string, a: Asset) => moved.get(host.signedIn(target).username)?.has(assetKey(a)) ?? false;
   let stop: (() => void) | null = null;
   const listeners = new Set<(l: Omit<LogLine, 'at'>) => void>();
@@ -157,7 +159,11 @@ export function mockTableauCalls(host: Host): Calls {
       const assets = ASSETS[workspace] ?? [];
       return { assets: assets.map(({ kind, name, label }) => ({ kind, name, label })), listed: assets.length };
     },
-    async tableauCheck({ to, workspace, items }) {
+    async tableauRelease(target) {
+      await wait(300);
+      return preview(target) ? { version: '69.0', label: 'Spring ’27' } : { version: '68.0', label: 'Winter ’27' };
+    },
+    async tableauCheck({ from, to, workspace, items }) {
       items.forEach((a, i) => void request(host.signedIn(to).username, 'GET', `${PATHS[a.kind]}/${a.name}`, 300 + i * 120));
       const stopped = await new Promise<boolean>((r) => {
         stop = () => r(true);
@@ -173,13 +179,17 @@ export function mockTableauCalls(host: Host): Calls {
         const exists = has(to, a);
         const changed = exists && a.kind !== 'visualization' && !updated.has(`${to} ${assetKey(a)}`);
         const service = !exists && [found, ...found.needs].some((n) => n.name === 'Service_Model');
+        const newer = !service && preview(from) && !preview(to) && a.name === 'Owner_Ranking';
+        const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
         seen.set(assetKey(a), {
           ...found,
           picked: picked.has(assetKey(a)),
-          state: service ? 'blocked' : !exists ? 'new' : changed ? 'changed' : 'same',
+          state: service || newer ? 'blocked' : !exists ? 'new' : changed ? 'changed' : 'same',
           exists,
           changes: changed ? { added: ['Margin_clc'], changed: ['Won_Amount_clc'], removed: ['Old_Total_clc'] } : null,
-          why: !service ? null : a.kind === 'model' ? 'The other org doesn’t have all the Data Cloud fields it uses.' : 'It needs Service Model, which can’t be deployed.',
+          edited: { at: day(6), by: 'Maya Chen' },
+          editedThere: exists ? { at: day(a.kind === 'dashboard' ? 2 : 11), by: 'Omar Haddad' } : null,
+          why: newer ? 'It needs a newer Salesforce release than the other org has.' : !service ? null : a.kind === 'model' ? 'The other org doesn’t have all the Data Cloud fields it uses.' : 'It needs Service Model, which can’t be deployed.',
           missing: service && a.kind === 'model' ? [{ object: 'Case_Home__dll', fields: ['Channel_c__c', 'First_Reply_c__c'] }] : [],
           notes: !exists && a.name === 'Pipeline_Overview' ? ['Uses the component c:exportButton. Deploy it to the other org first.'] : [],
         });

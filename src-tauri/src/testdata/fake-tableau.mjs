@@ -24,6 +24,7 @@ const refuse = (errorCode, message, code = 400) => answer(code, [{ errorCode, me
 if (argv[0] === 'data') {
   print({ records: [{ Id: org.id, Name: 'Acme', IsSandbox: org.sandbox, OrganizationType: 'Enterprise Edition', TrialExpirationDate: null }], totalSize: 1, done: true })
 }
+if (argv[3] === 'services/data') answer(200, [{ label: 'A release', url: '/x', version: org.version ?? '68.0' }])
 const at = argv[3].replace(/^\/?services\/data\/v[\d.]+\/?/, '')
 const has = org.has
 const MODELS = 'ssot/semantic/models'
@@ -34,7 +35,10 @@ if (method === 'GET') {
     const all = Object.entries(has).filter(([k]) => /^tableau\/workspaces\/\w+$/.test(k))
     answer(200, { workspaces: all.map(([, v]) => v) })
   }
-  if (has[at]) answer(200, has[at])
+  // Made with a newer release: an older version can't read it.
+  const asked = Number(/\/v([\d.]+)/.exec(argv[3])?.[1])
+  if (org.since?.[at] > asked) refuse('DOWNGRADE_VERSION_ERROR', 'Made with a newer version')
+  if (has[at]) answer(200, asked < 69 ? JSON.parse(JSON.stringify(has[at], (k, v) => (k === 'brandNew' ? undefined : v))) : has[at])
   const field = /^(.+)\/calculated-measurements\/(\w+)$/.exec(at)
   const found = field && has[field[1]]?.semanticCalculatedMeasurements.find((c) => c.apiName === field[2])
   if (found) answer(200, found)

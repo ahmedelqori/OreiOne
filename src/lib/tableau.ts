@@ -18,6 +18,12 @@ export interface Workspace {
   assets: number | null;
 }
 
+/** When an asset was last changed, and by whom when that could be read. */
+export interface Edit {
+  at: string;
+  by: string | null;
+}
+
 export interface PlannedAsset extends LabeledAsset {
   /** Whether the person picked it, rather than another asset needing it. */
   picked: boolean;
@@ -26,6 +32,9 @@ export interface PlannedAsset extends LabeledAsset {
   exists: boolean;
   /** What updating it would do, when it's there and differs. */
   changes: { added: string[]; changed: string[]; removed: string[] } | null;
+  /** Its last change in each org. */
+  edited: Edit | null;
+  editedThere: Edit | null;
   why: string | null;
   needs: Asset[];
   /** Data Cloud fields the other org doesn't have; `fields` is null when the whole object is missing. */

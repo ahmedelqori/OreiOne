@@ -79,6 +79,24 @@ export function mapLinks(items: readonly PlannedAsset[]): { from: string; to: st
   return [...needs].flatMap(([to, all]) => all.filter((n) => !all.some((m) => m !== n && needs.get(m)?.includes(n))).map((from) => ({ from, to })));
 }
 
+/** Whether the other org's version, which an update replaces, was changed after this one. */
+export const editedLater = (i: PlannedAsset): boolean => i.state === 'changed' && !!i.edited && !!i.editedThere && Date.parse(i.editedThere.at) > Date.parse(i.edited.at);
+
+/** An org's Salesforce release: "68.0" and "Winter '27", null when unknown. */
+export interface OrgRelease {
+  version: string | null;
+  label: string | null;
+}
+
+/** How the source org's release compares with the other's, and the version both have. Null when they're alike or one isn't known. */
+export function releaseGap(from: OrgRelease | undefined, to: OrgRelease | undefined): { newer: boolean; shared: string } | null {
+  if (!from?.version || !to?.version || Number(from.version) === Number(to.version)) return null;
+  const newer = Number(from.version) > Number(to.version);
+  return { newer, shared: newer ? to.version : from.version };
+}
+
+export const releaseText = (r: OrgRelease | undefined): string => (r?.version ? (r.label ? `${r.label}, ${r.version}` : `Version ${r.version}`) : '');
+
 // ---------------------------------------------------------------------------
 // Changes in words
 // ---------------------------------------------------------------------------
