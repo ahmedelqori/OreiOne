@@ -12,6 +12,7 @@ import { shareCommand } from '../lib/access';
 import { exportable, importRows, MAX_FILE, passwordProblem, toTransfer, transferName, type Exported, type ImportRow } from '../lib/transfer';
 import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature, parseScratchDef, withFeature, withoutFeature, type EditionKey, type ScratchFile } from '../lib/scratch';
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
+import type { Task } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
 /** Where Salesforce publishes the CLI installers (sf-x64.exe, sf-arm64.pkg and so on). */
@@ -20,8 +21,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | null;
-export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org';
-const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org'];
+export type View = 'connections' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'pipeline' | 'release' | 'org' | 'tasks';
+const VIEWS: readonly View[] = ['connections', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'pipeline', 'release', 'org', 'tasks'];
 
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
@@ -98,7 +99,9 @@ export type PageAsk =
   | { what: 'turnOnLogs'; view: 'logs' }
   | { what: 'deployStatus'; view: 'deploy' }
   | { what: 'compareOrgs'; view: 'org' }
-  | { what: 'newSandbox'; view: 'sandboxes' };
+  | { what: 'newSandbox'; view: 'sandboxes' }
+  | { what: 'newTask'; view: 'tasks' }
+  | { what: 'openTask'; view: 'tasks'; id: number };
 export type PageRequest = PageAsk & { n: number };
 
 export interface State {
@@ -152,6 +155,7 @@ export interface State {
   buttons: WindowButtons;
   /** Saved queries and scripts, of every kind. */
   snippets: Snippet[];
+  tasks: Task[];
   /** What a page is asked to do when it shows, until it does it. */
   request: PageRequest | null;
   /** A query another page (the schema browser) handed to the Query page, to fill in without running. */
@@ -205,6 +209,7 @@ const initial: State = {
   sandboxLinks: {},
   buttons: DEFAULT_BUTTONS,
   snippets: [],
+  tasks: [],
   request: null,
   queryRequest: null,
 };
@@ -1609,6 +1614,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         b()
           .snippetsList()
           .then((snippets) => set({ snippets }))
+          .catch(() => {});
+        b()
+          .tasksList()
+          .then((tasks) => set({ tasks }))
           .catch(() => {});
         // macOS draws the window buttons after the first paint, so measure once more a moment later.
         const measure = () =>

@@ -2,7 +2,7 @@
 // connection, an action or a saved query, then press Return. Everything it does
 // is something the app already does elsewhere, through the same store actions.
 
-import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KINDS } from '../lib/orgs';
 import { commandsShortcut, groupEntries, highlightParts, openOrgShortcut, pushRecent, rankEntries, type PaletteEntry } from '../lib/palette';
@@ -14,6 +14,7 @@ import { devHubs, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useCopy, useRemembered } from './Page';
 import { pageShortcut } from '../lib/page-keys';
+import { columnLabel, taskKey } from '../lib/tasks';
 import { PAGES, shownPageKeys, shownPages, sidebarShortcut } from './Sidebar';
 import { OrgTile, srOnly } from './ui';
 
@@ -30,7 +31,7 @@ interface Entry extends PaletteEntry {
 const LINK_BOOST = -10;
 /** Deleting an org comes last of what can be done with it, unless "delete" is typed. */
 const DELETE_BOOST = -60;
-const GROUPS = ['Pages', 'Connections', 'Actions', 'Saved'];
+const GROUPS = ['Pages', 'Connections', 'Actions', 'Tasks', 'Saved'];
 const RECENT_MAX = 5;
 
 /** Each saved kind opens on its page; the icon is that page's. */
@@ -187,6 +188,10 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     out.push({ id: 'action:settings', group: 'Actions', title: 'Settings', keywords: 'preferences options keyboard shortcuts keys', icon: icon(Gear), meta: kbd(mac ? '⌘,' : 'Ctrl+,'), run: () => act.set({ pop: 'settings' }) });
     out.push({ id: 'action:about', group: 'Actions', title: 'About mdivo-sf', keywords: 'version license help', icon: icon(Info), run: () => act.set({ dialog: 'about', pop: null }) });
 
+    out.push({ id: 'action:task', group: 'Actions', title: 'New task', subtitle: 'On your Tasks board', keywords: 'add create ticket issue bug story to do todo jira', icon: icon(SquareKanban), run: () => act.askPage({ what: 'newTask', view: 'tasks' }) });
+    for (const x of s.tasks) {
+      out.push({ id: `task:${x.id}`, group: 'Tasks', title: `${taskKey(x)} ${x.title}`, subtitle: columnLabel(x.status), keywords: 'task ticket', icon: icon(SquareKanban), run: () => act.askPage({ what: 'openTask', view: 'tasks', id: x.id }), typedOnly: true });
+    }
     const kindOrder: SnippetKind[] = ['soql', 'graphql', 'apex'];
     const saved = [...s.snippets].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
     for (const sn of saved) {
@@ -203,7 +208,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       });
     }
     return out;
-  }, [s.orgs, s.settings, s.snippets, s.view, refresh, lastCommand, mac, act, copy]);
+  }, [s.orgs, s.settings, s.snippets, s.tasks, s.view, refresh, lastCommand, mac, act, copy]);
 
   const typed = query.trim();
   const groups = useMemo(() => {
