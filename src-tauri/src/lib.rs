@@ -43,6 +43,7 @@ mod sandboxes;
 mod settings;
 mod sf;
 mod snippets;
+mod steps;
 mod tableau;
 mod tasks;
 mod terminal;
@@ -271,6 +272,8 @@ pub fn run() {
             deploy::deploy_history,
             deploy::retrieve_start,
             deploy::retrieve_cancel,
+            steps::step_load,
+            steps::step_publish,
             release::release_compare,
             release::release_progress,
             release::release_cancel,

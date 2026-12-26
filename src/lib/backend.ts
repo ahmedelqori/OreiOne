@@ -424,9 +424,13 @@ export interface Backend {
   /** Shows the copy's log folder in Finder or File Explorer. */
   copyReveal(): Promise<void>;
 
-  /** Compares two orgs, by metadata type; only reads. `releaseProgress` says what each side is doing. */
   /** An earlier version of the org, from a branch at a time or a backup, beside what it has now. The release calls work on it. */
   timeCompare(input: { org: string; types: string[]; branch: { url: string; branch: string; at: string } | null; backup: string | null }): Promise<Compared>;
+  /** Starts an upsert of a whole file, matched by the field `key`. Result: {jobId, records}, for dataJob. Production needs `confirmed` (see apexRun). */
+  stepLoad(target: string, path: string, object: string, key: string, confirmed: string | null): Promise<Ran>;
+  /** Publishes an Experience Cloud site. Production needs `confirmed` (see apexRun). */
+  stepPublish(target: string, site: string, confirmed: string | null): Promise<Ran>;
+  /** Compares two orgs, by metadata type; only reads. `releaseProgress` says what each side is doing. */
   releaseCompare(input: { source: string; target: string; types: string[] }): Promise<Ran>;
   releaseProgress(): Promise<{ source?: string; target?: string }>;
   /** Stops a comparison, or reading an org for `releaseLook`. */
@@ -731,6 +735,8 @@ async function tauriBackend(): Promise<Backend> {
     sobjectDescribe: (target, name, tooling) => invoke('sobject_describe', { target, name, tooling }),
     graphqlQuery: (target, query) => invoke('graphql_query', { target, query }),
     graphqlCancel: () => invoke('graphql_cancel'),
+    stepLoad: (target, path, object, key, confirmed) => invoke('step_load', { target, path, object, key, confirmed }),
+    stepPublish: (target, site, confirmed) => invoke('step_publish', { target, site, confirmed }),
     apexRun: (target, code, confirmed) => invoke('apex_run', { target, code, confirmed }),
     apexCancel: () => invoke('apex_cancel'),
     logsList: (target, limit) => invoke('logs_list', { target, limit }),

@@ -42,7 +42,7 @@ import { shareCommand } from './access';
 import { shellArg } from './shell';
 import { mockBuildList, mockBuildReport, mockInstallReport, mockPackageList, mockPromote, mockStartBuild, mockStartInstall, mockVersions } from './mock-packages';
 import { MOCK_HOME, MOCK_PROJECT, mockProject, mockRules, mockManyResults, mockRunResults, mockSource as mockAnalyzerSource } from './mock-analyzer';
-import { MOCK_CONTACTS, MOCK_PICKED, mockAbort, mockCheck, mockCloseFile, mockFinishExport, mockJob, mockOpenFile, mockResults, mockStartExport, mockStartImport } from './mock-dataio';
+import { MOCK_CONTACTS, MOCK_PICKED, mockAbort, mockCheck, mockCloseFile, mockFinishExport, mockJob, mockOpenFile, mockResults, mockStartExport, mockStartImport, mockStartLoad } from './mock-dataio';
 import { mockCancelDeploy, mockCancelSeeded, mockCompare, mockCompareClose, mockCompareFile, mockDeployStatus, mockHistory, mockInventory, mockManifestList, mockManifestRead, mockMembers, mockQuickDeploy, mockRetrieve, mockSourceRead, mockSourceSave, mockStartDeploy, mockTestFailuresSince, mockTypes } from './mock-deploy';
 import { DAY, linkCommand, openCommand, type RawOrg } from './orgs';
 import { oneLine, parseSelect } from './soql';
@@ -620,6 +620,19 @@ export function mockBackend(): Backend {
     },
     graphqlCancel: async () => {
       queryCancelled = true;
+    },
+    async stepLoad(target, path, object, key, confirmed) {
+      needCli();
+      await productionCheck(signedIn(target), confirmed, 'This is a production org. Loading changes its records.');
+      await wait(900);
+      if (/fail/.test(path)) fail('The file has no Code__c column.');
+      return { command: `sf data upsert bulk --file records.csv --sobject ${object} --external-id ${key} --wait 0 --target-org ${target} --json`, ms: 900, result: { jobId: mockStartLoad(object, 42), records: 42 } };
+    },
+    async stepPublish(target, site, confirmed) {
+      needCli();
+      await productionCheck(signedIn(target), confirmed, 'This is a production org. Publishing changes the live site.');
+      await wait(900);
+      return { command: `sf community publish --name "${site}" --target-org ${target} --json`, ms: 900, result: { name: site } };
     },
     async apexRun(target, code, confirmed) {
       needCli();

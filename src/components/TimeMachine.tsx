@@ -126,6 +126,7 @@ function TimeMachine({ visible, org }: { visible: boolean; org: Org }) {
           releases={work.releases ?? []}
           prefs={lists}
           savePrefs={saveLists}
+          noSteps
           onStarted={(kind, x, what) => work.started(kind, x, cmp.org, what)}
           onBack={() => {
             getBackend().then((b) => b.releaseClose(cmp.id)).catch(() => {});

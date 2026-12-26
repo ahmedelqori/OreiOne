@@ -179,6 +179,12 @@ export function mockStartImport(check: number): { jobId: string; records: number
   return { jobId: id, records: result.ready };
 }
 
+export function mockStartLoad(object: string, total: number): string {
+  const id = newJobId();
+  jobs.set(id, { query: false, started: Date.now(), total, fails: 0, object, operation: 'upsert', stopped: null });
+  return id;
+}
+
 export function mockStartExport(object: string, name: string, format: string): string {
   const id = newJobId();
   jobs.set(id, { query: true, started: Date.now(), total: SIZE[object] ?? 240, fails: 0, object, operation: 'query', stopped: null, name, format });

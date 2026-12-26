@@ -1337,7 +1337,12 @@ async fn launch(
     }
 }
 
-async fn guard(state: &AppState, cli: &Sf, target: &str, confirmed: Option<&str>) -> R<()> {
+pub(crate) async fn guard(
+    state: &AppState,
+    cli: &Sf,
+    target: &str,
+    confirmed: Option<&str>,
+) -> R<()> {
     let org = org_class(state, cli, target).await?;
     if org.allows(target, confirmed) {
         return Ok(());

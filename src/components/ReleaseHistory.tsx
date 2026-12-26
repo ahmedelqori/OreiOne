@@ -7,6 +7,7 @@ import { getBackend } from '../lib/backend';
 import { deployStatusText, deployTone, typeLabel } from '../lib/deploy';
 import { actionText, refKey, releaseNotes, releaseRunning, type Look, type Ref, type Release, type Started } from '../lib/release';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
+import { useSteps } from '../state/steps';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
@@ -60,6 +61,7 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
   const { t, tone, mac } = useUi();
   const copy = useCopy();
   const org = s.orgs.find((o) => o.username === r.target) ?? null;
+  const steps = useSteps().filter((x) => x.done[r.target]?.release === r.id);
   const [look, setLook] = useState<Look | null>(null);
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -163,6 +165,12 @@ function Detail({ r, busy, nameOf, onReload, onUndone, onReuse }: { r: Release; 
         <div style={{ height: 420, flex: '0 0 auto', display: 'flex', border: `1px solid ${t.divider}`, borderRadius: t.cardRadius, overflow: 'hidden' }}>
           <FileDiffs item={{ ...item, files: [...new Set([...item.sent, ...item.before])], state: item.action === 'add' ? 'new' : item.action === 'delete' ? 'targetOnly' : 'changed' }} from={{ release: r.id }} org={org} names={{ old: 'Before', new: 'After', legend: 'Red is what was there before, green is what was released.' }} />
         </div>
+      )}
+
+      {steps.length > 0 && (
+        <Section title="Steps done with it" aside={r.undoneBy ? 'Undoing it didn’t take these back' : undefined}>
+          <span style={{ fontSize: 13, lineHeight: 1.6 }}>{steps.map((x) => x.name).join(', ')}</span>
+        </Section>
       )}
 
       {undoing && look && org && <UndoDialog r={r} look={look} org={org} onClose={() => setUndoing(false)} onUndone={(x) => onUndone(x, org)} />}

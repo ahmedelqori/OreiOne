@@ -4,6 +4,7 @@
 
 import { ChevronDown, ChevronRight, CircleCheck, CircleSlash, CircleX, FileDiff, FilePlus2, FileMinus2, FileText, Hourglass, Pencil, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { FlowPicture, readPair } from './FlowPicture';
 import { advise, adviseTest, type Advice } from '../lib/deploy-doctor';
 import {
   fileProblem,
@@ -327,6 +328,12 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
     if (newText === null) return diffTexts(oldText ?? '', oldText ?? '');
     return diffTexts(oldText ?? '', newText);
   }, [sides, dir]);
+  const [lines, setLines] = useState(false);
+  const flow = useMemo(() => {
+    if (!sides || sides.binary || sides.tooLarge || !file.path.endsWith('.flow-meta.xml')) return null;
+    return dir === 'deploy' ? readPair(sides.org, sides.project) : readPair(sides.project, sides.org);
+  }, [sides, dir, file.path]);
+  const drawn = !!flow && !lines && (error === null || error === undefined) && !loading;
   const blocks = useMemo(() => (diff ? foldRows(diff.rows, 3) : []), [diff]);
 
   const [addBg, , addSolid] = tone('green');
@@ -341,12 +348,17 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
           {names ? `${file.type} ${file.name}` : `${stateHint(file.state, dir)}${file.type && file.name ? ` · ${file.type} ${file.name}` : ''}`}
         </span>
       </span>
-      {diff && !diff.sameText && (
+      {flow && (
+        <button type="button" className="od-act" onClick={() => setLines((x) => !x)} style={{ flex: '0 0 auto', height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12, fontWeight: 600 }}>
+          {lines ? 'Show as a picture' : 'Show the lines'}
+        </button>
+      )}
+      {!drawn && diff && !diff.sameText && (
         <span style={{ flex: '0 0 auto', fontSize: 12, fontFamily: t.mono, fontVariantNumeric: 'tabular-nums' }}>
           <span style={{ color: tone('green')[1] }}>+{diff.added}</span> <span style={{ color: tone('red')[1] }}>−{diff.removed}</span>
         </span>
       )}
-      {diff && blocks.some((b) => b.kind === 'fold') && (
+      {!drawn && diff && blocks.some((b) => b.kind === 'fold') && (
         <button type="button" className="od-act" onClick={() => setWhole((w) => !w)} style={{ flex: '0 0 auto', height: 24, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12, fontWeight: 600 }}>
           {whole ? 'Changes only' : 'Whole file'}
         </button>
@@ -413,7 +425,7 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
   return (
     <div style={{ flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {header}
-      <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>{body}</div>
+      {drawn ? <FlowPicture key={file.path} pair={flow} names={{ old: oldName, new: newName }} /> : <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>{body}</div>}
     </div>
   );
 }
