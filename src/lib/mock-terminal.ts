@@ -8,7 +8,7 @@ export const mockTerminal = {
   open(target: string | null, cwd: string | null, say: (b: Uint8Array) => void): number {
     const id = ++last;
     const print = (s: string) => say(new TextEncoder().encode(s));
-    const prompt = () => print(`${GREEN}alex${OFF} ${BLUE}${cwd?.split('/').pop() ?? '~'}${OFF} % `);
+    const prompt = () => print(`\r${GREEN}alex${OFF} ${BLUE}${cwd?.split('/').pop() ?? '~'}${OFF} % ${line}`);
     let line = '';
     const run = (cmd: string) => {
       if (cmd === 'exit') return say(new Uint8Array());

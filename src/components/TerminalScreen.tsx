@@ -11,6 +11,8 @@ import { useUi } from '../theme/theme';
 export interface Opening {
   target: string | null;
   cwd: string | null;
+  /** Typed in once the shell is there, and left for the person to run. */
+  typed: string;
 }
 /** Told to the core in pieces this big, not for every few characters. */
 const DRAWN = 64 * 1024;
@@ -32,7 +34,7 @@ export default function TerminalScreen({ opening, visible, onShell }: { opening:
     let id = 0;
     let gone = false;
     let drawn = 0;
-    const typed: string[] = [];
+    const typed = opening.typed ? [opening.typed] : [];
     const backend = getBackend();
     const quiet = () => {};
     const tell = (n: number) => {

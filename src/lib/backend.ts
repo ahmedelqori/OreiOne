@@ -78,6 +78,8 @@ export interface Backend {
   openUrl(url: string): Promise<void>;
 
   cliInfo(): Promise<CliInfo>;
+  /** Every sf command with its flags and examples: `RawPlugin[]`. */
+  sfCommands(): Promise<Ran>;
   cliRescan(): Promise<CliInfo>;
   cliLocate(path: string): Promise<CliInfo>;
   cliLatest(): Promise<string>;
@@ -702,6 +704,7 @@ async function tauriBackend(): Promise<Backend> {
     openUrl: (url) => openUrl(url),
 
     cliInfo: () => invoke('cli_info'),
+    sfCommands: () => invoke('sf_commands'),
     cliRescan: () => invoke('cli_rescan'),
     cliLocate: (path) => invoke('cli_locate', { path }),
     cliLatest: () => invoke('cli_latest'),

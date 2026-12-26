@@ -23,8 +23,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
-export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift' | 'dictionary' | 'recorder' | 'sales';
-const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales'];
+export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift' | 'dictionary' | 'recorder' | 'sales' | 'commands';
+const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales', 'commands'];
 
 /** A newer OreiOne. `off`: this copy has no address to ask. */
 export interface AppUpdState {
@@ -178,6 +178,8 @@ export interface State {
   request: PageRequest | null;
   /** A query another page (the schema browser) handed to the Query page, to fill in without running. */
   queryRequest: { text: string; tooling: boolean } | null;
+  /** What the Terminal page types in a new tab, without running it. */
+  terminalRequest: string | null;
   /** Sandboxes' production orgs as those orgs list them (SandboxProcess), found this session. */
   sandboxLinks: SandboxLinks;
 }
@@ -232,6 +234,7 @@ const initial: State = {
   drawings: [],
   request: null,
   queryRequest: null,
+  terminalRequest: null,
 };
 
 const UPDATE_CHECK_KEY = 'mdivo-sf.lastUpdateCheck';
@@ -428,6 +431,8 @@ export interface Actions {
   showView(view: View): void;
   /** Opens the Query page with this query in the editor, without running it. */
   openQuery(text: string, tooling: boolean): void;
+  /** Opens a new terminal with `text` typed in it, not run. One line only. */
+  openTerminal(text: string): void;
   /** Runs a query on a connection. Throws the sf error so the Query page can show it. */
   runQuery(o: Org, query: string, tooling: boolean, allRows: boolean): Promise<Ran>;
   cancelQuery(): void;
@@ -1300,6 +1305,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       openQuery(text, tooling) {
         set({ queryRequest: { text, tooling } });
         showView('query');
+      },
+
+      openTerminal(text) {
+        set({ terminalRequest: text });
+        showView('terminal');
       },
 
       async runQuery(o, query, tooling, allRows) {

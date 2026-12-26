@@ -6,6 +6,7 @@ mod backup_meta;
 mod backup_plan;
 mod backup_zip;
 mod chrome;
+mod cli_help;
 mod clipboard;
 mod commands;
 mod dataio;
@@ -62,6 +63,7 @@ pub fn run() {
     let commands: Box<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> =
         Box::new(tauri::generate_handler![
             commands::cli_info,
+            cli_help::sf_commands,
             commands::cli_rescan,
             commands::cli_locate,
             commands::cli_latest,

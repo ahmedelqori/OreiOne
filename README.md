@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `sales`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `sales`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `commands`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -89,6 +89,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘0 |
 | **Apex Tests** | Run tests, follow them live and check code coverage | |
 | **Terminal** | Use your own shell in tabs, with `sf` set to the active connection | |
+| **Commands** | Every `sf` command you have, with its flags and examples, ready to copy or put in the terminal | `sf plugins --core` |
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
 | **Bug Recorder** | Record while someone reproduces a bug, and get one report with the errors, the records changed and what ran | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
@@ -178,6 +179,17 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - A tab opens in the active connection's project folder, or your home folder, and `sf` commands use that connection. It's the one named on the tab, also when you switch connection later.
 - Production is never made the default org, and no tab opens while the active connection is a locked production org.
 - **The production lock can't stop what you type.** As in any terminal, a command with `--target-org` reaches every org you're signed in to.
+
+### Commands
+
+Every `sf` command on this computer, read from the installed CLI: its own, those of the plugins you added, and those it downloads the first time you run them.
+
+- Search by name, by what a command does, or by a flag, like `--test-level`.
+- Each command shows what it does, its flags (what each accepts, its default, what it needs or can't be with) and its examples.
+- Build the command with the + beside a flag, or start from an example. **Copy** it, or **Put in Terminal**: that opens a new terminal with it typed in. Nothing runs until you press Return.
+- The active connection is filled in as the target org, except when it's production.
+
+It asks `sf plugins --core`, as `sf commands` fails for every command when one plugin has a faulty help text.
 
 ### Debug logs
 
@@ -483,6 +495,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/deploy.rs` | Deploy and retrieve: metadata types, `package.xml`, comparing with the org, deploys and their status |
 | `src-tauri/src/tasks.rs` | The Tasks page's board: its file, sprints, history and import |
 | `src-tauri/src/terminal.rs`, `src/components/Terminal.tsx` | The Terminal page and its shells |
+| `src-tauri/src/cli_help.rs`, `src/lib/sf-commands.ts`, `src/components/Commands.tsx` | Every sf command, its flags and examples |
 | `src-tauri/src/drawings.rs` | The Drawings page's files and their list |
 | `src/components/DrawingEditor.tsx` | Excalidraw itself, loaded when a drawing opens. Its fonts are bundled in `vite.config.ts` |
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |

@@ -19,6 +19,7 @@ import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { ApiView } from './components/ApiClient';
 import { DictionaryView } from './components/Dictionary';
+import { CommandsView } from './components/Commands';
 import { SalesView } from './components/Sales';
 import { RecorderView } from './components/Recorder';
 import { DriftView } from './components/Drift';
@@ -345,6 +346,7 @@ function Shell() {
                   {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
                   {opened.current.has('datacloud') && <DataCloudView visible={view === 'datacloud'} />}
                   {opened.current.has('api') && <ApiView visible={view === 'api'} />}
+                  {opened.current.has('commands') && <CommandsView visible={view === 'commands'} />}
                   {opened.current.has('sales') && <SalesView visible={view === 'sales'} />}
                   {opened.current.has('recorder') && <RecorderView visible={view === 'recorder'} />}
                   {opened.current.has('dictionary') && <DictionaryView visible={view === 'dictionary'} />}
