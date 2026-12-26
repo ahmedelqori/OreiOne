@@ -2,7 +2,7 @@
 // metadata to its branch, see how the branches differ, open the request that
 // moves changes to the next one, and deploy a branch to its org.
 
-import { ArrowLeft, ArrowRight, CloudDownload, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
+import { ArrowLeft, ChevronRight, CloudDownload, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { typeLabel } from '../lib/deploy';
@@ -422,81 +422,80 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
     }
   };
   return (
-    <ol aria-label="Stages" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: '0 0 auto' }}>
-      {stages.map((x, i) => {
-        const o = x.orgRow;
-        const b = repo.branches.find((y) => y.name === x.branch);
-        const next = stages[i + 1];
-        const step = board?.steps[i];
-        const gap = board ? gapCount(board.rows, i) : 0;
-        // A cut list can only say there are at least this many.
-        const more = board && board.rows.length < board.differ ? '+' : '';
-        const both = !!b && !!next && has(next.branch);
-        return (
-          <li key={x.org} style={{ display: 'flex', flex: '1 0 auto' }}>
-            <div style={{ flex: '1 0 198px', display: 'flex', flexDirection: 'column', gap: 10, padding: 14, border: t.paneBorder, borderRadius: t.paneRadius, boxShadow: t.paneShadow, background: t.paneFill }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+    <section aria-label="Stages" style={{ ...sheet(t), flex: '0 0 auto' }}>
+      <ol style={{ margin: 0, padding: '14px 18px 16px', listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${stages.length}, minmax(176px, 1fr))`, overflowX: 'auto' }}>
+        {stages.map((x, i) => {
+          const o = x.orgRow;
+          const b = repo.branches.find((y) => y.name === x.branch);
+          const next = stages[i + 1];
+          const ahead = board?.steps[i]?.ahead;
+          const gap = board ? gapCount(board.rows, i) : 0;
+          // A cut list can only say there are at least this many.
+          const more = board && board.rows.length < board.differ ? '+' : '';
+          const both = !!board && !!b && !!next && has(next.branch);
+          return (
+            <li key={x.org} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 46 }}>
                 <OrgTile org={o} size={38} />
-                <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                  <strong title={o.username} style={{ maxWidth: 140, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</strong>
-                  <span style={{ fontSize: 12 }}><EnvTag org={o} /></span>
-                </span>
-              </span>
-              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, width: 174, fontSize: 12, color: t.text2 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: t.text, fontFamily: t.mono }}>
-                  <GitBranch size={13} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
-                  <span title={x.branch} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.branch}</span>
+                {next && (
+                  <div style={{ flex: 1, minWidth: 0, marginRight: 8, display: 'grid', gridTemplateRows: '1fr 10px 1fr', height: '100%', textAlign: 'center', fontSize: 11.5, lineHeight: '17px', color: t.text2 }}>
+                    <span style={{ alignSelf: 'end', ...(both && gap ? { color: t.text, fontWeight: 600 } : {}) }}>
+                      {both && (gap ? `${gap}${more} ${gap === 1 && !more ? 'difference' : 'differences'}` : 'The same')}
+                    </span>
+                    <span aria-hidden style={{ display: 'flex', alignItems: 'center', color: t.text2 }}>
+                      <span style={{ flex: 1, height: 1, marginRight: -7, background: 'currentColor', opacity: 0.45 }} />
+                      <ChevronRight size={12} strokeWidth={2} style={{ flex: '0 0 auto', marginRight: -4, opacity: 0.8 }} />
+                    </span>
+                    {both && !!ahead && (
+                      <button type="button" className="od-act" onClick={() => onRequest(x.branch, next.branch)} title={`${ahead === 1 ? '1 commit is' : `${ahead} commits are`} waiting. Opens a new ${requestWord(provider)} from ${x.branch} to ${next.branch} in your browser`} style={{ justifySelf: 'center', height: 18, padding: '0 6px', border: 0, borderRadius: 5, background: 'transparent', color: t.accentText, fontSize: 11.5, lineHeight: '17px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        Merge {ahead === 1 ? '1 commit' : `${ahead} commits`}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0, paddingRight: 18, display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, color: t.text2 }}>
+                <strong title={o.username} style={{ color: t.text, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><SalesforceLogo />{o.name}</strong>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <EnvTag org={o} />
+                  <span title={`Branch ${x.branch}`} style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, color: t.text, fontFamily: t.mono }}>
+                    <GitBranch size={12} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto' }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.branch}</span>
+                  </span>
                 </span>
                 {b ? (
                   <>
-                    <span title={b.subject} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.4 }}>{b.subject}</span>
+                    <span title={b.subject} style={{ marginTop: 5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', lineHeight: 1.4 }}>{b.subject}</span>
                     <span>{b.by}, {ago(b.at)}</span>
                   </>
                 ) : (
-                  <span>Not in the repository yet.{start ? '' : ' The first save makes it.'}</span>
-                )}
-              </span>
-              {b || !start ? (
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <SecondaryButton style={{ ...small, flex: 1, padding: '0 8px' }} disabled={busy} onClick={() => onFlow({ org: o, branch: x.branch, save: true })} title={`Save ${o.name}’s metadata to ${x.branch}`}>
-                    <CloudDownload size={13} strokeWidth={2} aria-hidden />
-                    Save
-                  </SecondaryButton>
-                  <SecondaryButton style={{ ...small, flex: 1, padding: '0 8px' }} disabled={busy || !b} onClick={() => onFlow({ org: o, branch: x.branch, save: false })} title={`Deploy ${x.branch} to ${o.name}`}>
-                    <Rocket size={13} strokeWidth={2} aria-hidden />
-                    Deploy
-                  </SecondaryButton>
-                </span>
-              ) : (
-                <SecondaryButton style={small} disabled={!!making} onClick={() => make(x.branch)}>
-                  {making === x.branch && <Spinner size={11} />}
-                  Make it from {start}
-                </SecondaryButton>
-              )}
-            </div>
-            {next && (
-              <div style={{ flex: '0 0 116px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 6px', textAlign: 'center', fontSize: 11.5, color: t.text2 }}>
-                <ArrowRight size={18} strokeWidth={2} aria-hidden />
-                {both && board && (
-                  <>
-                    <span>
-                      {gap ? <strong style={{ display: 'block', color: t.text, fontWeight: 600 }}>{gap}{more} {gap === 1 && !more ? 'difference' : 'differences'}</strong> : 'The same'}
-                      {!!step?.ahead && <span>{step.ahead === 1 ? '1 commit waiting' : `${step.ahead} commits waiting`}</span>}
-                    </span>
-                    {!!step?.ahead && (
-                      <SecondaryButton style={{ height: 26, padding: '0 9px', fontSize: 12 }} onClick={() => onRequest(x.branch, next.branch)} title={`Opens a new ${requestWord(provider)} from ${x.branch} to ${next.branch} in your browser`}>
-                        <GitPullRequest size={12} strokeWidth={2} aria-hidden />
-                        {provider === 'github' ? 'Pull request' : 'Merge'}
-                      </SecondaryButton>
-                    )}
-                  </>
+                  <span style={{ marginTop: 5 }}>Not in the repository yet.{start ? '' : ' The first save makes it.'}</span>
                 )}
               </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {b || !start ? (
+                  <>
+                    <SecondaryButton style={{ ...small, padding: '0 11px' }} disabled={busy} onClick={() => onFlow({ org: o, branch: x.branch, save: true })} title={`Save ${o.name}’s metadata to ${x.branch}`}>
+                      <CloudDownload size={13} strokeWidth={2} aria-hidden />
+                      Save
+                    </SecondaryButton>
+                    <SecondaryButton style={{ ...small, padding: '0 11px' }} disabled={busy || !b} onClick={() => onFlow({ org: o, branch: x.branch, save: false })} title={`Deploy ${x.branch} to ${o.name}`}>
+                      <Rocket size={13} strokeWidth={2} aria-hidden />
+                      Deploy
+                    </SecondaryButton>
+                  </>
+                ) : (
+                  <SecondaryButton style={small} disabled={!!making} onClick={() => make(x.branch)}>
+                    {making === x.branch && <Spinner size={11} />}
+                    Make it from {start}
+                  </SecondaryButton>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
