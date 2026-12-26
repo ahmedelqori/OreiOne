@@ -187,14 +187,18 @@ export interface Changed {
 }
 const isId = (v: string) => /^[a-zA-Z0-9]{15}(?:[a-zA-Z0-9]{3})?$/.test(v) && /\d/.test(v);
 
+/** A lookup's change comes twice in a field history: with the names, and with the IDs. This keeps the names. */
+export function withoutIdTwins<H extends { field: string; from: string; to: string }>(all: readonly H[]): H[] {
+  const ids = (h: H) => (!h.from || isId(h.from)) && (!h.to || isId(h.to)) && !!(h.from || h.to);
+  return all.filter((h) => !(ids(h) && all.some((o) => o !== h && o.field === h.field && !ids(o))));
+}
+
 export function readChanged(w: Watched, r: Recording, records: Answer | undefined, history: Answer | undefined): Changed[] {
   return (records?.records ?? []).map((x) => {
     const id = str(x, 'Id');
     const all = (history?.records ?? []).filter((h) => same(str(h, parentOf(w.name)), id)).map((h) => ({ field: str(h, 'Field'), from: str(h, 'OldValue'), to: str(h, 'NewValue') }));
-    const ids = (h: { from: string; to: string }) => (!h.from || isId(h.from)) && (!h.to || isId(h.to)) && !!(h.from || h.to);
-    const fields = all
-      // A lookup's change comes twice: with the names, and with the IDs.
-      .filter((h) => !(ids(h) && all.some((o) => o !== h && o.field === h.field && !ids(o))) && h.field !== 'created')
+    const fields = withoutIdTwins(all)
+      .filter((h) => h.field !== 'created')
       .map((h) => ({ label: w.fields[h.field] ?? h.field, from: h.from, to: h.to }));
     return { id, object: w.label, name: str(x, w.title) || id, made: Date.parse(str(x, 'CreatedDate')) >= Math.floor(r.start / 1000) * 1000, at: str(x, 'LastModifiedDate'), fields };
   });

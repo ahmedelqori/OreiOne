@@ -26,6 +26,7 @@ import { mockJobs, type MockJobs } from './mock-jobs';
 import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
+import { mockSales } from './mock-sales';
 import { mockRecorded, mockRecorder } from './mock-recorder';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
@@ -882,7 +883,7 @@ export function mockBackend(): Backend {
     async loyaltyRead(target, queries) {
       needCli();
       signedIn(target);
-      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockRecorder(queries) ?? mockDictionary(queries) ?? mockLoyalty(queries, /uat/.test(find(target).username)));
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockRecorder(queries) ?? mockSales(queries) ?? mockDictionary(queries) ?? mockLoyalty(queries, /uat/.test(find(target).username)));
     },
     appUpdateCheck: async () => (/[?&]update=1/.test(location.search) ? { on: true, version: '0.2.0', notes: 'Org Drift shows what changed outside Git.' } : { on: false, version: null, notes: null }),
     async appUpdateInstall(onPercent) {
