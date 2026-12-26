@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, BookOpenText, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -27,6 +27,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
+  { view: 'dictionary', label: 'Org Dictionary', group: 'Data', Icon: BookOpenText, keywords: 'dictionary documentation document fields describe unused clean up cleanup technical debt impact analysis filled population metadata notes' },
   { view: 'graphql', label: 'GraphQL', group: 'Data', Icon: GraphqlIcon },
   { view: 'api', label: 'API Client', group: 'Data', Icon: Braces, keywords: 'api client rest request http postman endpoint apex rest curl json get post patch delete tooling composite' },
   { view: 'data', label: 'Import & Export', group: 'Data', Icon: ArrowDownUp },
@@ -63,7 +64,7 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift'];
+const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary'];
 const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 

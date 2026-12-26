@@ -135,7 +135,7 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
       })
       .catch((e) => !stop && setError(e));
     act
-      .tool(org, cmd.query(org.target, soql, true, false), (b, target) => b.usesReports(target, x.id), true)
+      .tool(org, cmd.query(org.target, soql, true, false), (b, target) => b.usesReports(target, [x.id]), true)
       .then((r) => !stop && setReports(r.result as { id: string; name: string }[]))
       .catch((e) => !stop && setReportsError(errorText(e)));
     return () => {

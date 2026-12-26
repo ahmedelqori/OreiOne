@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -93,6 +93,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
 | **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
+| **Org Dictionary** | Every object's fields: how full each one is, what uses it, how much would break, what runs on the object, and your own notes | Save as a document, Excel, CSV or JSON |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it with the steps that go before and after, and undo it | |
 | **Org Drift** | See what was changed in each org outside Git, who changed it and when, and what Git has that the org doesn't | |
@@ -224,6 +225,15 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Find a custom field, class, object, Lightning component, Visualforce page or label** by a part of its name, or open a field from Schema, and see every flow, class, page layout, report and other component that uses it. It only reads.
 - The answers are Salesforce's own dependency list. It leaves out standard fields, names written as text in code, and anything outside the org, like Tableau Next and integrations. So an empty list isn't proof that nothing uses it.
 - Reports come from a bulk query and show some seconds after the rest.
+
+### Org Dictionary
+
+Pick an object to see its fields, the flows, triggers and validation rules that run on it, and what uses each field. **Count filled** counts how many records have a value, over all records, the last year or the last 90 days; use the shorter ones when a large object takes too long. **Check all** does this for every object in the list, and the **Clean-up list** gathers the fields nothing known depends on.
+
+- Impact is a guide, not proof. Salesforce doesn't list what uses a standard field, names written as text in code, or what integrations read.
+- Long text can't be counted, and a checkbox always has a value.
+- Notes and decisions stay on this Mac. A company's production org and sandboxes share them, matched by their My Domain name.
+- The page only reads. It never deletes a field.
 
 ### Pipeline
 
@@ -460,6 +470,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
 | `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
+| `src/lib/dictionary.ts`, `src/components/Dictionary.tsx` | The Org Dictionary: fields, how full they are, impact, notes and the saved document |
 | `src/components/Notes.tsx`, `src/state/notes.ts` | The bell and its list |
 | `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs, data streams and due tasks |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch or an earlier version, commits and pushes |

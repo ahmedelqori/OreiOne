@@ -29,6 +29,10 @@ export interface FieldInfo {
   nameField?: boolean;
   defaultedOnCreate?: boolean;
   inlineHelpText?: string;
+  /** COUNT() takes it. */
+  aggregatable?: boolean;
+  /** WHERE takes it. */
+  filterable?: boolean;
   restrictedPicklist?: boolean;
   dependentPicklist?: boolean;
   /** Deleting the parent deletes this record (master-detail). */

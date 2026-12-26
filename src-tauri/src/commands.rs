@@ -893,8 +893,8 @@ pub async fn sobject_describe(
 const MAX_SAVE: usize = 256 * 1024 * 1024;
 
 /// Kinds of text file the app saves: query results, GraphQL responses, Apex logs,
-/// schema diagrams.
-const SAVE_KINDS: &[&str] = &["csv", "json", "log", "svg", "excalidraw"];
+/// schema diagrams, an object's documentation.
+const SAVE_KINDS: &[&str] = &["csv", "json", "log", "svg", "excalidraw", "html"];
 
 /// A safe file name in the Downloads folder: letters, numbers, spaces, dots, dashes
 /// and underscores, then the extension. `n` above 1 adds " (n)" to avoid a clash.

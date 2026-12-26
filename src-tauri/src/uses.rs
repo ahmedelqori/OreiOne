@@ -11,20 +11,23 @@ use std::time::{Duration, Instant};
 use tauri::State;
 
 const WAIT: Duration = Duration::from_secs(3 * 60);
+/// More than the custom fields an object can have.
+const MOST: usize = 1000;
 
 #[tauri::command]
 pub async fn uses_read(state: State<'_, AppState>, target: String, queries: Vec<String>) -> R<Ran> {
     crate::loyalty::read_many(&state, &target, &queries, true).await
 }
 
-/// The reports in a bulk query's CSV, each once.
+/// The reports in a bulk query's CSV, each once for a component. `of` is the component.
 fn reports_in(csv: &str) -> R<Vec<Value>> {
     let mut out: Vec<Value> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for row in csv::Reader::from_reader(csv.as_bytes()).records() {
         let row =
             row.map_err(|e| SfError::Invalid(format!("Couldn’t read the list of reports: {e}")))?;
-        let v = json!({ "id": row.get(0), "name": row.get(1) });
-        if !out.contains(&v) {
+        let v = json!({ "id": row.get(0), "name": row.get(1), "of": row.get(2) });
+        if seen.insert(v.to_string()) {
             out.push(v);
         }
     }
@@ -38,18 +41,27 @@ async fn rest(s: &Sf, target: &str, path: &str, more: &[&str]) -> R<Value> {
     rest_body(&s.run_raw(&a, QUICK).await?)
 }
 
-/// The reports that use a component.
+/// The reports that use any of these components.
 #[tauri::command]
-pub async fn uses_reports(state: State<'_, AppState>, target: String, id: String) -> R<Ran> {
+pub async fn uses_reports(state: State<'_, AppState>, target: String, ids: Vec<String>) -> R<Ran> {
     let t = sf::check_target(&target)?;
-    let id = crate::records::check_record_id(&id)?;
+    if ids.is_empty() || ids.len() > MOST {
+        return Err(SfError::Invalid(format!(
+            "Ask about 1 to {MOST} components."
+        )));
+    }
+    let ids = ids
+        .iter()
+        .map(|id| crate::records::check_record_id(id).map(|id| format!("'{id}'")))
+        .collect::<R<Vec<_>>>()?
+        .join(",");
     let s = get_sf(&state).await?;
     let started = Instant::now();
     let jobs = format!(
         "{}/tooling/jobs/query",
         crate::orginfo::data_api(&s, &t).await
     );
-    let soql = format!("SELECT MetadataComponentId, MetadataComponentName FROM MetadataComponentDependency WHERE MetadataComponentType = 'Report' AND RefMetadataComponentId = '{id}'");
+    let soql = format!("SELECT MetadataComponentId, MetadataComponentName, RefMetadataComponentId FROM MetadataComponentDependency WHERE MetadataComponentType = 'Report' AND RefMetadataComponentId IN ({ids})");
     let body = json!({ "operation": "query", "query": soql }).to_string();
     let file = TempFile::write("uses", "json", &body)?;
     let at = format!("@{}", file.arg());
@@ -103,10 +115,10 @@ mod tests {
 
     #[test]
     fn reads_the_reports_once_each() {
-        let csv = "\"MetadataComponentId\",\"MetadataComponentName\"\n\"00O1\",\"Accruals, \"\"Q4\"\"\"\n\"00O1\",\"Accruals, \"\"Q4\"\"\"\n\"00O2\",\"B\"\n";
+        let csv = "\"MetadataComponentId\",\"MetadataComponentName\",\"RefMetadataComponentId\"\n\"00O1\",\"Accruals, \"\"Q4\"\"\",\"00N1\"\n\"00O1\",\"Accruals, \"\"Q4\"\"\",\"00N1\"\n\"00O1\",\"Accruals, \"\"Q4\"\"\",\"00N2\"\n";
         assert_eq!(
             json!(reports_in(csv).unwrap()),
-            json!([{"id": "00O1", "name": "Accruals, \"Q4\""}, {"id": "00O2", "name": "B"}])
+            json!([{"id": "00O1", "name": "Accruals, \"Q4\"", "of": "00N1"}, {"id": "00O1", "name": "Accruals, \"Q4\"", "of": "00N2"}])
         );
         assert!(reports_in("").unwrap().is_empty());
     }

@@ -25,6 +25,7 @@ import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
 import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
+import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
@@ -604,7 +605,9 @@ export function mockBackend(): Backend {
       signedIn(target);
       const cmd = `sf sobject describe --sobject ${name} --target-org ${target}${tooling ? ' --use-tooling-api' : ''} --json`;
       await wait(450);
-      return { command: cmd, ms: 450, result: mockDescribe(name, tooling) };
+      const info = mockDescribe(name, tooling);
+      const plain = (f: { type: string }) => !['textarea', 'address', 'boolean'].includes(f.type);
+      return { command: cmd, ms: 450, result: { ...info, fields: info.fields.map((f) => ({ ...f, aggregatable: plain(f), filterable: plain(f) })) } };
     },
     async graphqlQuery(target, query) {
       needCli();
@@ -876,7 +879,7 @@ export function mockBackend(): Backend {
     async loyaltyRead(target, queries) {
       needCli();
       signedIn(target);
-      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries, /uat/.test(find(target).username)));
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockDictionary(queries) ?? mockLoyalty(queries, /uat/.test(find(target).username)));
     },
     appUpdateCheck: async () => (/[?&]update=1/.test(location.search) ? { on: true, version: '0.2.0', notes: 'Org Drift shows what changed outside Git.' } : { on: false, version: null, notes: null }),
     async appUpdateInstall(onPercent) {
@@ -902,12 +905,12 @@ export function mockBackend(): Backend {
     async usesRead(target, queries) {
       needCli();
       signedIn(target);
-      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --use-tooling-api --json`, 700, mockUses(queries));
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --use-tooling-api --json`, 700, mockDictionary(queries) ?? mockUses(queries));
     },
-    async usesReports(target, id) {
+    async usesReports(target, ids) {
       needCli();
       signedIn(target);
-      return ran(`sf api request rest services/data/v68.0/tooling/jobs/query --method POST --target-org ${target} --json`, 2500, mockUsesReports(id));
+      return ran(`sf api request rest services/data/v68.0/tooling/jobs/query --method POST --target-org ${target} --json`, 2500, ids.length > 1 ? mockDictionaryReports(ids) : mockUsesReports(ids[0]));
     },
     notice: async () => {},
     soundPlay: async () => {},
