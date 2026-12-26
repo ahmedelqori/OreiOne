@@ -24,6 +24,7 @@ import { Badge, Meter, SearchField, Section, Select, stamp, Tabs } from './Panel
 import { TextButton } from './TableauExplore';
 import type { Say } from './TableauLog';
 import { later, Loading, useOpenAsset, WriteDialog } from './TableauParts';
+import { AssetIcon } from './icons';
 import { IconButton, listRow, OrgTile, PrimaryButton, SecondaryButton, sheet, Spinner } from './ui';
 
 interface Plan extends TableauPlan {
@@ -618,6 +619,7 @@ function AssetList({ rows, byKey, compared, filter, search, onTick, onPick, ...s
                 onChange={() => onTick(able, on < able.length)}
                 style={box(t.accent)}
               />
+              <AssetIcon kind={kind} />
               <span style={{ fontWeight: 600 }}>{upper(many)}</span>
               {list.length}
             </label>
@@ -675,7 +677,8 @@ function AssetMap({ items, filter, search, onTick, onPick, ...shown }: Shown & {
       <div style={{ position: 'relative', minWidth: 520 }}>
         <div style={{ position: 'relative', height: 34, fontSize: 12, fontWeight: 600, color: t.text2 }}>
           {[...ASSET_KINDS].reverse().map(({ kind, many }, x) => (
-            <span key={kind} style={{ position: 'absolute', left: `${COLUMNS[x]}%`, bottom: 6 }}>
+            <span key={kind} style={{ position: 'absolute', left: `${COLUMNS[x]}%`, bottom: 6, display: 'flex', alignItems: 'center', gap: 7 }}>
+              <AssetIcon kind={kind} />
               {upper(many)}
             </span>
           ))}

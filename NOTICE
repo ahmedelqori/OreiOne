@@ -51,6 +51,10 @@ Lightning Design System (https://github.com/salesforce-ux/design-system), versio
 Attribution-NoDerivatives 4.0 International License
 (https://creativecommons.org/licenses/by-nd/4.0/).
 
+The Tableau Next page shows three icons (src/assets/tableau) from the same
+design system, version 2.264.3, Copyright (c) Salesforce, Inc., unmodified, under
+the same license: dashboard, visualization and data_model (as model.svg).
+
 The notification sounds (src-tauri/sounds) are state-change_confirm-up,
 alert_error-01 and notification_simple-01 from Google's Material Design sound
 resources (https://m2.material.io/design/sound/sound-resources.html), under the
