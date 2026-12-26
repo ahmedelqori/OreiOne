@@ -1,6 +1,9 @@
 // Icons that lucide doesn't have, drawn the same way so they match the rest.
 
 import { createLucideIcon } from 'lucide-react';
+import dashboard from '../assets/tableau/dashboard.svg?url';
+import model from '../assets/tableau/model.svg?url';
+import visualization from '../assets/tableau/visualization.svg?url';
 
 // The six corners of a hexagon around (12, 12), top first, going clockwise.
 const corners = [
@@ -31,3 +34,8 @@ const TILE: Record<string, string> = { account: '#5867e8', contact: '#9602c7', o
 
 /** Salesforce's own icons for the objects people use most, by lowercase API name, with the tile each sits on. See NOTICE. */
 export const OBJECT_ICONS: Record<string, { src: string; color: string } | undefined> = Object.fromEntries(Object.entries(TILE).map(([name, color]) => [name, { src: files[`../assets/objects/${name}.svg`], color }]));
+
+const ASSETS = { dashboard: [dashboard, '#2f2cb7'], visualization: [visualization, '#1b96ff'], model: [model, '#ff538a'] } as const;
+
+/** Salesforce's own icon for a kind of Tableau Next asset, on its tile. It has none for semantic models, so those get its data model icon. See NOTICE. */
+export const AssetIcon = ({ kind }: { kind: keyof typeof ASSETS }) => <img src={ASSETS[kind][0]} width={18} height={18} alt="" draggable={false} style={{ flex: '0 0 auto', borderRadius: 5, background: ASSETS[kind][1] }} />;

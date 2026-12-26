@@ -18,6 +18,7 @@ import { MenuButton, PickHint, Placeholder, RunError, saveItems, ScrollSheets, S
 import { Badge, SearchField, Section, Select, Tabs } from './Panels';
 import type { Say } from './TableauLog';
 import { AssetName, later, Loading, useOpenAsset, WriteDialog } from './TableauParts';
+import { AssetIcon } from './icons';
 import { fieldStyle, IconButton, listRow, sheet, Spinner } from './ui';
 
 // ---------------------------------------------------------------------------
@@ -200,7 +201,7 @@ export function Explore({ visible, ws, look, onLook }: { visible: boolean; ws: W
   const rows = useMemo(() => {
     const hits = searchWorkspace(items, look.search);
     // By kind, so each kind's first row can carry its heading.
-    return ASSET_KINDS.flatMap(({ kind, many }) => hits.filter((h) => h.asset.kind === kind).map((h, i, all) => ({ ...h, id: assetKey(h.asset), heading: i ? null : `${many[0].toUpperCase()}${many.slice(1)}`, count: all.length })));
+    return ASSET_KINDS.flatMap(({ kind, many }) => hits.filter((h) => h.asset.kind === kind).map((h, i, all) => ({ ...h, id: assetKey(h.asset), kind, heading: i ? null : `${many[0].toUpperCase()}${many.slice(1)}`, count: all.length })));
   }, [items, look.search]);
   const pick = (id: string) => onLook({ ...look, picked: id });
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, look.picked, pick);
@@ -219,7 +220,8 @@ export function Explore({ visible, ws, look, onLook }: { visible: boolean; ws: W
             {rows.slice(0, count).map((r) => (
               <div key={r.id}>
                 {r.heading && (
-                  <div style={{ display: 'flex', gap: 6, padding: '10px 16px 4px', fontSize: 12, color: t.text2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 16px 4px', fontSize: 12, color: t.text2 }}>
+                    <AssetIcon kind={r.kind} />
                     <span style={{ fontWeight: 600 }}>{r.heading}</span>
                     {r.count}
                   </div>
