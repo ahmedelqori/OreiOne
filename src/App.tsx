@@ -21,6 +21,10 @@ import { ApiView } from './components/ApiClient';
 import { DictionaryView } from './components/Dictionary';
 import { CommandsView } from './components/Commands';
 import { SalesView } from './components/Sales';
+import { EventsView } from './components/Events';
+import { FieldsView } from './components/Fields';
+import { FlowsView } from './components/Flows';
+import { SearchView } from './components/Search';
 import { RecorderView } from './components/Recorder';
 import { DriftView } from './components/Drift';
 import { TerminalView } from './components/Terminal';
@@ -59,7 +63,7 @@ import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales']);
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales', 'search', 'events', 'fields', 'flows']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -348,6 +352,10 @@ function Shell() {
                   {opened.current.has('api') && <ApiView visible={view === 'api'} />}
                   {opened.current.has('commands') && <CommandsView visible={view === 'commands'} />}
                   {opened.current.has('sales') && <SalesView visible={view === 'sales'} />}
+                  {opened.current.has('search') && <SearchView visible={view === 'search'} />}
+                  {opened.current.has('events') && <EventsView visible={view === 'events'} />}
+                  {opened.current.has('fields') && <FieldsView visible={view === 'fields'} />}
+                  {opened.current.has('flows') && <FlowsView visible={view === 'flows'} />}
                   {opened.current.has('recorder') && <RecorderView visible={view === 'recorder'} />}
                   {opened.current.has('dictionary') && <DictionaryView visible={view === 'dictionary'} />}
                   {opened.current.has('drift') && <DriftView visible={view === 'drift'} />}

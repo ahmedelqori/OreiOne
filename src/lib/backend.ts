@@ -19,10 +19,11 @@ import type { NewNote, Notice, Sound } from './notices';
 import type { Conflict, TaskBoard, TaskChange, Track } from './tasks';
 import type { Pool, PoolInput } from './pools';
 import type { ConfigInput, Project, ReportKind } from './analyzer';
-import type { CheckResult, ExportInput, FileInfo, Plan, SaveWhich } from './dataio';
+import type { CheckResult, ExportInput, FileInfo, Plan, SaveWhich, ImportOptions } from './dataio';
 import type { Direction, Item } from './deploy';
 import type { UserShow } from './users';
 import type { Share } from './access';
+import type { EventMessage } from './events';
 import type { OpenPage } from './orgs';
 import type { BackupPick, BackupPlan, BackupStatus } from './backup';
 import type { CopyChoice, CopyInput, CopyStatus } from './orgcopy';
@@ -89,7 +90,7 @@ export interface Backend {
   orgList(checkStatus: boolean): Promise<Ran>;
   orgDisplay(target: string): Promise<Ran>;
   /** Opens the org in the browser: its landing page, its home page, a Setup page, or the record `recordId` (page 'record'). */
-  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record' | 'tableau' | 'new', privateWindow: boolean, recordId?: string): Promise<Ran>;
+  orgOpen(target: string, page: 'landing' | 'home' | 'setup' | 'health' | 'deploys' | 'sandboxes' | 'record' | 'tableau' | 'new' | 'setupPage' | 'flow', privateWindow: boolean, recordId?: string): Promise<Ran>;
   /**
    * Copies the org's login link. The link itself never comes back here: the result only
    * says whether it works once (`once`), as links from current versions of sf do.
@@ -111,8 +112,12 @@ export interface Backend {
   aliasSet(alias: string, username: string, oldAlias: string | null): Promise<Ran>;
   configDefault(kind: 'org' | 'devhub', target: string | null): Promise<Ran>;
 
-  dataQuery(target: string, query: string, tooling: boolean, allRows: boolean): Promise<Ran>;
-  dataQueryCancel(): Promise<void>;
+  /** A new query on the same `tab` of the Query page stops the one before. */
+  dataQuery(target: string, query: string, tooling: boolean, allRows: boolean, tab?: number): Promise<Ran>;
+  dataQueryCancel(tab?: number): Promise<void>;
+  /** Listens to event channels, each from a replay ID (-1: new ones, -2: all that are kept), until eventsClose. */
+  eventsOpen(target: string, channels: [path: string, from: number][], on: (m: EventMessage) => void): Promise<number>;
+  eventsClose(id: number): Promise<void>;
   sobjectList(target: string): Promise<Ran>;
   sobjectDescribe(target: string, name: string, tooling: boolean): Promise<Ran>;
   graphqlQuery(target: string, query: string): Promise<Ran>;
@@ -366,7 +371,7 @@ export interface Backend {
   /** Checks every row against the plan and keeps the file the Bulk API gets. */
   dataImportCheck(plan: Plan): Promise<CheckResult>;
   /** Starts the load that check `check` prepared, without waiting. Result: {jobId, records}. Production needs `confirmed` (see apexRun). */
-  dataImportStart(target: string, check: number, confirmed: string | null): Promise<Ran>;
+  dataImportStart(target: string, check: number, options: ImportOptions | null, confirmed: string | null): Promise<Ran>;
   /** Where a load (`query` false) or export job is. Result: a JobInfo. */
   dataJob(target: string, id: string, query: boolean): Promise<Ran>;
   /** Stops a job. Records already saved stay saved. */
@@ -732,8 +737,10 @@ async function tauriBackend(): Promise<Backend> {
     aliasSet: (alias, username, oldAlias) => invoke('alias_set', { alias, username, oldAlias }),
     configDefault: (kind, target) => invoke('config_default', { kind, target }),
 
-    dataQuery: (target, query, tooling, allRows) => invoke('data_query', { target, query, tooling, allRows }),
-    dataQueryCancel: () => invoke('data_query_cancel'),
+    dataQuery: (target, query, tooling, allRows, tab = 0) => invoke('data_query', { target, query, tooling, allRows, tab }),
+    dataQueryCancel: (tab = 0) => invoke('data_query_cancel', { tab }),
+    eventsOpen: (target, channels, on) => invoke('events_open', { target, channels, output: new Channel(on) }),
+    eventsClose: (id) => invoke('events_close', { id }),
     sobjectList: (target) => invoke('sobject_list', { target }),
     sobjectDescribe: (target, name, tooling) => invoke('sobject_describe', { target, name, tooling }),
     graphqlQuery: (target, query) => invoke('graphql_query', { target, query }),
@@ -901,7 +908,7 @@ async function tauriBackend(): Promise<Backend> {
     dataFileOpen: (path, sheet) => invoke('data_file_open', { path, sheet }),
     dataFileClose: () => invoke('data_file_close'),
     dataImportCheck: (plan) => invoke('data_import_check', { plan }),
-    dataImportStart: (target, check, confirmed) => invoke('data_import_start', { target, check, confirmed }),
+    dataImportStart: (target, check, options, confirmed) => invoke('data_import_start', { target, check, options, confirmed }),
     dataJob: (target, id, query) => invoke('data_job', { target, id, query }),
     dataJobAbort: (target, id, query) => invoke('data_job_abort', { target, id, query }),
     dataImportResults: (target, id) => invoke('data_import_results', { target, id }),

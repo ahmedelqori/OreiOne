@@ -23,8 +23,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
-export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift' | 'dictionary' | 'recorder' | 'sales' | 'commands';
-const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales', 'commands'];
+export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift' | 'dictionary' | 'recorder' | 'sales' | 'commands' | 'search' | 'events' | 'fields' | 'flows';
+const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales', 'commands', 'search', 'events', 'fields', 'flows'];
 
 /** A newer OreiOne. `off`: this copy has no address to ask. */
 export interface AppUpdState {
@@ -434,8 +434,9 @@ export interface Actions {
   /** Opens a new terminal with `text` typed in it, not run. One line only. */
   openTerminal(text: string): void;
   /** Runs a query on a connection. Throws the sf error so the Query page can show it. */
-  runQuery(o: Org, query: string, tooling: boolean, allRows: boolean): Promise<Ran>;
-  cancelQuery(): void;
+  /** `tab` is the Query page's: each runs its own query. */
+  runQuery(o: Org, query: string, tooling: boolean, allRows: boolean, tab?: number): Promise<Ran>;
+  cancelQuery(tab?: number): void;
   listObjects(o: Org): Promise<string[]>;
   describeObject(o: Org, name: string, tooling: boolean): Promise<ObjectInfo>;
   /** Runs a GraphQL query. The result is the HTTP status and the response body. */
@@ -1312,11 +1313,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         showView('terminal');
       },
 
-      async runQuery(o, query, tooling, allRows) {
+      async runQuery(o, query, tooling, allRows, tab) {
         const line = cmd.query(o.target, query, tooling, allRows);
         started(line);
         try {
-          const r = await b().dataQuery(o.target, query, tooling, allRows);
+          const r = await b().dataQuery(o.target, query, tooling, allRows, tab);
           record(r);
           touch(o.username);
           return r;
@@ -1326,9 +1327,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       },
 
-      cancelQuery() {
+      cancelQuery(tab) {
         b()
-          .dataQueryCancel()
+          .dataQueryCancel(tab)
           .catch(() => {});
       },
 

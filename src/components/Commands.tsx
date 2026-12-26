@@ -178,6 +178,7 @@ function Page({ c, org }: { c: Command; org: string | null }) {
           </Section>
         )}
         {c.args.length > 0 && <Section title="Values it takes"><div>{flags(c.args)}</div></Section>}
+        {!own.length && !c.args.length && <Hint>This plugin doesn’t say which flags the command takes, so it may still need some. Run it with --help to see.</Hint>}
         {own.length > 0 && <Section title="Flags" aside={own.length}><div>{flags(own)}</div></Section>}
         {shared.length > 0 && <Section title="Flags every command has"><div>{flags(shared)}</div></Section>}
         <Hint>{facts.join('. ')}</Hint>

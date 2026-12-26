@@ -18,6 +18,7 @@
 //! Values in the file are the person's data: they go to Salesforce through files,
 //! never on the command line.
 
+use crate::batches::{self, Batches};
 use crate::commands::{args, get_sf, join_err, org_class, AppState, TempFile, QUICK, R};
 use crate::devtools::check_id;
 use crate::sf::{self, Ran, RawRun, SfError};
@@ -66,6 +67,9 @@ pub struct DataState {
     prepared: Option<Arc<Prepared>>,
     results: Option<Arc<JobFiles>>,
     exports: HashMap<String, Export>,
+    /// The last load sent in batches (`batches`), and how many there have been.
+    batches: Option<Arc<Batches>>,
+    batch_loads: u32,
 }
 
 fn data(state: &AppState) -> R<std::sync::MutexGuard<'_, DataState>> {
@@ -1509,6 +1513,8 @@ pub struct Prepared {
     object: String,
     op: Op,
     external_id: Option<String>,
+    /// Each column's field type, in the file's order.
+    kinds: Vec<String>,
     ready: usize,
     set_aside: Vec<(usize, String)>,
     source: Arc<Loaded>,
@@ -1546,6 +1552,7 @@ pub async fn data_import_check(state: State<'_, AppState>, plan: Plan) -> R<Chec
         (source, d.checks)
     };
     let file = source.clone();
+    let kinds = plan.fields.iter().map(|f| f.kind.clone()).collect();
     let checked = tauri::async_runtime::spawn_blocking(move || {
         check_rows(&plan, file.columns.len(), &file.rows, &file.lines)
     })
@@ -1565,6 +1572,7 @@ pub async fn data_import_check(state: State<'_, AppState>, plan: Plan) -> R<Chec
         object,
         op,
         external_id,
+        kinds,
         ready: checked.ready,
         set_aside: checked.set_aside,
         source,
@@ -1651,6 +1659,7 @@ pub async fn data_import_start(
     state: State<'_, AppState>,
     target: String,
     check: u64,
+    options: Option<batches::Options>,
     confirmed: Option<String>,
 ) -> R<Ran> {
     let t = sf::check_target(&target)?;
@@ -1658,11 +1667,22 @@ pub async fn data_import_start(
     if prepared.ready == 0 {
         return Err(invalid("No rows are ready to load."));
     }
+    if let Some(o) = &options {
+        batches::check(
+            o,
+            prepared.op,
+            prepared.external_id.as_deref(),
+            prepared.ready,
+        )?;
+    }
     let s = get_sf(&state).await?;
     let org = org_class(&state, &s, &t).await?;
     if !org.allows(&t, confirmed.as_deref()) {
         let confirm = org.key(&t);
         return Err(SfError::Production { org, confirm });
+    }
+    if let Some(options) = options {
+        return start_batches(&state, s, t, &prepared, options).await;
     }
     let a = start_args(&prepared, &prepared.file.arg(), &t);
     let shown = start_args(&prepared, "records.csv", &t);
@@ -1674,6 +1694,71 @@ pub async fn data_import_start(
         ms: r.ms,
         result: json!({ "jobId": job, "records": prepared.ready }),
     })
+}
+
+/// Sends the upload in batches, in the background: `data_job` says how far it is.
+async fn start_batches(
+    state: &AppState,
+    s: sf::Sf,
+    target: String,
+    p: &Prepared,
+    options: batches::Options,
+) -> R<Ran> {
+    let (columns, rows) = read_results(Path::new(&p.file.arg()))?;
+    let api = crate::orginfo::data_api(&s, &target).await;
+    let command = format!(
+        "{api}/composite/sobjects, {} rows, 200 at a time",
+        rows.len()
+    );
+    let job = {
+        let mut d = data(state)?;
+        if d.batches
+            .as_ref()
+            .is_some_and(|b| b.info()["state"] == "InProgress")
+        {
+            return Err(invalid(
+                "Another import still runs. Wait for it, or stop it.",
+            ));
+        }
+        d.batch_loads += 1;
+        let id = format!("batches-{}", d.batch_loads);
+        let files = Arc::new(JobFiles {
+            dir: private_dir("results")?,
+            id: id.clone(),
+        });
+        let job = Arc::new(Batches::new(id, files));
+        d.batches = Some(job.clone());
+        job
+    };
+    let load = batches::Load {
+        target,
+        api,
+        object: p.object.clone(),
+        op: p.op,
+        external_id: p.external_id.clone(),
+        options,
+        kinds: p.kinds.clone(),
+        columns,
+        rows,
+    };
+    let id = job.id.clone();
+    tauri::async_runtime::spawn(batches::run(s, load, job));
+    Ok(Ran {
+        command,
+        ms: 0,
+        result: json!({ "jobId": id, "records": p.ready }),
+    })
+}
+
+/// The load in batches with this id, when it's one of those.
+fn batches_of(state: &AppState, id: &str) -> R<Option<Arc<Batches>>> {
+    if !id.starts_with("batches-") {
+        return Ok(None);
+    }
+    match &data(state)?.batches {
+        Some(b) if b.id == id => Ok(Some(b.clone())),
+        _ => Err(invalid("That import isn't here any more.")),
+    }
 }
 
 /// Saves the rows set aside by the check, with what is wrong in each.
@@ -1746,6 +1831,13 @@ pub async fn data_job(
     query: bool,
 ) -> R<Ran> {
     let t = sf::check_target(&target)?;
+    if let Some(b) = batches_of(&state, &id)? {
+        return Ok(Ran {
+            command: String::new(),
+            ms: 0,
+            result: b.info(),
+        });
+    }
     let id = check_id(&id, "750", "job")?;
     let s = get_sf(&state).await?;
     let path = job_path(&crate::orginfo::data_api(&s, &t).await, &id, query);
@@ -1776,6 +1868,14 @@ pub async fn data_job_abort(
     query: bool,
 ) -> R<Ran> {
     let t = sf::check_target(&target)?;
+    if let Some(b) = batches_of(&state, &id)? {
+        b.stop();
+        return Ok(Ran {
+            command: "Stop after this batch".into(),
+            ms: 0,
+            result: b.info(),
+        });
+    }
     let id = check_id(&id, "750", "job")?;
     let s = get_sf(&state).await?;
     let path = job_path(&crate::orginfo::data_api(&s, &t).await, &id, query);
@@ -1823,6 +1923,10 @@ pub struct JobFiles {
 }
 
 impl JobFiles {
+    pub(crate) fn write(&self, which: &str, columns: &[String], rows: &[Vec<String>]) -> R<()> {
+        Ok(std::fs::write(self.file(which), csv_bytes(columns, rows)?)?)
+    }
+
     fn file(&self, which: &str) -> PathBuf {
         self.dir.join(format!("{}-{which}-records.csv", self.id))
     }
@@ -1942,6 +2046,19 @@ pub fn error_groups(columns: &[String], rows: &[Vec<String>]) -> Vec<Value> {
 #[tauri::command]
 pub async fn data_import_results(state: State<'_, AppState>, target: String, id: String) -> R<Ran> {
     let t = sf::check_target(&target)?;
+    if let Some(b) = batches_of(&state, &id)? {
+        let (processed, failed) = b.counts();
+        let result = summary(
+            &state,
+            b.files.clone(),
+            [processed, processed - failed, failed],
+        );
+        return Ok(Ran {
+            command: String::new(),
+            ms: 0,
+            result: result.await?,
+        });
+    }
     let id = check_id(&id, "750", "job")?;
     let s = get_sf(&state).await?;
     let dir = private_dir("results")?;
@@ -1960,7 +2077,21 @@ pub async fn data_import_results(state: State<'_, AppState>, target: String, id:
         "--json",
     ]);
     let r = s.run_data_in(&a, &files.dir, DOWNLOAD).await?;
-    let files = Arc::new(files);
+    let num = |k: &str| r.result.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
+    let counts = ["processedRecords", "successfulRecords", "failedRecords"].map(num);
+    Ok(Ran {
+        command: sf::display_command("sf", &a),
+        ms: r.ms,
+        result: summary(&state, Arc::new(files), counts).await?,
+    })
+}
+
+/// What a load did, from its result files and its counts: processed, saved, failed.
+async fn summary(
+    state: &AppState,
+    files: Arc<JobFiles>,
+    [processed, saved, not]: [usize; 3],
+) -> R<Value> {
     let read = files.clone();
     let (failed, unprocessed) = tauri::async_runtime::spawn_blocking(move || {
         Ok::<_, SfError>((
@@ -1970,7 +2101,6 @@ pub async fn data_import_results(state: State<'_, AppState>, target: String, id:
     })
     .await
     .map_err(join_err)??;
-    let num = |k: &str| r.result.get(k).and_then(Value::as_u64).unwrap_or(0);
     let errors = error_groups(&failed.0, &failed.1);
     let mut columns = friendly_columns(&failed.0);
     let mut rows: Vec<Vec<String>> = failed.1.iter().take(SHOWN_FAILURES).cloned().collect();
@@ -1984,21 +2114,17 @@ pub async fn data_import_results(state: State<'_, AppState>, target: String, id:
             }
         }
     }
-    let success = files.file("success").exists() && num("successfulRecords") > 0;
-    data(&state)?.results = Some(files);
-    Ok(Ran {
-        command: sf::display_command("sf", &a),
-        ms: r.ms,
-        result: json!({
-            "processed": num("processedRecords"),
-            "successful": num("successfulRecords"),
-            "failed": failed.1.len().max(num("failedRecords") as usize),
-            "unprocessed": unprocessed.1.len(),
-            "errors": errors,
-            "failures": { "columns": columns, "rows": rows, "total": failed.1.len() },
-            "hasSuccess": success,
-        }),
-    })
+    let success = files.file("success").exists() && saved > 0;
+    data(state)?.results = Some(files);
+    Ok(json!({
+        "processed": processed,
+        "successful": saved,
+        "failed": failed.1.len().max(not),
+        "unprocessed": unprocessed.1.len(),
+        "errors": errors,
+        "failures": { "columns": columns, "rows": rows, "total": failed.1.len() },
+        "hasSuccess": success,
+    }))
 }
 
 // ---------------------------------------------------------------------------
@@ -3056,6 +3182,7 @@ mod tests {
             object: "Opportunity".into(),
             op: Op::Upsert,
             external_id: Some("Legacy_Id__c".into()),
+            kinds: vec![],
             ready: 1,
             set_aside: vec![],
             source: Arc::new(load_test()),
@@ -3107,6 +3234,7 @@ mod tests {
             object: "Opportunity".into(),
             op: Op::Insert,
             external_id: None,
+            kinds: vec![],
             ready,
             set_aside: vec![],
             source: source.clone(),
@@ -3139,6 +3267,7 @@ mod tests {
             object: "Opportunity".into(),
             op: Op::Insert,
             external_id: None,
+            kinds: vec![],
             ready: 1,
             set_aside: vec![(1, "Name is blank".into())],
             source: Arc::new(load_test()),

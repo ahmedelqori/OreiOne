@@ -2,8 +2,8 @@
 // active connection with `sf data query`. The Tooling API switch changes the
 // object list, the field list and the query together.
 
-import { ChevronLeft, Copy, Download, History, Info, Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronLeft, Copy, Download, History, Info, Plus, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { formatSoql } from '../lib/format';
 import { plural, relTime } from '../lib/orgs';
 import { deletable, pickedIds, rowId, withoutIds } from '../lib/records';
@@ -38,7 +38,7 @@ import { CodeEditor } from './CodeEditor';
 import { SavedButton, type SavedHandle } from './Snippets';
 import { DeleteRecordsDialog, SelectionBar } from './DeleteRecords';
 import { openInSalesforce, PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort, SHEETS } from './Page';
+import { DataTable, ErrorAlert, MenuButton, NoConnection, NoMatches, PageShell, Placeholder, ResultSearch, RunButton, ShowSaved, SignInAgain, Working, copyItems, matchText, needsSignIn, rowsText, saveItems, seconds, useFindShortcut, useRemembered, useTableExport, useTableView, type MenuGroup, type MenuItem, type TableFormat, type TableSort, SHEETS } from './Page';
 import { PopHeader, Popover, SecondaryButton, Spinner, srOnly, sheet } from './ui';
 import { GAP } from './Sidebar';
 import { OBJECT_ICONS } from './icons';
@@ -60,36 +60,143 @@ interface Saved {
 
 const FIRST_QUERY = 'SELECT Id, Name\nFROM Account\nLIMIT 100';
 
-function loadSaved(): Saved {
-  const fallback: Saved = { text: FIRST_QUERY, tooling: false, allRows: false, recent: [] };
-  try {
-    const v = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Partial<Saved> | null;
-    if (!v || typeof v !== 'object') return fallback;
-    return {
-      text: typeof v.text === 'string' ? v.text : fallback.text,
-      tooling: v.tooling === true,
-      allRows: v.allRows === true,
-      recent: Array.isArray(v.recent) ? v.recent.filter((r) => r && typeof r.query === 'string').slice(0, 20) : [],
-    };
-  } catch {
-    return fallback;
-  }
+/** Every tab keeps its results while it's open, so there's an end to them. */
+const TABS_MAX = 12;
+type QueryTab = Omit<Saved, 'recent'> & { id: number };
+interface Tabs {
+  tabs: QueryTab[];
+  on: number;
+  recent: RecentQuery[];
+}
+const NEW_TAB = { text: FIRST_QUERY, tooling: false, allRows: false };
+
+/** Before tabs, the one query was kept as the whole value: it becomes the first tab. */
+function loadTabs(raw: unknown): Tabs {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Partial<Tabs & QueryTab>;
+  const list = Array.isArray(v.tabs) && v.tabs.length ? v.tabs : [v];
+  const tabs = list.slice(0, TABS_MAX).map((x, i): QueryTab => ({ id: i + 1, text: typeof x?.text === 'string' ? x.text : FIRST_QUERY, tooling: x?.tooling === true, allRows: x?.allRows === true }));
+  const on = list.findIndex((x) => (x as Partial<QueryTab> | null)?.id === v.on) + 1;
+  return { tabs, on: tabs[on - 1] ? on || 1 : 1, recent: Array.isArray(v.recent) ? v.recent.filter((r) => r && typeof r.query === 'string').slice(0, 20) : [] };
 }
 
-/** The query, its switches and recent queries, remembered on this computer. */
-function useSaved(): [Saved, (patch: Partial<Saved>) => void] {
-  const [saved, setSaved] = useState<Saved>(loadSaved);
-  const update = (patch: Partial<Saved>) =>
-    setSaved((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(next));
-      } catch {
-        /* storage can be unavailable */
-      }
-      return next;
+/** What a tab is called: the object it reads. */
+const tabName = (x: QueryTab) => parseSelect(x.text)?.object || oneLine(x.text).slice(0, 30) || 'Empty';
+
+export function QueryView({ visible }: { visible: boolean }) {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  const [saved, save] = useRemembered<Tabs>(STORE_KEY, loadTabs);
+  const { tabs, on } = saved;
+  /** Tabs with a query running, for the mark on them. */
+  const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  const strip = useRef<HTMLDivElement | null>(null);
+  /** The showing tab, for a saved query picked in the command palette. */
+  const load = useRef<((sn: Snippet) => void) | null>(null);
+  useRequest('query', (r) => {
+    if (r.what === 'snippet') load.current?.(r.snippet);
+  });
+
+  const add = (x: Omit<QueryTab, 'id'> = NEW_TAB) =>
+    save((p) => {
+      if (p.tabs.length >= TABS_MAX) return {};
+      const id = Math.max(...p.tabs.map((y) => y.id)) + 1;
+      return { tabs: [...p.tabs, { ...x, id }], on: id };
     });
-  return [saved, update];
+  const close = (id: number) => {
+    act.cancelQuery(id);
+    save((p) => {
+      const left = p.tabs.filter((x) => x.id !== id);
+      if (!left.length) return { tabs: [{ ...NEW_TAB, id: id + 1 }], on: id + 1 };
+      const at = p.tabs.findIndex((x) => x.id === id);
+      return { tabs: left, on: p.on === id ? left[Math.min(at, left.length - 1)].id : p.on };
+    });
+  };
+  // A query handed over from another page, like "Query this object" in Schema: fill it in, don't run it.
+  // It gets a tab of its own, unless the showing one holds nothing of the person's.
+  useEffect(() => {
+    const r = s.queryRequest;
+    if (!r) return;
+    act.set({ queryRequest: null });
+    const next = { text: r.text, tooling: r.tooling, allRows: false };
+    const now = tabs.find((x) => x.id === on);
+    if (tabs.length >= TABS_MAX || !now?.text.trim() || now.text === FIRST_QUERY) save((p) => ({ tabs: p.tabs.map((x) => (x.id === p.on ? { ...x, ...next } : x)) }));
+    else add(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.queryRequest]);
+
+  const go = (id: number) => {
+    act.set({ pop: null });
+    save({ on: id });
+  };
+  const bar = (
+    <div ref={strip} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div role="tablist" aria-label="Queries" style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflowX: 'auto', padding: 2 }}>
+        {tabs.map((x, i) => {
+          const showing = x.id === on;
+          const name = tabName(x);
+          return (
+            <div
+              key={x.id}
+              role="tab"
+              aria-selected={showing}
+              tabIndex={showing ? 0 : -1}
+              data-tab={x.id}
+              className={`od-tab${showing ? '' : ' od-act'}`}
+              title={oneLine(x.text) || 'Empty'}
+              onClick={() => go(x.id)}
+              onAuxClick={(e) => e.button === 1 && close(x.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+                  go(n.id);
+                  // The other tab's page has a strip of its own.
+                  setTimeout(() => strip.current?.querySelector<HTMLElement>(`[data-tab="${n.id}"]`)?.focus(), 0);
+                } else if (e.key === 'Delete' || e.key === 'Backspace') close(x.id);
+              }}
+              style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: 200, height: 28, padding: '0 6px 0 10px', borderRadius: t.btnRadius, background: showing ? t.contentBg : 'transparent', boxShadow: showing ? `0 0 0 1px ${t.divider}, 0 1px 2px rgba(0,0,0,0.06)` : 'none', color: showing ? t.text : t.text2, fontSize: 12.5, fontWeight: showing ? 600 : 500, cursor: 'default', userSelect: 'none' }}
+            >
+              {busy.has(x.id) && <Spinner size={10} />}
+              <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+              <button
+                type="button"
+                className="od-tab-x od-act"
+                tabIndex={-1}
+                aria-label={`Close ${name}`}
+                title="Close tab"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  close(x.id);
+                }}
+                style={{ flex: '0 0 auto', width: 18, height: 18, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: 4, background: 'transparent', color: t.text2 }}
+              >
+                <X size={12} strokeWidth={2.4} aria-hidden />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="od-act" onClick={() => add()} disabled={tabs.length >= TABS_MAX} aria-label="New query tab" title={tabs.length >= TABS_MAX ? `Up to ${TABS_MAX} tabs` : 'New tab'} style={{ flex: '0 0 auto', width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: t.btnRadius, background: 'transparent', color: t.text2, opacity: tabs.length >= TABS_MAX ? 0.4 : 1 }}>
+        <Plus size={16} strokeWidth={2} aria-hidden />
+      </button>
+    </div>
+  );
+  return (
+    <>
+      {tabs.map((x) => (
+        <QueryPage
+          key={x.id}
+          tab={x.id}
+          visible={visible && x.id === on}
+          bar={x.id === on ? bar : null}
+          load={x.id === on ? load : null}
+          saved={{ ...x, recent: saved.recent }}
+          save={({ recent, ...patch }) => save((p) => ({ tabs: p.tabs.map((y) => (y.id === x.id ? { ...y, ...patch } : y)), ...(recent && { recent }) }))}
+          onBusy={(yes) => setBusy((was) => (was.has(x.id) === yes ? was : new Set(yes ? [...was, x.id] : [...was].filter((y) => y !== x.id))))}
+        />
+      ))}
+    </>
+  );
 }
 
 interface Result {
@@ -116,11 +223,11 @@ type Load<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'e
 
 const lower = (s: string) => s.toLowerCase();
 
-export function QueryView({ visible }: { visible: boolean }) {
+/** One tab: its query, objects and results. */
+function QueryPage({ tab, visible, bar, load, saved, save, onBusy }: { tab: number; visible: boolean; bar: ReactNode; load: MutableRefObject<((sn: Snippet) => void) | null> | null; saved: Saved; save: (patch: Partial<Saved>) => void; onBusy: (yes: boolean) => void }) {
   const { s, act } = useStore();
   const { t, seg } = useUi();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
-  const [saved, save] = useSaved();
   const { text, tooling, allRows } = saved;
 
   const [objects, setObjects] = useState<Record<string, Load<string[]>>>({});
@@ -154,10 +261,9 @@ export function QueryView({ visible }: { visible: boolean }) {
     setError(null);
     setTimeout(() => editor.current?.focus(), 0);
   };
-  // Saved queries opened from the command palette.
-  useRequest('query', (r) => {
-    if (r.what === 'snippet') loadSnippet(r.snippet);
-  });
+  if (load) load.current = loadSnippet;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => onBusy(running), [running]);
 
   // The record viewer, opened from an id in the results. It reads and saves on the results' connection.
   const [viewing, setViewing] = useState<Viewing | null>(null);
@@ -221,7 +327,7 @@ export function QueryView({ visible }: { visible: boolean }) {
     if (running) {
       runId.current++;
       setRunning(false);
-      act.cancelQuery();
+      act.cancelQuery(tab);
     }
     setResult(null);
     setError(null);
@@ -280,18 +386,6 @@ export function QueryView({ visible }: { visible: boolean }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, lintNeed, active?.username, tooling, objectsLoad?.state]);
-  // A query handed over from another page, like "Query this object" in Schema: fill it in, don't run it.
-  useEffect(() => {
-    const r = s.queryRequest;
-    if (!r) return;
-    act.set({ queryRequest: null });
-    autoText.current = null;
-    save({ text: r.text, tooling: r.tooling });
-    setError(null);
-    editor.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.queryRequest]);
-
   const run = async () => {
     if (!active || running) return;
     const problem = soqlProblem(text);
@@ -320,7 +414,7 @@ export function QueryView({ visible }: { visible: boolean }) {
     setError(null);
     setSignInFix(false);
     try {
-      const r = await act.runQuery(active, query, tooling, rows);
+      const r = await act.runQuery(active, query, tooling, rows, tab);
       if (id !== runId.current) return;
       const res = (r.result ?? {}) as Partial<QueryResult>;
       const records = Array.isArray(res.records) ? res.records : [];
@@ -349,7 +443,7 @@ export function QueryView({ visible }: { visible: boolean }) {
   const stop = () => {
     runId.current++;
     setRunning(false);
-    act.cancelQuery();
+    act.cancelQuery(tab);
   };
 
   const apiSwitch = (
@@ -399,7 +493,9 @@ export function QueryView({ visible }: { visible: boolean }) {
 
   return (
     <PageShell bare visible={visible} title="Query" org={active} right={apiSwitch} inset={viewOrg && viewBeside ? PANEL_WIDTH : 0} side={viewing && viewOrg && <RecordViewer org={viewOrg} start={viewing} overlay={!viewBeside} onClose={() => setViewing(null)} />}>
-      <div ref={body} style={SHEETS}>
+      <div ref={body} style={{ ...SHEETS, flexDirection: 'column' }}>
+        {bar}
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
         <aside aria-label={tooling ? 'Tooling API objects' : 'Objects'} style={{ ...sheet(t), flex: '0 0 236px' }}>
           {picked ? (
             <FieldPane
@@ -457,7 +553,7 @@ export function QueryView({ visible }: { visible: boolean }) {
                   )}
                   <span style={{ flex: 1 }} />
                   <SavedButton visible={visible} kind="soql" text={text} tooling={tooling} origin={origin} onOrigin={setOrigin} onLoad={loadSnippet} handle={savedMenu} />
-                  <RecentButton
+                  {visible && <RecentButton
                     recent={saved.recent}
                     onPick={(r) => {
                       save({ text: r.query, tooling: r.tooling, allRows: r.allRows });
@@ -470,7 +566,7 @@ export function QueryView({ visible }: { visible: boolean }) {
                       save({ recent: [] });
                       act.set({ pop: null });
                     }}
-                  />
+                  />}
                 </>
               }
             />
@@ -506,6 +602,7 @@ export function QueryView({ visible }: { visible: boolean }) {
             viewingId={viewOrg ? (viewing?.id ?? null) : null}
             onView={(v) => setViewing({ ...v, seq: ++viewSeq.current })}
           />
+        </div>
         </div>
       </div>
     </PageShell>

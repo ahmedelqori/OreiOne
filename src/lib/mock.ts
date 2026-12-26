@@ -29,6 +29,7 @@ import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
 import { mockSales } from './mock-sales';
 import { mockRecorded, mockRecorder } from './mock-recorder';
+import { mockEvents, mockEventsClose } from './mock-tools';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
@@ -180,7 +181,9 @@ export function mockBackend(): Backend {
   let portHeld = p.get('port');
   let importing: ImportItem[] = [];
   let scratchCancelled = false;
-  let queryCancelled = false;
+  /** Tabs whose query was stopped. */
+  const queryCancelled = new Set<number>();
+  let runCancelled = false;
   // Records deleted from the Query page, per connection.
   const deletedRecords = new Map<string, Set<string>>();
   const deletedOf = (o: MockOrg) => {
@@ -442,7 +445,7 @@ export function mockBackend(): Backend {
       needCli();
       const o = find(target);
       if (lock.locked && !/\.(sandbox|scratch|develop|trailblaze)\./.test(String(o.instanceUrl))) throw { kind: 'locked', message: 'Production is locked, so nothing ran there. Unlock it, then try again.', name: null } satisfies SfError;
-      const cmd = page === 'record' || page === 'tableau' || page === 'new' ? `sf org open --target-org ${target} --path /${recordId ?? fail('Pick a record to open.')}${privateWindow ? ' --private' : ''}` : openCommand(target, page, privateWindow);
+      const cmd = page === 'record' || page === 'tableau' || page === 'new' || page === 'setupPage' || page === 'flow' ? `sf org open --target-org ${target} --path /${recordId ?? fail('Pick a record to open.')}${privateWindow ? ' --private' : ''}` : openCommand(target, page, privateWindow);
       touch(o);
       return ran(`${cmd} --json`, 1200, { orgId: o.orgId, username: o.username });
     },
@@ -580,23 +583,23 @@ export function mockBackend(): Backend {
       return ran(target ? `sf config set ${key}=${target} --global --json` : `sf config unset ${key} --global --json`, 600);
     },
 
-    async dataQuery(target, query, tooling, allRows) {
+    async dataQuery(target, query, tooling, allRows, tab = 0) {
       needCli();
       const o = signedIn(target);
       const q = oneLine(query);
       const cmd = `sf data query --query ${shellArg(q)} --target-org ${target}${tooling ? ' --use-tooling-api' : ''}${allRows ? ' --all-rows' : ''} --json`;
-      queryCancelled = false;
+      queryCancelled.delete(tab);
       const ms = 500 + Math.round(Math.random() * 700);
       await wait(ms);
-      if (queryCancelled) {
+      if (queryCancelled.has(tab)) {
         const e: SfError = { kind: 'cancelled', message: 'Cancelled.', name: null };
         throw e;
       }
       touch(o);
       return { command: cmd, ms, result: tooling ? mockQuery(q, tooling) : withEdits(withoutDeleted(mockQuery(q, tooling), deletedOf(o)), editsOf(o)) };
     },
-    dataQueryCancel: async () => {
-      queryCancelled = true;
+    dataQueryCancel: async (tab = 0) => {
+      queryCancelled.add(tab);
     },
     async sobjectList(target) {
       needCli();
@@ -615,17 +618,17 @@ export function mockBackend(): Backend {
     async graphqlQuery(target, query) {
       needCli();
       signedIn(target);
-      queryCancelled = false;
+      runCancelled = false;
       const ms = 400 + Math.round(Math.random() * 500);
       await wait(ms);
-      if (queryCancelled) {
+      if (runCancelled) {
         const e: SfError = { kind: 'cancelled', message: 'Cancelled.', name: null };
         throw e;
       }
       return { command: `sf api request graphql --body query.graphql --target-org ${target} --json`, ms, result: mockGraphql(query) };
     },
     graphqlCancel: async () => {
-      queryCancelled = true;
+      runCancelled = true;
     },
     async stepLoad(target, path, object, key, confirmed) {
       needCli();
@@ -644,10 +647,10 @@ export function mockBackend(): Backend {
       needCli();
       const o = signedIn(target);
       await productionCheck(o, confirmed, 'This is a production org. Apex runs for real there.');
-      queryCancelled = false;
+      runCancelled = false;
       const ms = 700 + Math.round(Math.random() * 900);
       await wait(ms);
-      if (queryCancelled) {
+      if (runCancelled) {
         const e: SfError = { kind: 'cancelled', message: 'Cancelled.', name: null };
         throw e;
       }
@@ -655,7 +658,7 @@ export function mockBackend(): Backend {
       return { command: `sf apex run --file script.apex --target-org ${target} --debug-level DETAIL --json`, ms, result: mockApex(code, o.username) };
     },
     apexCancel: async () => {
-      queryCancelled = true;
+      runCancelled = true;
     },
     async logsList(target, limit) {
       needCli();
@@ -911,6 +914,11 @@ export function mockBackend(): Backend {
       signedIn(target);
       return ran(`sf project retrieve start --metadata LoyaltyProgramSetup --target-org ${target}`, 1500, { files: [{ name: 'Acme_Rewards', xml: MOCK_PROCESSES }], notes: [] });
     },
+    async eventsOpen(target, channels, on) {
+      signedIn(target);
+      return mockEvents(channels, on);
+    },
+    eventsClose: async (id) => mockEventsClose(id),
     async usesRead(target, queries) {
       needCli();
       signedIn(target);
@@ -1212,12 +1220,13 @@ export function mockBackend(): Backend {
       await wait(180);
       return mockCheck(plan);
     },
-    async dataImportStart(target, check, confirmed) {
+    async dataImportStart(target, check, options, confirmed) {
       const o = find(target);
       await productionCheck(o, confirmed, 'This is a production org. Loading changes real data there.');
       await wait(1200);
       const started = mockStartImport(check);
       const job = mockJob(started.jobId);
+      if (options) return { command: `services/data/v68.0/composite/sobjects, ${started.records} rows, 200 at a time`, ms: 1200, result: started };
       const cmd = job.operation === 'insert' ? 'import' : job.operation === 'hardDelete' ? 'delete' : job.operation;
       return { command: `sf data ${cmd} bulk --file records.csv --sobject ${job.object} --wait 0 --line-ending LF --target-org ${target} --json`, ms: 1200, result: started };
     },

@@ -5,7 +5,10 @@
 import { ChevronDown, Download, FileSpreadsheet, FileText, Info, RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
+import { queryAll } from '../lib/direct';
+import { str } from '../lib/loyalty';
 import {
+  BATCHES_MAX,
   OPERATIONS,
   autoMap,
   buildPlan,
@@ -117,6 +120,25 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
   const [fileError, setFileError] = useState<unknown>(null);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState(false);
+
+  // What a bulk job can't do. An assignment rule is picked again for each object: another org or object has others.
+  const hasRules = op !== 'delete' && (prefs.object === 'Lead' || prefs.object === 'Case');
+  const [rules, setRules] = useState<{ key: string; list: { id: string; name: string }[]; error: string } | null>(null);
+  const [rulePick, setRulePick] = useState<{ key: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!hasRules || !infoKey || rules?.key === infoKey) return;
+    let gone = false;
+    const done = (list: { id: string; name: string }[], error = '') => !gone && setRules({ key: infoKey, list, error });
+    queryAll(org, `SELECT Id, Name, Active FROM AssignmentRule WHERE SobjectType = '${prefs.object}' ORDER BY Name`)
+      .then((rows) => done(rows.map((r) => ({ id: str(r, 'Id'), name: `${str(r, 'Name')}${r.Active ? '' : ' (off)'}` }))))
+      .catch((e) => done([], errorText(e)));
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasRules, infoKey]);
+  const rule = hasRules && rulePick?.key === infoKey ? rulePick.id : '';
+  const options = op !== 'delete' && (rule || prefs.duplicates) ? { rule: rule || null, duplicates: prefs.duplicates } : null;
 
   // The load.
   const [run, setRun] = useState<Run>({ at: 'idle' });
@@ -288,6 +310,13 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
   }, [planKey, busy]);
   const checked = check && check.key === planKey ? check : null;
   const ready = checked?.at === 'done' ? checked.result.ready : 0;
+  const optionsProblem = !options
+    ? null
+    : matchBy === 'Id'
+      ? 'Matching by Record Id doesn’t work with an assignment rule or with duplicates allowed. Match by an external ID, or turn those off in step 1.'
+      : ready > BATCHES_MAX
+        ? `With an assignment rule or duplicates allowed, one load takes up to ${BATCHES_MAX.toLocaleString()} rows. Split the file, or turn those off in step 1.`
+        : null;
 
   // ---------------------------------------------------------------------------
   // Running the load
@@ -344,7 +373,7 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
       }
       const key = confirmed ?? confirmedOrgs.get(org.username) ?? null;
       // The load sends exactly the upload this check made, never a later or earlier one.
-      const r = await act.tool(org, cmd.dataLoad(org.target, plan.operation, plan.object, plan.externalId), (bb, target) => bb.dataImportStart(target, result.id, key));
+      const r = await act.tool(org, cmd.dataLoad(org.target, plan.operation, plan.object, plan.externalId), (bb, target) => bb.dataImportStart(target, result.id, options, key));
       if (key) confirmedOrgs.set(org.username, key);
       if (my !== runId.current) return;
       const { jobId, records } = r.result as { jobId: string; records: number };
@@ -434,6 +463,20 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
             <Switch on={hard} onClick={() => setHard((h) => !h)} title="Delete for good (hard delete)" hint="Skips the Recycle Bin, so the records can’t be restored. Needs the Bulk API Hard Delete permission." />
           </div>
         )}
+        {op !== 'delete' && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 18 }}>
+            {hasRules && (
+              <Labeled label="Assignment rule" style={{ width: 260 }}>
+                <NativeSelect label="Assignment rule" value={rule} onChange={(id) => setRulePick({ key: infoKey!, id })} options={[{ value: '', label: 'None: keep the owner' }, ...(rules?.key === infoKey ? rules.list : []).map((r) => ({ value: r.id, label: r.name }))]} />
+                {rules?.key === infoKey && rules.error && <Hint tone="amber">The rules couldn’t be read: {rules.error}</Hint>}
+              </Labeled>
+            )}
+            <div style={{ flex: '1 1 320px', maxWidth: 520 }}>
+              <Switch on={prefs.duplicates} onClick={() => save({ duplicates: !prefs.duplicates })} title="Save records even if they look like duplicates" hint="Goes past the alert of a duplicate rule. A rule set to block still blocks." />
+            </div>
+          </div>
+        )}
+        {options && <Hint>The bulk loader can’t do that, so the rows go 200 at a time. It’s slower, and each 200 is one API request.</Hint>}
         {prefs.object && !described && !describeError && (
           <Hint>
             <Spinner size={10} /> Reading {prefs.object}’s fields…
@@ -595,11 +638,12 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
               </Note>
             )}
             {run.at === 'failed' && <RunError error={run.error} org={org} />}
+            {optionsProblem && <Note tone="amber">{optionsProblem}</Note>}
             {plan && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <PrimaryButton
                   danger={op === 'delete' || !!askProd}
-                  disabled={!ready || run.at === 'starting'}
+                  disabled={!ready || !!optionsProblem || run.at === 'starting'}
                   onClick={() => {
                     if (op === 'delete' && run.at !== 'confirm' && !askProd) setRun({ at: 'confirm' });
                     else begin(askProd?.confirm ?? null);
