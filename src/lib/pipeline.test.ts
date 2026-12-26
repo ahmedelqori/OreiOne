@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellOf, firstPicks, gapCount, guessBranch, inOrder, providerOf, requestUrl, saveBranch, stagesProblem, suggestStages } from './pipeline';
+import { cellOf, firstPicks, gapCount, guessBranch, inOrder, providerOf, requestUrl, saveBranch, stagesProblem, suggestStages, repoLabel } from './pipeline';
 import { refKey, type ReleaseItem } from './release';
 import type { Org } from './types';
 
@@ -37,5 +37,12 @@ describe('pipeline', () => {
     expect(v.map((_, i) => cellOf(v, i))).toEqual(['first', 'same', 'different', 'none']);
     expect([0, 1, 2].map((i) => gapCount([{ type: 'ApexClass', name: 'A', versions: v }], i))).toEqual([0, 1, 1]);
     expect(saveBranch('release/uat', new Date(2026, 11, 24, 9, 5))).toBe('save/release-uat-dec-24-0905');
+  });
+});
+
+describe('repoLabel', () => {
+  it('names the repository the same way for every kind of address', () => {
+    for (const u of ['git@gitlab.com:acme/app.git', 'https://gitlab.com/acme/app', 'https://me@gitlab.com/acme/app.git/', 'ssh://git@gitlab.com:2222/acme/app.git']) expect(repoLabel(u)).toBe('gitlab.com/acme/app');
+    expect(repoLabel('git@work-gitlab:team/sub/app.git')).toBe('work-gitlab/team/sub/app');
   });
 });
