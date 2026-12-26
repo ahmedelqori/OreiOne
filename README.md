@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -90,6 +90,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Apex Tests** | Run tests, follow them live and check code coverage | |
 | **Terminal** | Use your own shell in tabs, with `sf` set to the active connection | |
 | **Debug Logs** | Read and clean up logs, and turn logging on for a user | |
+| **Bug Recorder** | Record while someone reproduces a bug, and get one report with the errors, the records changed and what ran | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
 | **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
@@ -183,6 +184,16 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Insights** show what matters first: the exception that stopped the run, queries in a loop, limits used and the slowest code.
 - **Turn logging on** for a user, the Automated Process user or the Platform Integration user, from 30 minutes to 24 hours. Trace one Apex class or trigger, and stop any trace with one click.
 - **Clean up** the logs you picked or all of them, and see how much of the org's 1,000 MB of log storage is used.
+
+### Bug Recorder
+
+Pick who reproduces the bug and press **Record**. OreiOne turns on debug logs for them for an hour at most, and shows what runs as it happens. Press **Stop**, and it turns logging off again and makes the report: errors with their code lines, flow errors, validation rules, failed jobs, the records that person changed, and everything that ran. If logging was already on for them, it uses that and leaves it on.
+
+- Write the steps, what should happen and what happened, and add or paste screenshots. **Make a bug task** puts the report on your board, and **Share** saves it as a document, copies it as text, or saves the full logs.
+- **Look again** reads background work that finished after you stopped.
+- It looks for changed records in the objects the logs name and, when you record yourself, the ones you opened. A plain save by someone else, with no automation, can be missed. Old and new values need field history tracking.
+- It sees what happens in Salesforce, not errors that stay in the browser, nor work that runs as another user, like Automated Process.
+- A recording goes on if you close the app. The words, screenshots and report are kept only while the app is open, so save the report or make the task.
 
 ### Jobs
 
@@ -470,6 +481,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
 | `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
+| `src/lib/recorder.ts`, `src/components/Recorder.tsx` | The Bug Recorder: what the logs say, the records changed and the report |
+| `src/lib/document.ts` | The page style of saved documents |
 | `src/lib/dictionary.ts`, `src/components/Dictionary.tsx` | The Org Dictionary: fields, how full they are, impact, notes and the saved document |
 | `src/components/Notes.tsx`, `src/state/notes.ts` | The bell and its list |
 | `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs, data streams and due tasks |

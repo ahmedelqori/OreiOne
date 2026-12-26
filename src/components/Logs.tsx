@@ -837,7 +837,7 @@ function DeleteDialog({ org, ids, onClose, onDeleted }: { org: Org; ids: string[
   );
 }
 
-interface Picked {
+export interface Picked {
   id: string;
   name: string;
   sub: string;
@@ -1056,7 +1056,7 @@ function PickRows({ label, rows, pick, onPick, loading, empty }: { label: string
   );
 }
 
-function UserPicker({ org, flags, pick, onPick, onProblem }: { org: Org; flags: TraceFlag[]; pick: Picked | null; onPick: (p: Picked) => void; onProblem: (p: string) => void }) {
+export function UserPicker({ org, flags, pick, onPick, onProblem }: { org: Org; flags: TraceFlag[]; pick: Picked | null; onPick: (p: Picked) => void; onProblem: (p: string) => void }) {
   const { act } = useStore();
   const { t } = useUi();
   const [search, setSearch] = useState('');

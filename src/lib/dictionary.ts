@@ -2,6 +2,7 @@
 // uses it, and which could go. It writes the queries and reads their answers;
 // nothing here changes the org. Notes and decisions stay in the window's storage.
 
+import { esc, htmlPage, htmlTable } from './document';
 import { quoted, str, type Answer, type Row } from './loyalty';
 import type { FieldInfo, ObjectInfo } from './soql';
 import { fieldType } from './schema';
@@ -18,7 +19,7 @@ const REFS = 40;
 export const same = (a: string, b: string) => !!a && a.slice(0, 15) === b.slice(0, 15);
 const chunks = <T,>(list: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-async function runAll(run: Run, queries: string[], tooling: boolean): Promise<Answer[]> {
+export async function runAll(run: Run, queries: string[], tooling: boolean): Promise<Answer[]> {
   const out: Answer[] = [];
   for (const part of chunks(queries, BATCH)) out.push(...(await run(part, tooling)));
   return out;
@@ -312,33 +313,22 @@ export function loadMarks(raw: unknown): Marks {
 
 // ---- As a file ----
 
-const text = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const TABLE = ['Field', 'API name', 'Type', 'About', 'Filled', 'Used in', 'Impact', 'Decision', 'Note', 'Changed', 'Changed by'];
 export const tableRow = (r: FieldRow, m: Mark | undefined): (string | number | null)[] => [
   r.label, r.name, r.type, r.about, r.filled === null ? null : percent(r.filled), usesCount(r), ((i) => (i ? IMPACT[i.level].word : null))(impactOf(r)),
   DECISIONS.find((d) => d.value && d.value === m?.decision)?.label ?? null, m?.note || null, r.changedAt.slice(0, 10) || null, r.changedBy || null,
 ];
 
-/** A page that opens in any browser and in Word, and prints. */
+/** An object as a page to read or print. */
 export function documentOf(o: { name: string; label: string; org: string; at: Date; records: number | null; rows: readonly FieldRow[]; automation: readonly Automation[]; marks: Record<string, Mark> }): string {
   const kinds = { flow: 'Flow', trigger: 'Apex trigger', rule: 'Validation rule' } as const;
-  const table = (head: string[], rows: (string | number | null)[][]) => `<table><thead><tr>${head.map((h) => `<th>${text(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${text(String(c ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const note = o.marks[o.name]?.note;
   const head = TABLE.slice(0, 9);
-  return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>${text(o.label)}</title><style>
-body{font:14px/1.5 -apple-system,"Segoe UI",Arial,sans-serif;color:#1d1d1f;max-width:1200px;margin:40px auto;padding:0 24px}
-h1{font-size:26px;margin:0}h2{font-size:17px;margin:32px 0 10px}p{margin:6px 0}.quiet{color:#6e6e73}.note{white-space:pre-wrap}
-table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid #d9d9de;overflow-wrap:anywhere}th{font-weight:600}
-@media print{body{margin:0;padding:0;max-width:none}thead{display:table-header-group}tr{break-inside:avoid}}
-</style></head><body>
-<h1>${text(o.label)}</h1>
-<p class="quiet">${text(o.name)}, in ${text(o.org)} on ${text(o.at.toLocaleDateString('en-US', { dateStyle: 'long' }))}${o.records === null ? '' : `. ${o.records.toLocaleString('en-US')} records`}</p>
-${note ? `<p class="note">${text(note)}</p>` : ''}
+  return htmlPage(o.label, `<h1>${esc(o.label)}</h1>
+<p class="quiet">${esc(o.name)}, in ${esc(o.org)} on ${esc(o.at.toLocaleDateString('en-US', { dateStyle: 'long' }))}${o.records === null ? '' : `. ${o.records.toLocaleString('en-US')} records`}</p>
+${note ? `<p class="note">${esc(note)}</p>` : ''}
 <h2>Fields (${o.rows.length})</h2>
-${table(head, o.rows.map((r) => tableRow(r, o.marks[`${o.name}.${r.name}`]).slice(0, head.length)))}
+${htmlTable(head, o.rows.map((r) => tableRow(r, o.marks[`${o.name}.${r.name}`]).slice(0, head.length)))}
 <h2>What runs on it (${o.automation.length})</h2>
-${o.automation.length ? table(['Name', 'Kind', 'Status', 'About'], o.automation.map((a) => [a.name, kinds[a.kind], a.on ? 'On' : 'Off', a.about])) : '<p>Nothing found.</p>'}
-</body></html>
-`;
+${o.automation.length ? htmlTable(['Name', 'Kind', 'Status', 'About'], o.automation.map((a) => [a.name, kinds[a.kind], a.on ? 'On' : 'Off', a.about])) : '<p>Nothing found.</p>'}`);
 }

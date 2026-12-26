@@ -26,6 +26,7 @@ import { mockJobs, type MockJobs } from './mock-jobs';
 import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
+import { mockRecorded, mockRecorder } from './mock-recorder';
 import { mockUses, mockUsesReports } from './mock-uses';
 import { mockCoverageShift, mockLicenses, mockLimits, mockOverview, mockPackages, mockWallet } from './mock-orginfo';
 import { mockPools, poolSeedOrgs } from './mock-pools';
@@ -657,6 +658,8 @@ export function mockBackend(): Backend {
     async logsList(target, limit) {
       needCli();
       const o = signedIn(target);
+      const recorded = mockRecorded(tracesOf(o), logsOf(o));
+      if (recorded.length) logs.set(o.username, [...recorded, ...logsOf(o)]);
       const all = logsOf(o);
       const bytes = all.reduce((n, l) => n + l.size, 0) + 214_000_000;
       return ran(`sf data query --query "SELECT Id, LogUserId, LogUser.Name, Operation, Request, Application, Status, DurationMilliseconds, LogLength, StartTime, Location FROM ApexLog ORDER BY StartTime DESC LIMIT ${limit}" --target-org ${target} --use-tooling-api --json`, 900, {
@@ -879,7 +882,7 @@ export function mockBackend(): Backend {
     async loyaltyRead(target, queries) {
       needCli();
       signedIn(target);
-      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockDictionary(queries) ?? mockLoyalty(queries, /uat/.test(find(target).username)));
+      return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockRecorder(queries) ?? mockDictionary(queries) ?? mockLoyalty(queries, /uat/.test(find(target).username)));
     },
     appUpdateCheck: async () => (/[?&]update=1/.test(location.search) ? { on: true, version: '0.2.0', notes: 'Org Drift shows what changed outside Git.' } : { on: false, version: null, notes: null }),
     async appUpdateInstall(onPercent) {
