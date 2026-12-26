@@ -2,15 +2,18 @@
 // connection, an action or a saved query, then press Return. Everything it does
 // is something the app already does elsewhere, through the same store actions.
 
-import { ArrowLeftRight, Bell, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban, PenTool } from 'lucide-react';
+import { ArrowLeftRight, Bell, Boxes, Check, Copy, Download, ExternalLink, FlaskConical, Info, KeyRound, Link, Monitor, Moon, PanelLeft, Play, Plus, Radio, RefreshCw, Rocket, Search, ShieldCheck, Settings as Gear, Settings2, SquareTerminal, Sun, Trash2, Upload, type LucideIcon, SquareKanban, PenTool, Workflow } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KINDS } from '../lib/orgs';
 import { commandsShortcut, groupEntries, highlightParts, openOrgShortcut, pushRecent, rankEntries, type PaletteEntry } from '../lib/palette';
 import { refreshShortcut } from '../lib/refresh';
 import { productionOrgs } from '../lib/sandboxes';
+import { SETUP_PAGES, SPOT_QUERIES, readSpots, type Spot } from '../lib/setup-pages';
+import { queryAll } from '../lib/direct';
+import { isProd, useProdLock } from '../lib/prod-lock';
 import { firstLine, SNIPPET_KINDS, type SnippetKind } from '../lib/snippets';
-import type { Settings } from '../lib/types';
-import { devHubs, useStore } from '../state/store';
+import { errorText, type Org, type Settings } from '../lib/types';
+import { cmd, devHubs, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useCopy, useRemembered } from './Page';
 import { pageShortcut } from '../lib/page-keys';
@@ -31,7 +34,21 @@ interface Entry extends PaletteEntry {
 const LINK_BOOST = -10;
 /** Deleting an org comes last of what can be done with it, unless "delete" is typed. */
 const DELETE_BOOST = -60;
-const GROUPS = ['Pages', 'Connections', 'Actions', 'Tasks', 'Saved'];
+const GROUPS = ['Pages', 'Connections', 'Actions', 'Setup', 'Tasks', 'Saved'];
+
+/** Each org's own flows, profiles and permission sets, read once while the app runs. */
+const spotsOf = new Map<string, Promise<Spot[]>>();
+function readSpotsOf(org: Org): Promise<Spot[]> {
+  const had = spotsOf.get(org.username);
+  if (had) return had;
+  let failed = 0;
+  const read = Promise.all(SPOT_QUERIES.map((q, i) => queryAll(org, q, i === 0).then((records) => ({ records }), () => (failed++, {})))).then((a) => {
+    if (failed === SPOT_QUERIES.length) spotsOf.delete(org.username);
+    return readSpots(a);
+  });
+  spotsOf.set(org.username, read);
+  return read;
+}
 const RECENT_MAX = 5;
 
 /** Each saved kind opens on its page; the icon is that page's. */
@@ -49,6 +66,21 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     const r = (v ?? {}) as { recent?: unknown };
     return { recent: Array.isArray(r.recent) ? r.recent.filter((x): x is string => typeof x === 'string').slice(0, 12) : [] };
   });
+  // The org is asked only once something is typed, and never past the production lock.
+  const lock = useProdLock();
+  const activeOrg = s.orgs.find((o) => o.username === s.settings.activeUsername && o.status !== 'expired') ?? null;
+  const reach = activeOrg && !(isProd(activeOrg) && (!lock || (lock.on && lock.locked))) ? activeOrg : null;
+  const wanted = query.trim().length > 1 && reach;
+  const [spots, setSpots] = useState<Spot[]>([]);
+  useEffect(() => {
+    if (!wanted) return;
+    let gone = false;
+    void readSpotsOf(wanted).then((x) => !gone && setSpots(x));
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted && wanted.username]);
   const input = useRef<HTMLInputElement | null>(null);
   const list = useRef<HTMLDivElement | null>(null);
   /** Where the focus was, to put it back on close: often a code editor. */
@@ -84,7 +116,6 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     }
 
     const live = s.orgs.filter((o) => o.status !== 'expired');
-    const activeOrg = live.find((o) => o.username === s.settings.activeUsername) ?? null;
     const orgLine = (o: (typeof live)[number]) => [o.alias ? o.username : null, KINDS[o.kind].label, o.statusLabel].filter(Boolean).join(' · ');
     if (activeOrg) {
       out.push({ id: `org-open:${activeOrg.username}`, group: 'Connections', title: `Open ${activeOrg.name} in browser`, subtitle: 'The active connection', keywords: `${activeOrg.username} salesforce web`, boost: 2, icon: icon(ExternalLink), meta: kbd(openOrgShortcut(mac)), run: () => act.openOrg(activeOrg) });
@@ -111,6 +142,15 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       out.push({ id: `org-setup:${o.username}`, group: 'Connections', title: `Open ${o.name} Setup`, subtitle: orgLine(o), keywords: `${o.username} salesforce web settings`, icon: icon(Settings2), run: () => act.openOrg(o, 'setup'), typedOnly: true });
       out.push({ id: `org-link:${o.username}`, group: 'Connections', title: `Copy login link for ${o.name}`, subtitle: orgLine(o), keywords: `${o.username} url frontdoor clipboard`, boost: LINK_BOOST, icon: icon(Link), run: () => act.copyLoginLink(o), typedOnly: true });
       out.push({ id: `org-access:${o.username}`, group: 'Connections', title: `Share access to ${o.name}…`, subtitle: orgLine(o), keywords: `${o.username} access token sfdx auth url json login file`, boost: LINK_BOOST - 2, icon: icon(KeyRound), run: () => act.openAccess(o), typedOnly: true });
+    }
+
+    if (activeOrg) {
+      const go = (title: string, page: 'setupPage' | 'flow', record: string) => () => {
+        act.toast(`Opening ${title} in ${activeOrg.name}`);
+        act.tool(activeOrg, cmd.openRecord(activeOrg.target, page === 'flow' ? `builder_platform_interaction/flowBuilder.app?flowId=${record}` : `lightning/setup/${record}`), (b, target) => b.orgOpen(target, page, false, record)).catch((e) => act.toast(`Couldn’t open ${title}: ${errorText(e)}`, 'error'));
+      };
+      for (const [title, page, words] of SETUP_PAGES) out.push({ id: `setup:${page}`, group: 'Setup', title, subtitle: `Setup of ${activeOrg.name}`, keywords: `setup ${words ?? ''}`, boost: -4, icon: icon(Settings2), run: go(title, 'setupPage', page), typedOnly: true });
+      for (const x of spots) out.push({ id: `spot:${x.id}`, group: 'Setup', title: x.title, subtitle: `${x.kind} in ${activeOrg.name}`, keywords: `setup ${x.kind}`, boost: -8, icon: icon(x.kind === 'Flow' ? Workflow : ShieldCheck), run: go(x.title, x.page, x.record), typedOnly: true });
     }
 
     for (const o of live) {
@@ -213,7 +253,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
       });
     }
     return out;
-  }, [s.orgs, s.settings, s.snippets, s.board, s.drawings, s.view, refresh, lastCommand, mac, act, copy]);
+  }, [s.orgs, s.settings, s.snippets, s.board, s.drawings, s.view, refresh, lastCommand, mac, act, copy, activeOrg, spots]);
 
   const typed = query.trim();
   const groups = useMemo(() => {
@@ -315,7 +355,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
                 e.preventDefault();
               }
             }}
-            placeholder="Search pages, connections, actions and saved items"
+            placeholder="Search pages, connections, Setup, actions and saved items"
             spellCheck={false}
             autoComplete="off"
             autoCorrect="off"

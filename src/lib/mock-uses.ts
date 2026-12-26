@@ -6,10 +6,11 @@ const TIER = '00N5j000000TierAAA';
 const things: Record<string, Row[]> = {
   CustomField: [
     { Id: TIER, DeveloperName: 'Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Property__c' } },
-    { Id: '00N5j000000PriceAAA', DeveloperName: 'Price', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Property__c' } },
-    { Id: '00N5j000000StateAAA', DeveloperName: 'Listing_Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Listing__c' } },
+    { Id: '00N5j000000PricAAA', DeveloperName: 'Price', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Property__c' } },
+    { Id: '00N5j000000StatAAA', DeveloperName: 'Listing_Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Listing__c' } },
   ],
   ApexClass: [{ Id: '01p5j000000PropAAA', Name: 'PropertyController', NamespacePrefix: null }, { Id: '01p5j000000StatAAA', Name: 'StatusService', NamespacePrefix: null }],
+  Flow: [{ Id: '3015j000000Flw2AAA', DefinitionId: '3005j000000Flw2AAA', Definition: { DeveloperName: 'Notify_brokers_property', NamespacePrefix: null } }],
   CustomObject: [{ Id: '01I5j000000PropAAA', DeveloperName: 'Property', NamespacePrefix: null }],
 };
 const use = (type: string, name: string, id: string): Row => ({ MetadataComponentType: type, MetadataComponentName: name, MetadataComponentId: id, MetadataComponentNamespace: null });
@@ -19,13 +20,19 @@ const USES = [
   use('Layout', 'Property Layout', '00h5j000000LaysAAA'), use('LightningComponentBundle', 'propertyTile', '0Rb5j000000TileAAA'),
 ];
 
+const NEEDS = [['CustomField', 'Property__c.Status', TIER], ['CustomField', 'Property__c.Price', '00N5j000000PricAAA'], ['CustomObject', 'Property', '01I5j000000PropAAA'], ['ApexClass', 'StatusService', '01p5j000000StatAAA'], ['ExternalString', 'Listing_Sold', '1015j000000LablAAA']].map(
+  ([type, name, id]): Row => ({ RefMetadataComponentType: type, RefMetadataComponentName: name, RefMetadataComponentId: id, RefMetadataComponentNamespace: null }),
+);
+
 export function mockUses(queries: string[]): Answer[] {
   return queries.map((q) => {
-    const of = /RefMetadataComponentId = '(\w+)'/.exec(q)?.[1];
+    const needs = /WHERE MetadataComponentId = '(\w+)'/.exec(q)?.[1];
+    if (needs) return { records: needs.startsWith('00N') ? [] : NEEDS };
+    const of = /WHERE RefMetadataComponentId = '(\w+)'/.exec(q)?.[1];
     if (of) return { records: of === TIER ? USES : of.startsWith('00N') ? USES.slice(3, 4) : [] };
     const type = / FROM (\w+)/.exec(q)?.[1] ?? '';
     const text = (/LIKE '%(.*?)%'/.exec(q)?.[1] ?? '').replace(/\\/g, '').toLowerCase();
-    return { records: (things[type] ?? []).filter((r) => String(r.DeveloperName ?? r.Name).toLowerCase().includes(text)) };
+    return { records: (things[type] ?? []).filter((r) => String(r.DeveloperName ?? r.Name ?? (r.Definition as Row).DeveloperName).toLowerCase().includes(text)) };
   });
 }
 

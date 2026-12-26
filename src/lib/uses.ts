@@ -10,6 +10,8 @@ export interface Thing {
   type: string;
   /** Its API name; a field's starts with its object. */
   name: string;
+  /** A flow's definition: what uses a flow points at that, and not at a version. */
+  also?: string;
 }
 
 export const FIND_MAX = 50;
@@ -18,7 +20,7 @@ export const USES_MAX = 2000;
 
 const TYPES: [type: string, name: string][] = [
   ['CustomField', 'DeveloperName'], ['ApexClass', 'Name'], ['CustomObject', 'DeveloperName'], ['LightningComponentBundle', 'DeveloperName'],
-  ['AuraDefinitionBundle', 'DeveloperName'], ['ApexPage', 'Name'], ['ApexComponent', 'Name'], ['ExternalString', 'Name'],
+  ['AuraDefinitionBundle', 'DeveloperName'], ['ApexPage', 'Name'], ['ApexComponent', 'Name'], ['ExternalString', 'Name'], ['ApexTrigger', 'Name'], ['Flow', 'Definition.DeveloperName'],
 ];
 
 /** One query for each type. "Account.Tier" looks only for fields of Account. */
@@ -31,7 +33,11 @@ export function findQueries(search: string): string[] {
   const tail = `LIMIT ${FIND_MAX}`;
   const fields = `SELECT Id, DeveloperName, NamespacePrefix, EntityDefinition.QualifiedApiName FROM CustomField WHERE DeveloperName LIKE '%${name}%'`;
   if (field) return [`${fields} AND EntityDefinition.QualifiedApiName = '${quoted(first)}' ${tail}`];
-  return TYPES.map(([type, by]) => (type === 'CustomField' ? `${fields} ${tail}` : `SELECT Id, ${by}, NamespacePrefix FROM ${type} WHERE ${by} LIKE '%${name}%' ${tail}`));
+  return TYPES.map(([type, by]) => {
+    if (type === 'CustomField') return `${fields} ${tail}`;
+    if (type === 'Flow') return `SELECT Id, DefinitionId, Definition.DeveloperName, Definition.NamespacePrefix FROM Flow WHERE Status = 'Active' AND ${by} LIKE '%${name}%' ${tail}`;
+    return `SELECT Id, ${by}, NamespacePrefix FROM ${type} WHERE ${by} LIKE '%${name}%' ${tail}`;
+  });
 }
 
 /** What was found, the closest names first. */
@@ -48,15 +54,19 @@ export function foundThings(search: string, answers: readonly Answer[]): Thing[]
 }
 
 function thing(type: string, by: string, r: Row): Thing {
-  const ns = str(r, 'NamespacePrefix');
+  const ns = str(r, 'NamespacePrefix') || str(r, 'Definition.NamespacePrefix');
   const name = `${ns && `${ns}__`}${str(r, by)}`;
+  const also = str(r, 'DefinitionId');
   const object = str(r, 'EntityDefinition.QualifiedApiName');
-  return { id: str(r, 'Id'), type, name: type === 'CustomField' ? `${object && `${object}.`}${name}__c` : name };
+  return { id: str(r, 'Id'), type, name: type === 'CustomField' ? `${object && `${object}.`}${name}__c` : name, ...(also && { also }) };
 }
 
-export function usesQuery(id: string): string {
-  if (!isRecordId(id)) throw new Error('That isn’t a component’s ID.');
-  return `SELECT MetadataComponentId, MetadataComponentName, MetadataComponentNamespace, MetadataComponentType FROM MetadataComponentDependency WHERE RefMetadataComponentId = '${id}' LIMIT ${USES_MAX}`;
+/** What uses it, or what it uses (`needs`). */
+export function usesQuery(x: Pick<Thing, 'id' | 'also'>, needs = false): string {
+  const ids = needs || !x.also ? [x.id] : [x.id, x.also];
+  if (!ids.every(isRecordId)) throw new Error('That isn’t a component’s ID.');
+  const [shown, by] = needs ? ['Ref', ''] : ['', 'Ref'];
+  return `SELECT ${['Id', 'Name', 'Namespace', 'Type'].map((c) => `${shown}MetadataComponent${c}`).join(', ')} FROM MetadataComponentDependency WHERE ${by}MetadataComponentId ${ids.length > 1 ? `IN ('${ids.join("', '")}')` : `= '${ids[0]}'`} LIMIT ${USES_MAX}`;
 }
 
 export interface Use {
@@ -71,17 +81,18 @@ export interface UseGroup {
 }
 
 /** By type, in the alphabet's order, each component once. */
-export function groupUses(rows: readonly Row[]): UseGroup[] {
+export function groupUses(rows: readonly Row[], needs = false): UseGroup[] {
+  const key = `${needs ? 'Ref' : ''}MetadataComponent`;
   const groups = new Map<string, Map<string, Use>>();
   for (const r of rows) {
-    const type = str(r, 'MetadataComponentType');
-    const ns = str(r, 'MetadataComponentNamespace');
-    const name = `${ns && `${ns}__`}${str(r, 'MetadataComponentName')}`;
+    const type = str(r, `${key}Type`);
+    const ns = str(r, `${key}Namespace`);
+    const name = `${ns && `${ns}__`}${str(r, `${key}Name`)}`;
     const g = groups.get(type) ?? new Map<string, Use>();
     groups.set(type, g);
     const had = g.get(name);
     if (had) had.count++;
-    else g.set(name, { id: String(get(r, 'MetadataComponentId') ?? ''), name, count: 1 });
+    else g.set(name, { id: String(get(r, `${key}Id`) ?? ''), name, count: 1 });
   }
   return [...groups]
     .map(([type, g]) => ({ type, uses: [...g.values()].sort((a, b) => a.name.localeCompare(b.name)) }))

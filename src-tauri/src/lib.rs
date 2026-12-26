@@ -5,6 +5,7 @@ mod backup;
 mod backup_meta;
 mod backup_plan;
 mod backup_zip;
+mod batches;
 mod chrome;
 mod cli_help;
 mod clipboard;
@@ -14,6 +15,7 @@ mod deploy;
 mod devtools;
 mod direct;
 mod drawings;
+mod events;
 mod guard;
 mod health;
 mod icon;
@@ -231,6 +233,8 @@ pub fn run() {
             tableau::datacloud::datacloud_maps,
             tableau::datacloud::datacloud_ingest,
             direct::api_send,
+            events::events_open,
+            events::events_close,
             mule::mule_signed_in,
             mule::mule_sign_in,
             mule::mule_sign_out,

@@ -80,6 +80,16 @@ export interface CheckResult {
   problems: Problem[];
 }
 
+/** What a Bulk API job can't do: with these, the rows go in batches of 200 (src-tauri/src/batches.rs). */
+export interface ImportOptions {
+  /** An assignment rule's ID, for leads and cases. */
+  rule: string | null;
+  /** Save records even when a duplicate rule shows an alert. */
+  duplicates: boolean;
+}
+/** Most rows one load takes with those options. */
+export const BATCHES_MAX = 50_000;
+
 export type JobState = 'Open' | 'UploadComplete' | 'InProgress' | 'JobComplete' | 'Failed' | 'Aborted';
 
 export interface JobInfo {

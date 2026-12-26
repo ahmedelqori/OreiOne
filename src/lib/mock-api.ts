@@ -3,6 +3,7 @@
 import type { ApiAnswer } from './api-client';
 import type { Backend } from './backend';
 import { mockQuery } from './mock-query';
+import { mockTools } from './mock-tools';
 import type { Compared } from './release';
 
 interface Host {
@@ -35,8 +36,10 @@ export function mockApiCalls(host: Host): Pick<Backend, 'apiSend' | 'muleSignedI
       };
       const url = new URL(path, 'https://acme.example');
       const q = url.searchParams.get('q') ?? '';
+      const tools = mockTools(method, url, body);
+      if (tools) return answer(tools.status, tools.json);
       if (/^\/services\/data\/?$/.test(url.pathname)) return answer(200, [{ label: 'Winter ’27', url: '/services/data/v67.0', version: '67.0' }, { label: 'Spring ’27', url: '/services/data/v68.0', version: '68.0' }]);
-      if (url.pathname.endsWith('/limits')) return answer(200, { DailyApiRequests: { Max: 100000, Remaining: 98716 }, DailyBulkV2QueryJobs: { Max: 10000, Remaining: 9998 }, DataStorageMB: { Max: 10240, Remaining: 6121 }, FileStorageMB: { Max: 71680, Remaining: 60233 }, HourlyPublishedPlatformEvents: { Max: 250000, Remaining: 249812 } });
+      if (url.pathname.endsWith('/limits')) return answer(200, { DailyApiRequests: { Max: 100000, Remaining: 98716 }, DailyDeliveredPlatformEvents: { Max: 50000, Remaining: 48210 }, DailyBulkV2QueryJobs: { Max: 10000, Remaining: 9998 }, DataStorageMB: { Max: 10240, Remaining: 6121 }, FileStorageMB: { Max: 71680, Remaining: 60233 }, HourlyPublishedPlatformEvents: { Max: 250000, Remaining: 249812 } });
       if (/\/tooling\/search/.test(url.pathname)) return answer(200, { searchRecords: [{ attributes: { type: 'ApexClass' }, Id: '01p5j00000ListAAA', Name: 'ListingApi' }] });
       if (/\/tooling\/query/.test(url.pathname) && /Body FROM ApexClass/.test(q)) return answer(200, { records: [{ Name: 'ListingApi', NamespacePrefix: null, Body: REST }] });
       if (/\/search\/?$/.test(url.pathname)) return answer(200, { searchRecords: /EVT\\?-\d/.test(q) ? [{ attributes: { type: 'Property__c' }, Id: TRACED }] : [] });

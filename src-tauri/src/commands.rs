@@ -12,6 +12,7 @@ use crate::transfer;
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 use zeroize::Zeroizing;
@@ -30,7 +31,8 @@ pub struct AppState {
     /// Stops waiting for a scratch org that is still being created.
     pub scratch_cancel: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     /// Stops waiting for a SOQL query, a GraphQL query or anonymous Apex.
-    pub query_cancel: Cancel,
+    /// One for each tab of the Query page, so queries in two tabs run side by side.
+    pub query_cancel: std::sync::Mutex<std::collections::HashMap<u32, Arc<Cancel>>>,
     pub graphql_cancel: Cancel,
     pub apex_cancel: Cancel,
     /// The last file Save wrote to Downloads, so "Show in folder" can point at it.
@@ -79,7 +81,7 @@ impl AppState {
             dir,
             login_cancel: std::sync::Mutex::new(None),
             scratch_cancel: std::sync::Mutex::new(None),
-            query_cancel: std::sync::Mutex::new(None),
+            query_cancel: Default::default(),
             graphql_cancel: std::sync::Mutex::new(None),
             apex_cancel: std::sync::Mutex::new(None),
             last_saved: std::sync::Mutex::new(None),
@@ -382,10 +384,32 @@ const LOYALTY_SETUP: [&str; 8] = [
     "VoucherDefinition",
 ];
 
+/// A page of Setup: `Flows/home`, or `PermSets/page?address=%2F0PS…` for one
+/// record's classic page inside it.
+fn setup_page(page: &str) -> R<String> {
+    let bad = || SfError::Invalid("That isn't a page of Setup.".into());
+    let (path, query) = page.split_once('?').unwrap_or((page, ""));
+    let ok = !path.is_empty()
+        && path.split('/').all(|p| {
+            !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
+        });
+    if !ok {
+        return Err(bad());
+    }
+    if query.is_empty() {
+        return Ok(format!("lightning/setup/{path}"));
+    }
+    let id = query.strip_prefix("address=%2F").ok_or_else(bad)?;
+    let id = crate::records::check_record_id(id)?;
+    Ok(format!("lightning/setup/{path}?address=%2F{id}"))
+}
+
 /// The `--path` for a page `org_open` opens: none for "landing", so Salesforce
 /// opens the org's own landing page; the Lightning home page for "home"; Setup
 /// for "setup", Health Check for "health", Deployment Status for "deploys", the
-/// sandbox list for "sandboxes", `/{id}` for "record", which needs a checked
+/// sandbox list for "sandboxes", a checked Setup page for "setupPage", Flow Builder for "flow", `/{id}` for "record", which needs a checked
 /// record id, and a Tableau Next asset for "tableau". Nothing else. The window asks for "home" only for scratch orgs,
 /// which otherwise usually open in Setup.
 pub fn open_path(page: &str, record: Option<&str>) -> R<Option<String>> {
@@ -399,6 +423,11 @@ pub fn open_path(page: &str, record: Option<&str>) -> R<Option<String>> {
         "record" => {
             let id = record.ok_or_else(|| SfError::Invalid("Pick a record to open.".into()))?;
             format!("/{}", crate::records::check_record_id(id)?)
+        }
+        "setupPage" => setup_page(record.unwrap_or(""))?,
+        "flow" => {
+            let id = crate::devtools::check_id(record.unwrap_or(""), "301", "flow")?;
+            format!("/builder_platform_interaction/flowBuilder.app?flowId={id}")
         }
         "tableau" => crate::tableau::tools::web_path(record.unwrap_or(""))?,
         "new" => {
@@ -804,6 +833,7 @@ pub async fn data_query(
     query: String,
     tooling: bool,
     all_rows: bool,
+    tab: u32,
 ) -> R<Ran> {
     let t = sf::check_target(&target)?;
     let q = sf::check_soql(&query)?;
@@ -827,11 +857,8 @@ pub async fn data_query(
     shown.extend(flags);
 
     let s = get_sf(&state).await?;
-    let out = cancellable(
-        &state.query_cancel,
-        s.run_data(&a, Duration::from_secs(10 * 60)),
-    )
-    .await;
+    let slot = query_slot(&state, tab)?;
+    let out = cancellable(&slot, s.run_data(&a, Duration::from_secs(10 * 60))).await;
     drop(file);
     out.map(|r| Ran {
         command: sf::display_command("sf", &shown),
@@ -841,8 +868,13 @@ pub async fn data_query(
 
 /// Stops a running query.
 #[tauri::command]
-pub fn data_query_cancel(state: State<'_, AppState>) -> R<()> {
-    cancel(&state.query_cancel)
+pub fn data_query_cancel(state: State<'_, AppState>, tab: u32) -> R<()> {
+    cancel(&*query_slot(&state, tab)?)
+}
+
+fn query_slot(state: &AppState, tab: u32) -> R<Arc<Cancel>> {
+    let mut all = state.query_cancel.lock().map_err(join_err)?;
+    Ok(all.entry(tab).or_default().clone())
 }
 
 /// The names of every object in the org (`sf sobject list`). sf has no Tooling API
@@ -1607,6 +1639,33 @@ mod tests {
             path("new", Some("LoyaltyTier")).as_deref(),
             Some("/lightning/o/LoyaltyTier/new")
         );
+        assert_eq!(
+            path(
+                "setupPage",
+                Some("ObjectManager/Account/FieldsAndRelationships/view")
+            )
+            .as_deref(),
+            Some("lightning/setup/ObjectManager/Account/FieldsAndRelationships/view")
+        );
+        assert_eq!(
+            path(
+                "setupPage",
+                Some("PermSets/page?address=%2F0PS5j000000AbCdEAK")
+            )
+            .as_deref(),
+            Some("lightning/setup/PermSets/page?address=%2F0PS5j000000AbCdEAK")
+        );
+        for bad in [
+            "",
+            "../one",
+            "a//b",
+            "Flows/home?x=1",
+            "Flows/home?address=%2Fsecur/logout.jsp",
+            "https://evil.example",
+        ] {
+            assert!(open_path("setupPage", Some(bad)).is_err(), "{bad}");
+        }
+        assert!(open_path("flow", Some("0015j00000ABCDeEAG")).is_err());
         assert!(open_path("new", Some("User")).is_err());
         assert!(open_path("new", Some("../setup")).is_err());
         assert!(open_path("new", None).is_err());

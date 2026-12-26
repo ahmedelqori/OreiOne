@@ -30,6 +30,8 @@ export interface DataPrefs {
   object: string | null;
   clearBlanks: boolean;
   dates: DateOrder;
+  /** Save records even when a duplicate rule shows an alert. */
+  duplicates: boolean;
   exportObject: string | null;
   exportMode: 'fields' | 'query';
   format: ExportFormat;
@@ -50,6 +52,7 @@ function loadPrefs(raw: unknown): DataPrefs {
     object: name(r.object),
     clearBlanks: r.clearBlanks === true,
     dates: r.dates === 'mdy' || r.dates === 'dmy' ? r.dates : 'auto',
+    duplicates: r.duplicates === true,
     exportObject: name(r.exportObject),
     exportMode: r.exportMode === 'query' ? 'query' : 'fields',
     format: r.format === 'xlsx' || r.format === 'json' ? r.format : 'csv',

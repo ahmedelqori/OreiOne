@@ -44,9 +44,11 @@ import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
 import { ErrorAlert, MenuButton, NoConnection, PageShell, RunError, needsSignIn, useCopy, useRemembered, PickHint, SHEETS } from './Page';
-import { Badge, SearchField, Tabs } from './Panels';
+import { request } from '../lib/direct';
+import { cancelled, useSend } from './Direct';
+import { Badge, SearchField, Select, Tabs } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
+import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, sheet, listRow } from './ui';
 
 type Tab = 'permsets' | 'logins' | 'details';
 
@@ -618,6 +620,7 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
             <LoginTable items={d.logins} />
           ))}
         {tab === 'details' && <Details d={d} />}
+        {tab === 'details' && <Comfort key={u.id} org={org} id={u.id} name={u.name} onChanged={reload} />}
       </div>
 
       {dialog?.kind === 'assign' && <AssignDialog org={org} d={d} onClose={() => setDialog(null)} onChanged={reload} />}
@@ -789,6 +792,69 @@ function Details({ d }: { d: UserDetail }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+const DEBUG = 'UserPreferencesUserDebugModePref';
+
+/** Their language and Lightning's debug mode, changed right here. */
+function Comfort({ org, id, name, onChanged }: { org: Org; id: string; name: string; onChanged: () => void }) {
+  const { act } = useStore();
+  const { t } = useUi();
+  const [now, setNow] = useState<{ language: string; debug: boolean | null } | null>(null);
+  const [languages, setLanguages] = useState<{ value: string; label: string }[]>([]);
+  const [error, setError] = useState<unknown>(null);
+  const [saving, setSaving] = useState(false);
+  const [send, dialog] = useSend(org, `This changes how Salesforce works for ${name}, a real person.`);
+  useEffect(() => {
+    let gone = false;
+    Promise.all([request(org, 'GET', `sobjects/User/${id}`), act.describeObject(org, 'User', false)])
+      .then(([r, info]) => {
+        if (gone) return;
+        const user = r as Record<string, unknown>;
+        const f = info.fields.find((x) => x.name === 'LanguageLocaleKey');
+        setLanguages((f?.picklistValues ?? []).map((value) => ({ value, label: f?.picklistLabels?.[value] ?? value })));
+        // An org without the field leaves the switch out.
+        setNow({ language: String(user.LanguageLocaleKey ?? ''), debug: typeof user[DEBUG] === 'boolean' ? user[DEBUG] : null });
+      })
+      .catch((e) => !gone && setError(e));
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const set = async (field: string, value: string | boolean, next: NonNullable<typeof now>, said: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await send('PATCH', `sobjects/User/${id}`, { [field]: value });
+      setNow(next);
+      act.toast(said);
+      if (field !== DEBUG) onChanged();
+    } catch (e) {
+      if (!cancelled(e)) setError(e);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px 18px', borderTop: `1px solid ${t.divider}` }}>
+      {error !== null && <ErrorAlert>{friendlyError(errorText(error))}</ErrorAlert>}
+      {now && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '14px 28px', pointerEvents: saving ? 'none' : undefined, opacity: saving ? 0.6 : 1 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <span style={{ fontSize: 12, color: t.text2 }}>Language in Salesforce</span>
+            <Select plain label="Language" value={now.language} width={230} options={languages.some((l) => l.value === now.language) ? languages : [{ value: now.language, label: now.language || 'Not set' }, ...languages]} onChange={(v) => void set('LanguageLocaleKey', v, { ...now, language: v }, `Changed ${name}’s language`)} />
+          </label>
+          {now.debug !== null && (
+            <div style={{ flex: '1 1 280px', maxWidth: 460 }}>
+              <Switch on={now.debug} disabled={saving} onClick={() => void set(DEBUG, !now.debug, { ...now, debug: !now.debug }, now.debug ? `Turned off debug mode for ${name}` : `Turned on debug mode for ${name}`)} title="Lightning debug mode" hint="Lightning components load as readable code, for finding bugs in the browser. Pages are slower while it’s on." />
+            </div>
+          )}
+        </div>
+      )}
+      {dialog}
+    </div>
   );
 }
 

@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `sales`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `commands`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `sales`, `jobs`, `search`, `events`, `fields`, `flows`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `commands`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -84,8 +84,11 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Schema** | Browse objects, fields, relationships and record types, or draw a diagram of how objects connect | ⌘6 |
 | **GraphQL** | Run read-only GraphQL queries | ⌘7 |
 | **API Client** | Send requests to any of the org’s APIs, its own Apex REST classes too | |
+| **Search** | Find words in many objects at once (SOSL) | |
+| **Event Monitor** | Watch platform events and change events as they happen | |
 | **Import & Export** | Load CSV or Excel files into an object, export records, and copy records between production and its sandboxes | ⌘8 |
 | **Backup** | Back up an org's records, and if you like its files and metadata, to a folder, now or every day or week, and put deleted or changed records back from a backup | ⌘9 |
+| **Field Creator** | Make many fields at once from a table or a CSV file, with who can see them | |
 | **Anonymous Apex** | Run Apex scripts in tabs and read their debug log | ⌘0 |
 | **Apex Tests** | Run tests, follow them live and check code coverage | |
 | **Terminal** | Use your own shell in tabs, with `sf` set to the active connection | |
@@ -94,7 +97,8 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Bug Recorder** | Record while someone reproduces a bug, and get one report with the errors, the records changed and what ran | |
 | **Jobs** | Watch batch, queueable, future and scheduled jobs, see why they failed, and abort them | |
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
-| **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
+| **Flows** | See every flow with its versions, check them for problems, turn many off or on, and delete old versions | |
+| **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it, or what it depends on | |
 | **Org Dictionary** | Every object's fields: how full each one is, what uses it, how much would break, what runs on the object, and your own notes | Save as a document, Excel, CSV or JSON |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it with the steps that go before and after, and undo it | |
@@ -190,6 +194,17 @@ Every `sf` command on this computer, read from the installed CLI: its own, those
 - The active connection is filled in as the target org, except when it's production.
 
 It asks `sf plugins --core`, as `sf commands` fails for every command when one plugin has a faulty help text.
+
+### Search, events, fields and flows
+
+- **Search** looks for your words in the objects you pick, or runs the SOSL you type. Click a record to open it.
+- **Event Monitor** listens to the channels you pick. Start with new events only, everything Salesforce still has (up to 3 days), or after a replay ID. Older events count toward the org's daily deliveries, so it warns first. It keeps the newest 2,000 until you switch connection or close the app.
+- **Field Creator** takes rows you type, paste from a spreadsheet or read from a CSV file. It checks each row first, makes the fields, then gives the permission sets and profiles you ticked access to them.
+- **Flows** reads flows from the org, so nothing has to be retrieved. **Check** finds queries and saves in loops, missing fault paths, record IDs written in the flow, elements nothing leads to and old API versions. Before it deletes old versions, it saves a copy of them unless you turn that off. A version with paused runs can't be deleted.
+- **Query** has tabs, up to 12, and each runs on its own.
+- **⌘K** also finds Setup pages and the active org's flows, profiles and permission sets.
+- **Import** can use an assignment rule for leads and cases, and save records despite a duplicate alert. Those rows go 200 at a time, up to 50,000 a load.
+- **Users → Details** changes a person's language and Lightning debug mode.
 
 ### Debug logs
 
@@ -496,6 +511,10 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/tasks.rs` | The Tasks page's board: its file, sprints, history and import |
 | `src-tauri/src/terminal.rs`, `src/components/Terminal.tsx` | The Terminal page and its shells |
 | `src-tauri/src/cli_help.rs`, `src/lib/sf-commands.ts`, `src/components/Commands.tsx` | Every sf command, its flags and examples |
+| `src-tauri/src/events.rs`, `src/lib/events.ts`, `src/components/Events.tsx` | Listening to events over CometD |
+| `src-tauri/src/batches.rs` | Imports that need an assignment rule or allow duplicates |
+| `src/lib/direct.ts`, `src/components/Direct.tsx` | Requests to the org's APIs from a page, and the question before a change in production |
+| `src/lib/flows.ts`, `src/lib/fields.ts`, `src/lib/search.ts`, `src/lib/setup-pages.ts` | The rules of the Flows, Field Creator and Search pages, and the Setup pages ⌘K knows |
 | `src-tauri/src/drawings.rs` | The Drawings page's files and their list |
 | `src/components/DrawingEditor.tsx` | Excalidraw itself, loaded when a drawing opens. Its fonts are bundled in `vite.config.ts` |
 | `src/lib/tasks.ts` | The Tasks page's rules: finding tasks, the burndown, reading a Jira CSV file, branch names and links |

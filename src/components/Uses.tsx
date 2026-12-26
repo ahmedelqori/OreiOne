@@ -12,7 +12,7 @@ import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
 import { Loading } from './OrgInfoParts';
 import { NoConnection, PageShell, RunError, ToolButton, useCopy, SHEETS, PickHint } from './Page';
-import { Badge, SearchField, Section } from './Panels';
+import { Badge, SearchField, Section, Tabs } from './Panels';
 import { cut } from './TaskParts';
 import { IconButton, sheet } from './ui';
 
@@ -34,6 +34,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<{ of: string; things: Thing[]; missed: number; full: boolean; error: unknown } | null>(null);
   const [picked, setPicked] = useState<Thing | null>(null);
+  const [way, setWay] = useState<Way>('by');
   /** From Schema: the field to show as soon as it's found. */
   const wanted = useRef('');
   const q = search.trim();
@@ -80,7 +81,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
             <SearchField value={search} onChange={setSearch} placeholder="Tier__c or Account.Tier__c" label="Find a field, class or other component" width="100%" />
           </div>
           {!enough ? (
-            <Hint>Type a part of the API name of a custom field, class, object, Lightning component, Visualforce page or label.</Hint>
+            <Hint>Type a part of the API name of a custom field, class, trigger, flow, object, Lightning component, Visualforce page or label.</Hint>
           ) : found?.of !== q ? (
             <Loading>Looking in {org.name}…</Loading>
           ) : found.error ? (
@@ -104,13 +105,16 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
             </>
           )}
         </div>
-        <div style={pane}>{picked ? <UsedBy key={picked.id} x={picked} org={org} /> : <PickHint title="Pick a component">You’ll see every flow, class, page layout and report that uses it, before you change or delete it.</PickHint>}</div>
+        <div style={pane}>{picked ? <UsedBy key={`${picked.id} ${way}`} x={picked} org={org} way={way} onWay={setWay} /> : <PickHint title="Pick a component">You’ll see every flow, class, page layout and report that uses it, before you change or delete it, and what it needs itself.</PickHint>}</div>
       </div>
     </PageShell>
   );
 }
 
-function UsedBy({ x, org }: { x: Thing; org: Org }) {
+type Way = 'by' | 'needs';
+
+function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (w: Way) => void }) {
+  const needs = way === 'needs';
   const { act } = useStore();
   const { t } = useUi();
   const copy = useCopy();
@@ -124,17 +128,18 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
     let stop = false;
     setMain(null);
     setError(null);
-    setReports(null);
+    setReports(needs ? [] : null);
     setReportsError('');
-    const soql = usesQuery(x.id);
+    const soql = usesQuery(x, needs);
     act
       .tool(org, cmd.query(org.target, soql, true, false), (b, target) => b.usesRead(target, [soql]))
       .then((r) => {
         const rows = (r.result as Answer[])[0]?.records ?? [];
-        if (!stop) setMain({ groups: groupUses(rows), full: rows.length >= USES_MAX });
+        if (!stop) setMain({ groups: groupUses(rows, needs), full: rows.length >= USES_MAX });
       })
       .catch((e) => !stop && setError(e));
-    act
+    // A report uses things, and nothing it's asked about here uses one.
+    if (!needs) act
       .tool(org, cmd.query(org.target, soql, true, false), (b, target) => b.usesReports(target, [x.id]), true)
       .then((r) => !stop && setReports(r.result as { id: string; name: string }[]))
       .catch((e) => !stop && setReportsError(errorText(e)));
@@ -156,15 +161,16 @@ function UsedBy({ x, org }: { x: Thing; org: Org }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 title={x.name} style={{ ...cut, margin: 0, fontFamily: t.mono, fontSize: 16, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{x.name}</h2>
-          <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{main ? `Used in ${plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
+          <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{main ? `${needs ? 'Uses' : 'Used in'} ${needs ? plural(n, 'thing', 'things') : plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
         </div>
         {n > 0 && <ToolButton Icon={Copy} onClick={() => copy(usesText(groups), plural(n, 'name', 'names'))} title="Copy the list, ready to paste in a spreadsheet">Copy list</ToolButton>}
       </div>
+      <Tabs line label="Which way" value={way} onChange={onWay} items={[{ key: 'by', label: 'Used by' }, { key: 'needs', label: 'Depends on' }]} style={{ borderBottom: `1px solid ${t.divider}` }} />
       {!!error && <RunError error={error} org={org} onRetry={() => setAgain((k) => k + 1)} />}
       {main?.full && <Note tone="amber">Salesforce lists only the first {USES_MAX.toLocaleString()} here, so some may be missing.</Note>}
       {reportsError && <Note tone="amber">Reports couldn’t be checked: {reportsError}</Note>}
       {!main && !error && <Loading>Asking {org.name}…</Loading>}
-      {done && !error && !n && !reportsError && <Note tone="amber">Salesforce knows of nothing that uses it. That isn’t proof: see below.</Note>}
+      {done && !error && !n && !reportsError && (needs ? <Hint>Salesforce knows of nothing custom that it uses.</Hint> : <Note tone="amber">Salesforce knows of nothing that uses it. That isn’t proof: see below.</Note>)}
       {groups.map((g) => (
         <Section key={g.type} title={thingLabel(g.type)} aside={g.uses.length.toLocaleString()}>
           <div>

@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, BookMarked, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, BookMarked, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Radio, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TrainFront, UserCog, Waves, Waypoints, Workflow } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -31,8 +31,11 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'dictionary', label: 'Org Dictionary', group: 'Data', Icon: BookOpenText, keywords: 'dictionary documentation document fields describe unused clean up cleanup technical debt impact analysis filled population metadata notes' },
   { view: 'graphql', label: 'GraphQL', group: 'Data', Icon: GraphqlIcon },
   { view: 'api', label: 'API Client', group: 'Data', Icon: Braces, keywords: 'api client rest request http postman endpoint apex rest curl json get post patch delete tooling composite' },
+  { view: 'search', label: 'Search', group: 'Data', Icon: Search, keywords: 'sosl find records text words all objects global search' },
+  { view: 'events', label: 'Event Monitor', group: 'Data', Icon: Radio, keywords: 'platform events change data capture cdc streaming subscribe replay listen live cometd pub sub' },
   { view: 'data', label: 'Import & Export', group: 'Data', Icon: ArrowDownUp },
   { view: 'backup', label: 'Backup', group: 'Data', Icon: DatabaseBackup, keywords: 'backup back up export all data records attachments files documents metadata snapshot schedule daily weekly archive restore copy' },
+  { view: 'fields', label: 'Field Creator', group: 'Data', Icon: TableProperties, keywords: 'create custom fields many bulk csv permissions field level security fls' },
   { view: 'apex', label: 'Anonymous Apex', group: 'Code', Icon: SquareCode },
   { view: 'terminal', label: 'Terminal', group: 'Code', Icon: SquareTerminal, keywords: 'terminal shell console command line zsh bash sf cli git' },
   { view: 'commands', label: 'Commands', group: 'Code', Icon: BookMarked, keywords: 'sf commands cli help helper reference list all flags examples salesforce cli sfdx cheat sheet plugins' },
@@ -41,7 +44,8 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'recorder', label: 'Bug Recorder', group: 'Code', Icon: Bug, keywords: 'bug recorder record reproduce qa test tester testing report steps error screenshot capture' },
   { view: 'jobs', label: 'Jobs', group: 'Code', Icon: CalendarClock, keywords: 'apex scheduled schedule cron batch queueable future async flex queue abort' },
   { view: 'analyzer', label: 'Code Analyzer', group: 'Code', Icon: ScanSearch },
-  { view: 'uses', label: 'Where Used', group: 'Code', Icon: Waypoints, keywords: 'where is this used dependency dependencies impact references field class flow report layout' },
+  { view: 'flows', label: 'Flows', group: 'Code', Icon: Workflow, keywords: 'flow scanner check scan old versions delete turn off deactivate activate process builder automation' },
+  { view: 'uses', label: 'Where Used', group: 'Code', Icon: Waypoints, keywords: 'where is this used depends on dependency dependencies impact references field class flow report layout' },
   { view: 'pipeline', label: 'Pipeline', group: 'Release', Icon: GitBranch, keywords: 'pipeline git github gitlab branch branches commit push merge pull request stages dev sit uat preprod prod promote' },
   { view: 'release', label: 'Release', group: 'Release', Icon: Rocket, keywords: 'release compare two orgs move changes undo roll back rollback promote difference history' },
   { view: 'drift', label: 'Org Drift', group: 'Release', Icon: GitCompareArrows, keywords: 'org drift changes outside git by hand unsaved who changed branch out of sync' },
@@ -67,7 +71,7 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder'];
+const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'search', 'events', 'fields', 'flows'];
 const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 
