@@ -23,9 +23,9 @@ export function TerminalView({ visible }: { visible: boolean }) {
   // The core's number for each tab's shell, once it runs.
   const shells = useRef(new Map<number, number>());
 
-  const add = () => {
+  const add = (typed = '') => {
     const key = ++last.current;
-    setTabs((all) => [...all, { key, name: 'Opening…', target: org?.target ?? null, cwd: (org && s.settings.projects[org.username]) || null }]);
+    setTabs((all) => [...all, { key, name: 'Opening…', typed, target: org?.target ?? null, cwd: (org && s.settings.projects[org.username]) || null }]);
     setOn(key);
   };
   const shell = (key: number, id: number, name: string | null) => {
@@ -53,12 +53,18 @@ export function TerminalView({ visible }: { visible: boolean }) {
     return n > 1 ? `${tabs[i].name} ${n}` : tabs[i].name;
   };
   const first = useRef(true);
+  // One request opens one terminal, however often the effect runs before it's cleared.
+  const taken = useRef<string | null>(null);
   useEffect(() => {
-    if (!visible || !first.current) return;
+    const text = s.terminalRequest;
+    const fresh = !!text && text !== taken.current;
+    taken.current = text;
+    if (!visible || (!first.current && !fresh)) return;
     first.current = false;
-    add();
+    if (fresh) act.set({ terminalRequest: null });
+    add(text ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [visible, s.terminalRequest]);
 
   return (
     <PageShell
@@ -67,7 +73,7 @@ export function TerminalView({ visible }: { visible: boolean }) {
       sub={org ? undefined : ' '}
       org={org ?? undefined}
       right={
-        <ToolButton Icon={Plus} onClick={add}>
+        <ToolButton Icon={Plus} onClick={() => add()}>
           New terminal
         </ToolButton>
       }

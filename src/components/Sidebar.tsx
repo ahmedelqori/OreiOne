@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, BookMarked, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -35,6 +35,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'backup', label: 'Backup', group: 'Data', Icon: DatabaseBackup, keywords: 'backup back up export all data records attachments files documents metadata snapshot schedule daily weekly archive restore copy' },
   { view: 'apex', label: 'Anonymous Apex', group: 'Code', Icon: SquareCode },
   { view: 'terminal', label: 'Terminal', group: 'Code', Icon: SquareTerminal, keywords: 'terminal shell console command line zsh bash sf cli git' },
+  { view: 'commands', label: 'Commands', group: 'Code', Icon: BookMarked, keywords: 'sf commands cli help helper reference list all flags examples salesforce cli sfdx cheat sheet plugins' },
   { view: 'tests', label: 'Apex Tests', group: 'Code', Icon: TestTubes },
   { view: 'logs', label: 'Debug Logs', group: 'Code', Icon: ScrollText },
   { view: 'recorder', label: 'Bug Recorder', group: 'Code', Icon: Bug, keywords: 'bug recorder record reproduce qa test tester testing report steps error screenshot capture' },

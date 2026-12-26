@@ -23,6 +23,7 @@ import { mockTasksCalls } from './mock-tasks';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
 import { mockJobs, type MockJobs } from './mock-jobs';
+import { mockCommands } from './mock-commands';
 import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
@@ -893,6 +894,10 @@ export function mockBackend(): Backend {
       }
     },
     appUpdateRestart: async () => location.reload(),
+    async sfCommands() {
+      needCli();
+      return ran('sf plugins --core --json', 900, mockCommands);
+    },
     terminalOpen: async (input, onOutput) => {
       const safe = !!input.target && find(input.target).kind !== 'prod';
       return [mockTerminal.open(safe ? input.target : null, input.cwd, onOutput), safe];
