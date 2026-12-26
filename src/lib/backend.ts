@@ -49,7 +49,7 @@ export interface IssuedKey {
   expires: string | null;
 }
 
-export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw';
+export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw' | 'html';
 
 /** A drawing on the Drawings page, without what's in it. */
 export interface Drawing {
@@ -177,8 +177,8 @@ export interface Backend {
   loyaltyProcesses(target: string): Promise<Ran>;
   /** The same against the Tooling API, for Where Used (src/lib/uses.ts). */
   usesRead(target: string, queries: string[]): Promise<Ran>;
-  /** The reports that use a component, from a bulk query: it takes some seconds. Result: [{id, name}]. */
-  usesReports(target: string, id: string): Promise<Ran>;
+  /** The reports that use these components, from a bulk query: it takes some seconds. Result: [{id, name, of}], `of` being the component. */
+  usesReports(target: string, ids: string[]): Promise<Ran>;
   /** A system notification. The core writes the text. */
   notice(notice: Notice): Promise<void>;
   soundPlay(sound: Sound): Promise<void>;
@@ -778,7 +778,7 @@ async function tauriBackend(): Promise<Backend> {
     coverageList: (target) => invoke('coverage_list', { target }),
     coverageDetail: (target, id) => invoke('coverage_detail', { target, id }),
     usesRead: (target, queries) => invoke('uses_read', { target, queries }),
-    usesReports: (target, id) => invoke('uses_reports', { target, id }),
+    usesReports: (target, ids) => invoke('uses_reports', { target, ids }),
     notice: (notice) => invoke('notice', { notice }),
     soundPlay: (sound) => invoke('sound_play', { sound }),
     onNote: (cb) => listen<NewNote>('note', (e) => cb(e.payload)),

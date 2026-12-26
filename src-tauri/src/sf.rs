@@ -932,6 +932,8 @@ pub fn slim_describe(v: &Value) -> Value {
                     "controllerName",
                     "digits",
                     "defaultValueFormula",
+                    "aggregatable",
+                    "filterable",
                 ],
             );
             // A plain default, like a checkbox that starts checked. Picklist defaults are below.
