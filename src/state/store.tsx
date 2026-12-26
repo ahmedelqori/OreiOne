@@ -23,9 +23,18 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
-export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal';
-const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal'];
+export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift';
+const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift'];
 
+/** A newer OreiOne. `off`: this copy has no address to ask. */
+export interface AppUpdState {
+  state: 'off' | 'checking' | 'current' | 'available' | 'updating' | 'ready' | 'error';
+  latest?: string;
+  notes?: string | null;
+  percent?: number;
+  error?: string;
+  detail?: string;
+}
 export interface CliUpdState {
   state: 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'error';
   latest?: string;
@@ -104,6 +113,7 @@ export type PageAsk =
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }
   | { what: 'openTask'; view: 'tasks'; id: number }
+  | { what: 'syncOrg'; view: 'pipeline'; org: string; save: boolean }
   | { what: 'whereUsed'; view: 'uses'; name: string }
   | { what: 'newDrawing'; view: 'drawings'; task: number | null }
   | { what: 'openDrawing'; view: 'drawings'; id: string };
@@ -152,6 +162,7 @@ export interface State {
   addStop: boolean;
   pop: Pop;
   cliUpd: CliUpdState;
+  appUpd: AppUpdState;
   bannerHidden: boolean;
   toast: { msg: string; tone: 'ok' | 'error'; id: number; action?: ToastAction } | null;
   last: LastCommand | null;
@@ -208,6 +219,7 @@ const initial: State = {
   addStop: false,
   pop: null,
   cliUpd: { state: 'idle' },
+  appUpd: { state: 'off' },
   bannerHidden: false,
   toast: null,
   last: null,
@@ -402,6 +414,7 @@ export interface Actions {
   updateSettings(patch: Partial<Settings>): void;
   checkUpdates(): void;
   runCliUpdate(): void;
+  runAppUpdate(): void;
   installCli(): void;
   /** Downloads the installer in the browser and waits for sf to appear. */
   installInBrowser(): void;
@@ -696,7 +709,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTimeout(look, 4000);
     };
 
+    /** `quiet`: nobody asked, so a failure isn't shown. */
+    const checkApp = async (quiet: boolean) => {
+      const before = ref.current.appUpd;
+      if (['checking', 'updating', 'ready'].includes(before.state)) return;
+      if (!quiet) set({ appUpd: { state: 'checking' } });
+      try {
+        const { on, version, notes } = await b().appUpdateCheck();
+        set({ appUpd: !on ? { state: 'off' } : version ? { state: 'available', latest: version, notes } : { state: 'current' } });
+      } catch (e) {
+        set({ appUpd: quiet ? before : { state: 'error', error: errorText(e), detail: errorDetail(e) } });
+      }
+    };
     const autoUpdateCheck = async () => {
+      // At each start and each day: it's one small file.
+      void checkApp(true);
       let last = 0;
       try {
         last = Number(localStorage.getItem(UPDATE_CHECK_KEY) ?? 0);
@@ -1125,6 +1152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       async checkUpdates() {
         set({ pop: 'upd' });
+        void checkApp(false);
         const st = ref.current;
         const cliBusy = st.cliUpd.state === 'updating';
         if (!cliBusy) {
@@ -1147,6 +1175,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           localStorage.setItem(UPDATE_CHECK_KEY, String(now()));
         } catch {
           /* fine */
+        }
+      },
+
+      async runAppUpdate() {
+        const { latest, notes } = ref.current.appUpd;
+        set({ appUpd: { state: 'updating', latest, notes, percent: 0 } });
+        try {
+          await b().appUpdateInstall((percent) => set({ appUpd: { state: 'updating', latest, notes, percent } }));
+          set({ appUpd: { state: 'ready', latest } });
+        } catch (e) {
+          set({ appUpd: { state: 'error', latest, error: errorText(e), detail: errorDetail(e) } });
         }
       },
 

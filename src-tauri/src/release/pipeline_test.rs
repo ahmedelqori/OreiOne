@@ -91,6 +91,7 @@ impl Repo {
             org: org.into(),
             types: vec!["ApexClass".into()],
             save,
+            drift: false,
         };
         compare_branch(&self.f.state, input).await
     }

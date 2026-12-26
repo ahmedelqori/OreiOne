@@ -525,7 +525,7 @@ export function UpdatesPopover() {
   const showCmds = s.settings.showCommands;
   const cli = s.cliUpd;
 
-  type Row = { key: string; title: string; icon: ReactNode; iconBg?: string; detail: string; spin?: boolean; ok?: boolean; btn?: string; act?: () => void; bar?: number | null | 'indet'; cmd?: string; err?: boolean; more?: string };
+  type Row = { key: string; title: string; icon: ReactNode; iconBg?: string; detail: string; spin?: boolean; ok?: boolean; btn?: string; act?: () => void; bar?: number | null | 'indet'; cmd?: string; err?: boolean; more?: string; text?: string | null };
   const cliCmd = s.cli?.npmInstall ? 'npm install --global @salesforce/cli@latest' : 'sf update stable';
   const cliRow: Row = { key: 'cli', title: 'Salesforce CLI', icon: <SquareTerminal size={16} strokeWidth={2} />, iconBg: t.accent, detail: '' };
   if (cli.state === 'checking' || cli.state === 'idle') Object.assign(cliRow, { detail: 'Checking…', spin: true, cmd: 'sf version --json' });
@@ -534,10 +534,18 @@ export function UpdatesPopover() {
   else if (cli.state === 'error') Object.assign(cliRow, { detail: cli.failed === 'check' ? (cli.error ?? "Couldn't check for a new version.") : `Couldn't update: ${cli.error}`, btn: 'Try again', act: () => act.checkUpdates(), err: true, more: cli.detail, cmd: cli.failed === 'check' ? undefined : cliCmd });
   else Object.assign(cliRow, { detail: `Up to date · version ${s.cli?.version ?? '?'}`, ok: true });
 
+  const app = s.appUpd;
+  const appRow: Row = { key: 'app', title: 'OreiOne', icon: <img src={APP_ICONS[0].src} alt="" width={16} height={16} style={{ borderRadius: 4 }} />, detail: `Up to date · version ${s.appVersion}`, ok: app.state === 'current' };
+  if (app.state === 'checking') Object.assign(appRow, { detail: 'Checking…', spin: true });
+  else if (app.state === 'available') Object.assign(appRow, { detail: `Version ${app.latest} is available · you have ${s.appVersion}`, btn: 'Update', act: () => act.runAppUpdate(), text: app.notes });
+  else if (app.state === 'updating') Object.assign(appRow, { detail: `Downloading ${app.latest}…`, bar: app.percent || 'indet' });
+  else if (app.state === 'ready') Object.assign(appRow, { detail: `Version ${app.latest} is in place. Restarting stops what’s still running here, like a backup or a terminal.`, btn: 'Restart', act: () => void getBackend().then((b) => b.appUpdateRestart()) });
+  else if (app.state === 'error') Object.assign(appRow, { detail: app.error, btn: 'Try again', act: () => act.checkUpdates(), err: true, more: app.detail });
+
   return (
     <Popover label="Updates" style={{ left: 2 * GAP, bottom: 56, gap: 10 }}>
       <PopHeader title="Updates" onClose={() => act.set({ pop: null })} />
-      {[cliRow].map((r) => (
+      {(app.state === 'off' ? [cliRow] : [appRow, cliRow]).map((r) => (
         <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: t.cardRadius, background: t.codeBg }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {r.iconBg ? (
@@ -550,6 +558,7 @@ export function UpdatesPopover() {
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span style={{ fontSize: 13, fontWeight: 600 }}>{r.title}</span>
               <span style={{ fontSize: 12, color: r.err ? t.danger : t.text2, overflowWrap: 'anywhere' }}>{r.detail}</span>
+              {r.text && <span style={{ marginTop: 4, maxHeight: 120, overflowY: 'auto', fontSize: 12, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{r.text}</span>}
               {r.more && <ErrorDetails>{r.more}</ErrorDetails>}
             </span>
             {r.spin && <Spinner size={14} color={t.accent} />}
@@ -832,7 +841,7 @@ export function SettingsPopover() {
         )}
         <SettingGroup title="Updates">
           <div style={{ marginTop: -6 }}>
-            <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for Salesforce CLI updates automatically" hint="Once a day, for the Salesforce CLI" />
+            <Switch on={s.settings.autoUpdateCheck} onClick={() => act.updateSettings({ autoUpdateCheck: !s.settings.autoUpdateCheck })} title="Check for updates automatically" hint="Once a day, for the Salesforce CLI and OreiOne" />
           </div>
         </SettingGroup>
       </>

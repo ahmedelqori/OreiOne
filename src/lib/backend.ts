@@ -255,6 +255,11 @@ export interface Backend {
   snippetSave(draft: SnippetDraft): Promise<Snippet>;
   snippetRename(id: string, name: string): Promise<Snippet>;
   snippetDelete(id: string): Promise<void>;
+  /** Looks for a newer OreiOne. `on` is false when this copy has no address to ask; `version` is null when it's the newest. */
+  appUpdateCheck(): Promise<{ on: boolean; version: string | null; notes: string | null }>;
+  /** Downloads and puts in place the version last found, telling how far it is in percent. */
+  appUpdateInstall(onPercent: (n: number) => void): Promise<void>;
+  appUpdateRestart(): Promise<void>;
   /** Opens the person's shell in a folder (or their home). Answers its number, and whether `target` is sf's default org there: never when it's production or couldn't be checked. `onOutput` gets nothing at all once the shell ends. */
   terminalOpen(input: { cols: number; rows: number; cwd: string | null; target: string | null }, onOutput: (bytes: Uint8Array) => void): Promise<[id: number, isDefault: boolean]>;
   terminalWrite(id: number, data: string): Promise<void>;
@@ -452,7 +457,7 @@ export interface Backend {
   /** Components that two unmerged branches of different tasks both change. Reads what was fetched. */
   pipelineConflicts(input: { url: string; fresh: boolean; stages: string[]; tasks: { key: string; branches: string[] }[] }): Promise<Conflict[]>;
   /** An org against its branch, for `releaseFile`, `releaseScan`, `releaseStart` and `pipelineSave`. */
-  pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean }): Promise<Ran>;
+  pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean; drift?: boolean }): Promise<Ran>;
   /** Commits what's picked and pushes it: to the org's branch, or to a new one (`to`). */
   pipelineSave(input: { id: number; items: Item[]; deletes: Item[]; message: string; to: string | null }): Promise<Saved>;
   tableauWorkspaces(target: string): Promise<Workspace[]>;
@@ -810,6 +815,16 @@ async function tauriBackend(): Promise<Backend> {
     snippetSave: (d) => invoke('snippets_save', { id: d.id ?? null, kind: d.kind, name: d.name, text: d.text, tooling: d.tooling }),
     snippetRename: (id, name) => invoke('snippets_rename', { id, name }),
     snippetDelete: (id) => invoke('snippets_delete', { id }),
+    appUpdateCheck: () => invoke('app_update_check'),
+    appUpdateInstall: async (onPercent) => {
+      const stop = await listen<number>('app-update', (e) => onPercent(e.payload));
+      try {
+        await invoke('app_update_install');
+      } finally {
+        stop();
+      }
+    },
+    appUpdateRestart: () => invoke('app_update_restart'),
     terminalOpen: (input, onOutput) => invoke('terminal_open', { ...input, output: new Channel<ArrayBuffer>((b) => onOutput(new Uint8Array(b))) }),
     terminalWrite: (id, data) => invoke('terminal_write', { id, data }),
     terminalDrawn: (id, bytes) => invoke('terminal_drawn', { id, bytes }),

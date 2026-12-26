@@ -47,6 +47,7 @@ mod tableau;
 mod tasks;
 mod terminal;
 mod transfer;
+mod updates;
 mod users;
 mod uses;
 mod wall;
@@ -113,6 +114,9 @@ pub fn run() {
             devtools::coverage_list,
             devtools::coverage_detail,
             jobs::jobs_list,
+            updates::app_update_check,
+            updates::app_update_install,
+            updates::app_update_restart,
             terminal::terminal_open,
             terminal::terminal_write,
             terminal::terminal_drawn,
@@ -325,6 +329,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         // Used from Rust only (pools::expiry_notify); the window can't call it directly.
         .plugin(tauri_plugin_notification::init())
+        // Used from Rust only (updates.rs), too.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_config_dir()?;
             let settings = Settings::load(&dir);
@@ -335,6 +341,7 @@ pub fn run() {
             app.manage(activation::Activation::load(&dir));
             app.manage(AppState::new(dir, settings));
             app.manage(terminal::Terminals::default());
+            app.manage(updates::Found::default());
             tableau::log_to(app.handle().clone());
             // Scheduled backups run while the app is open.
             backup_plan::start_clock(app.handle().clone());
@@ -353,6 +360,15 @@ pub fn run() {
                 .reject(sf::SfError::Invalid("Activate OreiOne first.".into()));
             true
         })
-        .run(tauri::generate_context!())
-        .expect("error while running OreiOne");
+        .build(tauri::generate_context!())
+        .expect("error while running OreiOne")
+        .run(|app, event| {
+            // The process ends without dropping its state, which would leave the
+            // copies of the orgs' metadata behind.
+            if matches!(event, tauri::RunEvent::Exit) {
+                if let Ok(mut st) = app.state::<AppState>().release.lock() {
+                    st.forget_all();
+                }
+            }
+        });
 }

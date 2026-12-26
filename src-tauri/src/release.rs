@@ -89,16 +89,23 @@ struct OrgCopy {
 
 #[derive(Default)]
 pub struct ReleaseState {
-    /// The last comparison of each page (`Compared::page`).
+    /// The last comparison of each page (`Compared::page`), and of each org for `drift`.
     compares: Vec<Compared>,
     next: u32,
     /// What each side of the comparison is doing now.
     progress: BTreeMap<&'static str, String>,
 }
 
+impl ReleaseState {
+    /// Deletes every comparison's files, when the app quits.
+    pub fn forget_all(&mut self) {
+        self.compares.clear();
+    }
+}
+
 struct Compared {
     id: u32,
-    /// `release` or `pipeline`.
+    /// `release`, `pipeline` or `drift`.
     page: &'static str,
     /// The branch that's one of the two sides, on the Pipeline page.
     branch: Option<pipeline::Side>,
@@ -552,7 +559,10 @@ async fn keep(state: &AppState, sides: Sides, source: Read, target: Read) -> R<V
     let mut st = state.release.lock().map_err(join_err)?;
     st.next += 1;
     let id = st.next;
-    st.compares.retain(|c| c.page != sides.page);
+    // Org Drift checks one org after the other, and shows the lines of each.
+    st.compares.retain(|c| {
+        c.page != sides.page || (c.page == "drift" && c.source_org != sides.source_org)
+    });
     st.compares.push(Compared {
         id,
         page: sides.page,
