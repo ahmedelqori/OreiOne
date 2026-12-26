@@ -777,6 +777,9 @@ pub struct BranchInput {
     pub types: Vec<String>,
     /// From the org to the branch; otherwise from the branch to the org.
     pub save: bool,
+    /// For the Org Drift page, so it doesn't replace the comparison open on Pipeline.
+    #[serde(default)]
+    pub drift: bool,
 }
 
 /// When each component last changed on the branch itself, and who brought it
@@ -953,7 +956,7 @@ pub(crate) async fn compare_branch(state: &AppState, input: BranchInput) -> R<Va
         (label, org)
     };
     let sides = Sides {
-        page: "pipeline",
+        page: if input.drift { "drift" } else { "pipeline" },
         branch: Some(side),
         work,
         source_org,

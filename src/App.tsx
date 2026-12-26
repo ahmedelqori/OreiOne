@@ -18,6 +18,7 @@ import { UsersView } from './components/Users';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { ApiView } from './components/ApiClient';
+import { DriftView } from './components/Drift';
 import { TerminalView } from './components/Terminal';
 import { DataCloudView } from './components/DataCloud';
 import { TimeMachineView } from './components/TimeMachine';
@@ -341,6 +342,7 @@ function Shell() {
                   {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
                   {opened.current.has('datacloud') && <DataCloudView visible={view === 'datacloud'} />}
                   {opened.current.has('api') && <ApiView visible={view === 'api'} />}
+                  {opened.current.has('drift') && <DriftView visible={view === 'drift'} />}
                   {opened.current.has('terminal') && <TerminalView visible={view === 'terminal'} />}
                   {opened.current.has('time') && <TimeMachineView visible={view === 'time'} />}
                   {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}

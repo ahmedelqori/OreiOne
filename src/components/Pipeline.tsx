@@ -13,7 +13,7 @@ import {
 import { envOf } from '../lib/org-look';
 import { AREAS, areaTypes, DEFAULT_AREAS, refKey, targetIsNewer, type Compared, type splitPicks } from '../lib/release';
 import { errorText, isSfError, type Org } from '../lib/types';
-import { cmd, useStore } from '../state/store';
+import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Hint, Labeled, Note, Step, Steps, Block } from './DataIO';
@@ -106,6 +106,16 @@ export function PipelineView({ visible }: { visible: boolean }) {
     if (!running) setJob(null);
     setFlow(null);
   };
+
+  useRequest('pipeline', (r) => {
+    const x = r.what === 'syncOrg' && stages.find((y) => y.org === r.org);
+    if (!x || r.what !== 'syncOrg') return;
+    if (running) return act.toast('Pipeline is busy with a deploy. Try again when it ends.', 'error');
+    leave();
+    setEditing(false);
+    setDone(null);
+    setFlow({ org: x.orgRow, branch: x.branch, save: r.save });
+  });
 
   const setup = !ready || editing;
   return (

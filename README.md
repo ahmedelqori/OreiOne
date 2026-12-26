@@ -24,14 +24,22 @@ npm run tauri dev      # the real app, with the orgs you are signed in to
 npm run tauri build    # an app and a disk image for this Mac
 ```
 
-There are no published releases and the app doesn't update itself.
+### New versions
+
+`npm run release 0.2.0 "What's new."` builds a version and puts three files in `release/0.2.0`: the signed update, `latest.json` that tells people's copies about it, and `OreiOne.zip` for people who don't have the app yet. It uploads nothing. You put the files where `latest.json` is expected: a public GitHub release, or any HTTPS folder that opens without a sign-in.
+
+- **Updates are off until you set that address** in `plugins.updater.endpoints` of `src-tauri/tauri.conf.json`, for example `https://github.com/<you>/<repo>/releases/latest/download/latest.json`. Copies made before that never look for updates, so their owners need the new zip once.
+- **Keep a copy of `updates-owner.key`** from OreiOne's settings folder somewhere safe and private. Copies of the app install only what it signed: without it you can't update them, and someone else who has it could.
+
+### Checking designs
 
 To work on the interface without building the app, run `npm run dev` and open http://localhost:1420. In a plain browser OreiOne uses a pretend Salesforce CLI with sample orgs, so every button can be tried safely. These address options help when checking designs:
 
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
 | `?accent=grape` | Start with that accent color |
@@ -87,6 +95,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
 | **Release** | Compare two orgs, tick what to move, release it and undo it | |
+| **Org Drift** | See what was changed in each org outside Git, who changed it and when, and what Git has that the org doesn't | |
 | **Time Machine** | See what changed in an org since a day and who changed it, and put components back as they were | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
 | **Packages** | Build, release and install package versions | |
@@ -235,6 +244,14 @@ Production orgs ask before the first Apex run and before saving a record edit.
 - **Undo** puts back what changed or was deleted, and deletes what the release added. It shows you what it will do first, and an undo can be undone.
 - **What undo can't do:** new flows and record types stay in the org, files that hold many entries (such as custom labels) go back only in part, and a deleted field comes back without its data.
 - **Left out:** profiles and translations, because Salesforce only sends part of them, and components from installed packages.
+
+### Org Drift
+
+- **Every org against its branch**, from the ones you set on the Pipeline page. **Not in Git** is what someone made or changed in the org and never saved. **Not in the org** is what the branch has and the org doesn't, or has older. Each line says who changed it and when.
+- **New** marks what wasn't there at your last check of that org.
+- **Click a component** to see its lines. **Save to Git** and **Deploy from Git** open the Pipeline page's own steps, with their review and questions.
+- **It only reads, and only when you press Check.** *Check all* skips a locked production org.
+- **What it can't see:** something deleted in the org shows as *only in Git*, because Salesforce doesn't say it was deleted. For a file that both sides changed, the side that changed last decides the list it's in.
 
 ### Time Machine
 
@@ -390,7 +407,7 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 - **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: OreiOne, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.
 - **Editor shortcuts, as in IntelliJ.** ⌘/ comments the line or the selected lines in and out: `//` in Apex and SOQL, `#` in GraphQL. In Apex, ⌥⌘/ adds a `/* */` block comment. The keypad's / works for both. ⌘D duplicates the line, ⌥⇧↑ and ⌥⇧↓ move lines, Tab and ⇧Tab indent every selected line, and ⌘⌫ deletes the line on macOS. Salesforce doesn't allow comments in SOQL, so OreiOne takes them out before a query runs.
-- **Updates** for the Salesforce CLI show at the bottom of the sidebar, only when there is one.
+- **Updates** for OreiOne and the Salesforce CLI show at the bottom of the sidebar, only when there is one. OreiOne's is installed when you press Update and opens after a restart.
 - **Activation:** OreiOne does nothing until its owner gives this computer a key. It shows a code, the owner turns it into a key in Settings → Keys, and the key works once, on that computer only. The owner chooses how long: after its last day, OreiOne closes itself and shows a new code. No server is involved.
 - **First run:** if the Salesforce CLI isn't installed, OreiOne downloads Salesforce's official installer, checks its signature and runs it.
 - **See the commands if you want.** Turn on *Show sf commands* in Settings → Advanced (⇧⌘.) to see the `sf` command behind every button. The last one that ran stays at the bottom of the window, with a button to copy it and one to show all of it.
@@ -445,6 +462,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/notices.rs`, `src/state/notices.ts` | System notifications: their words, and watching for failed jobs, data streams and due tasks |
 | `src-tauri/src/release/pipeline.rs` | The Pipeline page's git work: its own copy of the repository, comparing an org with a branch or an earlier version, commits and pushes |
 | `src/lib/pipeline.ts` | The Pipeline page's rules: which branch fits which org, how branches differ, and links to GitHub and GitLab |
+| `src/lib/drift.ts`, `src/components/Drift.tsx` | The Org Drift page: which side is ahead, and what's new since the last check |
+| `src-tauri/src/updates.rs`, `scripts/release.mjs` | Updates of OreiOne: finding and installing one, and making one |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |
 | `src/lib/release.ts` | The Release page's rules: filters, warnings, missing dependencies, suggested tests and `package.xml` |
 | `src/lib/diff.ts` | The line-by-line diff shown when comparing files |

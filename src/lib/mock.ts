@@ -865,6 +865,14 @@ export function mockBackend(): Backend {
       signedIn(target);
       return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --json`, 700, mockLoyalty(queries, /uat/.test(find(target).username)));
     },
+    appUpdateCheck: async () => (/[?&]update=1/.test(location.search) ? { on: true, version: '0.2.0', notes: 'Org Drift shows what changed outside Git.' } : { on: false, version: null, notes: null }),
+    async appUpdateInstall(onPercent) {
+      for (let n = 10; n <= 100; n += 10) {
+        await new Promise((r) => setTimeout(r, 120));
+        onPercent(n);
+      }
+    },
+    appUpdateRestart: async () => location.reload(),
     terminalOpen: async (input, onOutput) => {
       const safe = !!input.target && find(input.target).kind !== 'prod';
       return [mockTerminal.open(safe ? input.target : null, input.cwd, onOutput), safe];

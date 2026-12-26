@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, Boxes, Braces, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -40,6 +40,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'uses', label: 'Where Used', group: 'Code', Icon: Waypoints, keywords: 'where is this used dependency dependencies impact references field class flow report layout' },
   { view: 'pipeline', label: 'Pipeline', group: 'Release', Icon: GitBranch, keywords: 'pipeline git github gitlab branch branches commit push merge pull request stages dev sit uat preprod prod promote' },
   { view: 'release', label: 'Release', group: 'Release', Icon: Rocket, keywords: 'release compare two orgs move changes undo roll back rollback promote difference history' },
+  { view: 'drift', label: 'Org Drift', group: 'Release', Icon: GitCompareArrows, keywords: 'org drift changes outside git by hand unsaved who changed branch out of sync' },
   { view: 'time', label: 'Time Machine', group: 'Release', Icon: History, keywords: 'time machine history what changed since who changed audit trail earlier version restore put back revert' },
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
@@ -62,7 +63,7 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time', 'terminal'];
+const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift'];
 const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 
@@ -126,10 +127,14 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   // Updates show only when there is one, or one is under way.
   const cli = s.cliUpd;
   const busy = cli.state === 'updating';
+  const app = s.appUpd;
+  const appNews = ['available', 'updating', 'ready'].includes(app.state);
   const cliNews = cli.state === 'available' || busy;
-  const newsKey = cliNews ? (cli.latest ?? '') : '';
+  // One notice at a time: OreiOne's own comes first.
+  const newsKey = appNews ? `${app.latest} ${app.state}` : cliNews ? (cli.latest ?? '') : '';
   const [later, setLater] = useState('');
-  const anyUpdate = cliNews && (busy || later !== newsKey);
+  const working = appNews ? app.state === 'updating' : busy;
+  const anyUpdate = (appNews || cliNews) && (working || later !== newsKey);
   const pages = shownPages(s.settings);
   const keys = shownPageKeys(s.settings);
   /** A page's tooltip: its name, and its shortcut when it has one. */
@@ -205,13 +210,13 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       {anyUpdate && (
         <div role="status" style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 4, margin: '6px 10px', padding: '8px 10px', borderRadius: t.cardRadius, background: t.sideField, fontSize: 12 }}>
           <span>
-            {busy ? 'Updating to' : 'Update to'} Salesforce CLI {cli.latest}
+            {appNews ? (app.state === 'ready' ? `OreiOne ${app.latest} opens after a restart` : `${working ? 'Updating to' : 'New version:'} OreiOne ${app.latest}`) : `${busy ? 'Updating to' : 'Update to'} Salesforce CLI ${cli.latest}`}
           </span>
           <span style={{ display: 'flex', gap: 12 }}>
             <TextButton onClick={toggleUpdates} expanded={s.pop === 'upd'}>
-              {busy ? 'Details' : 'Update'}
+              {working ? 'Details' : appNews && app.state === 'ready' ? 'Restart' : 'Update'}
             </TextButton>
-            {!busy && <TextButton onClick={() => setLater(newsKey)}>Later</TextButton>}
+            {!working && <TextButton onClick={() => setLater(newsKey)}>Later</TextButton>}
           </span>
         </div>
       )}
