@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
+import { ArrowDownUp, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TestTubes, TrainFront, UserCog, Waves, Waypoints } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -23,6 +23,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
   { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
+  { view: 'sales', label: 'Sales Cloud', group: 'Salesforce Clouds', Icon: Handshake, keywords: 'sales cloud pipeline opportunity opportunities deals forecast leads stages quota win rate crm' },
   { view: 'loyalty', label: 'Loyalty Cloud', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty management setup partners benefits vouchers program members points balance ledger transaction journal tier promotion accrual redemption' },
   { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },

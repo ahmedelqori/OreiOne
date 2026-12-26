@@ -78,7 +78,7 @@ const inWords = (status: string) => (status === 'ProcessingError' ? 'Processing 
 const many = (n: number, max: number) => `${n.toLocaleString()}${n >= max ? '+' : ''}`;
 
 /** Runs queries together while the tab shows, again when they change or on refresh. A late answer to an older question is dropped. */
-export function useRead({ org, on, tick, busy }: Ctx, queries: string[] | null, wait = 0) {
+export function useRead({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>, queries: string[] | null, wait = 0) {
   const { act } = useStore();
   const key = queries ? JSON.stringify([org.username, tick, queries]) : '';
   const [got, setGot] = useState<{ key: string; answers: Answer[] | null; error: unknown }>({ key: '', answers: null, error: null });

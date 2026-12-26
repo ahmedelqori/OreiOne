@@ -30,7 +30,7 @@ const DATA_FIELDS: Record<string, F[]> = {
   ],
   Opportunity: [
     ['Name', 'string'], ['AccountId', 'reference', 'Account', 'Account'], ['Amount', 'currency'], ['CloseDate', 'date'], ['StageName', 'picklist'], ['Probability', 'percent'],
-    ['Type', 'picklist'], ['LeadSource', 'picklist'], ['IsClosed', 'boolean'], ['IsWon', 'boolean'], ['ForecastCategoryName', 'picklist'], ['NextStep', 'string'],
+    ['Type', 'picklist'], ['LeadSource', 'picklist'], ['IsClosed', 'boolean'], ['IsWon', 'boolean'], ['ForecastCategoryName', 'picklist'], ['NextStep', 'string'], ['LastActivityDate', 'date'], ['LastStageChangeDate', 'datetime'], ['PushCount', 'int'],
     ['Weighted_Amount__c', 'currency'], ['Region_Code__c', 'string'], ['ContactId', 'reference', 'Contact', 'Contact'], ...OWNED,
   ],
   Case: [
@@ -39,7 +39,7 @@ const DATA_FIELDS: Record<string, F[]> = {
   ],
   Lead: [
     ['Name', 'string'], ['FirstName', 'string'], ['LastName', 'string'], ['Company', 'string'], ['Email', 'email'], ['Status', 'picklist'], ['LeadSource', 'picklist'],
-    ['Industry', 'picklist'], ['Rating', 'picklist'], ['Country', 'string'], ['IsConverted', 'boolean'], ...OWNED,
+    ['Industry', 'picklist'], ['Rating', 'picklist'], ['Country', 'string'], ['Phone', 'phone'], ['MobilePhone', 'phone'], ['LastActivityDate', 'date'], ['IsConverted', 'boolean'], ...OWNED,
   ],
   User: [
     ['Name', 'string'], ['Username', 'string'], ['FirstName', 'string'], ['LastName', 'string'], ['Email', 'email'], ['Alias', 'string'], ['IsActive', 'boolean'],

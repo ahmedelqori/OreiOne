@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `sales`, `jobs`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `backup`, `terminal`, `tableau`, `loyalty`, `datacloud`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -104,6 +104,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Tasks** | Your own board, like Jira's, with sprints, epics and reports, and what git knows about each task | |
 | **Drawings** | Draw diagrams with Excalidraw, on their own or for a task | |
 | **Tableau Next** | Look into a workspace’s dashboards, visualizations and models, find what’s broken, edit formulas, compare numbers, query Data Cloud, and deploy or back up all of it | |
+| **Sales Cloud** | See what changed in the pipeline since a day, the deals and leads that need a look, the story of one deal, and how sales is set up | |
 | **Loyalty Cloud** | Look up Loyalty Management members, their points and transactions, see promotions, find balances that don't match the ledger, see what a program's setup still needs and the steps its processes take, and compare it with another org's. It only reads | |
 | **Data Cloud** | See what every data stream receives as it arrives, the newest rows, and what Data Cloud makes of them. Follow one ID from MuleSoft to the loyalty ledger, find fields that aren’t mapped, and send test events to a sandbox | |
 
@@ -194,6 +195,18 @@ Pick who reproduces the bug and press **Record**. OreiOne turns on debug logs fo
 - It looks for changed records in the objects the logs name and, when you record yourself, the ones you opened. A plain save by someone else, with no automation, can be missed. Old and new values need field history tracking.
 - It sees what happens in Salesforce, not errors that stay in the browser, nor work that runs as another user, like Automated Process.
 - A recording goes on if you close the app. The words, screenshots and report are kept only while the app is open, so save the report or make the task.
+
+### Sales Cloud
+
+Works in any org with opportunities, and only reads. It asks the org which fields your user can read and leaves out checks that need the others.
+
+- **Pipeline:** the open amount on a past day, what moved it (new deals, amounts up or down, close dates moved in or out, won, lost) and the amount today. Click a row to see its deals. Pick deals closing this quarter or the next to see what slipped out of it. Quarters come from the org's fiscal year.
+- **Deals:** open deals with a passed close date, an owner who left, no activity, no contact, no next step or no amount, and those stuck in a stage or pushed often.
+- **A deal's story:** click a deal to see how long it stayed in each stage and what happened to it, from its history, tasks and meetings.
+- **Leads:** open leads nobody worked, waiting in a queue, owned by someone who left, that look like duplicates, or have no email or phone.
+- **Setup:** stages, sales processes, lead statuses and assignment, duplicate rules, price books, products without a price, and forecasts.
+
+It reads up to 10,000 deals and 10,000 history rows. When the history has more, it asks for a shorter time instead of showing wrong totals. Other currencies are turned into the org's own at today's rates. Deleted deals aren't counted.
 
 ### Jobs
 
@@ -481,6 +494,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/release/track.rs` | What git knows about each task: branches, commits, merge requests and the stages that have them |
 | `src-tauri/src/release/conflicts.rs` | Components that branches of different tasks both change, and whether git can merge them |
 | `src-tauri/src/uses.rs`, `src/lib/uses.ts` | The Where Used page: finding a component, and Salesforce's list of what uses it |
+| `src/lib/sales.ts`, `src/components/Sales.tsx` | Sales Cloud: the pipeline's changes, the deal and lead checks, a deal's story and the setup check |
 | `src/lib/recorder.ts`, `src/components/Recorder.tsx` | The Bug Recorder: what the logs say, the records changed and the report |
 | `src/lib/document.ts` | The page style of saved documents |
 | `src/lib/dictionary.ts`, `src/components/Dictionary.tsx` | The Org Dictionary: fields, how full they are, impact, notes and the saved document |
