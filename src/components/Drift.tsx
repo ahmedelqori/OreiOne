@@ -2,13 +2,14 @@
 // what was changed in the org and never saved, by whom, and what Git has that the
 // org doesn't. It only reads; saving and deploying are the Pipeline page's.
 
-import { ArrowRight, GitCommitHorizontal, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
+import { GitCommitHorizontal, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBackend } from '../lib/backend';
 import { typeLabel } from '../lib/deploy';
 import { driftOf, driftPeople, loadChecked, toKeep, type Checked, type Drift } from '../lib/drift';
 import { isProd, prodLocked } from '../lib/prod-lock';
 import { AREAS, areaTypes, DEFAULT_AREAS, refKey, type Compared } from '../lib/release';
+import { repoLabel } from '../lib/pipeline';
 import { isSfError, type Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -19,6 +20,7 @@ import { ago, SearchField, Select, Tabs } from './Panels';
 import { loadPrefs } from './Pipeline';
 import { AreaPicker } from './Release';
 import { FileDiffs } from './ReleaseParts';
+import { TextButton } from './TableauExplore';
 import { IconButton, listRow, OrgTile, PrimaryButton, sheet, Spinner } from './ui';
 
 const MAX_ROWS = 500;
@@ -130,7 +132,14 @@ export function DriftView({ visible }: { visible: boolean }) {
     <PageShell
       visible={visible}
       title="Org Drift"
-      sub="What changed in each org outside Git"
+      sub={
+        <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8 }}>
+          Compared with {repoLabel(url)}
+          <TextButton label="Change the repository or branches" disabled={!!busy} onClick={() => act.askPage({ what: 'pipelineSetup', view: 'pipeline' })}>
+            Change
+          </TextButton>
+        </span>
+      }
       bare
       right={
         <>
@@ -160,6 +169,7 @@ export function DriftView({ visible }: { visible: boolean }) {
                   <OrgTile org={r.org} size={30} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.org.name}</span>
+                    <span title={r.branch} style={{ display: 'block', fontSize: 12, color: t.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Branch: {r.branch}</span>
                     <span style={{ fontSize: 12, color: w.color ?? t.text2 }}>{w.text}</span>
                   </span>
                   {busy?.org === r.org.username && <Spinner size={13} />}
@@ -205,8 +215,8 @@ function Detail({ row, checked, error, busy, waiting, live, onCheck, onSync }: {
     <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '12px 14px 12px 18px', borderBottom: `1px solid ${t.divider}` }}>
         <div style={{ flex: '1 1 130px', minWidth: 0 }}>
-          <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 15, fontWeight: 600 }}>
-            {row.org.name} <ArrowRight size={14} strokeWidth={2} aria-label="against" style={{ color: t.text2 }} /> {row.branch}
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>
+            {row.org.name} <span style={{ fontWeight: 400, color: t.text2 }}>and branch</span> {row.branch}
           </h2>
           <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{busy ?? (checked ? `Checked ${ago(new Date(checked.at).toISOString())}${fresh.length ? `, ${fresh.length.toLocaleString()} new since the check before` : ''}` : 'Not checked yet')}</span>
         </div>

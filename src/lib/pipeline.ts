@@ -51,6 +51,9 @@ export type Provider = 'github' | 'gitlab';
 export function providerOf(url: string): Provider | null {
   return /github/i.test(url) ? 'github' : /gitlab/i.test(url) ? 'gitlab' : null;
 }
+/** `gitlab.com/acme/app` for any address of the repository. */
+export const repoLabel = (url: string) => url.trim().replace(/^[a-z+]+:\/\//i, '').replace(/^[^/@]*@/, '').replace(/^([^/:]+):(?:\d+\/)?/, '$1/').replace(/\/+$/, '').replace(/\.git$/, '');
+
 export const requestWord = (p: Provider) => (p === 'github' ? 'pull request' : 'merge request');
 
 /** The page that starts a request to merge one branch into another. */

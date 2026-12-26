@@ -113,6 +113,7 @@ export type PageAsk =
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }
   | { what: 'openTask'; view: 'tasks'; id: number }
+  | { what: 'pipelineSetup'; view: 'pipeline' }
   | { what: 'syncOrg'; view: 'pipeline'; org: string; save: boolean }
   | { what: 'whereUsed'; view: 'uses'; name: string }
   | { what: 'newDrawing'; view: 'drawings'; task: number | null }

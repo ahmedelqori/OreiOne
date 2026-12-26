@@ -108,9 +108,14 @@ export function PipelineView({ visible }: { visible: boolean }) {
   };
 
   useRequest('pipeline', (r) => {
-    const x = r.what === 'syncOrg' && stages.find((y) => y.org === r.org);
-    if (!x || r.what !== 'syncOrg') return;
+    if (r.what !== 'syncOrg' && r.what !== 'pipelineSetup') return;
     if (running) return act.toast('Pipeline is busy with a deploy. Try again when it ends.', 'error');
+    if (r.what === 'pipelineSetup') {
+      leave();
+      return setEditing(true);
+    }
+    const x = stages.find((y) => y.org === r.org);
+    if (!x) return;
     leave();
     setEditing(false);
     setDone(null);
