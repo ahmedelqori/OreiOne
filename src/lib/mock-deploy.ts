@@ -40,7 +40,7 @@ export const ORG_ONLY: Members = {
 };
 
 /** Changed in the org since the project last had them. */
-const CHANGED = new Set(['ApexClass:PropertyController', 'LightningComponentBundle:propertyFilter', 'CustomField:Property__c.Price__c', 'PermissionSet:dreamhouse']);
+const CHANGED = new Set(['ApexClass:PropertyController', 'LightningComponentBundle:propertyFilter', 'CustomField:Property__c.Price__c', 'PermissionSet:dreamhouse', 'Flow:Create_Property']);
 
 const FOLDERS: Record<string, [folder: string, suffix: string]> = {
   ApexClass: ['classes', 'cls'],
@@ -395,6 +395,29 @@ const BASE = 'force-app/main/default';
 const dirOf = (type: string, name: string) => (type === 'ApexClass' && name.startsWith('FileUtilities') ? 'utils/main/default' : BASE);
 
 /** The files of one component, with each side's text: null where that side doesn't have it. */
+const goTo = (to: string, tag = 'connector') => `        <${tag}>\n            <targetReference>${to}</targetReference>\n        </${tag}>\n`;
+const flowStep = (tag: string, name: string, body = '') => `    <${tag}>\n        <name>${name}</name>\n        <label>${name.replace(/_/g, ' ')}</label>\n${body}    </${tag}>\n`;
+const flowRule = (name: string, field: string, value: string, to: string) => `        <rules>\n            <name>${name}</name>\n            <conditions>\n                <leftValueReference>${field}</leftValueReference>\n                <operator>GreaterThan</operator>\n                <rightValue>\n                    <numberValue>${value}</numberValue>\n                </rightValue>\n            </conditions>\n${goTo(to)}            <label>${name.replace(/_/g, ' ')}</label>\n        </rules>\n`;
+const flowFile = (body: string) => `<?xml version="1.0" encoding="UTF-8"?>\n<Flow xmlns="http://soap.sforce.com/2006/04/metadata">\n    <label>Create Property</label>\n${body}    <processType>AutoLaunchedFlow</processType>\n    <start>\n${goTo('Get_the_broker')}        <object>Property__c</object>\n        <recordTriggerType>Create</recordTriggerType>\n        <triggerType>RecordAfterSave</triggerType>\n    </start>\n    <status>Active</status>\n</Flow>\n`;
+/** The project's version finds photos and asks for approval; the org's still sends an email. */
+const FLOW = flowFile(
+  flowStep('recordLookups', 'Get_the_broker', goTo('How_expensive') + '        <object>Broker__c</object>\n') +
+    flowStep('decisions', 'How_expensive', `${goTo('For_each_photo', 'defaultConnector')}        <defaultConnectorLabel>Any other price</defaultConnectorLabel>\n${flowRule('Luxury', '$Record.Price__c', '2000000', 'Ask_for_approval')}${flowRule('High', '$Record.Price__c', '900000', 'Tell_the_manager')}`) +
+    flowStep('actionCalls', 'Ask_for_approval', goTo('For_each_photo') + goTo('Log_the_problem', 'faultConnector')) +
+    flowStep('actionCalls', 'Tell_the_manager', goTo('For_each_photo')) +
+    flowStep('recordCreates', 'Log_the_problem') +
+    flowStep('loops', 'For_each_photo', goTo('Add_to_the_listing', 'nextValueConnector') + goTo('Save_the_listing', 'noMoreValuesConnector')) +
+    flowStep('assignments', 'Add_to_the_listing', goTo('For_each_photo')) +
+    flowStep('recordUpdates', 'Save_the_listing'),
+);
+const FLOW_ORG = flowFile(
+  flowStep('recordLookups', 'Get_the_broker', goTo('How_expensive') + '        <object>Broker__c</object>\n') +
+    flowStep('decisions', 'How_expensive', `${goTo('Email_the_broker', 'defaultConnector')}        <defaultConnectorLabel>Any other price</defaultConnectorLabel>\n${flowRule('High', '$Record.Price__c', '750000', 'Tell_the_manager')}`) +
+    flowStep('actionCalls', 'Tell_the_manager', goTo('Email_the_broker')) +
+    flowStep('actionCalls', 'Email_the_broker', goTo('Save_the_listing')) +
+    flowStep('recordUpdates', 'Save_the_listing'),
+);
+
 export function componentFiles(org: string, type: string, name: string): MockFile[] {
   const here = inProject(type, name);
   const there = inOrg(org, type, name);
@@ -426,6 +449,8 @@ export function componentFiles(org: string, type: string, name: string): MockFil
     }
     case 'PermissionSet':
       return [both(`${dir}/permissionsets/${name}.permissionset-meta.xml`, PERMSET, PERMSET_ORG)];
+    case 'Flow':
+      return [both(`${dir}/flows/${name}.flow-meta.xml`, FLOW, FLOW_ORG)];
     case 'StaticResource':
       return [both(`${dir}/staticresources/${name}.json`, `[\n    { "name": "${name}", "count": 12 }\n]\n`), both(`${dir}/staticresources/${name}.resource-meta.xml`, xml('StaticResource', '    <cacheControl>Public</cacheControl>\n    <contentType>application/json</contentType>\n'))];
     default: {

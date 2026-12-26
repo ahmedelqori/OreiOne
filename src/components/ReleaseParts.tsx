@@ -10,6 +10,7 @@ import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DiffView } from './DeployParts';
 import { Note } from './DataIO';
+import type { StepLine } from './DeploySteps';
 import { Placeholder } from './Page';
 
 const POLL_MS = 3000;
@@ -25,6 +26,9 @@ export interface Job {
   details: boolean;
   /** What was ticked when it was sent. */
   picked: ReadonlySet<string>;
+  /** What's done in the org once it succeeds, and the confirmation for production. */
+  steps?: StepLine[];
+  confirmed?: string | null;
 }
 
 /** Follows a job until Salesforce is done with it, then calls `onEnd` once. */

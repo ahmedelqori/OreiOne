@@ -49,7 +49,7 @@ const PROBLEM_ROWS: usize = 5;
 /// Excel's limit of rows on a sheet, after the header.
 const EXCEL_ROWS: usize = 1_048_575;
 /// Sending a big file to Salesforce, or downloading a big export, takes a while.
-const UPLOAD: Duration = Duration::from_secs(20 * 60);
+pub(crate) const UPLOAD: Duration = Duration::from_secs(20 * 60);
 const DOWNLOAD: Duration = Duration::from_secs(60 * 60);
 
 const CSV_KINDS: &[&str] = &["csv", "txt", "tsv"];
@@ -2073,6 +2073,32 @@ fn csv_bytes(columns: &[String], rows: &[Vec<String>]) -> R<Vec<u8>> {
         w.write_record(row).map_err(join_err)?;
     }
     w.into_inner().map_err(join_err)
+}
+
+/// A whole file as the upload of an upsert, and its number of rows. Its header has
+/// the fields' API names, `key` among them.
+pub(crate) fn upsert_file(path: &Path, key: &str) -> R<(String, usize)> {
+    let key = check_target_field(key)?;
+    let mut f = load(path, None)?;
+    for c in &mut f.columns {
+        *c = check_target_field(c.trim()).map_err(|_| {
+            invalid(format!(
+                "The column \"{c}\" of {} isn't a field's API name.",
+                f.name
+            ))
+        })?;
+    }
+    if !f.columns.iter().any(|c| c.eq_ignore_ascii_case(&key)) {
+        return Err(invalid(format!("{} has no {key} column.", f.name)));
+    }
+    let bytes = csv_bytes(&f.columns, &f.rows)?;
+    if bytes.len() > MAX_UPLOAD {
+        return Err(invalid(format!(
+            "One load takes up to {} MB. Split the file.",
+            MAX_UPLOAD / 1024 / 1024
+        )));
+    }
+    Ok((String::from_utf8(bytes).map_err(join_err)?, f.rows.len()))
 }
 
 /// Saves the rows set aside by the check (`setAside`), or a finished load's

@@ -3,32 +3,7 @@
 // file Salesforce keeps for each program.
 
 import { label } from './loyalty-setup';
-
-interface El {
-  tag: string;
-  text: string;
-  kids: El[];
-}
-const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-const plain = (s: string) => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (hex || dec ? String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)) : (ENTITIES[name] ?? all)));
-/** shortcut: only the elements and text Salesforce writes in a metadata file, use DOMParser if one ever has CDATA. */
-function readXml(xml: string): El {
-  const root: El = { tag: '', text: '', kids: [] };
-  const open = [root];
-  for (const m of xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([\w:.-]+)[^>]*?(\/?)>([^<]*)/g)) {
-    if (m[1]) {
-      if (open.length > 1) open.pop();
-      continue;
-    }
-    const e: El = { tag: m[2], text: plain(m[4]).trim(), kids: [] };
-    open[open.length - 1].kids.push(e);
-    if (!m[3]) open.push(e);
-  }
-  if (open.length > 1 || root.kids.length !== 1) throw new Error('The file with the processes isn’t complete.');
-  return root.kids[0];
-}
-const all = (e: El, tag: string) => e.kids.filter((k) => k.tag === tag);
-const text = (e: El, tag: string) => e.kids.find((k) => k.tag === tag)?.text ?? '';
+import { all, readXml, text, type El } from './xml';
 
 export interface Step {
   kind: 'if' | 'do';
@@ -121,7 +96,7 @@ function inOrder(rules: El[]): El[] {
 }
 
 export function readProgram({ name, xml }: { name: string; xml: string }): ProgramFile {
-  const root = readXml(xml);
+  const root = readXml(xml, 'The file with the processes isn’t complete.');
   return {
     name,
     label: text(root, 'label'),

@@ -94,7 +94,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Code Analyzer** | Scan a project with PMD, ESLint, RetireJS and more | |
 | **Where Used** | Pick a field, class or another component and see every flow, class, page layout and report that uses it | |
 | **Pipeline** | Give each org a branch in GitHub or GitLab, save its metadata there, see how the branches differ and deploy a branch to its org | |
-| **Release** | Compare two orgs, tick what to move, release it and undo it | |
+| **Release** | Compare two orgs, tick what to move, release it with the steps that go before and after, and undo it | |
 | **Org Drift** | See what was changed in each org outside Git, who changed it and when, and what Git has that the org doesn't | |
 | **Time Machine** | See what changed in an org since a day and who changed it, and put components back as they were | |
 | **Deploy & Retrieve** | Compare your project with the org, deploy or retrieve, and follow every deployment | |
@@ -237,12 +237,14 @@ Production orgs ask before the first Apex run and before saving a record edit.
 ### Release
 
 - **Compare two orgs** and see what's new, changed, the same or only in the target, with the difference line by line. Pick from nine areas, such as Apex, flows, fields or reports. Comparing only reads.
+- **Flows as a picture:** both versions side by side, with new, changed and removed steps in color, and what changed in each. **Show the lines** goes back to the XML. Pipeline, Org Drift, Time Machine and History show flows the same way.
 - **Tick what to move** by hand, from a `package.xml`, from the last release or from a list you saved. Filter by type, by who changed it and by when. You can also tick what only the target has, to delete it.
 - **Review** warns about missing dependencies, things still in use, changes that are newer in the target, and fields that get shorter, change type or become required. It also suggests the Apex tests to run.
 - **Check** tries the release without changing anything. If the check ran tests and passed, releasing the same picks can skip them.
 - **Release** first reads the picked components from the target again. It stops if someone changed one since you compared, and saves a copy for undo. Production asks you to confirm.
+- **Steps** are what has to happen before or after a release: run Apex, load a CSV or Excel file (it updates or adds records by a key field), schedule a job, publish an Experience Cloud site, or a reminder for something you do by hand. Each is offered until it's done in that org, or with every release if you choose so. You can untick one in the release dialog. A step before that fails stops the release. A step after that fails stops the ones behind it, and you can try it again. Pipeline deploys offer them too. Your steps are kept on this Mac only.
 - **Undo** puts back what changed or was deleted, and deletes what the release added. It shows you what it will do first, and an undo can be undone.
-- **What undo can't do:** new flows and record types stay in the org, files that hold many entries (such as custom labels) go back only in part, and a deleted field comes back without its data.
+- **What undo can't do:** it doesn't take back what steps did, new flows and record types stay in the org, files that hold many entries (such as custom labels) go back only in part, and a deleted field comes back without its data.
 - **Left out:** profiles and translations, because Salesforce only sends part of them, and components from installed packages.
 
 ### Org Drift
@@ -465,6 +467,8 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src/lib/drift.ts`, `src/components/Drift.tsx` | The Org Drift page: which side is ahead, and what's new since the last check |
 | `src-tauri/src/updates.rs`, `scripts/release.mjs` | Updates of OreiOne: finding and installing one, and making one |
 | `src-tauri/src/release.rs` | Releases between two orgs: comparing them, saving what the target had, deploying the picks, checking them afterwards and undoing |
+| `src/lib/deploy-steps.ts`, `src/components/DeploySteps.tsx`, `src-tauri/src/steps.rs` | A release's steps: which are due in an org, the page and dialogs, and loading a file or publishing a site |
+| `src/lib/flow-picture.ts`, `src/components/FlowPicture.tsx` | Flows as a picture: reading and laying one out, and what changed between two versions |
 | `src/lib/release.ts` | The Release page's rules: filters, warnings, missing dependencies, suggested tests and `package.xml` |
 | `src/lib/diff.ts` | The line-by-line diff shown when comparing files |
 | `src/lib/orgcompare.ts` | Matches two orgs' details, coverage, limits, licenses and packages for Compare |

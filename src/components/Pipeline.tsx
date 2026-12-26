@@ -171,7 +171,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
               releases={work.releases ?? []}
               prefs={prefs}
               savePrefs={savePrefs}
-              onStarted={(kind, x, what) => work.started(kind, x, cmp.org, what)}
+              onStarted={(kind, x, what, then) => work.started(kind, x, cmp.org, what, then)}
               onBack={leave}
               saveDialog={
                 flow.save

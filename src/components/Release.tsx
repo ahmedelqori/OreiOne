@@ -14,6 +14,8 @@ import {
   type Compared, type Filter, type ItemState, type Look, type Ref, type Release, type ReleaseStart, type Scan, type Started,
 } from '../lib/release';
 import { isSfError, type Org, type ProductionOrg } from '../lib/types';
+import { dueSteps, runStep, type DeployStep } from '../lib/deploy-steps';
+import { markStep, useSteps } from '../state/steps';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
@@ -24,6 +26,7 @@ import { Footer, Modal } from './Dialogs';
 import { Toggle } from './OrgInfoParts';
 import { MenuButton, NoConnection, needsSignIn, PageShell, Placeholder, RunError, ShowSaved, useCopy, useRemembered, ScrollSheets, SHEETS } from './Page';
 import { ago, SearchField, Section, Select, Tabs, lineTab } from './Panels';
+import { JobSteps, runJobSteps, StepPicks, stepsAhead, stepsRunning, StepsTab } from './DeploySteps';
 import { History } from './ReleaseHistory';
 import { failedText, FileDiffs, Names, ProductionNote, useFollow, type Job } from './ReleaseParts';
 import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
@@ -70,6 +73,12 @@ export interface Comparison extends Compared {
   org: Org;
 }
 type Lists = Pick<Prefs, 'hidden' | 'lists'>;
+/** The steps to do once a release succeeds, with the person's yes for production. */
+export interface Then {
+  steps: DeployStep[];
+  confirmed: string | null;
+}
+const busyWith = (job: Job | null) => !!job && (!job.details || stepsRunning(job) || stepsAhead(job));
 
 /** A comparison, what's ticked in it, and the check or release that was sent from it. */
 export function useComparison(visible: boolean) {
@@ -81,7 +90,7 @@ export function useComparison(visible: boolean) {
   const [verified, setVerified] = useState<{ id: string; look: Look | null; error: unknown } | null>(null);
   const [releases, setReleases] = useState<Release[] | null>(null);
   const [listError, setListError] = useState<unknown>(null);
-  const running = !!job && !job.details;
+  const running = busyWith(job);
 
   const reload = useCallback(async () => {
     try {
@@ -132,11 +141,16 @@ export function useComparison(visible: boolean) {
       (look) => setVerified((v) => (v?.id === id ? { id, look, error: null } : v)),
       (error) => setVerified((v) => (v?.id === id ? { id, look: null, error } : v)),
     );
+    if (j.steps?.length) {
+      const all = await runJobSteps(j, setJob);
+      const left = j.steps.filter((l) => l.step.kind === 'reminder').length;
+      act.toast(!all ? 'The release is in, but a step after it failed' : left ? `The release is in. ${left === 1 ? 'One reminder is' : `${left} reminders are`} left for you.` : 'The steps after the release are done', all ? 'ok' : 'error');
+    }
   });
 
-  const started = (kind: Job['kind'], x: Started, org: Org, what: ReadonlySet<string>) => {
+  const started = (kind: Job['kind'], x: Started, org: Org, what: ReadonlySet<string>, then?: Then) => {
     setVerified(null);
-    setJob({ kind, org, deployId: x.deployId, release: x.release, info: null, details: false, picked: what });
+    setJob({ kind, org, deployId: x.deployId, release: x.release, info: null, details: false, picked: what, steps: then?.steps.map((step) => ({ step, state: 'wait' })), confirmed: then?.confirmed });
     if (x.release) reload();
   };
   return { cmp, setCmp, picked, setPicked, job, setJob, now, verified, releases, listError, reload, running, started };
@@ -146,7 +160,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
   const { s, act } = useStore();
   const active = s.orgs.find((o) => o.username === s.settings.activeUsername) ?? null;
   const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.release', loadPrefs);
-  const [tab, setTab] = useState<'compare' | 'history'>('compare');
+  const [tab, setTab] = useState<'compare' | 'steps' | 'history'>('compare');
   const { cmp, setCmp, picked, setPicked, job, setJob, now, verified, releases, listError, reload, running, started } = useComparison(visible);
   const [carry, setCarry] = useState<Ref[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -158,6 +172,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
       onChange={setTab}
       items={[
         { key: 'compare', label: 'Compare' },
+        { key: 'steps', label: 'Steps' },
         { key: 'history', label: releases?.length ? `History (${releases.length})` : 'History' },
       ]}
     />
@@ -207,7 +222,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
                 now={now}
                 verified={verified}
                 setJob={setJob}
-                onStarted={(kind, x, what) => started(kind, x, cmp.org, what)}
+                onStarted={(kind, x, what, then) => started(kind, x, cmp.org, what, then)}
                 onBack={() => {
                   // The ticks come back after comparing again, except the ones to delete.
                   const { send } = splitPicks(cmp.items, picked);
@@ -223,6 +238,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
               />
             )}
           </div>
+          {tab === 'steps' && <StepsTab />}
           {tab === 'history' && (
             <History
               releases={releases}
@@ -393,7 +409,7 @@ const SINCE = [
 ];
 
 /** `saveDialog`: what's picked is saved to a branch with it, instead of released to an org. */
-export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now, verified, setJob, onStarted, onBack, onUndo, saveDialog }: {
+export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, job, now, verified, setJob, onStarted, onBack, onUndo, saveDialog, noSteps }: {
   cmp: Comparison;
   picked: ReadonlySet<string>;
   setPicked: (update: (p: ReadonlySet<string>) => ReadonlySet<string>) => void;
@@ -404,10 +420,12 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   now: number;
   verified: Verified | null;
   setJob: (update: (j: Job | null) => Job | null) => void;
-  onStarted: (kind: Job['kind'], x: Started, picked: ReadonlySet<string>) => void;
+  onStarted: (kind: Job['kind'], x: Started, picked: ReadonlySet<string>, then?: Then) => void;
   onBack: () => void;
   onUndo?: (id: string) => void;
   saveDialog?: (picks: ReturnType<typeof splitPicks>, close: () => void) => ReactNode;
+  /** Putting old versions back isn't a release that steps belong to. */
+  noSteps?: boolean;
 }) {
   const { act } = useStore();
   const { t, tone } = useUi();
@@ -420,7 +438,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   const [dialog, setDialog] = useState<'check' | 'release' | 'list' | 'save' | null>(null);
   const [saved, setSaved] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const running = !!job && !job.details;
+  const running = busyWith(job);
   /** What the errors say is missing, and this comparison has. */
   const absent = useMemo(() => (job?.info ? pickRefs(cmp.items, missingFrom(job.info.failures)).found.filter((k) => !job.picked.has(k)) : []), [cmp.items, job]);
   const hidden = useMemo(() => new Set(prefs.hidden), [prefs.hidden]);
@@ -815,9 +833,10 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
           scan={scanned?.data ?? null}
           red={found.filter((c) => c.tone === 'red').length}
           quick={dialog === 'release' && job?.kind === 'check' && job.info && quickDeployable(job.info) && samePicks(job.picked, picked) ? job.deployId : null}
+          noSteps={noSteps}
           onClose={() => setDialog(null)}
-          onStarted={(x) => {
-            onStarted(dialog, x, new Set([...picks.send, ...picks.remove].map(refKey)));
+          onStarted={(x, then) => {
+            onStarted(dialog, x, new Set([...picks.send, ...picks.remove].map(refKey)), then);
             setDialog(null);
             setPanel('job');
           }}
@@ -846,9 +865,16 @@ const who = (by: string | null, at: string | null) => (by || at ? `${by ?? 'some
 // Sending it
 // ---------------------------------------------------------------------------
 
-function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }: { cmp: Comparison; check: boolean; picks: ReturnType<typeof splitPicks>; scan: Scan | null; red: number; quick: string | null; onClose: () => void; onStarted: (x: Started) => void }) {
+function SendDialog({ cmp, check, picks, scan, red, quick, noSteps, onClose, onStarted }: { noSteps?: boolean; cmp: Comparison; check: boolean; picks: ReturnType<typeof splitPicks>; scan: Scan | null; red: number; quick: string | null; onClose: () => void; onStarted: (x: Started, then?: Then) => void }) {
   const { act } = useStore();
   const { t } = useUi();
+  const all = useSteps();
+  // As they were when it opened: the ones done meanwhile stay, with a tick.
+  const [steps] = useState(() => (check || noSteps ? [] : dueSteps(all, cmp.org.username)));
+  const [on, setOn] = useState<ReadonlySet<string>>(() => new Set(steps.filter((x) => x.kind !== 'reminder' || x.when === 'after').map((x) => x.id)));
+  const [ran, setRan] = useState<ReadonlySet<string>>(new Set());
+  const [doing, setDoing] = useState<string | null>(null);
+  const forgotten = steps.filter((x) => x.when === 'before' && x.kind === 'reminder' && !on.has(x.id) && !ran.has(x.id)).length;
   const first = useMemo(() => suggestedTests(scan ?? NO_SCAN), [scan]);
   const [name, setName] = useState(() => `${cmp.from.name} to ${cmp.to.name}, ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
   const [notes, setNotes] = useState('');
@@ -889,8 +915,25 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
       options: { testLevel: level === 'default' ? null : level, tests: level === 'RunSpecifiedTests' ? list : [], checkOnly: check, ignoreWarnings, confirmed: ask?.confirm ?? null },
     };
     try {
-      onStarted(await (await getBackend()).releaseStart(input));
+      const b = await getBackend();
+      const before = steps.filter((x) => x.when === 'before' && on.has(x.id));
+      const now = Date.now();
+      const did = new Set(ran);
+      for (const x of before) {
+        if (did.has(x.id)) continue;
+        setDoing(x.id);
+        await runStep(b, x, cmp.org.username, ask?.confirm ?? null);
+        markStep(x.id, cmp.org.username, { at: now, release: null });
+        did.add(x.id);
+        setRan(new Set(did));
+      }
+      setDoing(null);
+      const x = await b.releaseStart(input);
+      before.forEach((y) => markStep(y.id, cmp.org.username, { at: now, release: x.release?.id ?? null }));
+      const after = steps.filter((y) => y.when === 'after' && on.has(y.id));
+      onStarted(x, after.length ? { steps: after, confirmed: ask?.confirm ?? null } : undefined);
     } catch (e) {
+      setDoing(null);
       if (isSfError(e) && e.kind === 'production' && e.production) setAsk(e.production);
       else setError(e);
       setBusy(false);
@@ -935,6 +978,21 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
             </Toggle>
           </>
         )}
+        {steps.length > 0 && (
+          <StepPicks
+            steps={steps}
+            on={on}
+            ran={ran}
+            busy={doing}
+            onToggle={(id) => !busy && setOn((p) => {
+              const next = new Set(p);
+              if (!next.delete(id)) next.add(id);
+              return next;
+            })}
+          />
+        )}
+        {forgotten > 0 && <Hint tone="amber">{forgotten === 1 ? 'One reminder isn’t' : `${forgotten} reminders aren’t`} ticked yet.</Hint>}
+        {ran.size > 0 && error !== null && <Hint tone="amber">The steps with a tick were done, and stay done. They aren’t done again when you try once more.</Hint>}
         {ahead > 0 && <Hint tone="amber">{ahead === 1 ? 'Another deployment is' : `${ahead} other deployments are`} running or waiting in {cmp.to.name}. This one waits its turn.</Hint>}
         {ask && <ProductionNote ask={ask} org={cmp.org}>Releasing changes it for everyone who uses it.</ProductionNote>}
         {error !== null && <RunError error={error} org={cmp.org} />}
@@ -946,7 +1004,7 @@ function SendDialog({ cmp, check, picks, scan, red, quick, onClose, onStarted }:
         </SecondaryButton>
         <PrimaryButton danger={!!ask || (!check && picks.remove.length > 0)} onClick={go} disabled={busy || (wrong && !quick) || (!check && !name.trim())}>
           {busy ? <Spinner size={13} color="#ffffff" /> : check ? <ShieldCheck size={14} strokeWidth={2} aria-hidden /> : <Rocket size={14} strokeWidth={2.2} aria-hidden />}
-          {busy ? (check ? 'Sending…' : 'Saving a copy, then sending…') : check ? 'Check' : ask ? 'Release to production' : 'Release'}
+          {busy ? (check ? 'Sending…' : doing ? 'Doing the steps before it…' : 'Saving a copy, then sending…') : check ? 'Check' : ask ? 'Release to production' : 'Release'}
         </PrimaryButton>
       </Footer>
     </Modal>
@@ -1002,9 +1060,9 @@ export function JobPanel({ job, now, verified, setJob, onUndo, actions }: { job:
   const ended = !!info && deployFinished(info.status);
   const ok = info?.status === 'Succeeded';
   const v = verified && verified.id === job.release?.id ? verified : null;
-  const line = (state: 'done' | 'now' | 'later' | 'bad', text: ReactNode) => (
-    <li style={{ display: 'flex', alignItems: 'center', gap: 9, minHeight: 24, fontSize: 13, color: state === 'later' ? t.text2 : t.text }}>
-      <span aria-hidden style={{ display: 'inline-flex', justifyContent: 'center', width: 16 }}>
+  const line = (state: 'done' | 'now' | 'later' | 'bad', text: ReactNode, key?: string) => (
+    <li key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 9, padding: '2px 0', lineHeight: '20px', fontSize: 13, color: state === 'later' ? t.text2 : t.text }}>
+      <span aria-hidden style={{ display: 'inline-flex', flexShrink: 0, alignItems: 'center', justifyContent: 'center', width: 16, height: 20 }}>
         {state === 'done' ? <Check size={14} strokeWidth={2.6} color={t.okColor} /> : state === 'now' ? <Spinner size={12} /> : state === 'bad' ? <X size={14} strokeWidth={2.6} color={t.danger} /> : <span style={{ width: 6, height: 6, borderRadius: 3, background: t.divider }} />}
       </span>
       {text}
@@ -1019,6 +1077,7 @@ export function JobPanel({ job, now, verified, setJob, onUndo, actions }: { job:
           {job.kind === 'release' &&
             (ok || !ended) &&
             line(!ok ? 'later' : v?.look ? (v.look.differs.length ? 'bad' : 'done') : v?.error ? 'bad' : 'now', !ok || (!v?.look && !v?.error) ? `Read ${job.org.name} again to make sure` : v?.error ? failedText('Couldn’t read the org again', v.error) : v?.look?.differs.length ? <span>Not as released: <Names items={v.look.differs} /></span> : `${job.org.name} has exactly what was released`)}
+          {job.kind === 'release' && (ok || !ended) && <JobSteps job={job} ok={ok} setJob={setJob} line={line} />}
         </ol>
       )}
       {info ? (
