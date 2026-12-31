@@ -67,7 +67,7 @@ import { DEFAULT_SETTINGS, type CliInfo, type Ran, type SfError, type Settings }
 import { isCodeTheme, type CodeThemeKey } from './code-themes';
 
 const LATEST_CLI = '2.159.7';
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.1.1';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

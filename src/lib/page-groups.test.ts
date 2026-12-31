@@ -102,10 +102,10 @@ describe('what was saved before the split', () => {
     expect(splitSaved(store({ journeys: { product: 'next' }, channels: '{not json' }), shortcuts)).toBe(shortcuts);
     expect(splitSaved(store({ journeys: { product: 'engagement' } }), ['query'])).toEqual(['query']);
   });
-  it('keeps the closed Marketing group closed, as the four', () => {
+  it('leaves the closed Marketing section closed', () => {
     const kept = store({ sidebar: { Marketing: true, Data: true, Code: false } });
     splitSaved(kept, []);
-    expect(kept.read('sidebar')).toEqual({ 'Marketing Cloud Next': true, 'Marketing Cloud Engagement': true, 'Account Engagement (Pardot)': true, 'Marketing Migration': true, Data: true, Code: false });
+    expect(kept.read('sidebar')).toEqual({ Marketing: true, Data: true, Code: false });
   });
   it('reads the hidden groups, and only ones that are there', () => {
     expect(readHidden(store({ hiddenGroups: ['Marketing Migration', 'Data', 7] }))).toEqual(['Marketing Migration']);

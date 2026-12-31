@@ -1,7 +1,7 @@
 {
   "name": "mdivo-sf",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A Mac desktop app for Salesforce work",
   "author": "Ahmed EL Qori",
   "contributors": ["Nabil Mita"],

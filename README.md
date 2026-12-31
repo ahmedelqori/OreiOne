@@ -4,7 +4,7 @@
 
 A Mac desktop app for Salesforce work: orgs, data, Apex, logs, jobs, deployments, packages, sandboxes, users and backups, using buttons instead of commands. It runs the official Salesforce CLI (`sf`).
 
-Made by Ahmed EL Qori and Nabil Mita. Not made by, endorsed by or affiliated with Salesforce.
+Made by Ahmed EL Qori. Not made by, endorsed by or affiliated with Salesforce.
 
 ## Roadmap
 
@@ -708,7 +708,7 @@ It only reads: one request a minute for each org, or every 10 seconds while some
 - **The bell** at the top of the sidebar lists what happened, newest first: deploys, checks, releases, test runs, scheduled or long backups, sandbox copies, failed Apex jobs, data streams that failed or went quiet, due tasks and scratch orgs that expire soon. A dot means something is new, red when something failed. Click one to open its page, in its org. It keeps the last 100, for 30 days, on your computer. **Check now** looks for failed Apex jobs and data streams with a problem right away, and **Send a test** shows whether Mac notifications get through.
 - **Mac notifications** when a deploy, check, release, test run or backup you started here ends, when an Apex job fails in the active org, and once a day when tasks are due. OreiOne has to be open. It looks for failed jobs every 5 minutes, and never in a locked production org. Each kind has its own sound: done, failed, or needs attention. Turn each one, or the sounds, off in Settings → General, where you can also hear them.
 - **⌘1 to ⌘9 and ⌘0** open the pages you choose in Settings → Shortcuts, from the number row or the number keypad.
-- **Hide what you don't use.** Settings → General takes a marketing product you don't have, like Pardot, out of the sidebar and ⌘K. A click on a group's name in the sidebar closes the group.
+- **Hide what you don't use.** Settings → General takes a marketing product you don't have, like Pardot, out of the sidebar and ⌘K. The marketing products share one Marketing group in the sidebar. A click on a group's name closes the group.
 - **⌘R** refreshes the page you're on, as in a browser: it presses the page's refresh button, or the record panel's when that's open.
 - **Code colors.** Every editor colors SOQL, Apex and GraphQL. Pick the colors in Settings → Appearance: OreiOne, Visual Studio Code, GitHub, One Light and One Dark, Xcode and Solarized follow light and dark mode; Dracula, Monokai, Nord and Tokyo Night stay dark.
 - **Saved queries and scripts.** Every editor has a **Saved** menu (⌘S saves), plus **Format** (⇧⌥F) and **Copy**. Saved items work on any org and stay on your computer.

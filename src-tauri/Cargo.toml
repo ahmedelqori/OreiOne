@@ -1,8 +1,8 @@
 [package]
 name = "mdivo-sf"
-version = "0.1.0"
+version = "0.1.1"
 description = "A Mac desktop app for Salesforce work"
-authors = ["Ahmed EL Qori", "Nabil Mita"]
+authors = ["Ahmed EL Qori"]
 license = "Apache-2.0"
 edition = "2021"
 rust-version = "1.92"

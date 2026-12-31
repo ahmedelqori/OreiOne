@@ -680,7 +680,7 @@ export function AboutDialog() {
           <h2 id="about-title" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
             OreiOne
           </h2>
-          <p style={{ margin: '2px 0 0', fontSize: 13, color: t.text2 }}>Made by Ahmed EL Qori and Nabil Mita</p>
+          <p style={{ margin: '2px 0 0', fontSize: 13, color: t.text2 }}>Made by Ahmed EL Qori</p>
         </div>
         <CloseButton onClick={close} />
       </div>

@@ -1,5 +1,5 @@
 import { LockButton } from './ProdLock';
-import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDownUp, BookMarked, BookOpenText, Bot, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, ClipboardList, Cloud, CloudUpload, CodeXml, DatabaseBackup, Ellipsis, FolderCode, Gauge, Gift, GitBranch, GitCompareArrows, Globe, Hammer, Handshake, Headset, History, KeyRound, Languages, Megaphone, MailCheck, MailPlus, MessagesSquare, Mails, Network, Package, PackageOpen, PanelLeft, PenTool, Radio, Rocket, Route, ScanSearch, ScrollText, Search, Settings as Gear, Shapes, SlidersHorizontal, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TextCursorInput, TrainFront, UserCog, UserRoundCog, UserRoundPlus, UserRoundSearch, Waves, Waypoints, Workflow, Store, ClipboardCheck, FileInput } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
@@ -34,25 +34,6 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'loyalty', label: 'Loyalty Cloud', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty management setup partners benefits vouchers program members points balance ledger transaction journal tier promotion accrual redemption' },
   { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
   { view: 'agentforce', label: 'Agentforce', group: 'Salesforce Clouds', Icon: Bot, keywords: 'agentforce agent agents copilot einstein bot bots prompt template topic subagent action genai trust layer testing center sessions conversations' },
-  { view: 'journeys', label: 'Journeys', group: 'Marketing Cloud Next', Icon: Route, keywords: 'journey performance campaign flow open rate opens clicks delivered bounced funnel sent nothing queued report' },
-  { view: 'channels', label: 'Channels', group: 'Marketing Cloud Next', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app rcs line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc unified messaging' },
-  { view: 'content', label: 'Marketing Content', group: 'Marketing Cloud Next', Icon: Mails, keywords: 'cms email emails sms form template images pictures workspace copy content preview replace unsubscribe' },
-  { view: 'publiclinks', label: 'Public Links', group: 'Marketing Cloud Next', Icon: Globe, keywords: 'what can anybody open public link content delivery file files pdf brochure document replace keep the link download share expire password' },
-  { view: 'consent', label: 'Consent', group: 'Marketing Cloud Next', Icon: MailCheck, keywords: 'consent opt in opt out email sms not sent unsubscribe subscription preference segment' },
-  { view: 'formhandlers', label: 'Form Handlers', group: 'Marketing Cloud Next', Icon: FileInput, keywords: 'form handler forms flow submission submit test check website html identifier campaign is every form working' },
-  { view: 'code', label: 'Marketing Code', group: 'Marketing Cloud Next', Icon: CodeXml, keywords: 'handlebars merge fields personalization data graph preview lint check' },
-  { view: 'personalization', label: 'Personalization', group: 'Marketing Cloud Next', Icon: UserRoundCog, keywords: 'recommendations recommender einstein experiment a/b test ab decisions decisioning points gear' },
-  { view: 'marketing', label: 'Contacts & Data', group: 'Marketing Cloud Engagement', Icon: Megaphone, keywords: 'contact history journey builder automation studio automations data extension extensions de sql query activity sign in business unit' },
-  { view: 'mcejourneys', label: 'Journeys', group: 'Marketing Cloud Engagement', Icon: Route, keywords: 'journey builder performance open rate opens clicks delivered bounced funnel sent nothing queued report' },
-  { view: 'workshop', label: 'Journey Workshop', group: 'Marketing Cloud Engagement', Icon: Hammer, keywords: 'journey builder whatsapp wait reply keyword version publish draft pause stop package manager deployment fix check compare decision split stage map' },
-  { view: 'mcechannels', label: 'Channels', group: 'Marketing Cloud Engagement', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc mobileconnect mobilepush' },
-  { view: 'mcecode', label: 'Marketing Code', group: 'Marketing Cloud Engagement', Icon: CodeXml, keywords: 'ampscript ssjs server-side javascript gtl guide template language cloudpages landing page code resource script activity personalization preview lint check' },
-  { view: 'interaction', label: 'Interaction Studio', group: 'Marketing Cloud Engagement', Icon: UserRoundSearch, keywords: 'marketing cloud personalization evergage mcp sitemap template web campaigns recommendations catalog export check' },
-  { view: 'pardot', label: 'Pardot', group: 'Account Engagement (Pardot)', Icon: ClipboardList, keywords: 'forms form handlers landing pages engagement studio automation rules prospects scoring audit email templates lists inventory' },
-  { view: 'migrate', label: 'Move to Next', group: 'Marketing Migration', Icon: PackageOpen, keywords: 'move to marketing cloud next migration migrate pardot account engagement engagement sfmc form handler marketing cloud next cut-over cutover plan wave' },
-  { view: 'moveconsent', label: 'Move Consent', group: 'Marketing Migration', Icon: MailPlus, keywords: 'consent opt in opt out pardot account engagement prospects subscription csv import' },
-  { view: 'translate', label: 'Translate Code', group: 'Marketing Migration', Icon: Languages, keywords: 'ampscript gtl hml pardot merge fields into handlebars convert' },
-  { view: 'movepersonalization', label: 'Move Personalization', group: 'Marketing Migration', Icon: UserRoundPlus, keywords: 'interaction studio evergage sitemap salesforce personalization data cloud web connector equivalent plan' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
   { view: 'dictionary', label: 'Org Dictionary', group: 'Data', Icon: BookOpenText, keywords: 'dictionary documentation document fields describe unused clean up cleanup technical debt impact analysis filled population metadata notes' },
@@ -82,6 +63,25 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
   { view: 'workspace', label: 'VS Code Project', group: 'Release', Icon: FolderCode, keywords: 'vs code vscode cursor editor project package.xml manifest retrieve feature components download source git open folder' },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
+  { view: 'journeys', label: 'Journeys', group: 'Marketing Cloud Next', Icon: Route, keywords: 'journey performance campaign flow open rate opens clicks delivered bounced funnel sent nothing queued report' },
+  { view: 'channels', label: 'Channels', group: 'Marketing Cloud Next', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app rcs line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc unified messaging' },
+  { view: 'content', label: 'Marketing Content', group: 'Marketing Cloud Next', Icon: Mails, keywords: 'cms email emails sms form template images pictures workspace copy content preview replace unsubscribe' },
+  { view: 'publiclinks', label: 'Public Links', group: 'Marketing Cloud Next', Icon: Globe, keywords: 'what can anybody open public link content delivery file files pdf brochure document replace keep the link download share expire password' },
+  { view: 'consent', label: 'Consent', group: 'Marketing Cloud Next', Icon: MailCheck, keywords: 'consent opt in opt out email sms not sent unsubscribe subscription preference segment' },
+  { view: 'formhandlers', label: 'Form Handlers', group: 'Marketing Cloud Next', Icon: FileInput, keywords: 'form handler forms flow submission submit test check website html identifier campaign is every form working' },
+  { view: 'code', label: 'Marketing Code', group: 'Marketing Cloud Next', Icon: CodeXml, keywords: 'handlebars merge fields personalization data graph preview lint check' },
+  { view: 'personalization', label: 'Personalization', group: 'Marketing Cloud Next', Icon: UserRoundCog, keywords: 'recommendations recommender einstein experiment a/b test ab decisions decisioning points gear' },
+  { view: 'marketing', label: 'Contacts & Data', group: 'Marketing Cloud Engagement', Icon: Megaphone, keywords: 'contact history journey builder automation studio automations data extension extensions de sql query activity sign in business unit' },
+  { view: 'mcejourneys', label: 'Journeys', group: 'Marketing Cloud Engagement', Icon: Route, keywords: 'journey builder performance open rate opens clicks delivered bounced funnel sent nothing queued report' },
+  { view: 'workshop', label: 'Journey Workshop', group: 'Marketing Cloud Engagement', Icon: Hammer, keywords: 'journey builder whatsapp wait reply keyword version publish draft pause stop package manager deployment fix check compare decision split stage map' },
+  { view: 'mcechannels', label: 'Channels', group: 'Marketing Cloud Engagement', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc mobileconnect mobilepush' },
+  { view: 'mcecode', label: 'Marketing Code', group: 'Marketing Cloud Engagement', Icon: CodeXml, keywords: 'ampscript ssjs server-side javascript gtl guide template language cloudpages landing page code resource script activity personalization preview lint check' },
+  { view: 'interaction', label: 'Interaction Studio', group: 'Marketing Cloud Engagement', Icon: UserRoundSearch, keywords: 'marketing cloud personalization evergage mcp sitemap template web campaigns recommendations catalog export check' },
+  { view: 'pardot', label: 'Pardot', group: 'Account Engagement (Pardot)', Icon: ClipboardList, keywords: 'forms form handlers landing pages engagement studio automation rules prospects scoring audit email templates lists inventory' },
+  { view: 'migrate', label: 'Move to Next', group: 'Marketing Migration', Icon: PackageOpen, keywords: 'move to marketing cloud next migration migrate pardot account engagement engagement sfmc form handler marketing cloud next cut-over cutover plan wave' },
+  { view: 'moveconsent', label: 'Move Consent', group: 'Marketing Migration', Icon: MailPlus, keywords: 'consent opt in opt out pardot account engagement prospects subscription csv import' },
+  { view: 'translate', label: 'Translate Code', group: 'Marketing Migration', Icon: Languages, keywords: 'ampscript gtl hml pardot merge fields into handlebars convert' },
+  { view: 'movepersonalization', label: 'Move Personalization', group: 'Marketing Migration', Icon: UserRoundPlus, keywords: 'interaction studio evergage sitemap salesforce personalization data cloud web connector equivalent plan' },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
   { view: 'drawings', label: 'Drawings', group: 'Apps', Icon: PenTool, keywords: 'excalidraw draw drawing diagram whiteboard sketch flowchart architecture mermaid' },
 ];
@@ -180,7 +180,8 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
     const k = pageShortcut(mac, keys, page.view);
     return k ? `${pageName(page)} (${k})` : pageName(page);
   };
-  const groups = [...new Set(pages.map((p) => p.group))].map((name) => ({ name, pages: pages.filter((p) => p.group === name) }));
+  const section = (group: string): string => (productOf({ group }) ? 'Marketing' : group);
+  const groups = [...new Set(pages.map((p) => section(p.group)))].map((name) => ({ name, pages: pages.filter((p) => section(p.group) === name) }));
   const [closed, setClosed] = useRemembered<Record<string, boolean>>('mdivo-sf.sidebar', (raw) => (raw && typeof raw === 'object' ? (raw as Record<string, boolean>) : {}));
   // In a short window the list scrolls, and the update notice makes it shorter.
   useEffect(() => {
@@ -229,17 +230,22 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
               {/* A closed section still shows the page that's open. */}
               {g.pages
                 .filter((p) => !shut || p.view === s.view)
-                .map((page) => {
+                .map((page, i, shown) => {
                   const { view, label, Icon } = page;
+                  const product = productOf(page);
                   const current = s.view === view;
                   return (
-                    <NavItem key={view} current={current} onClick={() => act.showView(view)} title={pageTip(page)}>
-                      <span aria-hidden style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 5.5, background: GROUP_COLOR[g.name], color: '#ffffff' }}>
-                        <Icon size={13} strokeWidth={2} />
-                      </span>
-                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-                      {view === 'connections' && <ReminderDot />}
-                    </NavItem>
+                    <Fragment key={view}>
+                      {/* Marketing has pages of the same name for different products. */}
+                      {product && product !== productOf(shown[i - 1]) && <div style={{ padding: '6px 8px 3px', fontSize: 11, color: t.sideText2 }}>{product}</div>}
+                      <NavItem current={current} onClick={() => act.showView(view)} title={pageTip(page)}>
+                        <span aria-hidden style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 5.5, background: GROUP_COLOR[page.group], color: '#ffffff' }}>
+                          <Icon size={13} strokeWidth={2} />
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                        {view === 'connections' && <ReminderDot />}
+                      </NavItem>
+                    </Fragment>
                   );
                 })}
             </div>

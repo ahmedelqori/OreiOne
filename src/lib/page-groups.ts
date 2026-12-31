@@ -52,7 +52,7 @@ export const readHidden = (kept: Kept): string[] => {
 };
 
 /**
- * These three were one page for both clouds, and all marketing pages one group. Once, what they remembered
+ * These three were one page for both clouds. Once, what they remembered
  * goes to the pages of both clouds, and a shortcut or a recent pick of a page that stood on Engagement to
  * Engagement's. Gives the shortcuts back: the same ones when there's nothing to move.
  */
@@ -67,8 +67,6 @@ export function splitSaved(kept: Kept, shortcuts: string[]): string[] {
     // Journeys remembered the product and Channels the account, none for the org. Marketing Code told by the code.
     if (product === 'engagement' || (was === 'channels' && account)) moved[was] = now;
   }
-  const { Marketing: closed, ...groups } = old('sidebar');
-  if (closed !== undefined) save('sidebar', { ...Object.fromEntries(PRODUCT_NAMES.map((p) => [p, closed])), ...groups });
   if (!Object.keys(moved).length) return shortcuts;
   const to = (view: string) => moved[view] ?? view;
   const { recent } = old('palette');
