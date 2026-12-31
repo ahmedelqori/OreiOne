@@ -77,6 +77,11 @@ describe('soql', () => {
     expect(rows[1]).toEqual(['001B', 'Globex', 'Ana', 'Bo', null, null]);
   });
 
+  it('keeps the queried columns of a relationship that is empty in every row', () => {
+    const records = [{ attributes: { type: 'Account' }, Id: '001A', Parent: null, Site: null }];
+    expect(flattenRecords(records, ['Id', 'parent.Name', 'Parent.Owner.Name', 'Site'])).toEqual({ columns: ['Id', 'Parent.Name', 'Parent.Owner.Name', 'Site'], rows: [['001A', null, null, null]] });
+  });
+
   it('flattens aggregate results', () => {
     expect(flattenRecords([{ attributes: { type: 'AggregateResult' }, expr0: 42 }])).toEqual({ columns: ['expr0'], rows: [[42]] });
   });

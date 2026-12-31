@@ -1,7 +1,7 @@
 // The Flows page: the active org's flows with their versions, what to look at in
 // each, and turning many off or clearing old versions at once (src/lib/flows.ts).
 
-import { ExternalLink, Power, PowerOff, RefreshCw, ScanSearch, Trash2 } from 'lucide-react';
+import { ExternalLink, Power, PowerOff, RefreshCw, ScanSearch, Send, Trash2, Workflow } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { each, queryAll, request } from '../lib/direct';
 import { checkFlow, FLOWS, oldVersions, readFlows, typeName, VERSIONS, type Flow, type Problem, type Version } from '../lib/flows';
@@ -15,6 +15,8 @@ import { DialogTitle } from './BackupParts';
 import { Hint, Note } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { cancelled, useSend } from './Direct';
+import { FlowCopy } from './FlowCopy';
+import { FlowDrawing, type Shown } from './FlowDrawing';
 import { Loading } from './OrgInfoParts';
 import { NoConnection, PageShell, PickHint, Placeholder, RunError, SHEETS, ToolButton } from './Page';
 import { SearchField, Section, Select } from './Panels';
@@ -56,6 +58,9 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
   const [show, setShow] = useState<Show>('all');
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const [picked, setPicked] = useState('');
+  const [drawn, setDrawn] = useState<Shown | null>(null);
+  /** The flows to copy to another org. */
+  const [copying, setCopying] = useState<string[] | null>(null);
   /** By version ID: a changed flow has a new one. */
   const [checks, setChecks] = useState<Record<string, Problem[] | string>>({});
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -171,7 +176,7 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
   const cell = { ...cut, padding: '0 10px 0 0' } as const;
   const body = useRef<HTMLDivElement | null>(null);
   const wide = useRoomFor(body, 980, true);
-  const GRID = wide ? 'minmax(0, 2.2fr) minmax(0, 1fr) 92px 74px minmax(0, 1.2fr)' : 'minmax(0, 1fr) 76px 64px 96px';
+  const GRID = wide ? 'minmax(0, 2.2fr) minmax(0, 1fr) 92px 74px minmax(0, 1.2fr)' : 'minmax(0, 1fr) 72px';
   const box = { flex: '0 0 auto', width: 14, height: 14, margin: 0, accentColor: t.accent } as const;
   const problems = (f: Flow) => {
     const c = found(f);
@@ -182,12 +187,21 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
   };
   return (
     <PageShell visible={visible} title="Flows" org={org} sub={flows ? `${plural(flows.length, 'flow', 'flows')}, ${flows.filter((f) => f.on).length} on` : undefined} bare right={<ToolButton Icon={RefreshCw} onClick={() => void read()} disabled={busy}>Refresh</ToolButton>}>
-      <div ref={body} style={SHEETS}>
+      {drawn && (
+        <div style={SHEETS}>
+          <div style={{ ...sheet(t), flex: '1 1 0' }}>
+            <FlowDrawing key={drawn.version.id} org={org} start={drawn} flows={flows ?? []} onBack={() => setDrawn(null)} />
+          </div>
+        </div>
+      )}
+      {copying && <FlowCopy org={org} names={copying} back="All flows" onBack={() => setCopying(null)} />}
+      <div ref={body} style={{ ...SHEETS, ...(drawn || copying ? { display: 'none' } : {}) }}>
         <div style={{ ...sheet(t), flex: '1 1 0' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${t.divider}` }}>
             <SearchField value={search} onChange={setSearch} placeholder="Find a flow" width={180} />
             <Select label="Show" value={show} onChange={setShow} width={164} options={[{ value: 'all', label: 'All flows' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }, { value: 'old', label: 'With old versions' }, { value: 'problems', label: 'With something found' }]} />
             <span style={{ flex: 1 }} />
+            {chosen.length > 0 && own.length > 0 && <ToolButton Icon={Send} disabled={busy} onClick={() => setCopying(own.map((f) => f.name))}>Copy {own.length} to another org…</ToolButton>}
             {toOff.length > 0 && <ToolButton Icon={PowerOff} disabled={busy} onClick={() => setAsk({ what: 'off', list: toOff.map((flow) => ({ flow, version: flow.on! })) })}>Turn off {toOff.length}</ToolButton>}
             {toOn.length > 0 && <ToolButton Icon={Power} disabled={busy} onClick={() => setAsk({ what: 'on', list: toOn.map((flow) => ({ flow, version: flow.versions[0] })) })}>Turn on {toOn.length}</ToolButton>}
             <ToolButton Icon={Trash2} disabled={busy || !old} onClick={() => setAsk({ what: 'delete', flows: own })}>{old ? `Delete ${plural(old, 'old version', 'old versions')}` : 'No old versions'}</ToolButton>
@@ -217,7 +231,7 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
                 <input type="checkbox" aria-label="Pick every flow shown" checked={allOn} ref={(el) => { if (el) el.indeterminate = chosen.length > 0 && !allOn; }} onChange={() => setMarked(allOn ? new Set() : new Set(shown.map((f) => f.id)))} style={box} />
                 <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: GRID }}>
-                  {['Flow', ...(wide ? ['Type'] : []), 'On', 'Versions', 'Found'].map((h) => <span key={h}>{h}</span>)}
+                  {['Flow', ...(wide ? ['Type'] : []), 'On', ...(wide ? ['Versions', 'Found'] : [])].map((h) => <span key={h}>{h}</span>)}
                 </div>
               </div>
               <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 6px' }}>
@@ -226,11 +240,11 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
                   <div key={f.id} className={f.id === picked ? undefined : 'od-row'} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px', borderRadius: t.rowRadius, background: f.id === picked ? t.codeBg : undefined }}>
                     <input type="checkbox" aria-label={`Pick ${f.label}`} checked={marked.has(f.id)} onChange={() => setMarked((was) => (was.has(f.id) ? new Set([...was].filter((x) => x !== f.id)) : new Set([...was, f.id])))} style={box} />
                     <button type="button" aria-pressed={f.id === picked} onClick={() => setPicked(f.id)} style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: GRID, alignItems: 'center', minHeight: 36, padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 12.5, textAlign: 'left' }}>
-                      <span title={f.name} style={{ ...cell, fontSize: 13, fontWeight: 500 }}>{f.label}</span>
+                      <span title={f.name} style={{ ...cell, fontSize: 13, fontWeight: 500 }}>{f.label}{!wide && found(f) !== undefined && <span style={{ display: 'block', fontSize: 11.5, fontWeight: 400 }}>{problems(f)}</span>}</span>
                       {wide && <span style={{ ...cell, color: t.text2 }}>{f.managed ? 'From a package' : typeName(f.type)}</span>}
                       <span style={{ color: f.on ? tone('green')[1] : t.text2 }}>{f.on ? `Version ${f.on.number}` : 'Off'}</span>
-                      <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{f.versions.length}</span>
-                      <span style={cell}>{problems(f)}</span>
+                      {wide && <span style={{ color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{f.versions.length}</span>}
+                      {wide && <span style={cell}>{problems(f)}</span>}
                     </button>
                   </div>
                 ))}
@@ -238,13 +252,13 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
             </>
           )}
         </div>
-        <div style={{ ...sheet(t), flex: wide ? '0 0 360px' : '0 0 300px' }}>
+        {(wide || one) && <div style={{ ...sheet(t), flex: wide ? '0 0 360px' : '0 0 300px' }}>
           {one ? (
-            <Detail key={one.id} f={one} found={found(one)} busy={busy} onCheck={() => void check([one])} onOpen={(v) => open(v.id, one.label)} onTurn={(v, on) => setAsk({ what: on ? 'on' : 'off', list: [{ flow: one, version: v }] })} onDelete={(v) => setAsk({ what: 'deleteOne', flow: one, version: v })} />
+            <Detail key={one.id} f={one} found={found(one)} busy={busy} onCheck={() => void check([one])} onDraw={(v) => setDrawn({ flow: one, version: v })} onCopy={() => setCopying([one.name])} onOpen={(v) => open(v.id, one.label)} onTurn={(v, on) => setAsk({ what: on ? 'on' : 'off', list: [{ flow: one, version: v }] })} onDelete={(v) => setAsk({ what: 'deleteOne', flow: one, version: v })} />
           ) : (
-            <PickHint title="Pick a flow">You’ll see its versions and what was found in it. A check reads the flow the way it’s saved in the org, so nothing has to be retrieved first.</PickHint>
+            <PickHint title="Pick a flow">You’ll see it as a picture, its versions and what was found in it. A check reads the flow the way it’s saved in the org, so nothing has to be retrieved first.</PickHint>
           )}
-        </div>
+        </div>}
       </div>
       {ask && (
         <Confirm
@@ -266,7 +280,7 @@ function Flows({ visible, org }: { visible: boolean; org: Org }) {
   );
 }
 
-function Detail({ f, found, busy, onCheck, onOpen, onTurn, onDelete }: { f: Flow; found: Problem[] | string | undefined; busy: boolean; onCheck: () => void; onOpen: (v: Version) => void; onTurn: (v: Version, on: boolean) => void; onDelete: (v: Version) => void }) {
+function Detail({ f, found, busy, onCheck, onDraw, onCopy, onOpen, onTurn, onDelete }: { f: Flow; found: Problem[] | string | undefined; busy: boolean; onCheck: () => void; onDraw: (v: Version) => void; onCopy: () => void; onOpen: (v: Version) => void; onTurn: (v: Version, on: boolean) => void; onDelete: (v: Version) => void }) {
   const { t, tone } = useUi();
   const now = f.on ?? f.versions[0];
   return (
@@ -275,7 +289,9 @@ function Detail({ f, found, busy, onCheck, onOpen, onTurn, onDelete }: { f: Flow
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{f.label}</h2>
         <span style={{ fontFamily: t.mono, fontSize: 11.5, color: t.text2, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>{f.name}</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          {!f.managed && <PrimaryButton onClick={() => onDraw(now)} style={{ height: 28, fontSize: 12.5 }}><Workflow size={13} strokeWidth={2} aria-hidden /> Show as a picture</PrimaryButton>}
           <SecondaryButton onClick={() => onOpen(now)} style={{ height: 28, fontSize: 12.5 }}><ExternalLink size={13} strokeWidth={2} aria-hidden /> Open in Flow Builder</SecondaryButton>
+          {!f.managed && <SecondaryButton onClick={onCopy} disabled={busy} style={{ height: 28, fontSize: 12.5 }}><Send size={13} strokeWidth={2} aria-hidden /> Copy to another org…</SecondaryButton>}
           {!f.managed && <SecondaryButton onClick={() => onTurn(now, !f.on)} disabled={busy} style={{ height: 28, fontSize: 12.5 }}>{f.on ? 'Turn off' : 'Turn on'}</SecondaryButton>}
         </div>
       </div>
@@ -311,6 +327,7 @@ function Detail({ f, found, busy, onCheck, onOpen, onTurn, onDelete }: { f: Flow
                   {on && <span style={{ marginLeft: 8, color: tone('green')[1] }}>On</span>}
                   <span style={{ ...cut, display: 'block', fontSize: 12, color: t.text2 }}>{[day(v.modified), v.by].filter(Boolean).join(', ')}</span>
                 </span>
+                {!f.managed && <IconButton label={`Show version ${v.number} as a picture`} onClick={() => onDraw(v)}><Workflow size={13} strokeWidth={2} /></IconButton>}
                 <IconButton label={`Open version ${v.number} in Flow Builder`} onClick={() => onOpen(v)}><ExternalLink size={13} strokeWidth={2} /></IconButton>
                 {!f.managed && !on && (
                   <>

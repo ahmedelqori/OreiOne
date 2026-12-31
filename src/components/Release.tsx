@@ -10,13 +10,13 @@ import { deployFinished, deployRunning, normalizeHistory, parseTests, quickDeplo
 import { KINDS, noticeName } from '../lib/orgs';
 import { isSameOrg } from '../lib/orgcopy';
 import {
-  AREAS, areaTypes, concerns, countStates, DEFAULT_AREAS, filterItems, lastRelease, NO_FILTER, NO_SCAN, packageTexts, peopleOf, pickRefs, readPackageXml, refKey, releaseRunning, splitPicks, STATE_WORDS, suggestedTests, TABLE_COLUMNS, tableRows, targetIsNewer, withoutFailures,
+  AREAS, areaTypes, concerns, countStates, DEFAULT_AREAS, filterItems, lastRelease, leftOut, NO_FILTER, NO_SCAN, packageTexts, peopleOf, pickRefs, readPackageXml, refKey, releaseRunning, splitPicks, STATE_WORDS, suggestedTests, TABLE_COLUMNS, tableRows, targetIsNewer, withoutFailures,
   type Compared, type Filter, type ItemState, type Look, type Ref, type Release, type ReleaseStart, type Scan, type Started,
 } from '../lib/release';
 import { isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { dueSteps, runStep, type DeployStep } from '../lib/deploy-steps';
 import { markStep, useSteps } from '../state/steps';
-import { cmd, useStore } from '../state/store';
+import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Hint, Labeled, Note, Step, Steps, Block } from './DataIO';
@@ -24,11 +24,11 @@ import { DeployDetails, DeployHeadline } from './DeployParts';
 import { useCancelDeploy } from './DeployStatus';
 import { Footer, Modal } from './Dialogs';
 import { Toggle } from './OrgInfoParts';
-import { MenuButton, NoConnection, needsSignIn, PageShell, Placeholder, RunError, ShowSaved, useCopy, useRemembered, ScrollSheets, SHEETS } from './Page';
+import { MenuButton, NoConnection, PageShell, Placeholder, RunError, ShowSaved, useCopy, useRemembered, ScrollSheets, SHEETS } from './Page';
 import { ago, SearchField, Section, Select, Tabs, lineTab } from './Panels';
 import { JobSteps, runJobSteps, StepPicks, stepsAhead, stepsRunning, StepsTab } from './DeploySteps';
 import { History } from './ReleaseHistory';
-import { failedText, FileDiffs, Names, ProductionNote, useFollow, type Job } from './ReleaseParts';
+import { failedText, FileDiffs, IdsThere, Names, ProductionNote, useFollow, type Job } from './ReleaseParts';
 import { fieldStyle, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet, listRow } from './ui';
 import { GAP } from './Sidebar';
 
@@ -164,6 +164,14 @@ export function ReleaseView({ visible }: { visible: boolean }) {
   const { cmp, setCmp, picked, setPicked, job, setJob, now, verified, releases, listError, reload, running, started } = useComparison(visible);
   const [carry, setCarry] = useState<Ref[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  /** Starts over with these components ticked, from an earlier release or another page. */
+  const startWith = (source: string, target: string, items: Ref[]) => {
+    savePrefs({ source, target, areas: AREAS.filter((a) => items.some((i) => a.types.includes(i.type))).map((a) => a.key) });
+    setCarry(items);
+    setCmp(null);
+    setTab('compare');
+  };
+  useRequest('release', (r) => r.what === 'release' && startWith(r.source, r.target, r.items));
 
   const tabs = (
     <Tabs
@@ -251,12 +259,7 @@ export function ReleaseView({ visible }: { visible: boolean }) {
                 started('undo', x, org, new Set());
                 setTab('compare');
               }}
-              onReuse={(r) => {
-                savePrefs({ source: r.source, target: r.target, areas: AREAS.filter((a) => r.items.some((i) => a.types.includes(i.type))).map((a) => a.key) });
-                setCarry(r.items.filter((i) => i.action !== 'delete').map(({ type, name }) => ({ type, name })));
-                setCmp(null);
-                setTab('compare');
-              }}
+              onReuse={(r) => startWith(r.source, r.target, r.items.filter((i) => i.action !== 'delete').map(({ type, name }) => ({ type, name })))}
             />
           )}
         </>
@@ -298,7 +301,7 @@ function Setup({ active, top, prefs, savePrefs, busy, carry, onDropCarry, onDone
       const r = await act.tool(from, cmd.releaseCompare(from.target, to.target), (b, source) => b.releaseCompare({ source, target: to.target, types: areaTypes(prefs.areas) }));
       onDone({ ...(r.result as Compared), from, to, org: to });
     } catch (e) {
-      if (!(isSfError(e) && e.kind === 'cancelled')) setError({ error: e, org: needsSignIn(e) && from.signedIn && !to.signedIn ? to : from });
+      if (!(isSfError(e) && e.kind === 'cancelled')) setError({ error: e, org: isSfError(e) && e.org === to.target ? to : from });
       setWorking(false);
     }
   };
@@ -309,7 +312,7 @@ function Setup({ active, top, prefs, savePrefs, busy, carry, onDropCarry, onDone
       <Steps visible>
         {carry && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 18px', fontSize: 13 }}>
-            <span>{carry.length === 1 ? 'One component gets' : `${carry.length} components get`} ticked again after comparing.</span>
+            <span>{carry.length === 1 ? 'One component gets' : `${carry.length} components get`} ticked after comparing.</span>
             <IconButton label="Forget them" onClick={onDropCarry} style={{ width: 24, height: 24 }}>
               <X size={13} strokeWidth={2} />
             </IconButton>
@@ -445,6 +448,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
   const set = (patch: Partial<Filter>) => setFilter((f) => ({ ...f, ...patch }));
 
   const counts = useMemo(() => countStates(cmp.items.filter((i) => !hidden.has(refKey(i)))), [cmp.items, hidden]);
+  const left = leftOut(cmp);
   const people = useMemo(() => peopleOf(cmp.items), [cmp.items]);
   const types = useMemo(() => [...new Set(cmp.items.filter((i) => i.state !== 'same').map((i) => i.type))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b))), [cmp.items]);
   const rows = useMemo(() => filterItems(cmp.items, filter, hidden, picked), [cmp.items, filter, hidden, picked]);
@@ -596,9 +600,9 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
             }}
             options={[...SINCE, ...(last ? [{ value: 'last', label: 'Since the last release' }] : [])]}
           />
-          {(cmp.unread.length > 0 || cmp.skipped.length > 0 || cmp.notes.length > 0) && (
-            <span style={{ fontSize: 12, color: tone('amber')[1] }} title={[...cmp.skipped.map((x) => `${typeLabel(x)}: not in one of the orgs`), ...cmp.unread.slice(0, 20).map((u) => `${u.name}: Salesforce didn’t send it`), ...cmp.notes.slice(0, 10)].join('\n')}>
-              {cmp.unread.length + cmp.skipped.length + cmp.notes.length} couldn’t be compared
+          {left && (
+            <span style={{ fontSize: 12, color: tone('amber')[1] }} title={left.why}>
+              {left.text}
             </span>
           )}
         </div>
@@ -740,6 +744,7 @@ export function Results({ cmp, picked, setPicked, prefs, savePrefs, releases, jo
                       <span style={{ display: 'block', marginTop: 3, fontSize: 12.5 }}>
                         <Names items={c.items} onPick={show} />
                       </span>
+                      {c.ids && cmp.org.username === cmp.to.username && <IdsThere ids={c.ids} org={cmp.org} />}
                       {c.items.length > 0 && c.items.every((i) => needs.some((n) => refKey(n.item) === refKey(i))) && (
                         <SecondaryButton style={{ ...small, marginTop: 8 }} onClick={() => tick(needs.map((n) => refKey(n.item)), true)}>
                           Tick {needs.length === 1 ? 'it' : `all ${needs.length}`} too

@@ -9,13 +9,17 @@ mod batches;
 mod chrome;
 mod cli_help;
 mod clipboard;
+mod cms;
 mod commands;
+mod configs;
 mod dataio;
 mod deploy;
 mod devtools;
 mod direct;
+mod dns;
 mod drawings;
 mod events;
+mod files;
 mod guard;
 mod health;
 mod icon;
@@ -24,6 +28,8 @@ mod jobs;
 mod latest;
 mod login_port;
 mod loyalty;
+mod marketing;
+mod migrations;
 mod mule;
 mod net;
 mod notices;
@@ -33,6 +39,7 @@ mod orgcopy_e2e;
 mod orgcopy_rules;
 mod orginfo;
 mod packages;
+mod pardot;
 mod pools;
 mod prod_lock;
 mod records;
@@ -55,6 +62,9 @@ mod updates;
 mod users;
 mod uses;
 mod wall;
+#[cfg(test)]
+mod window_e2e;
+mod workspace;
 mod xlsx;
 
 use commands::AppState;
@@ -95,6 +105,7 @@ pub fn run() {
             commands::save_file,
             commands::save_png,
             commands::save_xlsx,
+            commands::save_workbook,
             commands::reveal_saved,
             commands::window_buttons,
             commands::connections_export,
@@ -127,6 +138,9 @@ pub fn run() {
             terminal::terminal_drawn,
             terminal::terminal_resize,
             terminal::terminal_close,
+            configs::config_files,
+            configs::config_deploy,
+            configs::config_table,
             loyalty::loyalty_read,
             loyalty::loyalty_processes,
             jobs::jobs_abort,
@@ -233,6 +247,11 @@ pub fn run() {
             tableau::datacloud::datacloud_maps,
             tableau::datacloud::datacloud_ingest,
             direct::api_send,
+            cms::content_picture,
+            cms::web_picture,
+            cms::content_upload,
+            files::org_file_pick,
+            files::org_file_upload,
             events::events_open,
             events::events_close,
             mule::mule_signed_in,
@@ -241,6 +260,85 @@ pub fn run() {
             mule::mule_environments,
             mule::mule_apps,
             mule::mule_find,
+            marketing::marketing_accounts,
+            marketing::marketing_sign_in,
+            marketing::marketing_sign_out,
+            marketing::marketing_journeys,
+            marketing::marketing_journey,
+            marketing::marketing_journey_history,
+            marketing::marketing_contact,
+            marketing::marketing_automations,
+            marketing::marketing_automation,
+            marketing::marketing_query,
+            marketing::marketing_runs,
+            marketing::marketing_sends,
+            marketing::marketing_extensions,
+            marketing::marketing_fields,
+            marketing::marketing_rows,
+            pardot::pardot_get,
+            pardot::pardot_file,
+            pardot::pardot_link,
+            marketing::change::marketing_allow_changes,
+            marketing::journeys::marketing_versions,
+            marketing::journeys::marketing_event,
+            marketing::journeys::marketing_message,
+            marketing::journeys::marketing_table,
+            marketing::journeys::marketing_validate,
+            marketing::journeys::marketing_progress,
+            marketing::journeys::marketing_membership,
+            marketing::journeys::marketing_draft,
+            marketing::journeys::marketing_publish,
+            marketing::journeys::marketing_stop_journey,
+            marketing::journeys::marketing_pause_journey,
+            marketing::journeys::marketing_resume_journey,
+            marketing::journeys::marketing_take_out,
+            marketing::journeys::marketing_taken_out,
+            marketing::journeys::marketing_set_message,
+            marketing::moving::marketing_find,
+            marketing::moving::marketing_sets,
+            marketing::moving::marketing_numbers,
+            marketing::moving::marketing_make_table,
+            marketing::moving::marketing_add_columns,
+            marketing::moving::marketing_make_event,
+            marketing::moving::marketing_make_message,
+            marketing::moving::marketing_change_message,
+            marketing::moving::marketing_make_journey,
+            marketing::moving::marketing_make_query,
+            marketing::moving::marketing_take_back,
+            marketing::files::journey_file_pick,
+            marketing::files::journey_file_open,
+            marketing::files::journey_file_save,
+            marketing::files::journey_backup,
+            marketing::channels::marketing_channel_read,
+            marketing::channels::marketing_channel_message,
+            dns::mail_records,
+            marketing::marketing_code_content,
+            marketing::marketing_code_activities,
+            marketing::data::marketing_activities,
+            marketing::data::marketing_extract,
+            marketing::data::marketing_events,
+            marketing::data::marketing_tables,
+            marketing::data::marketing_columns,
+            marketing::data::marketing_folders,
+            marketing::data::marketing_automation_people,
+            marketing::data::marketing_query_check,
+            marketing::data::marketing_query_progress,
+            marketing::data::marketing_query_save,
+            marketing::data::marketing_script_save,
+            marketing::data::marketing_query_create,
+            marketing::data::marketing_query_run,
+            marketing::data::marketing_automation_pause,
+            marketing::data::marketing_automation_schedule,
+            marketing::data::marketing_automation_run,
+            marketing::data::marketing_table_clear,
+            marketing::data::marketing_table_backup,
+            marketing::data::marketing_table_create,
+            marketing::data::marketing_table_change,
+            marketing::data::marketing_folder_create,
+            marketing::data::marketing_backup,
+            marketing::data::marketing_picture_save,
+            marketing::data::marketing_pictures,
+            marketing::data::marketing_picture_read,
             release::pipeline::time_compare,
             tableau::datacloud::datacloud_processing,
             tableau::tools::tableau_read,
@@ -293,6 +391,11 @@ pub fn run() {
             release::release_undo,
             release::release_reveal,
             release::release_delete,
+            release::rename::rename_read,
+            release::rename::rename_send,
+            release::rename::rename_field,
+            release::rename::rename_project_read,
+            release::rename::rename_project_save,
             release::pipeline::pipeline_open,
             release::pipeline::pipeline_remote,
             release::pipeline::pipeline_branch,
@@ -301,8 +404,26 @@ pub fn run() {
             release::pipeline::pipeline_save,
             release::pipeline::track::pipeline_track,
             release::pipeline::conflicts::pipeline_conflicts,
+            release::pipeline::changes::pipeline_align,
+            release::pipeline::changes::pipeline_between,
+            release::pipeline::changes::pipeline_component,
+            release::pipeline::changes::request_changes,
+            release::pipeline::changes::request_file,
+            release::pipeline::changes::request_compare,
+            release::pipeline::requests::request_ready,
+            release::pipeline::requests::request_read,
+            release::pipeline::requests::request_comment,
+            release::pipeline::requests::request_create,
+            release::pipeline::requests::request_approve,
+            release::pipeline::requests::request_merge,
             uses::uses_read,
             uses::uses_reports,
+            workspace::workspace_list,
+            workspace::workspace_editors,
+            workspace::workspace_make,
+            workspace::workspace_git,
+            workspace::workspace_open,
+            workspace::workspace_look,
             wall::wall_read,
             wall::wall_history,
             notices::notice,
@@ -320,6 +441,10 @@ pub fn run() {
             drawings::drawings_open,
             drawings::drawings_save,
             drawings::drawings_delete,
+            migrations::migrations_list,
+            migrations::migration_open,
+            migrations::migration_save,
+            migrations::migration_delete,
             tasks::tasks_board,
             tasks::tasks_change,
             commands::settings_get,

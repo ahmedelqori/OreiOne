@@ -4,7 +4,7 @@ import { Copy, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../lib/direct';
 import { plural } from '../lib/orgs';
-import { EACH, isSosl, nameField, OBJECTS_MAX, readFound, sosl, START_OBJECTS, type Found } from '../lib/search';
+import { EACH, isSosl, leftOut, nameField, OBJECTS_MAX, readFound, searchWithout, START_OBJECTS, type Found } from '../lib/search';
 import type { Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -41,7 +41,7 @@ function Finder({ visible, org }: { visible: boolean; org: Org }) {
   const [text, setText] = useState('');
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [got, setGot] = useState<{ found: Found[]; sosl: string; skipped: string[] } | null>(null);
+  const [got, setGot] = useState<{ found: Found[]; sosl: string; skipped: string } | null>(null);
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const run = useRef(0);
   const seq = useRef(0);
@@ -60,17 +60,19 @@ function Finder({ visible, org }: { visible: boolean; org: Org }) {
     setRunning(true);
     setError(null);
     try {
-      const skipped: string[] = [];
-      let q = text.trim();
-      if (!own) {
+      const ask = (q: string) => request(org, 'GET', `search/?q=${encodeURIComponent(q)}`);
+      let done: { answer: unknown; sosl: string; skipped: string };
+      if (own) done = { answer: await ask(text.trim()), sosl: text.trim(), skipped: '' };
+      else {
         // An object this org doesn't have, or that isn't searched, would fail the whole search.
-        const infos = await Promise.all(objects.map((name) => act.describeObject(org, name, false).then((info) => ({ name, field: nameField(info) }), () => (skipped.push(name), null))));
+        const unread: string[] = [];
+        const infos = await Promise.all(objects.map((name) => act.describeObject(org, name, false).then((info) => ({ name, field: nameField(info) }), () => (unread.push(name), null))));
         const usable = infos.filter((x) => x !== null);
         if (!usable.length) throw { kind: 'invalid', message: 'None of these objects could be read in this org.', name: null };
-        q = sosl(q, usable);
+        const got = await searchWithout(text.trim(), usable, ask);
+        done = { answer: got.answer, sosl: got.sosl, skipped: leftOut(unread, got.closed) };
       }
-      const r = await request(org, 'GET', `search/?q=${encodeURIComponent(q)}`);
-      if (my === run.current) setGot({ found: readFound(r), sosl: q, skipped });
+      if (my === run.current) setGot({ found: readFound(done.answer), sosl: done.sosl, skipped: done.skipped });
     } catch (e) {
       if (my !== run.current) return;
       setGot(null);
@@ -120,7 +122,7 @@ function Finder({ visible, org }: { visible: boolean; org: Org }) {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '14px 18px 18px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span role="status" style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{total ? `${plural(total, 'record', 'records')} in ${plural(got.found.length, 'object', 'objects')}` : 'Nothing found'}{got.skipped.length ? `. ${got.skipped.join(', ')} couldn’t be read here.` : ''}</span>
+                  <span role="status" style={{ flex: 1, fontSize: 12.5, color: t.text2 }}>{total ? `${plural(total, 'record', 'records')} in ${plural(got.found.length, 'object', 'objects')}` : 'Nothing found'}{got.skipped ? `. ${got.skipped}` : ''}</span>
                   <ToolButton Icon={Copy} onClick={() => void copy(got.sosl, 'the SOSL')}>Copy SOSL</ToolButton>
                 </div>
                 {!total && <Hint>New records take a minute or so to be found, and some fields, like long text in custom objects, may not be searched.</Hint>}

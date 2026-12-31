@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom';
 import { getBackend } from '../lib/backend';
 import { ENVS, envOf } from '../lib/org-look';
-import { STATUS } from '../lib/orgs';
+import { orgsUnknown, STATUS } from '../lib/orgs';
 import { isProd, prodLocked, useProdLock } from '../lib/prod-lock';
 import { dropSpot } from '../lib/menu';
 import { errorText, isSfError, type Org } from '../lib/types';
@@ -12,7 +12,7 @@ import { FULL, HIGH, LIMIT_KEYS, LIMITS, MOST, RANGES, SECTIONS, board, choices,
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Modal } from './Dialogs';
-import { MenuButton, PageShell, useRemembered } from './Page';
+import { MenuButton, OrgsUnknown, PageShell, useRemembered } from './Page';
 import { Tabs } from './Panels';
 import { DeployPanel } from './WallDeploy';
 import { EnvTag, IconButton, OrgTile, PrimaryButton, SecondaryButton, Switch, fieldStyle, sheet } from './ui';
@@ -256,8 +256,10 @@ export function WallView({ visible }: { visible: boolean }) {
   const needs = (n: number) => `${n} ${n === 1 ? 'org needs' : 'orgs need'} attention`;
   const waiting = known.some((k) => !k.reading && !k.shut && !away(k.org) && !k.seen?.error) && !known.some((k) => k.reading) || prods.some((k) => !k.reading && !k.shut && !away(k.org) && !k.seen?.error);
   const headline = waiting ? 'Reading your orgs…' : prodBad ? 'Production needs attention' : prodRead ? 'No problems in production' : bad.length ? needs(bad.length) : 'No problems found';
+  // Zero is only an answer once an org gave one.
+  const deploysRead = known.some((k) => k.reading?.deploys);
   const facts = [
-    moving ? `${moving} ${moving === 1 ? 'deployment' : 'deployments'} under way` : 'No deployment under way',
+    moving ? `${moving} ${moving === 1 ? 'deployment' : 'deployments'} under way` : deploysRead && 'No deployment under way',
     (prodBad || prodRead) && others.length > 0 && `${others.length} other ${others.length === 1 ? 'org needs' : 'orgs need'} attention`,
     prods.some((k) => k.shut) && 'production is locked, so it isn’t read',
   ].filter(Boolean);
@@ -272,10 +274,10 @@ export function WallView({ visible }: { visible: boolean }) {
   const share = (n: number, of: number) => `${Math.floor((n / of) * 100)}%`;
   /** What it is, the figure, and what to compare it with. */
   const figures: [string, ReactNode, string][] = [
-    [`Deployments in ${LAST[days]}`, total.ended, past && days < 14 ? `${twoWeeks.ended} in 14 days` : ''],
+    [`Deployments in ${LAST[days]}`, deploysRead ? total.ended : '–', past && days < 14 ? `${twoWeeks.ended} in 14 days` : ''],
     ['Succeeded', total.ended ? share(total.good, total.ended) : '–', past && days < 14 && twoWeeks.ended ? `${share(twoWeeks.good, twoWeeks.ended)} over 14 days` : ''],
     ['Average deployment', total.average === null ? '–' : lasts(total.average), total.longest === null ? '' : `Longest ${lasts(total.longest)}`],
-    [`Failed jobs in ${LAST[days]}`, total.jobs, past && days < 14 ? `${twoWeeks.jobs} in 14 days` : ''],
+    [`Failed jobs in ${LAST[days]}`, known.some((k) => k.reading?.failed) ? total.jobs : '–', past && days < 14 ? `${twoWeeks.jobs} in 14 days` : ''],
     ['Jobs running now', add((k) => k.reading?.running?.length) ?? '–', scheduled === null ? '' : `${scheduled} scheduled`],
     ['In production today', people ?? '–', before.length ? `${Math.round(before.reduce((n, d) => n + d.n, 0) / before.length)} people a day on average` : 'People signed in'],
   ];
@@ -291,7 +293,7 @@ export function WallView({ visible }: { visible: boolean }) {
   const summary = () =>
     [
       `${saved.title || 'Salesforce orgs'}, ${new Date(now).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`,
-      `${headline}. ${facts.join(', ')}.`,
+      `${headline}.${facts.length ? ` ${facts.join(', ')}.` : ''}`,
       '',
       ...figures.map(([label, value, compare]) => `${label}: ${value}${compare ? ` (${compare})` : ''}`),
       '',
@@ -357,7 +359,7 @@ export function WallView({ visible }: { visible: boolean }) {
                 <div role="status" style={{ flex: 1, minWidth: 0 }}>
                   {saved.title && <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600, color: t.text2 }}>{saved.title}</p>}
                   <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, fontWeight: 600, letterSpacing: -0.4, color: prodBad ? tone('red')[1] : t.text }}>{headline}</h2>
-                  {!waiting && <p style={{ margin: '5px 0 0', fontSize: 14, color: t.text2 }}>{facts.join(', ')}.</p>}
+                  {!waiting && facts.length > 0 && <p style={{ margin: '5px 0 0', fontSize: 14, color: t.text2 }}>{facts.join(', ')}.</p>}
                 </div>
                 {full && (
                   <div className="od-wall-tools" style={{ display: 'flex', gap: 8, paddingTop: 2 }}>
@@ -422,7 +424,7 @@ export function WallView({ visible }: { visible: boolean }) {
                 {has('deploys') && (
                   <section>
                     <h3 style={heading}>Deployments a day, last 14 days</h3>
-                    <Days list={weeks.days.map((d) => ({ day: d.day, n: d.good, bad: d.failed }))} say={(d) => `${d.n + d.bad} ${d.n + d.bad === 1 ? 'deployment' : 'deployments'}${d.bad ? `, ${d.bad} failed` : ''}`} />
+                    {deploysRead ? <Days list={weeks.days.map((d) => ({ day: d.day, n: d.good, bad: d.failed }))} say={(d) => `${d.n + d.bad} ${d.n + d.bad === 1 ? 'deployment' : 'deployments'}${d.bad ? `, ${d.bad} failed` : ''}`} /> : <p style={{ ...small12, margin: '10px 0 0' }}>Not read yet.</p>}
                   </section>
                 )}
                 {has('signIns') && (
@@ -442,7 +444,7 @@ export function WallView({ visible }: { visible: boolean }) {
                           <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{x.n}</span>
                         </li>
                       ))}
-                      {!weeks.people.length && <li style={small12}>No deployments.</li>}
+                      {!weeks.people.length && <li style={small12}>{deploysRead ? 'No deployments.' : 'Not read yet.'}</li>}
                     </ul>
                   </section>
                 )}
@@ -460,7 +462,7 @@ export function WallView({ visible }: { visible: boolean }) {
                         </button>
                       ))
                     ) : (
-                      <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing right now.</p>
+                      <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>{waiting ? 'Not read yet.' : 'Nothing right now.'}</p>
                     )}
                   </section>
                 )}
@@ -476,7 +478,7 @@ export function WallView({ visible }: { visible: boolean }) {
                         <span style={{ ...CUT, color: t.text2 }}>{n.org.name}</span>
                       </div>
                     ))}
-                    {!next.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing scheduled.</p>}
+                    {!next.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>{known.some((k) => k.history?.next) ? 'Nothing scheduled.' : 'Not read yet.'}</p>}
                   </section>
                 )}
                 {has('activity') && (
@@ -501,7 +503,7 @@ export function WallView({ visible }: { visible: boolean }) {
                         <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.tone === 'red' ? tone('red')[1] : r.tone === 'accent' ? blue : t.text2 }}>{r.state}</span>
                       </button>
                     ))}
-                    {!listed.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>Nothing in the last {LAST[days]}.</p>}
+                    {!listed.length && <p style={{ margin: 0, padding: '8px 0', fontSize: 13, color: t.text2 }}>{known.some((k) => k.reading) ? `Nothing in the last ${LAST[days]}.` : 'Not read yet.'}</p>}
                     {listed.length > 5 && (
                       <div style={{ paddingTop: 8, fontSize: 12.5 }}>
                         <LinkButton onClick={() => setMore(!more)}>{more ? 'Show less' : `Show ${Math.min(100, listed.length)}`}</LinkButton>
@@ -521,6 +523,10 @@ export function WallView({ visible }: { visible: boolean }) {
                 )}
               </div>
             )}
+          </div>
+        ) : orgsUnknown(s) ? (
+          <div style={{ ...sheet(t), flex: 1, margin: '0 8px 8px 0' }}>
+            <OrgsUnknown />
           </div>
         ) : (
           <div style={{ ...sheet(t), flex: 1, margin: '0 8px 8px 0', alignItems: 'flex-start', gap: 12, padding: '18px 20px' }}>

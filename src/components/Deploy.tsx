@@ -3,10 +3,10 @@
 // validate them, or retrieve them into the project. A third tab shows the
 // org's deployments from any tool (DeployStatus.tsx).
 
-import { ArrowLeftRight, CloudDownload, CloudUpload, Copy, Eraser, FileCode2, FolderOpen, PanelLeftClose, PanelLeftOpen, RefreshCw, Rocket, Square, X } from 'lucide-react';
+import { ArrowLeftRight, CloudDownload, CloudUpload, Copy, Eraser, FileCode2, FolderOpen, Layers, PanelLeftClose, PanelLeftOpen, RefreshCw, Rocket, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { folderName, type Project } from '../lib/analyzer';
-import type { CompareInput, DeployInput, RetrieveInput } from '../lib/backend';
+import type { CompareInput, RetrieveInput } from '../lib/backend';
 import { getBackend } from '../lib/backend';
 import {
   NOT_LOOKED,
@@ -27,15 +27,14 @@ import {
   normalizeSides,
   normalizeTestFailures,
   normalizeTypes,
-  parseTests,
   pickedCount,
   pickedItems,
   quickDeployable,
   retrieveCounts,
   typeLabel,
-  validTestName,
   withoutType,
   type Comparison,
+  type ComponentFailure,
   type DeployInfo,
   type Direction,
   type FileSides,
@@ -46,8 +45,7 @@ import {
   type RetrieveResult,
   type TestLevel,
 } from '../lib/deploy';
-import { noticeName } from '../lib/orgs';
-import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
+import { errorText, isSfError, type Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
 import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -56,13 +54,16 @@ import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { CompareSummary, DeployDetails, DeployHeadline, DiffView, FileList, Picker, ProjectError, RetrieveDetails, membersFrom, type TypeNode } from './DeployParts';
 import { EDITABLE, EditPanel, asTyped, fileName, isDirty, type EditableKind, type OpenFile } from './DeployEdit';
-import { DeployStatusView, QuickDeploy, useCancelDeploy } from './DeployStatus';
+import { DeployDialog, DialogHead } from './DeployDialog';
+import { DeployStatusView, QuickDeploy, noteDeployEnd, useCancelDeploy } from './DeployStatus';
 import { savedProject, useProject } from './Packages';
+import { ShipView, useShipJob } from './Ship';
 import { ErrorAlert, MenuButton, NoConnection, PageShell, Placeholder, RunError, useCopy, useRemembered, SHEETS, Pane } from './Page';
 import { Tabs } from './Panels';
 import { Toggle } from './OrgInfoParts';
-import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet } from './ui';
+import { CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet } from './ui';
 import { GAP } from './Sidebar';
+import { useEditor } from './useEditor';
 
 const POLL_MS = 3000;
 
@@ -99,7 +100,7 @@ function loadPrefs(raw: unknown): Prefs {
 const otherProject = () => savedProject('mdivo-sf.packages') ?? savedProject('mdivo-sf.analyzer');
 
 type Job =
-  | { kind: 'deploy'; org: string; id: string; info: DeployInfo | null; details: boolean; error: unknown; startedAt: number }
+  | { kind: 'deploy'; org: string; id: string; info: DeployInfo | null; details: boolean; error: unknown; /** Why its progress can't be read right now. */ missed: unknown; startedAt: number }
   | { kind: 'retrieve'; org: string; running: boolean; result: RetrieveResult | null; error: unknown; startedAt: number; count: number };
 
 interface Compared {
@@ -134,6 +135,12 @@ export function DeployView({ visible }: { visible: boolean }) {
   const [statusRefresh, setStatusRefresh] = useState(0);
   const [statusFocus, setStatusFocus] = useState<{ id: string; n: number } | null>(null);
   const [runningCount, setRunningCount] = useState(0);
+  // Several orgs: kept once opened, so a run goes on while something else shows.
+  const [ship, setShip] = useState<{ shown: boolean; comparing: boolean; running: number } | null>(null);
+  // Here, so a run isn't forgotten while there's no active connection.
+  const shipJob = useShipJob();
+  // Goes up when this page writes in the project: what was compared before is out of date.
+  const [writes, setWrites] = useState(0);
 
   // What the project holds.
   const [inventory, setInventory] = useState<{ path: string; items: Item[]; dirs: string[] } | null>(null);
@@ -285,6 +292,20 @@ export function DeployView({ visible }: { visible: boolean }) {
   }, [org]);
 
   useRequest('deploy', (r) => {
+    if (r.what === 'openProject') {
+      // From VS Code Project: what the org has now, next to the project's files.
+      savePrefs({ tab: 'retrieve', source: 'project' });
+      setPicked(fromItems(r.items));
+      setPanel('compare');
+      openProject(r.path);
+      return;
+    }
+    if (r.what === 'pickMetadata') {
+      savePrefs({ tab: 'retrieve', source: 'org' });
+      setPicked(fromItems(r.items));
+      setPanel('picked');
+      return;
+    }
     if (r.what !== 'deployStatus') return;
     savePrefs({ tab: 'status' });
     if (r.id) setStatusFocus({ id: r.id, n: r.n });
@@ -349,13 +370,15 @@ export function DeployView({ visible }: { visible: boolean }) {
     const id = following;
     let look = NOT_LOOKED;
     let looking = false;
+    let misses = 0;
     const step = async () => {
       try {
         const r = await act.tool(active, cmd.deployStatus(active.target, id, false), (b, target) => b.deployStatus(target, id, false), true);
         if (stop) return;
+        misses = 0;
         const info = normalizeDeploy(r.result);
         if (!deployFinished(info.status)) {
-          setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: keepFailures(info, j.info) } : j));
+          setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: keepFailures(info, j.info), missed: null } : j));
           // A test failed since the last look: find which, so it shows while
           // the rest still run. The status checks go on meanwhile.
           if (!looking && info.started && lookForFailures(info, look)) {
@@ -379,19 +402,21 @@ export function DeployView({ visible }: { visible: boolean }) {
         const full = await act.tool(active, cmd.deployStatus(active.target, id, true), (b, target) => b.deployStatus(target, id, true), true).catch(() => r);
         if (stop) return;
         const done = normalizeDeploy(full.result);
-        setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: done, details: true } : j));
+        setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, info: done, details: true, missed: null } : j));
         setStatusRefresh((n) => n + 1);
-        if (done.status !== 'Canceled')
-          act.note({ ok: done.status === 'Succeeded', title: `The ${done.checkOnly ? 'check' : 'deploy'} ${done.status === 'Succeeded' ? (done.checkOnly ? 'passed' : 'is done') : 'failed'}`, text: noticeName(active.name, active.username), view: 'deploy', org: active.username, ask: { what: 'deployStatus', view: 'deploy', id } });
-        if (done.status !== 'Canceled') act.tell({ what: 'deploy', org: noticeName(active.name, active.username), check: done.checkOnly, ok: done.status === 'Succeeded' });
+        noteDeployEnd(act, active, done);
         if (done.status === 'Succeeded') {
           act.toast(done.checkOnly ? `Validated on ${active.name}${quickDeployable(done) ? '. You can quick deploy it now.' : ''}` : `Deployed to ${active.name}`);
           // What's in the org changed: an earlier comparison is out of date.
           if (!done.checkOnly) setCompared(null);
         } else if (done.status === 'Canceled') act.toast('The deploy was cancelled');
         else act.toast(done.checkOnly ? 'The validation failed' : 'The deploy failed', 'error');
-      } catch {
-        if (!stop) timer = window.setTimeout(step, POLL_MS);
+      } catch (e) {
+        if (stop) return;
+        // One missed read is nothing. After a second one, say so: the sign-in may be over.
+        misses += 1;
+        if (misses > 1) setJob((j) => (j?.kind === 'deploy' && j.id === id ? { ...j, missed: e } : j));
+        timer = window.setTimeout(step, POLL_MS);
       }
     };
     step();
@@ -405,7 +430,7 @@ export function DeployView({ visible }: { visible: boolean }) {
   }, [following, active?.username]);
 
   const startedDeploy = (id: string, who: string) => {
-    setJob({ kind: 'deploy', org: who, id, info: null, details: false, error: null, startedAt: Date.now() });
+    setJob({ kind: 'deploy', org: who, id, info: null, details: false, error: null, missed: null, startedAt: Date.now() });
     setPanel('result');
     setStatusRefresh((n) => n + 1);
   };
@@ -425,10 +450,12 @@ export function DeployView({ visible }: { visible: boolean }) {
       act.toast(c.failed ? `Retrieved with ${c.failed} ${c.failed === 1 ? 'problem' : 'problems'}` : `Retrieved into ${folderName(projectPath)}: ${c.created} new, ${c.changed} changed`, c.failed ? 'error' : 'ok');
       // The project changed.
       setCompared(null);
+      setWrites((n) => n + 1);
       loadInventory();
     } catch (e) {
       setJob((j) => (j?.kind === 'retrieve' && j.running ? { ...j, running: false, error: isSfError(e) && e.kind === 'cancelled' ? null : e } : j));
       if (isSfError(e) && e.kind === 'cancelled') act.toast('Retrieve stopped. Files already written stay in the project.');
+      setWrites((n) => n + 1);
     }
   };
 
@@ -565,7 +592,10 @@ export function DeployView({ visible }: { visible: boolean }) {
         project={projectPath}
         file={editing}
         onChange={(text) => setEditing((f) => (f ? { ...f, text } : f))}
-        onRead={(disk, keep) => setEditing((f) => (f ? { ...f, base: disk, text: keep ? f.text : asTyped(disk) } : f))}
+        onRead={(disk, keep) => {
+          setEditing((f) => (f ? { ...f, base: disk, text: keep ? f.text : asTyped(disk) } : f));
+          setWrites((n) => n + 1);
+        }}
         onDeploy={() => setDialog('deployFile')}
         onClose={closeFile}
         canDeploy={busy ? 'Wait for the compare, deploy or retrieve that’s running' : null}
@@ -688,10 +718,16 @@ export function DeployView({ visible }: { visible: boolean }) {
           Clear
         </SecondaryButton>
       )}
-      <SecondaryButton onClick={compare} disabled={!count || !projectPath || comparing} title={!count ? 'Pick something first' : `Compare with ${active.name}`} style={{ height: 28 }}>
+      <SecondaryButton onClick={compare} disabled={!count || !projectPath || comparing || !!ship?.comparing} title={!count ? 'Pick something first' : ship?.comparing ? 'Several orgs is comparing now' : `Compare with ${active.name}`} style={{ height: 28 }}>
         <ArrowLeftRight size={14} strokeWidth={2.2} aria-hidden />
         Compare
       </SecondaryButton>
+      {dir === 'deploy' && (
+        <SecondaryButton onClick={() => setShip((p) => ({ comparing: false, running: 0, ...p, shown: true }))} disabled={(!count && !ship) || !projectPath || comparing} title={!count && !ship ? 'Pick something first' : 'One org first, then the other sandboxes, production last'} style={{ height: 28 }}>
+          {ship?.running ? <Spinner size={12} /> : <Layers size={14} strokeWidth={2.2} aria-hidden />}
+          Several orgs{ship?.running ? `: ${ship.running} running` : '…'}
+        </SecondaryButton>
+      )}
       {dir === 'deploy' ? (
         <PrimaryButton onClick={() => setDialog('deploy')} disabled={!count || !projectPath || !!busy} title={!count ? 'Pick something first' : undefined} style={{ height: 28 }}>
           <CloudUpload size={14} strokeWidth={2.2} aria-hidden />
@@ -707,7 +743,8 @@ export function DeployView({ visible }: { visible: boolean }) {
   );
 
   let body: ReactNode;
-  if (tab === 'status') body = null;
+  const shipping = tab === 'deploy' && !!ship?.shown;
+  if (tab === 'status' || shipping) body = null;
   else if (!project && !opening)
     body = (
       <Pane>
@@ -733,6 +770,30 @@ export function DeployView({ visible }: { visible: boolean }) {
     <PageShell visible={visible} title="Deploy & Retrieve" org={active} right={tabs} bare>
       <div ref={pageRef} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {body}
+        {ship && projectPath && (
+          <ShipView
+            visible={shipping}
+            job={shipJob}
+            writes={writes}
+            active={active}
+            project={projectPath}
+            picked={picked}
+            items={items}
+            count={count}
+            version={version}
+            inventory={inventory?.path === projectPath ? inventory.items : []}
+            prefs={prefs}
+            savePrefs={savePrefs}
+            onPicked={setPicked}
+            onBack={() => setShip((p) => p && { ...p, shown: false })}
+            onComparing={(on) => {
+              if (on) setCompared(null);
+              setShip((p) => p && { ...p, comparing: on });
+            }}
+            onRunning={(n) => setShip((p) => p && { ...p, running: n })}
+            onChanged={() => setStatusRefresh((n) => n + 1)}
+          />
+        )}
         <DeployStatusView org={active} visible={visible && tab === 'status'} refreshKey={statusRefresh} focus={statusFocus} onRunning={setRunningCount} />
       </div>
       {dialog === 'deploy' && projectPath && (
@@ -939,6 +1000,18 @@ function JobPanel({
   onIgnored: () => void;
 }) {
   const { t } = useUi();
+  const { act } = useStore();
+  const editor = useEditor();
+  const onOpen =
+    editor && project
+      ? {
+          label: `Open in ${editor.name.replace('Visual Studio Code', 'VS Code')}`,
+          run: (f: ComponentFailure) =>
+            getBackend()
+              .then((b) => b.deploySourceRead(project, f.type, f.name))
+              .then((r) => editor.open(project, r.path, f.line), (e) => act.toast(`Couldn’t open ${f.name}: ${errorText(e)}`, 'error')),
+        }
+      : undefined;
   const failure = (error: unknown) => (project ? <ProjectError error={error} org={org} project={project} onIgnored={onIgnored} /> : <RunError error={error} org={org} />);
   if (job.org !== org.username) return <Placeholder>This ran on another connection.</Placeholder>;
   if (job.kind === 'retrieve') {
@@ -970,6 +1043,12 @@ function JobPanel({
   const info = job.info;
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16, padding: 16 }}>
+      {job.missed !== null && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <RunError error={job.missed} org={org} />
+          <span style={{ fontSize: 12.5, color: t.text2 }}>So OreiOne can’t see how it’s going. It goes on in Salesforce, and OreiOne keeps trying.</span>
+        </div>
+      )}
       {job.error !== null ? (
         failure(job.error)
       ) : !info ? (
@@ -999,7 +1078,7 @@ function JobPanel({
             }
           />
           {!deployFinished(info.status) && <span style={{ fontSize: 12.5, color: t.text2 }}>Salesforce deploys in the background. You can keep working, or close OreiOne: Deployment status shows it later.</span>}
-          <DeployDetails info={info} detailsLoading={deployFinished(info.status) && !job.details} />
+          <DeployDetails info={info} detailsLoading={deployFinished(info.status) && !job.details} onOpen={onOpen} />
         </>
       )}
     </div>
@@ -1025,114 +1104,6 @@ function RetrieveHeadline({ result }: { result: RetrieveResult }) {
 // ---------------------------------------------------------------------------
 // Dialogs
 // ---------------------------------------------------------------------------
-
-function DialogHead({ id, title, sub, onClose }: { id: string; title: string; sub?: ReactNode; onClose: () => void }) {
-  const { t } = useUi();
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '18px 24px 14px' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <h2 id={id} style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
-          {title}
-        </h2>
-        {sub && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{sub}</div>}
-      </div>
-      <CloseButton onClick={onClose} />
-    </div>
-  );
-}
-
-function DeployDialog({ org, project, items, count, version, prefs, savePrefs, compared, onClose, onStarted }: { org: Org; project: string; items: Item[]; count: number; version: string | null; prefs: Prefs; savePrefs: (p: Partial<Prefs>) => void; compared: boolean; onClose: () => void; onStarted: (id: string) => void }) {
-  const { s, act } = useStore();
-  const { t, tone } = useUi();
-  const [checkOnly, setCheckOnly] = useState(false);
-  const [ignoreConflicts, setIgnoreConflicts] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [askProd, setAskProd] = useState<ProductionOrg | null>(null);
-  const [nothing, setNothing] = useState(false);
-  const level = prefs.testLevel;
-  const tests = parseTests(prefs.tests);
-  const badTest = tests.find((n) => !validTestName(n));
-  const testClasses = (items.find((i) => i.type === 'ApexClass')?.members ?? []).filter((m) => /test/i.test(m) && m !== '*');
-  const problem = level === 'RunSpecifiedTests' && !tests.length ? 'Name at least one test class.' : badTest ? `“${badTest}” isn’t a test class name.` : tests.length > 150 ? 'Name up to 150 test classes.' : null;
-  const flags = [level !== 'default' && ` --test-level ${level}`, level === 'RunSpecifiedTests' && tests.map((x) => ` --tests ${x}`).join(''), checkOnly && ' --dry-run', prefs.ignoreWarnings && ' --ignore-warnings', ignoreConflicts && ' --ignore-conflicts'].filter(Boolean).join('');
-  const line = cmd.deployStart(org.target, project, flags);
-
-  const go = async (confirmed: string | null) => {
-    setBusy(true);
-    setError(null);
-    setNothing(false);
-    try {
-      const input: DeployInput = { project, target: org.username, items, version, testLevel: level === 'default' ? null : level, tests: level === 'RunSpecifiedTests' ? tests : [], checkOnly, ignoreWarnings: prefs.ignoreWarnings, ignoreConflicts, confirmed };
-      const r = await act.tool(org, line, (b) => b.deployStart(input));
-      const res = (r.result ?? {}) as { id?: unknown; status?: unknown };
-      if (typeof res.id === 'string' && res.id) onStarted(res.id);
-      else setNothing(true);
-    } catch (e) {
-      if (isSfError(e) && e.kind === 'production' && e.production) setAskProd(e.production);
-      else setError(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const [warnBg, warnFg] = tone('amber');
-  const levelInfo = TEST_LEVELS.find((l) => l.value === level) ?? TEST_LEVELS[0];
-  return (
-    <Modal onClose={onClose} labelledBy="od-deploy-title" width={580}>
-      <DialogHead id="od-deploy-title" title={`${checkOnly ? 'Validate' : 'Deploy'} ${count.toLocaleString()} ${count === 1 ? 'item' : 'items'} to ${org.name}`} sub={<>From {folderName(project)}. Salesforce {checkOnly ? 'checks it all and saves nothing' : 'saves all of it, or none of it if anything fails'}.</>} onClose={onClose} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 24px' }}>
-        {!compared && <Note>You haven’t compared these with {org.name}. Compare shows each file the deploy changes before anything happens.</Note>}
-        <Switch on={checkOnly} onClick={() => setCheckOnly((v) => !v)} title="Validate only" hint="Runs the deploy and its tests, then rolls it all back. If it passes with tests, you can quick deploy it within 10 days without running them again." />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label htmlFor="od-d-level" style={{ fontSize: 12.5, fontWeight: 600 }}>
-            Apex tests
-          </label>
-          <select id="od-d-level" value={level} onChange={(e) => savePrefs({ testLevel: e.target.value as TestLevel })} style={{ ...fieldStyle(t), height: 28 }}>
-            {TEST_LEVELS.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-          <span style={{ fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{levelInfo.hint}</span>
-        </div>
-        {level === 'RunSpecifiedTests' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="od-d-tests" style={{ fontSize: 12.5, fontWeight: 600 }}>
-              Test classes to run
-            </label>
-            <textarea id="od-d-tests" value={prefs.tests} onChange={(e) => savePrefs({ tests: e.target.value })} rows={3} placeholder="AccountServiceTest, OpportunityTriggerTest" spellCheck={false} style={{ ...fieldStyle(t), height: 'auto', minHeight: 64, padding: '7px 10px', fontFamily: t.mono, fontSize: 12.5, resize: 'vertical' }} />
-            <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12, color: t.text2 }}>
-              Commas, spaces or one per line. A method too: Class.method.
-              {testClasses.length > 0 && (
-                <button type="button" className="od-act" onClick={() => savePrefs({ tests: [...new Set([...tests, ...testClasses])].join(', ') })} style={{ height: 22, padding: '0 6px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12, fontWeight: 600 }}>
-                  Add the {testClasses.length} test {testClasses.length === 1 ? 'class' : 'classes'} picked
-                </button>
-              )}
-            </span>
-          </div>
-        )}
-        <Switch on={prefs.ignoreWarnings} onClick={() => savePrefs({ ignoreWarnings: !prefs.ignoreWarnings })} title="Deploy even with warnings" hint="Warnings don’t stop the deploy. Errors still do." />
-        {org.tracksSource && <Switch on={ignoreConflicts} onClick={() => setIgnoreConflicts((v) => !v)} title="Ignore conflicts" hint={`Deploys even files that changed in ${org.name} since you last retrieved them, replacing those changes.`} />}
-        {s.settings.showCommands && <CmdLine>{line}</CmdLine>}
-        {askProd && (
-          <div role="alert" style={{ padding: '9px 12px', borderRadius: t.bannerRadius, background: warnBg, color: warnFg, fontSize: 13, lineHeight: 1.45 }}>
-            <strong>{askProd.orgId ? `${org.name} is a production org.` : `OreiOne couldn’t check what kind of org ${org.name} is,`}</strong> {askProd.orgId ? `Salesforce reports it as ${askProd.orgName ?? 'this org'}${askProd.edition ? ` (${askProd.edition})` : ''}.` : 'so it treats it as production.'} The deploy changes it for everyone who uses it. Validate only doesn’t need this.
-          </div>
-        )}
-        {nothing && <Note>Nothing to deploy: the project has no files for what’s picked.</Note>}
-        {error !== null && <ProjectError error={error} org={org} project={project} onIgnored={() => setError(null)} />}
-      </div>
-      <Footer>
-        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-        <PrimaryButton danger={!!askProd && !checkOnly} onClick={() => go(checkOnly ? null : (askProd?.confirm ?? null))} disabled={busy || !!problem} title={problem ?? undefined}>
-          {busy ? <Spinner size={13} color="#ffffff" /> : <CloudUpload size={14} strokeWidth={2.2} aria-hidden />}
-          {busy ? 'Starting…' : checkOnly ? 'Validate' : askProd ? 'Deploy to production' : 'Deploy'}
-        </PrimaryButton>
-      </Footer>
-    </Modal>
-  );
-}
 
 function RetrieveDialog({ org, project, items, count, compared, onClose, onRetrieve }: { org: Org; project: string; items: Item[]; count: number; compared: boolean; onClose: () => void; onRetrieve: (ignoreConflicts: boolean) => void }) {
   const { s } = useStore();

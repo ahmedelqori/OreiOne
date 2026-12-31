@@ -153,7 +153,14 @@ pub fn send(base: &str, token: &str, r: &Request, name: &'static str) -> R<Reply
         |_| invalid("That address or one of the headers has characters a request can't have.");
     let sends = matches!(r.method.as_str(), "POST" | "PUT" | "PATCH") || r.body.is_some();
     let answer = if sends {
-        agent().run(b.body(r.body.clone().unwrap_or_default()).map_err(bad)?)
+        let body = r.body.clone().unwrap_or_default();
+        // A big file takes its time on a slow line: up to a second more for each 100 KB.
+        let limit = LIMIT + Duration::from_secs(body.len() as u64 / 100_000);
+        let request = agent()
+            .configure_request(b.body(body).map_err(bad)?)
+            .timeout_global(Some(limit))
+            .build();
+        agent().run(request)
     } else {
         agent().run(b.body(()).map_err(bad)?)
     };
@@ -202,6 +209,58 @@ pub async fn call(s: &Sf, target: &str, request: Request) -> R<Reply> {
         now = session(s, target, true).await?;
     }
     unreachable!()
+}
+
+/// Asks the org's Metadata API, which only speaks SOAP: `ask` is the call's XML,
+/// already escaped. Returns the answer's text, or what Salesforce says is wrong.
+/// The token goes in the message, so the message is made here and goes nowhere else.
+pub async fn metadata(s: &Sf, target: &str, version: &str, ask: &str) -> R<Reply> {
+    s.may_reach(target).await?;
+    let mut now = session(s, target, false).await?;
+    for again in [true, false] {
+        let body = Zeroizing::new(format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Header><SessionHeader xmlns=\"http://soap.sforce.com/2006/04/metadata\"><sessionId>{}</sessionId></SessionHeader></s:Header><s:Body>{ask}</s:Body></s:Envelope>",
+            crate::deploy::escape_xml(&now.token)
+        ));
+        let r = Request {
+            method: "POST".into(),
+            path: format!("/services/Soap/m/{version}"),
+            headers: vec![
+                ("Content-Type".into(), "text/xml; charset=UTF-8".into()),
+                ("SOAPAction".into(), "\"\"".into()),
+            ],
+            body: Some(body.as_bytes().to_vec()),
+        };
+        let base = now.base.clone();
+        let reply = tauri::async_runtime::spawn_blocking(move || send(&base, "", &r, "The org"))
+            .await
+            .map_err(join_err)??;
+        if reply.status < 300 {
+            return Ok(reply);
+        }
+        let text = String::from_utf8_lossy(&reply.body).into_owned();
+        let said = |tag: &str| {
+            let found = crate::deploy::tag_texts(&text, tag);
+            found.first().map(|t| crate::deploy::unescape_xml(t))
+        };
+        let name = said("faultcode").map(|c| c.rsplit(':').next().unwrap_or("").to_owned());
+        if !again || name.as_deref() != Some("INVALID_SESSION_ID") {
+            return Err(SfError::Command {
+                message: said("faultstring")
+                    .unwrap_or_else(|| format!("Salesforce answered {}.", reply.status)),
+                name,
+            });
+        }
+        now = session(s, target, true).await?;
+    }
+    unreachable!()
+}
+
+/// The org's token, for a Salesforce service that takes it at an address of its own (Pardot).
+/// It passes the production lock. `renew` asks for a new one.
+pub async fn token(s: &Sf, target: &str, renew: bool) -> R<Zeroizing<String>> {
+    s.may_reach(target).await?;
+    Ok(session(s, target, renew).await?.token)
 }
 
 /// Swaps the org's token for one of Data Cloud's, which has an address of its own.

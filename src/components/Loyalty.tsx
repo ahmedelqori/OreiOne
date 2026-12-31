@@ -250,7 +250,7 @@ export function Link({ onClick, children, title }: { onClick: () => void; childr
         e.stopPropagation();
         onClick();
       }}
-      style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 'inherit' }}
+      style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 'inherit', textAlign: 'left' }}
     >
       {children}
     </button>
@@ -675,6 +675,9 @@ function Promotions({ c }: { c: Ctx }) {
 
 // ---------------------------------------------------------------------------
 
+/** Failed or stuck transactions a check lists. */
+const LISTED = 20;
+
 function Checks({ c }: { c: Ctx }) {
   const { t } = useUi();
   const { act } = useStore();
@@ -694,7 +697,13 @@ function Checks({ c }: { c: Ctx }) {
       Open in Query
     </ToolButton>
   );
-  const list = (a: Answer | undefined) => (a?.records ? <Journals c={c} rows={a.records.slice(0, 20).map((row) => ({ row, depth: 0 }))} /> : null);
+  const list = (a: Answer | undefined) =>
+    a?.records ? (
+      <>
+        <Journals c={c} rows={a.records.slice(0, LISTED).map((row) => ({ row, depth: 0 }))} />
+        {a.records.length > LISTED && <span style={{ fontSize: 12, color: t.text2 }}>The {LISTED} newest of {many(a.records.length, CHECK_MAX)}. Open in Query shows more.</span>}
+      </>
+    ) : null;
   const n = (a: Answer | undefined) => a?.records?.length;
   const unpostedTotal = (unposted?.records ?? []).reduce((x, r) => x + num(r, 'n'), 0);
   return (

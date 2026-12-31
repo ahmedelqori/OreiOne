@@ -7,7 +7,7 @@ import { getBackend } from '../lib/backend';
 import { queryAll, request } from '../lib/direct';
 import { channelsOf, CUSTOM_CHANNELS, happened, headline, matches, readChannel, type ChannelInfo, type EventMessage, type Got } from '../lib/events';
 import { plural } from '../lib/orgs';
-import type { Org } from '../lib/types';
+import { errorText, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
@@ -52,6 +52,8 @@ function Monitor({ visible, org }: { visible: boolean; org: Org }) {
   const { picked } = prefs;
   const [channels, setChannels] = useState<ChannelInfo[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  /** Why the org's own channels couldn't be read, so the list doesn't pass for all of them. */
+  const [noCustom, setNoCustom] = useState('');
   const [search, setSearch] = useState('');
   const [typed, setTyped] = useState('');
   const [from, setFrom] = useState<From>('new');
@@ -70,7 +72,8 @@ function Monitor({ visible, org }: { visible: boolean; org: Org }) {
 
   const read = () => {
     setError(null);
-    Promise.all([act.listObjects(org), queryAll(org, CUSTOM_CHANNELS, true).catch(() => [])])
+    setNoCustom('');
+    Promise.all([act.listObjects(org), queryAll(org, CUSTOM_CHANNELS, true).catch((e) => (setNoCustom(errorText(e)), []))])
       .then(([objects, custom]) => setChannels(channelsOf(objects, custom)))
       .catch(setError);
     request(org, 'GET', 'limits')
@@ -144,6 +147,7 @@ function Monitor({ visible, org }: { visible: boolean; org: Org }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderBottom: `1px solid ${t.divider}` }}>
             <SearchField value={search} onChange={setSearch} placeholder="Find a channel" width="100%" />
           </div>
+          {noCustom && <div style={{ padding: '8px 10px 0' }}><Note tone="amber">Custom channels couldn’t be read: {noCustom}</Note></div>}
           <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 0 8px', opacity: running ? 0.6 : 1 }}>
             {error !== null ? (
               <div style={{ padding: 10 }}><RunError error={error} org={org} onRetry={read} /></div>

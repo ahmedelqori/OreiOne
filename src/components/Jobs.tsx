@@ -242,7 +242,7 @@ export function JobsView({ visible }: { visible: boolean }) {
           </StatCard>
         </StatRow>
 
-        {error !== null && <RunError error={error} org={active} />}
+        {error !== null && <RunError error={error} org={active} onRetry={() => load()} />}
 
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
           <div style={{ ...sheet(t), flex: '0 1 420px', minWidth: 260 }}>

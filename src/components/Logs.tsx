@@ -14,6 +14,7 @@ import {
   TRACE_KINDS,
   ORG_LOG_BYTES,
   categoryCounts,
+  errorsNote,
   failed,
   filterEntries,
   filterLogs,
@@ -32,6 +33,7 @@ import {
   normalizeSpecialUsers,
   normalizeTraces,
   normalizeUsers,
+  onlyNewest,
   operation,
   share,
   type LevelKey,
@@ -97,7 +99,7 @@ export function LogsView({ visible }: { visible: boolean }) {
   const [status, setStatus] = useState<'all' | 'ok' | 'failed'>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [traces, setTraces] = useState<{ org: string; flags: TraceFlag[] } | null>(null);
+  const [traces, setTraces] = useState<{ org: string; flags: TraceFlag[]; error?: unknown } | null>(null);
   const [logging, setLogging] = useState<{ preset: TraceFlag | null } | null>(null);
   const [toDelete, setToDelete] = useState<string[] | null>(null);
   const [body, setBody] = useState<Body | null>(null);
@@ -138,8 +140,8 @@ export function LogsView({ visible }: { visible: boolean }) {
       try {
         const r = await act.tool(active, cmd.traces(active.target), (b, target) => b.traceList(target), quiet);
         if (orgRef.current === who) setTraces({ org: who, flags: normalizeTraces(r.result) });
-      } catch {
-        if (orgRef.current === who) setTraces({ org: who, flags: [] });
+      } catch (e) {
+        if (orgRef.current === who) setTraces({ org: who, flags: [], error: e });
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -246,11 +248,11 @@ export function LogsView({ visible }: { visible: boolean }) {
   return (
     <PageShell visible={visible} title="Debug Logs" org={active} right={right} bare>
       <div style={{ ...SHEETS, flexDirection: 'column' }}>
-        <LoggingStrip flags={live} loaded={!!traces && traces.org === org} onStop={(f) => stopTrace(f)} onExtend={(f) => setLogging({ preset: f })} onStart={() => setLogging({ preset: null })} />
+        <LoggingStrip flags={live} loaded={!!traces && traces.org === org} unread={traces?.org === org ? traces.error : undefined} onRetry={() => void loadTraces(false)} onStop={(f) => stopTrace(f)} onExtend={(f) => setLogging({ preset: f })} onStart={() => setLogging({ preset: null })} />
 
         <StatRow>
-          <StatCard label="Logs" value={data ? shown.length.toLocaleString() : '–'} sub={data ? (filtered ? `of ${logs.length.toLocaleString()} loaded` : data.total !== null && data.total > logs.length ? `newest of ${data.total.toLocaleString()} in the org` : 'in the org') : 'Loading…'} />
-          <StatCard label="Errors" value={data ? errors.length.toLocaleString() : '–'} tone={errors.length ? 'red' : undefined} sub={errors.length ? `${Math.round((errors.length / Math.max(1, shown.length)) * 100)}% of these failed` : 'No failed transactions'} />
+          <StatCard label="Logs" value={data ? shown.length.toLocaleString() : '–'} sub={data ? (filtered ? `of ${logs.length.toLocaleString()} loaded` : onlyNewest(data) ? `newest of ${data.total?.toLocaleString()} in the org` : 'in the org') : error !== null ? ' ' : 'Loading…'} />
+          <StatCard label="Errors" value={data ? errors.length.toLocaleString() : '–'} tone={errors.length ? 'red' : undefined} sub={errorsNote(data, errors.length, shown.length)} />
           <StatCard label="Slowest" value={slowest ? formatSeconds(slowest.durationMs) : '–'} sub={slowest ? `${operation(slowest.operation).label} · ${slowest.user}` : 'Nothing yet'} />
           <StatCard label="Log storage" value={data ? formatBytes(bytes) : '–'} tone={bytes / ORG_LOG_BYTES >= 0.8 ? 'red' : undefined} sub={`of 1,000 MB Salesforce keeps`} title="Salesforce stops saving new logs when an org's logs reach 1,000 MB. Delete old ones to make room.">
             <span style={{ marginTop: 3 }}>
@@ -259,7 +261,7 @@ export function LogsView({ visible }: { visible: boolean }) {
           </StatCard>
         </StatRow>
 
-        {error !== null && <RunError error={error} org={active} />}
+        {error !== null && <RunError error={error} org={active} onRetry={() => load()} />}
 
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: GAP }}>
           {/* The list */}
@@ -311,7 +313,7 @@ export function LogsView({ visible }: { visible: boolean }) {
               )}
               <SecondaryButton danger onClick={() => setToDelete(checkedShown.length ? checkedShown : shown.map((l) => l.id))} disabled={!shown.length} style={{ height: 26, padding: '0 10px', fontSize: 12.5 }}>
                 <Trash2 size={13} strokeWidth={2} aria-hidden />
-                {checkedShown.length ? 'Delete' : filtered ? 'Delete shown' : 'Delete all'}
+                {checkedShown.length ? 'Delete' : filtered || (data && onlyNewest(data)) ? 'Delete shown' : 'Delete all'}
               </SecondaryButton>
             </div>
             <LogList
@@ -371,11 +373,21 @@ export function LogsView({ visible }: { visible: boolean }) {
   }
 }
 
-function LoggingStrip({ flags, loaded, onStop, onExtend, onStart }: { flags: TraceFlag[]; loaded: boolean; onStop: (f: TraceFlag) => void; onExtend: (f: TraceFlag) => void; onStart: () => void }) {
+function LoggingStrip({ flags, loaded, unread, onRetry, onStop, onExtend, onStart }: { flags: TraceFlag[]; loaded: boolean; unread?: unknown; onRetry: () => void; onStop: (f: TraceFlag) => void; onExtend: (f: TraceFlag) => void; onStart: () => void }) {
   const { t, tone } = useUi();
   const [, , dot] = tone('green');
   const [, , idle] = tone('gray');
   if (!loaded) return null;
+  if (unread !== undefined)
+    return (
+      <div style={{ ...sheet(t), flex: '0 0 auto', flexDirection: 'row', alignItems: 'center', gap: 10, padding: '8px 10px 8px 16px', fontSize: 12.5, color: t.text2 }}>
+        <Radio size={15} strokeWidth={2} aria-hidden />
+        <span style={{ flex: 1, minWidth: 0 }}>Couldn’t check whether logging is on. {errorText(unread)}</span>
+        <button type="button" className="od-act" onClick={onRetry} style={{ height: 26, padding: '0 8px', border: 0, borderRadius: 6, background: 'transparent', color: t.accentText, fontSize: 12.5, fontWeight: 600 }}>
+          Try again
+        </button>
+      </div>
+    );
   const logging = flags.some((f) => makesLogs(f.kind));
   return (
     <div style={{ ...sheet(t), flex: '0 0 auto' }}>

@@ -38,9 +38,9 @@ describe('GraphQL results', () => {
     const [acc, agg] = graphqlTables(body);
     expect(acc.name).toBe('Account');
     expect(acc.totalCount).toBe(1240);
-    expect(acc.columns).toEqual(['Id', 'Name', 'Owner.Name', 'Contacts', 'Owner', 'Industry']);
-    expect(acc.rows[0]).toEqual(['001A', 'Acme', 'Ana', '2 records', null, null]);
-    expect(acc.rows[1]).toEqual(['001B', 'Globex', null, null, null, null]);
+    expect(acc.columns).toEqual(['Id', 'Name', 'Owner.Name', 'Contacts', 'Industry']);
+    expect(acc.rows[0]).toEqual(['001A', 'Acme', 'Ana', '2 records', null]);
+    expect(acc.rows[1]).toEqual(['001B', 'Globex', null, null, null]);
     expect(agg.name).toBe('aggregate.Opportunity');
     expect(agg.columns).toEqual(['aggregate.StageName', 'aggregate.Amount.sum']);
   });
@@ -212,5 +212,22 @@ describe('Apex debug logs', () => {
     const thrown = mockApex('Integer x = 1;\nInteger y = x / 0;', 'me@x.example');
     expect(thrown).toMatchObject({ success: false, compiled: true, exceptionMessage: 'System.MathException: Divide by 0' });
     expect(scriptLine(thrown.exceptionStackTrace)).toEqual({ line: 2, column: 1 });
+  });
+});
+
+describe('GraphQL tables with what real orgs leave empty', () => {
+  const table = (nodes: unknown[]) => graphqlTables({ data: { uiapi: { query: { Account: { edges: nodes.map((node) => ({ node })) } } } } })[0];
+  it('drops the bare column of an empty parent', () => {
+    const t = table([{ Id: '1', Parent: null }, { Id: '2', Parent: { Name: { value: 'Acme' } } }]);
+    expect(t.columns).toEqual(['Id', 'Parent.Name']);
+    expect(t.rows).toEqual([['1', null], ['2', 'Acme']]);
+  });
+  it('doesn’t count a child list’s first page as all of them', () => {
+    const t = table([{ Cases: { totalCount: 57, edges: [{}] }, Contacts: { pageInfo: { hasNextPage: true }, edges: [{}] }, Tasks: { totalCount: 1, edges: [{}] } }]);
+    expect(t.rows[0]).toEqual(['1 of 57 records', '1+ records', '1 record']);
+  });
+  it('reads text as it is saved, not as the UI API encodes it', () => {
+    expect(table([{ Name: { value: 'Ben &amp; Co &#39;x&#39; &lt;1&gt; &amp;amp;' } }]).rows[0]).toEqual(["Ben & Co 'x' <1> &amp;"]);
+    expect(graphqlErrors({ errors: [{ message: 'Field &#39;A&#39; is undefined' }] })[0].message).toBe("Field 'A' is undefined");
   });
 });

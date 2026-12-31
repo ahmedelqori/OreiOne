@@ -1,7 +1,8 @@
 // Watches for what's worth telling while OreiOne is open: tasks that are due,
-// Apex jobs that fail in the active org, and data streams that fail or go quiet in
-// the orgs picked on the Data Cloud page. In front it's a message in the
-// window; behind other apps, a system notification.
+// Apex jobs that fail in the active org, data streams that fail or go quiet in
+// the orgs picked on the Data Cloud page, Data Cloud credits (credit-watch.ts), and the daily
+// pictures of Marketing Cloud (marketing-pictures.ts). In front it's a message in the window;
+// behind other apps, a system notification.
 
 import { useEffect, useRef, useState } from 'react';
 import { getBackend } from '../lib/backend';
@@ -13,6 +14,8 @@ import { isProd, prodLocked } from '../lib/prod-lock';
 import { dayKey } from '../lib/reminders';
 import { alertsOn, keepStreams, seenStreams, setAlerts } from '../lib/stream-alerts';
 import { EMPTY_BOARD, taskKey } from '../lib/tasks';
+import { useCreditWatch } from './credit-watch';
+import { useMarketingPictures } from './marketing-pictures';
 import { onCheck } from './notes';
 import { useStore } from './store';
 
@@ -35,6 +38,8 @@ export function useNotices() {
   const { s, act, native } = useStore();
   const { board, orgs } = s;
   const { notifyTasks, notifyJobs, activeUsername } = s.settings;
+  useCreditWatch();
+  useMarketingPictures();
 
   // Backups and releases: the core tells how they ended.
   useEffect(() => {

@@ -43,13 +43,14 @@ import {
 import { shellArg } from '../lib/shell';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
+import { orgsUnknown } from '../lib/orgs';
 import { devHubs, useLinkedProject, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { tilde } from './Analyzer';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, PickHint, SHEETS } from './Page';
+import { ErrorAlert, MenuButton, OrgsUnknown, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, PickHint, SHEETS } from './Page';
 import { Badge, SearchField, Tabs, ago } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, sheet, listRow } from './ui';
 
@@ -127,7 +128,8 @@ export function PackagesView({ visible }: { visible: boolean }) {
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [versions, setVersions] = useState<Record<string, VersionInfo[]>>({});
-  const [versionsError, setVersionsError] = useState<unknown>(null);
+  // With the package it's about: another one, already read, mustn't show it.
+  const [versionsError, setVersionsError] = useState<{ id: string; error: unknown } | null>(null);
   const [loadingVersions, setLoadingVersions] = useState<string | null>(null);
   const [builds, setBuilds] = useState<Followed[]>([]);
   const [dialog, setDialog] = useState<{ kind: 'build'; pkg: PackageInfo } | { kind: 'promote'; pkg: PackageInfo; v: VersionInfo } | { kind: 'install'; pkg: PackageInfo | null; v: VersionInfo | null } | { kind: 'create' } | null>(null);
@@ -180,7 +182,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
         const r = await act.tool(hub, `sf package version list --target-dev-hub ${shellArg(hub.target)} --packages ${id} --verbose --json`, (b, target) => b.packageVersions(target, id), quiet);
         setVersions((p) => ({ ...p, [id]: normalizeVersions(r.result) }));
       } catch (e) {
-        if (!quiet) setVersionsError(e);
+        if (!quiet) setVersionsError({ id, error: e });
       } finally {
         if (!quiet) setLoadingVersions((p) => (p === id ? null : p));
       }
@@ -419,7 +421,9 @@ export function PackagesView({ visible }: { visible: boolean }) {
 
   let body: ReactNode;
   let split: ReactNode;
-  if (!hub) {
+  if (orgsUnknown(s)) {
+    body = <OrgsUnknown />;
+  } else if (!hub) {
     body = (
       <Empty title={s.orgs.length ? 'Connect a Dev Hub to see its packages' : 'Add a Dev Hub to see its packages'}>
         Packages live in a Dev Hub: a production or Developer Edition org with Dev Hub turned on in Setup. Add it as a connection, and OreiOne lists its packages here.
@@ -498,7 +502,7 @@ export function PackagesView({ visible }: { visible: boolean }) {
         active={active}
         versions={versions[pkg.id] ?? null}
         loading={loadingVersions === pkg.id}
-        error={versionsError}
+        error={versionsError?.id === pkg.id ? versionsError.error : null}
         builds={builds.filter((b) => b.packageId === pkg.id && b.hub === hub.username)}
         behind={behind[hub.username] ?? null}
         show={prefs.show}

@@ -108,6 +108,10 @@ export function fieldBody(object: string, plural: string, r: FieldRow): { FullNa
 /** Everyone sees required and master-detail fields: Salesforce takes no access for them. */
 export const takesAccess = (r: FieldRow) => !(r.required && canRequire(r.type)) && r.type !== 'MasterDetail';
 
+/** Who can be given access: profiles and the org’s own permission sets. Salesforce lets nobody change the
+ *  sets it ships, or the set it works out for each permission set group (type Group), so neither is offered. */
+export const HOLDERS = "SELECT Id, Label, IsOwnedByProfile, Profile.Name FROM PermissionSet WHERE Type != 'Group' AND (IsCustom = true OR IsOwnedByProfile = true) ORDER BY Label";
+
 // ---------------------------------------------------------------------------
 // Pasted rows
 // ---------------------------------------------------------------------------

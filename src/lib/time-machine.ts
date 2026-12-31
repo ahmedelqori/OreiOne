@@ -66,6 +66,10 @@ export function people(all: readonly Change[]): string[] {
   return [...n].sort((a, b) => b[1] - a[1]).map(([name]) => name);
 }
 
+/** What an empty list means. One that couldn't be read in full isn't proof nothing changed. */
+export const noneText = (org: string, total: number, unread: boolean) =>
+  total ? 'No changes match.' : unread ? 'No changes in what could be read. That isn’t all of it: see above.' : `Nothing changed in ${org} since then.`;
+
 /** The newest backups with metadata from before a time, of this org. */
 export const backupsBefore = (all: readonly PastBackup[], username: string, at: Date): PastBackup[] =>
   all.filter((b) => b.username === username && b.metadata && Date.parse(b.started) <= at.getTime()).sort((a, b) => Date.parse(b.started) - Date.parse(a.started));

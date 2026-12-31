@@ -54,7 +54,7 @@ export function SendEvent({ org, stream, lake, newest, onClose }: { org: Org; st
 
   useEffect(() => {
     let stop = false;
-    const start = (p: Path | null) => !stop && !typed.current && setText(template(p?.sent ?? [], newest && p ? payload(stored(newest, p)) : null, lake, Date.now()));
+    const start = (p: Path | null) => !stop && !typed.current && setText(template(p?.sent ?? [], newest && p ? payload(stored(newest, p, stream.table)) : null, lake, Date.now()));
     getBackend()
       .then((b) => b.datacloudPath(org.target, stream.name, stream.table, stream.space))
       .then((p) => {

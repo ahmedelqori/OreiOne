@@ -1,28 +1,26 @@
-// Mappings: the fields that arrive but reach no data model object, and what
-// another org maps differently.
+// Mappings: how data goes from streams to model objects, as a picture, and the fields
+// that arrive but reach no data model object. What another
+// org maps differently is under Compare.
 
 import { useEffect, useMemo, useState } from 'react';
 import { getBackend } from '../lib/backend';
-import { coverage, mapDifferences, noDataCloud, type Mapping, type Stream } from '../lib/datacloud';
-import { isSameOrg } from '../lib/orgcopy';
+import { coverage, type Mappings, type Stream } from '../lib/datacloud';
 import type { Org } from '../lib/types';
-import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { Grid } from './Loyalty';
-import { Placeholder, RunError, ScrollSheets } from './Page';
-import { SearchField, Section, Select } from './Panels';
-import { SecondaryButton, sheet, Spinner } from './ui';
+import { DataCloudPicture } from './DataCloudPicture';
+import { Grid, Link } from './Loyalty';
+import { Placeholder, RunError, ScrollSheets, SHEETS, useRemembered } from './Page';
+import { SearchField, Section, Tabs } from './Panels';
+import { sheet, Spinner } from './ui';
 
-export function MappingsTab({ visible, org, streams, error, tick }: { visible: boolean; org: Org; streams: Stream[] | null; error: unknown; tick: number }) {
+export function MappingsTab({ visible, org, streams, error, tick, onCompare }: { visible: boolean; org: Org; streams: Stream[] | null; error: unknown; tick: number; onCompare: () => void }) {
   const { t, tone } = useUi();
-  const { s } = useStore();
-  const [got, setGot] = useState<{ tick: number; maps: Mapping[] } | null>(null);
+  const [got, setGot] = useState<(Mappings & { tick: number; streams: Stream[] }) | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
   const [tries, setTries] = useState(0);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const [other, setOther] = useState('');
-  const [theirs, setTheirs] = useState<{ username: string; maps: Mapping[] | null; error: unknown } | null>(null);
+  const [prefs, savePrefs] = useRemembered<{ as: 'picture' | 'list' }>('mdivo-sf.datacloud.mappings', (raw) => ({ as: (raw as { as?: unknown } | null)?.as === 'list' ? 'list' : 'picture' }));
   const spaces = useMemo(() => [...new Set((streams ?? []).map((x) => x.space || 'default'))], [streams]);
   const spaceKey = spaces.join('\n');
   const due = visible && !!streams?.length && got?.tick !== tick;
@@ -32,31 +30,30 @@ export function MappingsTab({ visible, org, streams, error, tick }: { visible: b
     setFailed(null);
     getBackend()
       .then((b) => b.datacloudMaps(org.target, spaceKey.split('\n')))
-      .then((maps) => !stop && setGot({ tick, maps }))
+      .then((r) => !stop && setGot({ ...r, tick, streams: streams! }))
       .catch((e) => !stop && setFailed(e));
     return () => {
       stop = true;
     };
+    // The streams are read again all the time: the picture keeps those it was drawn with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [due, org.target, spaceKey, tick, tries]);
-  const all = useMemo(() => (streams && got ? coverage(streams, got.maps) : []), [streams, got]);
-  const them = s.orgs.find((o) => o.username === other) ?? null;
-  const compare = async () => {
-    if (!them) return;
-    setTheirs({ username: them.username, maps: null, error: null });
-    try {
-      const maps = await (await getBackend()).datacloudMaps(them.target, spaces);
-      setTheirs((x) => (x?.username === them.username ? { ...x, maps } : x));
-    } catch (e) {
-      setTheirs((x) => (x?.username === them.username ? { ...x, error: noDataCloud(e) ? { kind: 'command', name: null, message: `${them.name} has no Data Cloud, or your user can’t see it.` } : e } : x));
-    }
-  };
-  const differences = useMemo(() => (got && theirs?.maps ? mapDifferences(got.maps, theirs.maps) : []), [got, theirs]);
+  const all = useMemo(() => (streams && got ? coverage(streams, got.maps, got.unread) : []), [streams, got]);
 
   const needle = search.trim().toLowerCase();
   const shown = all.filter((c) => `${c.stream.label} ${c.stream.table} ${c.targets.join(' ')}`.toLowerCase().includes(needle));
-  const nowhere = all.filter((c) => !c.targets.length).length;
-  const pairs = (list: { from: string; to: string }[]) =>
-    list.length ? list.map((f) => <div key={f.from + f.to} style={{ fontFamily: t.mono, fontSize: 11.5, lineHeight: 1.6, overflowWrap: 'anywhere' }}>{f.from} <span style={{ color: t.text2 }}>to</span> {f.to}</div>) : <span style={{ color: t.text2 }}>Nothing extra</span>;
+  const nowhere = all.filter((c) => !c.targets.length && !c.unsure).length;
+  const switcher = <Tabs label="Show" value={prefs.as} onChange={(as) => savePrefs({ as })} items={[{ key: 'picture', label: 'Picture' }, { key: 'list', label: 'What isn’t mapped' }]} />;
+  if (prefs.as === 'picture' && failed === null && streams?.length && got)
+    return (
+      <div role="tabpanel" aria-label="Mappings" style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
+        <div style={SHEETS}>
+          <div style={{ ...sheet(t), flex: '1 1 0' }}>
+            <DataCloudPicture key={got.tick} org={org} streams={got.streams} maps={got} switcher={switcher} visible={visible} />
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div role="tabpanel" aria-label="Mappings" style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       <ScrollSheets>
@@ -69,7 +66,10 @@ export function MappingsTab({ visible, org, streams, error, tick }: { visible: b
             </span>
           ) : (
             <Section title="What isn’t mapped" aside={nowhere ? `${nowhere} ${nowhere === 1 ? 'stream reaches' : 'streams reach'} no data model object` : undefined}>
-              <SearchField value={search} onChange={setSearch} placeholder="Find a stream" width={220} />
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                {streams.length > 0 && switcher}
+                <SearchField value={search} onChange={setSearch} placeholder="Find a stream" width={220} />
+              </div>
               {shown.length ? (
                 <Grid
                   head={['Stream', 'Goes to', 'Fields not mapped']}
@@ -79,7 +79,7 @@ export function MappingsTab({ visible, org, streams, error, tick }: { visible: b
                     onClick: () => setOpen(open === c.stream.name ? null : c.stream.name),
                     cells: [
                       <button key="n" type="button" aria-expanded={open === c.stream.name} style={{ padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 'inherit', fontWeight: 600, textAlign: 'left' }}>{c.stream.label}</button>,
-                      c.targets.length ? <span key="t" style={{ whiteSpace: 'normal' }}>{c.targets.join(', ')}</span> : <span key="t" style={{ color: tone('red')[1], fontWeight: 600 }}>Nowhere</span>,
+                      c.targets.length ? <span key="t" style={{ whiteSpace: 'normal' }}>{c.targets.join(', ')}</span> : c.unsure ? <span key="t" style={{ color: t.text2 }}>Couldn’t be read</span> : <span key="t" style={{ color: tone('red')[1], fontWeight: 600 }}>Nowhere</span>,
                       open === c.stream.name && c.unmapped.length ? (
                         <span key="u" style={{ display: 'block', whiteSpace: 'normal', fontFamily: t.mono, fontSize: 11.5, lineHeight: 1.6 }}>{c.unmapped.join(', ')}</span>
                       ) : (
@@ -91,32 +91,32 @@ export function MappingsTab({ visible, org, streams, error, tick }: { visible: b
               ) : (
                 <Placeholder>{all.length ? 'No streams match.' : 'There are no data streams yet.'}</Placeholder>
               )}
+              {got && <Unread of={got.unread} />}
+              <span style={{ fontSize: 12.5, color: t.text2 }}>
+                To see what another org maps differently, open <Link onClick={onCompare}>Compare</Link>.
+              </span>
             </Section>
           )}
         </div>
-        {got && (
-          <div style={{ ...sheet(t), flex: '0 0 auto', padding: '14px 18px 16px' }}>
-            <Section title="Compare with another org" aside={theirs?.maps ? (differences.length ? `${differences.length} ${differences.length === 1 ? 'mapping differs' : 'mappings differ'}` : undefined) : undefined}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <Select plain label="Other org" value={other} onChange={setOther} width={240} options={[{ value: '', label: 'Choose an org…' }, ...s.orgs.filter((o) => !isSameOrg(o, org)).map((o) => ({ value: o.username, label: o.name }))]} />
-                <SecondaryButton disabled={!them || (!!theirs && !theirs.maps && !theirs.error)} onClick={() => void compare()} style={{ height: 28, fontSize: 12.5 }}>
-                  {theirs && !theirs.maps && !theirs.error && <Spinner size={12} />} Compare
-                </SecondaryButton>
-              </div>
-              {theirs?.error != null && <RunError error={theirs.error} org={s.orgs.find((o) => o.username === theirs.username) ?? org} onRetry={() => void compare()} />}
-              {theirs?.maps &&
-                (differences.length ? (
-                  <Grid
-                    head={['Mapping', `Only in ${org.name}`, `Only in ${s.orgs.find((o) => o.username === theirs.username)?.name ?? 'the other'}`]}
-                    rows={differences.map((d) => ({ key: `${d.source} ${d.target}`, cells: [<span key="m" style={{ whiteSpace: 'normal' }}><strong style={{ fontWeight: 600 }}>{d.source}</strong><br /><span style={{ color: t.text2 }}>{d.target}</span></span>, <div key="h">{pairs(d.here)}</div>, <div key="t">{pairs(d.there)}</div>] }))}
-                  />
-                ) : (
-                  <span style={{ fontSize: 12.5 }}>Both orgs map the same fields.</span>
-                ))}
-            </Section>
-          </div>
-        )}
       </ScrollSheets>
     </div>
+  );
+}
+
+/** The mappings Salesforce has an error for. The page shows the rest. */
+function Unread({ of }: { of: Mappings['unread'] }) {
+  const { t } = useUi();
+  if (!of.length) return null;
+  return (
+    <details style={{ fontSize: 12.5, lineHeight: 1.5, color: t.text2 }}>
+      <summary>Salesforce couldn’t read {of.length === 1 ? 'one mapping' : `${of.length} mappings`}, so {of.length === 1 ? 'it isn’t' : 'they aren’t'} counted here</summary>
+      {of.map((u) => (
+        <div key={u.name} style={{ marginTop: 4, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text' }}>
+          <span style={{ fontFamily: t.mono, fontSize: 11.5 }}>{u.name}</span>
+          <br />
+          {u.message}
+        </div>
+      ))}
+    </details>
   );
 }

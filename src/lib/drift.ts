@@ -45,6 +45,13 @@ export function driftOf(items: readonly ReleaseItem[], what: string, left: strin
   return { at, what, org, git: all.length - org, items: all, left };
 }
 
+/** An org's standing in a few words. Finding no difference isn't proof when some of it wasn't compared. */
+export function driftWords(c: Pick<Checked, 'org' | 'git' | 'left'>): { text: string; tone: 'amber' | 'green' | null } {
+  if (c.org) return { text: `${c.org.toLocaleString()} not in Git`, tone: 'amber' };
+  if (c.git) return { text: `${c.git.toLocaleString()} not deployed`, tone: null };
+  return c.left.length ? { text: 'No difference found', tone: 'amber' } : { text: 'Same as Git', tone: 'green' };
+}
+
 /** What is remembered: the newest of each org, without the files. */
 export const toKeep = (all: Record<string, Checked>): Record<string, Checked> =>
   Object.fromEntries(Object.entries(all).map(([k, c]) => [k, { ...c, items: c.items.slice(0, KEPT).map((d) => ({ ...d, files: [] })) }]));

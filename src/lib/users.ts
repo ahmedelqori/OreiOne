@@ -44,7 +44,20 @@ export interface Assignment {
   description: string | null;
   /** When the assignment last changed, which is usually when it was made. */
   since: string | null;
+  /** When Salesforce takes it away by itself. Null: never. */
+  until: string | null;
 }
+
+/** An assignment that ends within this many days is marked. */
+const SOON_DAYS = 14;
+export function endState(until: string | null, now = Date.now()): 'ended' | 'soon' | 'later' | null {
+  const at = Date.parse(until ?? '');
+  if (!Number.isFinite(at)) return null;
+  return at <= now ? 'ended' : at - now <= SOON_DAYS * 86_400_000 ? 'soon' : 'later';
+}
+
+/** The core reads this many of a user's newest logins (`history_query` in users.rs). */
+export const LOGINS_MOST = 20;
 
 export interface LoginEvent {
   time: string | null;
@@ -143,7 +156,7 @@ export function normalizeUserList(raw: unknown): UserList {
 function normalizeAssignment(raw: unknown): Assignment {
   const r = obj(raw);
   const name = str(r.name) ?? '';
-  return { id: str(r.id) ?? '', of: str(r.of) ?? '', group: r.group === true, name, label: str(r.label) ?? name, description: str(r.description), since: str(r.since) };
+  return { id: str(r.id) ?? '', of: str(r.of) ?? '', group: r.group === true, name, label: str(r.label) ?? name, description: str(r.description), since: str(r.since), until: str(r.until) };
 }
 
 function normalizeLogin(raw: unknown): LoginEvent {

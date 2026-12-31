@@ -32,6 +32,7 @@ import { ErrorAlert, Working } from './Page';
 import { Badge, SearchField, Select, ago } from './Panels';
 import { CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, sheet } from './ui';
 import type { RunState } from './Analyzer';
+import { useEditor } from './useEditor';
 import { GAP } from './Sidebar';
 
 /** A finished scan. */
@@ -568,6 +569,7 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
     };
   }, [workspace, file, start, end]);
 
+  const editor = useEditor();
   const openFile = (reveal: boolean) => {
     if (!file) return;
     getBackend()
@@ -618,6 +620,11 @@ function ViolationDetail({ v, workspace, onBack }: { v: Violation; workspace: st
             </span>
             {start && <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap' }}>{lineText(v.primary)}</span>}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+              {editor && (
+                <SecondaryButton onClick={() => editor.open(workspace, file, start ?? null)} title={`Open it in ${editor.name}, at this line`} style={{ height: 26, padding: '0 10px', fontSize: 12 }}>
+                  Open in {editor.name.replace('Visual Studio Code', 'VS Code')}
+                </SecondaryButton>
+              )}
               <SecondaryButton onClick={() => openFile(false)} style={{ height: 26, padding: '0 10px', fontSize: 12 }}>
                 Open file
               </SecondaryButton>

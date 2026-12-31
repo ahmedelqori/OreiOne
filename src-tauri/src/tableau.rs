@@ -18,6 +18,7 @@ use crate::commands::{
 };
 use crate::dataio::rest_body;
 use crate::orginfo::{data_api, known_release};
+use crate::release::in_org;
 use crate::sf::{self, Sf, SfError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -248,7 +249,9 @@ impl Side {
     async fn get(&self, path: &str) -> R<Value> {
         match self.send(path, None).await {
             // The connection dropped; reading again is harmless.
-            Err(SfError::Command { message, .. }) if message.contains("fetch failed") => {
+            Err(SfError::Command { message, .. })
+                if message.contains("fetch failed") || message.contains("ECANCELED") =>
+            {
                 self.send(path, None).await
             }
             r => r,
@@ -333,11 +336,21 @@ where
     F: Fn(T) -> Fut,
     Fut: Future<Output = R<O>> + Send + 'static,
 {
+    each_of(READING, items, f).await
+}
+
+/// The same, `width` at a time.
+async fn each_of<T, O, F, Fut>(width: usize, items: Vec<T>, f: F) -> R<Vec<O>>
+where
+    O: Send + 'static,
+    F: Fn(T) -> Fut,
+    Fut: Future<Output = R<O>> + Send + 'static,
+{
     let mut out: BTreeMap<usize, O> = BTreeMap::new();
     let mut running = JoinSet::new();
     let mut left = items.into_iter().enumerate();
     loop {
-        while running.len() < READING {
+        while running.len() < width {
             let Some((i, item)) = left.next() else { break };
             let work = f(item);
             running.spawn(async move { (i, work.await) });
@@ -939,8 +952,31 @@ fn part_diffs(kind: Kind, source: &Value, there: Option<&Value>) -> Vec<PartDiff
 // Commands
 // ---------------------------------------------------------------------------
 
+const PAGE: usize = 200;
+
+/// A whole list. Salesforce gives 100 when not asked for more, and doesn't say that there are more.
+async fn whole_list(side: &Side, path: &str, key: &str) -> R<Value> {
+    let mut rows: Vec<Value> = Vec::new();
+    loop {
+        let at = rows.len();
+        let body = side
+            .get(&format!("{path}?limit={PAGE}&offset={at}"))
+            .await?;
+        rows.extend_from_slice(list(&body, key));
+        if rows.len() < at + PAGE {
+            return Ok(json!({ key: rows }));
+        }
+    }
+}
+
+/// What's in a workspace, with the data objects.
+async fn workspace_assets(side: &Side, workspace: &str) -> R<Value> {
+    let path = format!("tableau/workspaces/{workspace}/assets");
+    whole_list(side, &path, "workspaceAssets").await
+}
+
 async fn read_workspaces(side: &Side) -> R<Vec<Value>> {
-    let body = side.get("tableau/workspaces?pageSize=200").await?;
+    let body = whole_list(side, "tableau/workspaces", "workspaces").await?;
     Ok(list(&body, "workspaces")
         .iter()
         .map(|w| {
@@ -994,7 +1030,7 @@ pub async fn tableau_assets(
     let w = check_name(&workspace)?;
     let s = get_sf(&state).await?;
     let side = Side::new(&s, &target).await?;
-    let body = side.get(&format!("tableau/workspaces/{w}/assets")).await?;
+    let body = workspace_assets(&side, &w).await?;
     // `listed` counts the data objects too, to compare with the workspace's own count.
     Ok(json!({ "assets": assets_of(&body), "listed": list(&body, "workspaceAssets").len() }))
 }
@@ -1119,13 +1155,14 @@ async fn sides(state: &AppState, from: &str, to: &str) -> R<(Side, Side)> {
     let s = get_sf(state).await?;
     let (from, to) = (sf::check_target(from)?, sf::check_target(to)?);
     let (a, b) = (
-        org_class(state, &s, &from).await?,
-        org_class(state, &s, &to).await?,
+        org_class(state, &s, &from).await.map_err(in_org(&from))?,
+        org_class(state, &s, &to).await.map_err(in_org(&to))?,
     );
     if from == to || (a.org_id.is_some() && a.org_id == b.org_id) {
         return Err(invalid("Both connections are the same org. Pick another."));
     }
-    let (mut from, mut to) = tokio::try_join!(Side::new(&s, &from), Side::new(&s, &to))?;
+    let one = async |target: &str| Side::new(&s, target).await.map_err(in_org(target));
+    let (mut from, mut to) = tokio::try_join!(one(&from), one(&to))?;
     level(&mut from, &mut to);
     Ok((from, to))
 }
@@ -2047,10 +2084,7 @@ mod tests {
         );
         let s = get_sf(&state).await.unwrap();
         let side = Side::new(&s, &from).await.unwrap();
-        let all = side
-            .get(&format!("tableau/workspaces/{workspace}/assets"))
-            .await
-            .unwrap();
+        let all = workspace_assets(&side, &workspace).await.unwrap();
         let items: Vec<Asset> = serde_json::from_value(Value::Array(assets_of(&all))).unwrap();
         let input = CheckInput {
             from,

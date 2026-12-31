@@ -5,16 +5,18 @@ import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, FolderOpen, Play, Search
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { dropSpot } from '../lib/menu';
+import { orgsUnknown } from '../lib/orgs';
+import { productOf } from '../lib/page-groups';
 import { isRecordId, jsonText, keyRange, recordsJson, rowsJson } from '../lib/records';
 import { cellText, resultName, sortRows, toCsv, toTsv, type Cell } from '../lib/soql';
 import { filterRows, markParts, searchTerms } from '../lib/table-search';
 import { startsSearch } from '../lib/type-to-search';
 import { rgba } from '../theme/tokens';
 import { errorText, isSfError, type Org } from '../lib/types';
-import { useStore } from '../state/store';
+import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
 import { NotesBell } from './Notes';
-import { GAP, SidebarToggle } from './Sidebar';
+import { GAP, PAGES, shownPages, SidebarToggle } from './Sidebar';
 import { EnvTag, PrimaryButton, SecondaryButton, sheet, Spinner, srOnly } from './ui';
 
 /** Errors that a fresh browser sign-in fixes. */
@@ -50,14 +52,20 @@ export function useRemembered<T>(key: string, load: (raw: unknown) => T): [T, (p
   return [value, update];
 }
 
+/** Names give way when there's little room: the kind of org and the product stay whole. */
+const shorten: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis' };
+
 /**
- * The page's title in the toolbar, with the org it runs on under it. Without the
- * sidebar it also makes room for the window buttons and shows the button that brings it back.
+ * The page's title in the toolbar, with the org it runs on and the marketing product it's
+ * for under it. Without the sidebar it also makes room for the window buttons and shows the
+ * button that brings it back.
  */
 export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode; org?: Org | null }) {
   const { s } = useStore();
   const { t, mac, tone } = useUi();
   const folded = s.settings.sidebarCollapsed;
+  // Two products can have a page of the same name.
+  const product = productOf(PAGES.find((p) => p.view === s.view));
   return (
     <div data-tauri-drag-region style={{ flex: '1 1 200px', minWidth: 0, minHeight: 36, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: folded && mac ? s.buttons.right - 6 : 0 }}>
       {folded && (
@@ -70,17 +78,19 @@ export function PageTitle({ title, sub, org }: { title: string; sub?: ReactNode;
         <h1 data-tauri-drag-region style={{ margin: 0, fontSize: t.h1, lineHeight: '19px', fontWeight: Number(t.h1w), whiteSpace: 'nowrap' }}>
           {title}
         </h1>
-        {(org || sub) && (
+        {(org || product || sub) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 16, fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>
             {org && (
               <>
-                {org.name}
+                <span title={org.name} style={shorten}>{org.name}</span>
                 {org.kind !== 'prod' && <EnvTag org={org} />}
                 {org.kind === 'prod' && <strong style={{ color: tone('red')[1], fontWeight: 600 }}>Production</strong>}
               </>
             )}
-            {org && sub && <span aria-hidden>·</span>}
-            {sub}
+            {org && product && <span aria-hidden>·</span>}
+            {product}
+            {(org || product) && sub && <span aria-hidden>·</span>}
+            {typeof sub === 'string' ? <span style={shorten}>{sub}</span> : sub}
           </div>
         )}
       </div>
@@ -122,12 +132,25 @@ export function PickHint({ title, children }: { title: string; children?: ReactN
   );
 }
 
+/** A quiet line that leads to another page, for who needs it: nothing when that page's group is hidden in Settings. */
+export function PageLine({ view, link, onOpen, children }: { view: View; link: string; onOpen?: () => void; children?: ReactNode }) {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  if (!shownPages(s.settings).some((p) => p.view === view)) return null;
+  return (
+    <span style={{ fontSize: 12.5, color: t.text2 }}>
+      {children} <button type="button" className="od-idlink" onClick={onOpen ?? (() => act.showView(view))} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 'inherit' }}>{link}</button>
+    </span>
+  );
+}
+
 /** `side` is a panel on the right, like the record viewer, and `inset` keeps the page clear of it. `foot` is a pane of its own under the page's. `bare` pages lay out their own panels. */
 export function PageShell({ visible, title, org, right, children, side, inset = 0, sub, foot, bare }: { bare?: boolean; visible: boolean; title: string; org?: Org | null; right?: ReactNode; children: ReactNode; side?: ReactNode; inset?: number; sub?: ReactNode; foot?: ReactNode }) {
+  const { s } = useStore();
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: visible ? 'flex' : 'none', flexDirection: 'column' }}>
       <div data-tauri-drag-region style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: HEADER_PAD }}>
-        <PageTitle title={title} org={org} sub={org === null ? 'No active connection' : sub} />
+        <PageTitle title={title} org={org} sub={org === null ? (orgsUnknown(s) ? undefined : 'No active connection') : sub} />
         {org !== null && right}
       </div>
       {/* The panel sits beside the pane, not in it: the pane is already narrower to make room. */}
@@ -144,6 +167,7 @@ export function PageShell({ visible, title, org, right, children, side, inset = 
 export function NoConnection({ what }: { what: string }) {
   const { s, act } = useStore();
   const { t } = useUi();
+  if (orgsUnknown(s)) return <OrgsUnknown />;
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
       <strong style={{ fontSize: 16 }}>{s.orgs.length ? `Choose a connection to ${what}` : `Add a connection to ${what}`}</strong>
@@ -161,6 +185,30 @@ export function NoConnection({ what }: { what: string }) {
         >
           Add connection
         </PrimaryButton>
+      )}
+    </div>
+  );
+}
+
+/** For any page, while `orgsUnknown`: nothing may say there are no connections yet. */
+export function OrgsUnknown() {
+  const { s, act } = useStore();
+  const { t } = useUi();
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12, padding: '16px 18px', textAlign: 'left', borderTop: `1px solid ${t.divider}` }}>
+      {s.listError ? (
+        <>
+          <strong style={{ fontSize: 16 }}>Couldn’t read your connections</strong>
+          <span style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.45, color: t.text2, overflowWrap: 'anywhere' }}>{s.listError}</span>
+          <SecondaryButton onClick={() => act.refresh()} disabled={s.refreshing}>
+            Try again
+          </SecondaryButton>
+        </>
+      ) : (
+        <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: t.text2 }}>
+          <Spinner size={12} />
+          Reading your connections…
+        </span>
       )}
     </div>
   );

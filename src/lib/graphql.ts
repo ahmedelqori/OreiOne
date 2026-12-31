@@ -83,7 +83,7 @@ export function graphqlErrors(body: unknown): GraphqlError[] {
     const err = (e ?? {}) as { message?: unknown; locations?: { line?: unknown; column?: unknown }[] };
     const loc = Array.isArray(err.locations) ? err.locations[0] : undefined;
     return {
-      message: typeof err.message === 'string' ? err.message : JSON.stringify(e),
+      message: typeof err.message === 'string' ? decoded(err.message) : JSON.stringify(e),
       line: typeof loc?.line === 'number' ? loc.line : null,
       column: typeof loc?.column === 'number' ? loc.column : null,
     };
@@ -98,12 +98,24 @@ export interface GraphqlTable {
   totalCount: number | null;
 }
 
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+/** The UI API sends text HTML-encoded ("Ben &amp; Co"), in values and in error messages. Once through gives the text as saved. */
+const decoded = (s: string) => s.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]);
+
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function cell(v: unknown): Cell {
   if (v === null || v === undefined) return null;
-  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (typeof v === 'string') return decoded(v);
+  if (typeof v === 'number' || typeof v === 'boolean') return v;
   return JSON.stringify(v);
+}
+
+/** A child list holds only its first records (10 unless `first:` says), so it isn't the count. */
+function childCount(v: Record<string, unknown>, n: number): string {
+  if (typeof v.totalCount === 'number' && v.totalCount > n) return `${n} of ${v.totalCount} records`;
+  if (isObj(v.pageInfo) && v.pageInfo.hasNextPage === true) return `${n}+ records`;
+  return `${n} ${n === 1 ? 'record' : 'records'}`;
 }
 
 /** One record as dotted columns. `{ value }` wrappers become their value. */
@@ -111,7 +123,7 @@ function flattenNode(node: Record<string, unknown>, prefix: string, out: Map<str
   for (const [k, v] of Object.entries(node)) {
     if (k === '__typename') continue;
     const key = prefix + k;
-    if (isObj(v) && Array.isArray(v.edges)) out.set(key, `${v.edges.length} ${v.edges.length === 1 ? 'record' : 'records'}`);
+    if (isObj(v) && Array.isArray(v.edges)) out.set(key, childCount(v, v.edges.length));
     else if (isObj(v) && 'value' in v) out.set(key, cell(v.value));
     else if (isObj(v)) flattenNode(v, `${key}.`, out);
     else out.set(key, cell(v));
@@ -143,7 +155,9 @@ export function graphqlTables(body: unknown): GraphqlTable[] {
         return m;
       });
       const name = (path[0] === 'uiapi' && path[1] === 'query' ? path.slice(2) : path[0] === 'uiapi' ? path.slice(1) : path).join('.');
-      tables.push({ name: name || 'records', columns, rows: flat.map((m) => columns.map((c) => m.get(c) ?? null)), totalCount: typeof v.totalCount === 'number' ? v.totalCount : null });
+      // A related record that is empty (Parent: null) gives a bare "Parent" next to "Parent.Name". Drop it.
+      const keep = columns.filter((c) => !(columns.some((o) => o.startsWith(`${c}.`)) && flat.every((m) => (m.get(c) ?? null) === null)));
+      tables.push({ name: name || 'records', columns: keep, rows: flat.map((m) => keep.map((c) => m.get(c) ?? null)), totalCount: typeof v.totalCount === 'number' ? v.totalCount : null });
       return;
     }
     for (const [k, child] of Object.entries(v)) walk(child, [...path, k]);

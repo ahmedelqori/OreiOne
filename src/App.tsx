@@ -10,25 +10,47 @@ import { LogsView } from './components/Logs';
 import { DeployView } from './components/Deploy';
 import { TestsView } from './components/Tests';
 import { JobsView } from './components/Jobs';
+import { JourneysView } from './components/Journeys';
 import { AnalyzerView } from './components/Analyzer';
 import { PackagesView } from './components/Packages';
 import { SandboxesView } from './components/Sandboxes';
 import { OrgInfoView } from './components/OrgInfo';
+import { AuditView } from './components/Audit';
+import { BusinessView } from './components/Business';
 import { UsersView } from './components/Users';
+import { PermissionsView } from './components/Permissions';
 import { BackupView } from './components/Backup';
 import { GraphqlView } from './components/GraphQL';
 import { ApiView } from './components/ApiClient';
 import { DictionaryView } from './components/Dictionary';
 import { CommandsView } from './components/Commands';
+import { CloudsView } from './components/Clouds';
 import { SalesView } from './components/Sales';
+import { ServiceView } from './components/Service';
+import { ConfigsView } from './components/Configs';
+import { ChannelsView } from './components/Channels';
+import { ConsentView } from './components/Consent';
+import { ContentView } from './components/Content';
+import { FormDeskView } from './components/FormDesk';
+import { MigrateView } from './components/Migrate';
 import { EventsView } from './components/Events';
 import { FieldsView } from './components/Fields';
+import { RenameView } from './components/Rename';
 import { FlowsView } from './components/Flows';
 import { SearchView } from './components/Search';
 import { RecorderView } from './components/Recorder';
 import { DriftView } from './components/Drift';
 import { TerminalView } from './components/Terminal';
+import { AgentforceView } from './components/Agentforce';
 import { DataCloudView } from './components/DataCloud';
+import { MarketingView } from './components/Marketing';
+import { PardotView } from './components/Pardot';
+import { InteractionStudioView, MovePersonalizationView } from './components/InteractionStudio';
+import { PersonalizationView } from './components/Personalization';
+import { WorkshopView } from './components/Workshop';
+import { MarketingCodeView } from './components/MarketingCode';
+import { TranslateView } from './components/MarketingCodeTranslate';
+import { MoveConsentView } from './components/ConsentMove';
 import { TimeMachineView } from './components/TimeMachine';
 import { LoyaltyView } from './components/Loyalty';
 import { UsesView } from './components/Uses';
@@ -38,10 +60,12 @@ import { DrawingsView } from './components/Drawings';
 import { TasksView } from './components/Tasks';
 import { TableauView } from './components/Tableau';
 import { WallView } from './components/Wall';
+import { WorkspaceView } from './components/Workspace';
 import { QueryView } from './components/Query';
 import { DataIOView } from './components/DataIO';
 import { SchemaView } from './components/Schema';
 import { PoolsDialog } from './components/Pools';
+import { PublicLinksView } from './components/PublicLinks';
 import { ActivePicker, BulkBar, LastCommand, SettingsPopover, Toast, UpdatesPopover } from './components/Overlays';
 import { CommandPalette } from './components/Palette';
 import { isCommandsShortcut, isOpenOrgShortcut, isPaletteShortcut } from './lib/palette';
@@ -62,8 +86,8 @@ import { PoolsProvider } from './state/pools';
 import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens';
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
-/** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales', 'search', 'events', 'fields', 'flows']);
+/** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, or need it for one part only (Marketing Code's Library), so those ask when needed. */
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'agentforce', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales', 'search', 'events', 'fields', 'rename', 'configs', 'flows', 'consent', 'workspace', 'journeys', 'permissions', 'clouds', 'channels', 'content', 'personalization', 'migrate', 'service', 'business', 'audit', 'moveconsent', 'formhandlers', 'publiclinks']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -119,11 +143,11 @@ function Shell() {
   // the sidebar in order, and Command-comma (Ctrl+comma) Settings. Shift-Command-O (Ctrl+Shift+O) opens the active
   // connection in the browser.
   const collapsed = s.settings.sidebarCollapsed;
-  const { showPackages, pageShortcuts } = s.settings;
+  const { showPackages, hiddenGroups, pageShortcuts } = s.settings;
   useEffect(() => {
     if (s.firstRun) return;
     const onKey = (e: KeyboardEvent) => {
-      const page = pageForShortcut(e, mac, { showPackages, pageShortcuts });
+      const page = pageForShortcut(e, mac, { showPackages, hiddenGroups, pageShortcuts });
       if (page) {
         e.preventDefault();
         act.showView(page);
@@ -148,7 +172,7 @@ function Shell() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.firstRun, s.dialog, mac, collapsed, showPackages, pageShortcuts, active, act]);
+  }, [s.firstRun, s.dialog, mac, collapsed, showPackages, hiddenGroups, pageShortcuts, active, act]);
 
   // Command-K (Ctrl+K) opens or closes the command palette, from anywhere: also from a
   // code editor or a field that keeps its keys to itself, so it listens before them.
@@ -337,10 +361,12 @@ function Shell() {
                   {opened.current.has('tests') && <TestsView visible={view === 'tests'} />}
                   {opened.current.has('jobs') && <JobsView visible={view === 'jobs'} />}
                   {opened.current.has('deploy') && <DeployView visible={view === 'deploy'} />}
+                  {opened.current.has('workspace') && <WorkspaceView visible={view === 'workspace'} />}
                   {opened.current.has('analyzer') && <AnalyzerView visible={view === 'analyzer'} />}
                   {opened.current.has('packages') && <PackagesView visible={view === 'packages'} />}
                   {opened.current.has('sandboxes') && <SandboxesView visible={view === 'sandboxes'} />}
                   {opened.current.has('users') && <UsersView visible={view === 'users'} />}
+                  {opened.current.has('permissions') && <PermissionsView visible={view === 'permissions'} />}
                   {opened.current.has('backup') && <BackupView visible={view === 'backup'} />}
                   {opened.current.has('release') && <ReleaseView visible={view === 'release'} />}
                   {opened.current.has('pipeline') && <PipelineView visible={view === 'pipeline'} />}
@@ -348,13 +374,37 @@ function Shell() {
                   {opened.current.has('drawings') && <DrawingsView visible={view === 'drawings'} />}
                   {opened.current.has('tableau') && <TableauView visible={view === 'tableau'} />}
                   {opened.current.has('loyalty') && <LoyaltyView visible={view === 'loyalty'} />}
+                  {opened.current.has('agentforce') && <AgentforceView visible={view === 'agentforce'} />}
                   {opened.current.has('datacloud') && <DataCloudView visible={view === 'datacloud'} />}
+                  {opened.current.has('marketing') && <MarketingView visible={view === 'marketing'} />}
+                  {opened.current.has('pardot') && <PardotView visible={view === 'pardot'} />}
+                  {opened.current.has('personalization') && <PersonalizationView visible={view === 'personalization'} />}
+                  {opened.current.has('workshop') && <WorkshopView visible={view === 'workshop'} />}
+                  {opened.current.has('channels') && <ChannelsView cloud="next" visible={view === 'channels'} />}
+                  {opened.current.has('mcechannels') && <ChannelsView cloud="engagement" visible={view === 'mcechannels'} />}
                   {opened.current.has('api') && <ApiView visible={view === 'api'} />}
                   {opened.current.has('commands') && <CommandsView visible={view === 'commands'} />}
+                  {opened.current.has('clouds') && <CloudsView visible={view === 'clouds'} />}
                   {opened.current.has('sales') && <SalesView visible={view === 'sales'} />}
+                  {opened.current.has('service') && <ServiceView visible={view === 'service'} />}
+                  {opened.current.has('journeys') && <JourneysView cloud="next" visible={view === 'journeys'} />}
+                  {opened.current.has('mcejourneys') && <JourneysView cloud="engagement" visible={view === 'mcejourneys'} />}
+                  {opened.current.has('code') && <MarketingCodeView cloud="next" visible={view === 'code'} />}
+                  {opened.current.has('mcecode') && <MarketingCodeView cloud="engagement" visible={view === 'mcecode'} />}
+                  {opened.current.has('moveconsent') && <MoveConsentView visible={view === 'moveconsent'} />}
+                  {opened.current.has('interaction') && <InteractionStudioView visible={view === 'interaction'} />}
+                  {opened.current.has('movepersonalization') && <MovePersonalizationView visible={view === 'movepersonalization'} />}
+                  {opened.current.has('translate') && <TranslateView visible={view === 'translate'} />}
+                  {opened.current.has('consent') && <ConsentView visible={view === 'consent'} />}
+                  {opened.current.has('formhandlers') && <FormDeskView visible={view === 'formhandlers'} />}
+                  {opened.current.has('content') && <ContentView visible={view === 'content'} />}
+                  {opened.current.has('publiclinks') && <PublicLinksView visible={view === 'publiclinks'} />}
+                  {opened.current.has('migrate') && <MigrateView visible={view === 'migrate'} />}
                   {opened.current.has('search') && <SearchView visible={view === 'search'} />}
                   {opened.current.has('events') && <EventsView visible={view === 'events'} />}
                   {opened.current.has('fields') && <FieldsView visible={view === 'fields'} />}
+                  {opened.current.has('rename') && <RenameView visible={view === 'rename'} />}
+                  {opened.current.has('configs') && <ConfigsView visible={view === 'configs'} />}
                   {opened.current.has('flows') && <FlowsView visible={view === 'flows'} />}
                   {opened.current.has('recorder') && <RecorderView visible={view === 'recorder'} />}
                   {opened.current.has('dictionary') && <DictionaryView visible={view === 'dictionary'} />}
@@ -363,6 +413,8 @@ function Shell() {
                   {opened.current.has('time') && <TimeMachineView visible={view === 'time'} />}
                   {opened.current.has('uses') && <UsesView visible={view === 'uses'} />}
                   {opened.current.has('org') && <OrgInfoView visible={view === 'org'} />}
+                  {opened.current.has('audit') && <AuditView visible={view === 'audit'} />}
+                  {opened.current.has('business') && <BusinessView visible={view === 'business'} />}
                   {covered && (
                     <PageShell visible title={PAGES.find((p) => p.view === s.view)?.label ?? ''} org={active}>
                       {prodLock && active && <LockedPage org={active} />}

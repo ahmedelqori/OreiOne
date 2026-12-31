@@ -120,6 +120,12 @@ export function cellOf(versions: BoardRow['versions'], i: number): Cell {
 /** How many components differ between a branch and the next. */
 export const gapCount = (rows: readonly BoardRow[], i: number) => rows.filter((r) => r.versions[i] !== r.versions[i + 1]).length;
 
+/** What stands between a branch and the next. From a cut list, none found doesn't mean none. */
+export function gapText(gap: number, cut: boolean): string {
+  if (!gap) return cut ? 'Too many to count' : 'The same';
+  return `${gap}${cut ? '+' : ''} ${gap === 1 && !cut ? 'difference' : 'differences'}`;
+}
+
 /** A new branch's name to save an org to, like save/uat-dec-24-1530. */
 export function saveBranch(branch: string, now: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');

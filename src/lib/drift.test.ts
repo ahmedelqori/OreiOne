@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driftOf, driftPeople, KEPT, loadChecked, toKeep } from './drift';
+import { driftOf, driftPeople, driftWords, KEPT, loadChecked, toKeep } from './drift';
 import type { ReleaseItem } from './release';
 
 const item = (name: string, state: ReleaseItem['state'], org: string | null, git: string | null): ReleaseItem => ({ type: 'ApexClass', name, state, files: [`${name}.cls`], modified: org, modifiedBy: org && 'Maya', targetModified: git, targetModifiedBy: git && 'Sam' });
@@ -27,5 +27,12 @@ describe('org drift', () => {
     const kept = loadChecked(JSON.parse(JSON.stringify(toKeep({ a: many }))));
     expect([kept.a.items.length, kept.a.org, kept.a.items[0].files]).toEqual([KEPT, KEPT + 5, []]);
     expect(loadChecked({ a: { at: 'x' }, b: null })).toEqual({});
+  });
+
+  it('doesn’t call an org the same as Git when some of it wasn’t compared', () => {
+    expect(driftWords({ org: 0, git: 0, left: [] }).text).toBe('Same as Git');
+    expect(driftWords({ org: 0, git: 0, left: ['Account.Layout'] })).toEqual({ text: 'No difference found', tone: 'amber' });
+    expect(driftWords({ org: 2, git: 1, left: [] }).text).toBe('2 not in Git');
+    expect(driftWords({ org: 0, git: 1, left: [] }).text).toBe('1 not deployed');
   });
 });

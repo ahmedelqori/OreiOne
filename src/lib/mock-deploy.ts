@@ -19,11 +19,11 @@ const PROJECT: Members = {
   StaticResource: ['sample_data_brokers', 'sample_data_properties'],
   CustomTab: ['Broker__c', 'Property__c', 'Property_Explorer'],
   CustomApplication: ['Dreamhouse'],
-  Flow: ['Create_Property'],
+  Flow: ['Create_Property', 'Send_Listing_Alert'],
 };
 
 /** New in the project: the org doesn't have them yet. */
-const NEW = new Set(['ApexClass:GeocodingService', 'ApexClass:GeocodingServiceTest', 'LightningComponentBundle:daysOnMarket', 'CustomField:Property__c.Days_On_Market__c']);
+const NEW = new Set(['ApexClass:GeocodingService', 'ApexClass:GeocodingServiceTest', 'LightningComponentBundle:daysOnMarket', 'CustomField:Property__c.Days_On_Market__c', 'Flow:Send_Listing_Alert']);
 
 /** Only in the org. */
 export const ORG_ONLY: Members = {
@@ -41,6 +41,9 @@ export const ORG_ONLY: Members = {
 
 /** Changed in the org since the project last had them. */
 const CHANGED = new Set(['ApexClass:PropertyController', 'LightningComponentBundle:propertyFilter', 'CustomField:Property__c.Price__c', 'PermissionSet:dreamhouse', 'Flow:Create_Property']);
+
+/** Changed by someone in one org only: acme-full. */
+const THEIRS = new Set(['release@acme.example.full ApexClass:PagedResult']);
 
 const FOLDERS: Record<string, [folder: string, suffix: string]> = {
   ApexClass: ['classes', 'cls'],
@@ -92,7 +95,7 @@ export const syncedOf = (org: string) => {
 };
 const inProject = (type: string, name: string) => inProjectBase(type, name) || retrieved.has(key(type, name));
 export const inOrg = (org: string, type: string, name: string) => (inProjectBase(type, name) && !NEW.has(key(type, name))) || !!ORG_ONLY[type]?.includes(name) || syncedOf(org).has(key(type, name));
-export const differs = (org: string, type: string, name: string) => CHANGED.has(key(type, name)) && !syncedOf(org).has(key(type, name)) && !retrieved.has(key(type, name));
+export const differs = (org: string, type: string, name: string) => (CHANGED.has(key(type, name)) || THEIRS.has(`${org} ${key(type, name)}`)) && !syncedOf(org).has(key(type, name)) && !retrieved.has(key(type, name));
 
 export function mockInventory() {
   const items: Item[] = Object.entries(PROJECT).map(([type, members]) => ({ type, members: [...members, ...[...retrieved].filter((k) => k.startsWith(`${type}:`)).map((k) => k.slice(type.length + 1))].sort() }));
@@ -400,12 +403,14 @@ const flowStep = (tag: string, name: string, body = '') => `    <${tag}>\n      
 const flowRule = (name: string, field: string, value: string, to: string) => `        <rules>\n            <name>${name}</name>\n            <conditions>\n                <leftValueReference>${field}</leftValueReference>\n                <operator>GreaterThan</operator>\n                <rightValue>\n                    <numberValue>${value}</numberValue>\n                </rightValue>\n            </conditions>\n${goTo(to)}            <label>${name.replace(/_/g, ' ')}</label>\n        </rules>\n`;
 const flowFile = (body: string) => `<?xml version="1.0" encoding="UTF-8"?>\n<Flow xmlns="http://soap.sforce.com/2006/04/metadata">\n    <label>Create Property</label>\n${body}    <processType>AutoLaunchedFlow</processType>\n    <start>\n${goTo('Get_the_broker')}        <object>Property__c</object>\n        <recordTriggerType>Create</recordTriggerType>\n        <triggerType>RecordAfterSave</triggerType>\n    </start>\n    <status>Active</status>\n</Flow>\n`;
 /** The project's version finds photos and asks for approval; the org's still sends an email. */
+const emailStep = (template: string) => flowStep('actionCalls', 'Email_the_listing', `        <inputParameters>\n            <name>emailTemplateId</name>\n            <value>\n                <stringValue>${template}</stringValue>\n            </value>\n        </inputParameters>\n`);
 const FLOW = flowFile(
   flowStep('recordLookups', 'Get_the_broker', goTo('How_expensive') + '        <object>Broker__c</object>\n') +
     flowStep('decisions', 'How_expensive', `${goTo('For_each_photo', 'defaultConnector')}        <defaultConnectorLabel>Any other price</defaultConnectorLabel>\n${flowRule('Luxury', '$Record.Price__c', '2000000', 'Ask_for_approval')}${flowRule('High', '$Record.Price__c', '900000', 'Tell_the_manager')}`) +
     flowStep('actionCalls', 'Ask_for_approval', goTo('For_each_photo') + goTo('Log_the_problem', 'faultConnector')) +
     flowStep('actionCalls', 'Tell_the_manager', goTo('For_each_photo')) +
     flowStep('recordCreates', 'Log_the_problem') +
+    emailStep('00X5j000001GoneEAC') +
     flowStep('loops', 'For_each_photo', goTo('Add_to_the_listing', 'nextValueConnector') + goTo('Save_the_listing', 'noMoreValuesConnector')) +
     flowStep('assignments', 'Add_to_the_listing', goTo('For_each_photo')) +
     flowStep('recordUpdates', 'Save_the_listing'),
@@ -428,7 +433,7 @@ export function componentFiles(org: string, type: string, name: string): MockFil
   switch (type) {
     case 'ApexClass': {
       const body = name === 'PropertyController' ? PROPERTY_CONTROLLER : apexBody(name);
-      return [both(`${dir}/classes/${name}.cls`, body, PROPERTY_CONTROLLER_ORG), both(`${dir}/classes/${name}.cls-meta.xml`, apexMeta)];
+      return [both(`${dir}/classes/${name}.cls`, body, name === 'PropertyController' ? PROPERTY_CONTROLLER_ORG : body.replace(/\}\n$/, '\n    /** Added in this org for the brokers page. */\n    public Integer pagesLeft(Integer page) {\n        return Math.max(0, 12 - page);\n    }\n}\n')), both(`${dir}/classes/${name}.cls-meta.xml`, apexMeta)];
     }
     case 'ApexTrigger':
       return [both(`${dir}/triggers/${name}.trigger`, `trigger ${name} on Property__c (before insert, before update) {\n    PropertyTriggerHandler.run(Trigger.new, Trigger.oldMap);\n}\n`), both(`${dir}/triggers/${name}.trigger-meta.xml`, xml('ApexTrigger', '    <apiVersion>62.0</apiVersion>\n    <status>Active</status>\n'))];
@@ -450,6 +455,8 @@ export function componentFiles(org: string, type: string, name: string): MockFil
     case 'PermissionSet':
       return [both(`${dir}/permissionsets/${name}.permissionset-meta.xml`, PERMSET, PERMSET_ORG)];
     case 'Flow':
+      // Each names an email template by its id, for the Release page's warning.
+      if (name === 'Send_Listing_Alert') return [both(`${dir}/flows/${name}.flow-meta.xml`, flowFile(emailStep('00X5j000001HereEAC')))];
       return [both(`${dir}/flows/${name}.flow-meta.xml`, FLOW, FLOW_ORG)];
     case 'StaticResource':
       return [both(`${dir}/staticresources/${name}.json`, `[\n    { "name": "${name}", "count": 12 }\n]\n`), both(`${dir}/staticresources/${name}.resource-meta.xml`, xml('StaticResource', '    <cacheControl>Public</cacheControl>\n    <contentType>application/json</contentType>\n'))];
@@ -507,6 +514,7 @@ export function mockCompare(org: string, items: Item[], direction: 'deploy' | 'r
     missing,
     conflicts: [],
     notes: [],
+    fingerprint: direction === 'deploy' ? mockFingerprint() : null,
   };
 }
 
@@ -574,12 +582,15 @@ const newId = () => `0Af5j00000Dp${String(++deployCount).padStart(3, '0')}CAA`;
 
 const testCount = (level: string | null, tests: string[]) => (level === 'RunLocalTests' ? 46 : level === 'RunRelevantTests' ? 9 : level === 'RunAllTestsInOrg' ? 212 : level === 'RunSpecifiedTests' ? tests.length * 4 : 0);
 
-export function mockStartDeploy(org: string, user: string, items: Item[], checkOnly: boolean, testLevel: string | null, tests: string[]): { id: string; status: string } {
-  const components = expand(org, items, 'both').filter((c) => inProject(c.type, c.name));
+/** `own`: files that aren't the project's, and how sending them fails. */
+export function mockStartDeploy(org: string, user: string, items: Item[], checkOnly: boolean, testLevel: string | null, tests: string[], own?: Pick<MockDeploy, 'fail'>): { id: string; status: string } {
+  const components = expand(org, items, 'both').filter((c) => own || inProject(c.type, c.name));
   if (!components.length) return { id: '', status: 'Nothing to deploy' };
   const broken = components.find((c) => c.type === 'ApexClass' && c.name === 'SampleDataController');
   const geo = components.some((c) => c.name === 'GeocodingService');
   const lacking = components.some((c) => c.name === 'daysOnMarket') && !components.some((c) => c.name === 'Property__c.Days_On_Market__c');
+  // This scratch org lacks what the permission set names, so sending to several orgs has one that fails.
+  const bare = org === 'test-x7ak2lqm@example.com' && components.some((c) => c.type === 'PermissionSet');
   const runs = testCount(testLevel, tests);
   const d: MockDeploy = {
     id: newId(),
@@ -592,7 +603,7 @@ export function mockStartDeploy(org: string, user: string, items: Item[], checkO
     createdBy: user,
     components,
     tests: runs,
-    fail: broken ? { type: 'ApexClass', name: 'SampleDataController', problem: 'Variable does not exist: brokerList', line: 23 } : lacking ? { type: 'LightningComponentBundle', name: 'daysOnMarket', problem: "No such column 'Days_On_Market__c' on entity 'Property__c'.", line: 4 } : null,
+    fail: own ? own.fail : broken ? { type: 'ApexClass', name: 'SampleDataController', problem: 'Variable does not exist: brokerList', line: 23 } : lacking ? { type: 'LightningComponentBundle', name: 'daysOnMarket', problem: "No such column 'Days_On_Market__c' on entity 'Property__c'.", line: 4 } : bare ? { type: 'PermissionSet', name: 'dreamhouse', problem: 'In field: customPermission - no CustomPermission named Broker_Tools found', line: 12 } : null,
     testFail: !broken && geo && runs ? { name: 'GeocodingServiceTest', method: 'returnsErrorOnBadAddress', message: 'System.AssertException: Assertion Failed: Expected: 0, Actual: 1' } : null,
     canceled: null,
   };
@@ -832,7 +843,12 @@ export function mockHistory(org: string) {
 // Retrieves
 // ---------------------------------------------------------------------------
 
+/** Another one after each retrieve, which writes in the project. */
+let retrieves = 0;
+export const mockFingerprint = () => `sample-${retrieves}`;
+
 export function mockRetrieve(org: string, items: Item[]) {
+  retrieves++;
   const files: { type: string; name: string; state: string; path: string; problem: string | null }[] = [];
   const missing: { type: string; name: string }[] = [];
   for (const { type, name } of expand(org, items, 'org')) {

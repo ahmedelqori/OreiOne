@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, moveName, normalizeOrgs, openCommand, orderOrgs, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
+import { canSignInAgain, connectionStatus, isLiveScratch, linkCommand, mergeKnownStatus, nameList, noticeName, moveName, normalizeOrgs, openCommand, orderOrgs, orgsUnknown, pickerGroups, relTime, recentAfterSwitch, recentAfterUse, recentOrgs, removableAlias, scratchDeleteBlock, slug, sortOrgs, startPage, targetFits, DAY } from './orgs';
 import type { Org } from './types';
 
 const NOW = new Date(2026, 10, 30, 12, 0, 0).getTime(); // Nov 30, 2026, local time
@@ -18,6 +18,16 @@ describe('connectionStatus', () => {
     expect(connectionStatus('Bad Response').status).toBe('down');
     expect(connectionStatus('ENOTFOUND').status).toBe('down');
     expect(connectionStatus('Something new')).toEqual({ status: 'down', label: "Can't connect" });
+  });
+});
+
+describe('orgsUnknown', () => {
+  it('doesn’t take a list that isn’t read, or couldn’t be, for no connections', () => {
+    expect(orgsUnknown({ orgs: [], loaded: false, listError: null })).toBe(true);
+    expect(orgsUnknown({ orgs: [], loaded: true, listError: 'sf failed' })).toBe(true);
+    expect(orgsUnknown({ orgs: [], loaded: true, listError: null })).toBe(false);
+    // What was read before still shows when a later read fails.
+    expect(orgsUnknown({ orgs: [{}], loaded: true, listError: 'sf failed' })).toBe(false);
   });
 });
 

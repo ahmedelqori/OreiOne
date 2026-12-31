@@ -5,7 +5,7 @@ import { all, readXml, text, type El } from './xml';
 
 /** The steps a flow is made of, by their element in the file. */
 const KINDS: Record<string, string> = {
-  actionCalls: 'Action', apexPluginCalls: 'Apex action', assignments: 'Assignment', collectionProcessors: 'Collection', customErrors: 'Custom error', decisions: 'Decision', loops: 'Loop',
+  actionCalls: 'Action', apexPluginCalls: 'Apex action', assignments: 'Assignment', collectionProcessors: 'Collection', customErrors: 'Custom error', decisions: 'Decision', experiments: 'Test of paths', loops: 'Loop',
   orchestratedStages: 'Stage', recordCreates: 'Create records', recordDeletes: 'Delete records', recordLookups: 'Get records', recordRollbacks: 'Roll back', recordUpdates: 'Update records',
   screens: 'Screen', steps: 'Step', subflows: 'Subflow', transforms: 'Transform', waits: 'Wait',
 };
@@ -33,17 +33,30 @@ export interface Flow {
 
 const target = (e: El | undefined) => (e ? text(e, 'targetReference') || null : null);
 
+/** What starts a flow that isn't about a saved record. */
+const STARTS: Record<string, string> = { Segment: 'People in a segment', FormSubmissionEvent: 'Someone sends a form', EventDrivenJourney: 'An event happens', AutomationEvent: 'An event happens', Activation: 'People in an activation' };
+
 function startLabel(start: El | undefined, root: El): string {
   const object = start ? text(start, 'object') : '';
   const trigger = start ? text(start, 'triggerType') : '';
   if (trigger === 'Scheduled') return object ? `${object}, on a schedule` : 'On a schedule';
   if (trigger === 'PlatformEvent') return `${object} arrives`;
+  if (trigger === 'DataCloudDataChange') return `${object || 'Data'} changes in Data Cloud`;
+  if (STARTS[trigger]) return STARTS[trigger];
   if (object) return `${object} ${{ Create: 'created', Update: 'updated', CreateAndUpdate: 'created or updated', Delete: 'deleted' }[text(start!, 'recordTriggerType')] ?? ''}`.trim();
   return text(root, 'processType') === 'Flow' ? 'Someone opens it' : 'It’s called';
 }
+/** “3 days after CloseDate”: when a scheduled path runs. */
+function laterWords(p: El): string {
+  const [n, unit, from] = [Number(text(p, 'offsetNumber')), text(p, 'offsetUnit').toLowerCase().replace(/s$/, ''), text(p, 'recordField') || 'it starts'];
+  if (text(p, 'pathType') === 'AsyncAfterCommit') return 'Right after it’s saved';
+  if (!unit) return 'Later';
+  return n ? `${Math.abs(n)} ${unit}${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'before' : 'after'} ${from}` : `At ${from}`;
+}
 
-export function readFlow(xml: string): Flow {
-  const root = readXml(xml);
+export const readFlow = (xml: string): Flow => flowOf(readXml(xml));
+
+export function flowOf(root: El): Flow {
   if (root.tag !== 'Flow') throw new Error('This isn’t a flow.');
   const start = root.kids.find((k) => k.tag === 'start');
   const steps = root.kids.filter((k) => KINDS[k.tag] && text(k, 'name'));
@@ -56,13 +69,13 @@ export function readFlow(xml: string): Flow {
   if (old) add(START, old);
   for (const e of start ? [start, ...steps] : steps) {
     const id = e === start ? START : text(e, 'name');
-    const paths = [...all(e, 'rules'), ...all(e, 'waitEvents')];
+    const paths = [...all(e, 'rules'), ...all(e, 'waitEvents'), ...all(e, 'experimentPaths')];
     const later = all(e, 'scheduledPaths');
     const next = [...all(e, 'connector'), ...all(e, 'connectors')];
     // What a path has no step for ends the flow, which is worth seeing on a branch.
     next.forEach((c) => add(id, target(c), later.length ? 'Right away' : ''));
     paths.forEach((p) => add(id, target(one(p, 'connector')), text(p, 'label') || text(p, 'name')));
-    later.forEach((p) => add(id, target(one(p, 'connector')), text(p, 'label') || 'Later'));
+    later.forEach((p) => add(id, target(one(p, 'connector')), text(p, 'label') || laterWords(p)));
     if (e.tag === 'loops') {
       add(id, target(one(e, 'nextValueConnector')), 'For each');
       add(id, target(one(e, 'noMoreValuesConnector')), 'After the last');
@@ -79,8 +92,6 @@ export function readFlow(xml: string): Flow {
 // ---------------------------------------------------------------------------
 
 export const NODE = { w: 176, h: 48 };
-const COL = NODE.w + 26;
-const ROW = NODE.h + 54;
 const PAD = 22;
 
 export interface Picture {
@@ -105,7 +116,9 @@ interface Part {
  * Each step goes under the last step every way to it passes through, so branches
  * sit side by side and what follows all of them goes in the middle below.
  */
-export function drawFlow({ nodes, edges }: Pick<Flow, 'nodes' | 'edges'>): Picture {
+export function drawFlow({ nodes, edges }: Pick<Flow, 'nodes' | 'edges'>, size = NODE): Picture {
+  const COL = size.w + 26;
+  const ROW = size.h + 54;
   const out = new Map<string, number[]>(nodes.map((n) => [n.id, []]));
   edges.forEach((e, i) => out.get(e.from)?.push(i));
   const back = new Set<number>();
@@ -209,13 +222,13 @@ export function drawFlow({ nodes, edges }: Pick<Flow, 'nodes' | 'edges'>): Pictu
     const a = at[edge.from];
     if (!a) return [];
     const b = edge.to ? at[edge.to] : null;
-    const y = a.y + NODE.h;
+    const y = a.y + size.h;
     const turn = y + 12;
     if (back.has(i) && b) {
       // Around the left of what the loop repeats, into its side.
       const x = reach.has(edge.to!) ? b.x - reach.get(edge.to!)! * COL : Math.min(a.x, b.x) - COL / 2 - 6;
       const lane = lanes.get(i)?.x ?? a.x;
-      return [{ edge, points: [[a.x, y], [a.x, turn], [lane, turn], [x, turn], [x, b.y + NODE.h / 2], [b.x - NODE.w / 2, b.y + NODE.h / 2]], label: [a.x, turn + 14], ends: false }];
+      return [{ edge, points: [[a.x, y], [a.x, turn], [lane, turn], [x, turn], [x, b.y + size.h / 2], [b.x - size.w / 2, b.y + size.h / 2]], label: [a.x, turn + 14], ends: false }];
     }
     const lane = lanes.get(i);
     const x = lane?.x ?? (b && Math.round(b.y - a.y) === ROW ? b.x : a.x);
@@ -223,7 +236,18 @@ export function drawFlow({ nodes, edges }: Pick<Flow, 'nodes' | 'edges'>): Pictu
     if (!b) return [{ edge, points: [[a.x, y], [a.x, turn], [x, turn], [x, a.y + ROW]], label, ends: true }];
     return [{ edge, points: [[a.x, y], [a.x, turn], [x, turn], [x, b.y - 12], [b.x, b.y - 12], [b.x, b.y]], label, ends: false }];
   });
-  return { width: right * COL + 2 * PAD, height: (rows - 1) * ROW + NODE.h + 2 * PAD, at, lines };
+  return { width: right * COL + 2 * PAD, height: (rows - 1) * ROW + size.h + 2 * PAD, at, lines };
+}
+
+/** A line through the points, with small round corners. */
+export function round(points: [number, number][]): string {
+  const pts = points.filter((p, i) => !i || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
+  const toward = (a: [number, number], b: [number, number]) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const r = Math.min(7, len / 2) / (len || 1);
+    return `${a[0] + (b[0] - a[0]) * r} ${a[1] + (b[1] - a[1]) * r}`;
+  };
+  return pts.map((p, i) => (!i ? `M${p[0]} ${p[1]}` : i === pts.length - 1 ? `L${p[0]} ${p[1]}` : `L${toward(p, pts[i - 1])}Q${p[0]} ${p[1]} ${toward(p, pts[i + 1])}`)).join('');
 }
 
 // ---------------------------------------------------------------------------

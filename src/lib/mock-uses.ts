@@ -10,8 +10,11 @@ const things: Record<string, Row[]> = {
     { Id: '00N5j000000StatAAA', DeveloperName: 'Listing_Status', NamespacePrefix: null, EntityDefinition: { QualifiedApiName: 'Listing__c' } },
   ],
   ApexClass: [{ Id: '01p5j000000PropAAA', Name: 'PropertyController', NamespacePrefix: null }, { Id: '01p5j000000StatAAA', Name: 'StatusService', NamespacePrefix: null }],
-  Flow: [{ Id: '3015j000000Flw2AAA', DefinitionId: '3005j000000Flw2AAA', Definition: { DeveloperName: 'Notify_brokers_property', NamespacePrefix: null } }],
-  CustomObject: [{ Id: '01I5j000000PropAAA', DeveloperName: 'Property', NamespacePrefix: null }],
+  FlowDefinition: [
+    { Id: '3005j000000Flw2AAA', DeveloperName: 'Notify_brokers_property', NamespacePrefix: null, ActiveVersionId: '3015j000000Flw2AAA', LatestVersionId: '3015j000000Flw2AAA' },
+    { Id: '3005j000000Flw4AAA', DeveloperName: 'Property_price_check', NamespacePrefix: null, ActiveVersionId: null, LatestVersionId: '3015j000000Flw4AAA' },
+  ],
+  EntityDefinition: [{ DurableId: '01I5j000000Prop', DeveloperName: 'Property', QualifiedApiName: 'Property__c' }],
 };
 const use = (type: string, name: string, id: string): Row => ({ MetadataComponentType: type, MetadataComponentName: name, MetadataComponentId: id, MetadataComponentNamespace: null });
 const USES = [
@@ -30,9 +33,10 @@ export function mockUses(queries: string[]): Answer[] {
     if (needs) return { records: needs.startsWith('00N') ? [] : NEEDS };
     const of = /WHERE RefMetadataComponentId = '(\w+)'/.exec(q)?.[1];
     if (of) return { records: of === TIER ? USES : of.startsWith('00N') ? USES.slice(3, 4) : [] };
+    if (/ DurableId IN /.test(q)) return { records: things.EntityDefinition };
     const type = / FROM (\w+)/.exec(q)?.[1] ?? '';
     const text = (/LIKE '%(.*?)%'/.exec(q)?.[1] ?? '').replace(/\\/g, '').toLowerCase();
-    return { records: (things[type] ?? []).filter((r) => String(r.DeveloperName ?? r.Name ?? (r.Definition as Row).DeveloperName).toLowerCase().includes(text)) };
+    return { records: (things[type] ?? []).filter((r) => String(r.DeveloperName ?? r.Name).toLowerCase().includes(text)) };
   });
 }
 

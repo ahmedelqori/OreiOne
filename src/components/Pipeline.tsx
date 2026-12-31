@@ -3,24 +3,27 @@
 // moves changes to the next one, and deploy a branch to its org.
 
 import { ArrowLeft, ChevronRight, CloudDownload, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, RefreshCw, Rocket, Settings2, Square } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
 import { typeLabel } from '../lib/deploy';
 import {
-  cellOf, envLabel, firstPicks, gapCount, guessBranch, inOrder, providerOf, requestUrl, requestWord, saveBranch, stagesProblem, suggestStages,
+  cellOf, envLabel, firstPicks, gapCount, gapText, guessBranch, inOrder, providerOf, requestUrl, requestWord, saveBranch, stagesProblem, suggestStages,
   type Board, type BoardRow, type Provider, type Repo, type Saved, type Stage,
 } from '../lib/pipeline';
 import { envOf } from '../lib/org-look';
-import { AREAS, areaTypes, DEFAULT_AREAS, refKey, targetIsNewer, type Compared, type splitPicks } from '../lib/release';
+import { AREAS, areaTypes, DEFAULT_AREAS, refKey, targetIsNewer, type Compared, type Ref, type splitPicks } from '../lib/release';
 import { errorText, isSfError, type Org } from '../lib/types';
+import { orgsUnknown } from '../lib/orgs';
 import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Hint, Labeled, Note, Step, Steps, Block } from './DataIO';
 import { Footer, Modal } from './Dialogs';
 import { Toggle } from './OrgInfoParts';
-import { PageShell, Placeholder, RunError, useRemembered, ScrollSheets } from './Page';
+import { OrgsUnknown, PageShell, Placeholder, RunError, useRemembered, ScrollSheets } from './Page';
 import { ago, SearchField, Select, Tabs } from './Panels';
+import { Alignment } from './PipelineAlign';
+import { Requests } from './PipelineRequests';
 import { AreaPicker, JobPanel, Results, useComparison } from './Release';
 import { EnvTag, fieldStyle, IconButton, OrgTile, PrimaryButton, SecondaryButton, Spinner, sheet } from './ui';
 import { SalesforceLogo } from './icons';
@@ -55,6 +58,8 @@ interface Flow {
   org: Org;
   branch: string;
   save: boolean;
+  /** From Alignment: only this one is compared and ticked. */
+  only?: Ref;
 }
 
 export function PipelineView({ visible }: { visible: boolean }) {
@@ -67,6 +72,7 @@ export function PipelineView({ visible }: { visible: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [flow, setFlow] = useState<Flow | null>(null);
+  const [tab, setTab] = useState<'branches' | 'requests' | 'alignment'>('branches');
   const [done, setDone] = useState<{ saved: Saved; into: string } | null>(null);
   const work = useComparison(visible);
   const { cmp, setCmp, setPicked, job, setJob, running } = work;
@@ -123,6 +129,10 @@ export function PipelineView({ visible }: { visible: boolean }) {
   });
 
   const setup = !ready || editing;
+  const front = setup || flow ? null : tab;
+  const seen = useRef(new Set<string>());
+  if (front && visible) seen.current.add(front);
+  const at = useMemo(() => ({ url, provider, web: repo?.web ?? '' }), [url, provider, repo?.web]);
   return (
     <PageShell
       visible={visible}
@@ -132,16 +142,17 @@ export function PipelineView({ visible }: { visible: boolean }) {
       right={
         !setup && !flow && (
           <>
+            <Tabs label="Pipeline" value={tab} onChange={setTab} items={[{ key: 'branches', label: 'Branches' }, { key: 'requests', label: 'Requests' }, { key: 'alignment', label: 'Alignment' }]} />
             {repo && (
-              <SecondaryButton onClick={() => act.openUrl(repo.web)}>
-                <ExternalLink size={13} strokeWidth={2} aria-hidden />
-                {provider === 'github' ? 'GitHub' : 'GitLab'}
-              </SecondaryButton>
+              <IconButton label={`Open it on ${provider === 'github' ? 'GitHub' : 'GitLab'}`} onClick={() => act.openUrl(repo.web)}>
+                <ExternalLink size={16} strokeWidth={1.9} />
+              </IconButton>
             )}
-            <SecondaryButton onClick={() => load(true)} disabled={loading}>
-              {loading ? <Spinner size={12} /> : <RefreshCw size={13} strokeWidth={2} aria-hidden />}
-              Refresh
-            </SecondaryButton>
+            {tab === 'branches' && (
+              <IconButton label="Refresh" onClick={() => load(true)} disabled={loading}>
+                {loading ? <Spinner size={14} /> : <RefreshCw size={16} strokeWidth={1.9} />}
+              </IconButton>
+            )}
             <IconButton label="Change the repository and branches" onClick={() => setEditing(true)}>
               <Settings2 size={16} strokeWidth={1.9} />
             </IconButton>
@@ -150,7 +161,9 @@ export function PipelineView({ visible }: { visible: boolean }) {
       }
     >
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        {setup ? (
+        {orgsUnknown(s) ? (
+          <OrgsUnknown />
+        ) : setup ? (
           <Setup
             prefs={prefs}
             onCancel={ready ? () => setEditing(false) : undefined}
@@ -202,11 +215,13 @@ export function PipelineView({ visible }: { visible: boolean }) {
                 const [branch, org] = [{ name: `${flow.branch} branch`, username: `${flow.branch} branch` }, flow.org];
                 setCmp({ ...c, from: flow.save ? org : branch, to: flow.save ? branch : org, org });
                 // Saving takes everything unless something is unticked. Deletes are always ticked by hand.
-                setPicked(new Set(flow.save ? firstPicks(c.items) : []));
+                const only = flow.only && refKey(flow.only);
+                if (flow.only && !c.items.some((i) => refKey(i) === only && i.state !== 'same')) act.toast(`${flow.only.name} is the same on both sides now`);
+                setPicked(new Set(only ? c.items.filter((i) => refKey(i) === only && (i.state === 'new' || i.state === 'changed')).map(refKey) : flow.save ? firstPicks(c.items) : []));
               }}
             />
           )
-        ) : (
+        ) : tab === 'branches' ? (
           <ScrollSheets>
             {error !== null && <Note tone="red">{errorText(error)}</Note>}
             {done && (
@@ -252,6 +267,38 @@ export function PipelineView({ visible }: { visible: boolean }) {
               </>
             )}
           </ScrollSheets>
+        ) : !repo ? (
+          <ScrollSheets>
+            {error !== null ? (
+              <Note tone="red">
+                {errorText(error)}
+                <SecondaryButton style={{ ...small, marginLeft: 10 }} onClick={() => load(true)} disabled={loading}>Try again</SecondaryButton>
+              </Note>
+            ) : (
+              <Placeholder>Copying the repository. The first time can take a few minutes.</Placeholder>
+            )}
+          </ScrollSheets>
+        ) : null}
+        {/* Both stay while another tab or a comparison is in front: a check may be running there. */}
+        {repo && seen.current.has('requests') && !orgsUnknown(s) && ready && (
+          <div key={`r ${url} ${branchKey}`} style={{ flex: '1 1 auto', minHeight: 0, display: front === 'requests' ? 'flex' : 'none', flexDirection: 'column' }}>
+            <Requests shown={visible && front === 'requests'} at={at} repo={repo} stages={stages} />
+          </div>
+        )}
+        {repo && seen.current.has('alignment') && !orgsUnknown(s) && ready && (
+          <Alignment
+            key={`a ${url} ${branchKey}`}
+            shown={front === 'alignment'}
+            at={at}
+            stages={stages}
+            busy={running}
+            onRepo={setRepo}
+            onFlow={(x, save, only) => {
+              leave();
+              setDone(null);
+              setFlow({ org: x.orgRow, branch: x.branch, save, only });
+            }}
+          />
         )}
       </div>
     </PageShell>
@@ -431,7 +478,7 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
           const ahead = board?.steps[i]?.ahead;
           const gap = board ? gapCount(board.rows, i) : 0;
           // A cut list can only say there are at least this many.
-          const more = board && board.rows.length < board.differ ? '+' : '';
+          const cut = !!board && board.rows.length < board.differ;
           const both = !!board && !!b && !!next && has(next.branch);
           return (
             <li key={x.org} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -440,7 +487,7 @@ function Track({ stages, repo, board, provider, url, busy, onFlow, onRequest, on
                 {next && (
                   <div style={{ flex: 1, minWidth: 0, marginRight: 8, display: 'grid', gridTemplateRows: '1fr 10px 1fr', height: '100%', textAlign: 'center', fontSize: 11.5, lineHeight: '17px', color: t.text2 }}>
                     <span style={{ alignSelf: 'end', ...(both && gap ? { color: t.text, fontWeight: 600 } : {}) }}>
-                      {both && (gap ? `${gap}${more} ${gap === 1 && !more ? 'difference' : 'differences'}` : 'The same')}
+                      {both && gapText(gap, cut)}
                     </span>
                     <span aria-hidden style={{ display: 'flex', alignItems: 'center', color: t.text2 }}>
                       <span style={{ flex: 1, height: 1, marginRight: -7, background: 'currentColor', opacity: 0.45 }} />
@@ -566,7 +613,7 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
   const [working, setWorking] = useState(false);
   const [progress, setProgress] = useState<{ source?: string; target?: string }>({});
   const [error, setError] = useState<unknown>(null);
-  const { org, branch, save } = flow;
+  const { org, branch, save, only } = flow;
   useEffect(() => {
     if (!working) return;
     const id = window.setInterval(() => {
@@ -580,7 +627,7 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
     setProgress({});
     setError(null);
     try {
-      const r = await act.tool(org, cmd.releaseCompare(org.target, `${branch} branch`), (b, target) => b.pipelineCompare({ url, branch, org: target, types: areaTypes(areas), save }));
+      const r = await act.tool(org, cmd.releaseCompare(org.target, `${branch} branch`), (b, target) => b.pipelineCompare({ url, branch, org: target, types: only ? [only.type] : areaTypes(areas), save }));
       onDone(r.result as Compared);
     } catch (e) {
       if (!(isSfError(e) && e.kind === 'cancelled')) setError(e);
@@ -607,9 +654,13 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
           </span>
         </div>
         {!save && org.kind === 'prod' && <Note tone="amber">{org.name} is a production org. Comparing only reads it. Deploying asks again.</Note>}
-        <div inert={working || undefined} style={{ opacity: working ? 0.5 : 1 }}>
-          <AreaPicker areas={areas} onChange={onAreas} />
-        </div>
+        {only ? (
+          <Hint>Compares only {typeLabel(only.type)}, and starts with {only.name} ticked.</Hint>
+        ) : (
+          <div inert={working || undefined} style={{ opacity: working ? 0.5 : 1 }}>
+            <AreaPicker areas={areas} onChange={onAreas} />
+          </div>
+        )}
         {error !== null && <RunError error={error} org={org} />}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {working ? (
@@ -618,7 +669,7 @@ function Compare({ flow, url, areas, onAreas, onBack, onDone }: { flow: Flow; ur
               Stop
             </SecondaryButton>
           ) : (
-            <PrimaryButton onClick={go} disabled={!areas.length}>
+            <PrimaryButton onClick={go} disabled={!only && !areas.length}>
               Compare
             </PrimaryButton>
           )}

@@ -43,13 +43,27 @@ function metadata(i: number): Row {
   const base: Row = { apiVersion: 67, description: 'Keeps things in order.', processType: LIST[i]?.[2] ?? 'Flow', runInMode: null, start: { connector: to('Get') }, recordLookups: [{ name: 'Get', label: 'Get listings', connector: to('Save'), faultConnector: null }] };
   if (i === 0)
     return {
-      ...base, apiVersion: 52, description: null, start: { triggerType: 'RecordAfterSave', connector: to('Get') },
-      recordLookups: [{ name: 'Get', label: 'Get brokers', connector: to('Loop') }, { name: 'Team', label: 'Get broker’s team', connector: to('Update') }],
-      loops: [{ name: 'Loop', label: 'Each broker', nextValueConnector: to('Team'), noMoreValuesConnector: to('Mail') }],
-      recordUpdates: [{ name: 'Update', label: 'Update broker', connector: to('Loop') }],
+      ...base, apiVersion: 52, description: null, start: { object: 'Listing__c', recordTriggerType: 'Update', triggerType: 'RecordAfterSave', connector: to('Get') },
+      recordLookups: [{ name: 'Get', label: 'Get brokers', object: 'Broker__c', filterLogic: 'and', filters: [{ field: 'Region__c', operator: 'EqualTo', value: { elementReference: '$Record.Region__c' } }], connector: to('Loop') }, { name: 'Team', label: 'Get broker’s team', object: 'Team__c', getFirstRecordOnly: true, connector: to('Update') }],
+      loops: [{ name: 'Loop', label: 'Each broker', collectionReference: 'Get', nextValueConnector: to('Team'), noMoreValuesConnector: to('Mail') }],
+      recordUpdates: [{ name: 'Update', label: 'Update broker', inputReference: 'Loop', connector: to('Loop') }],
       actionCalls: [{ name: 'Mail', label: 'Email the office', actionType: 'emailSimple', inputParameters: [{ value: { stringValue: '0015j00000ABCDeAAP' } }] }],
       assignments: [{ name: 'Old', label: 'Old counter' }],
     };
+  // One with every kind of way on: a path that waits, another flow, a send, a wait and two paths for errors.
+  if (i === 4) {
+    const spot = { locationX: 0, locationY: 0 };
+    return {
+      apiVersion: 67, description: 'Reminds the owner of an invoice that’s late.', processType: 'AutoLaunchedFlow', runInMode: null,
+      start: { object: 'Invoice__c', recordTriggerType: 'Create', triggerType: 'RecordAfterSave', filterLogic: 'and', filters: [{ field: 'Status__c', operator: 'EqualTo', value: { stringValue: 'Open' } }], connector: to('Region'), scheduledPaths: [{ name: 'Later', label: 'Three days after it’s due', offsetNumber: 3, offsetUnit: 'Days', recordField: 'Due_Date__c', timeSource: 'RecordField', connector: to('Paid') }] },
+      subflows: [{ ...spot, name: 'Region', label: 'Assign its region', flowName: 'Assign_region', inputAssignments: [{ name: 'recordId', value: { elementReference: '$Record.Id' } }] }],
+      decisions: [{ ...spot, name: 'Paid', label: 'Is it paid?', rules: [{ name: 'Paid_yes', label: 'Paid', conditionLogic: 'and', conditions: [{ leftValueReference: '$Record.Status__c', operator: 'EqualTo', rightValue: { stringValue: 'Paid' } }] }], defaultConnectorLabel: 'Not yet', defaultConnector: to('Remind') }],
+      actionCalls: [{ ...spot, name: 'Remind', label: 'Email the owner a reminder that their invoice is late and how to pay it', actionType: 'emailSimple', connector: to('Wait'), faultConnector: to('Log') }],
+      waits: [{ ...spot, name: 'Wait', label: 'Give them a week', offset: 7, offsetUnit: 'Days', connector: to('Late') }],
+      recordUpdates: [{ ...spot, name: 'Late', label: 'Mark as late', object: 'Invoice__c', filters: [{ field: 'Id', operator: 'EqualTo', value: { elementReference: '$Record.Id' } }], inputAssignments: [{ field: 'Late__c', value: { booleanValue: true } }], faultConnector: to('Log') }],
+      recordCreates: [{ ...spot, name: 'Log', label: 'Log the problem', object: 'Problem__c', inputAssignments: [{ field: 'Text__c', value: { elementReference: '$Flow.FaultMessage' } }] }],
+    };
+  }
   if (i === 1 || i === 7) return { ...base, recordUpdates: [{ name: 'Save', label: 'Save listings', faultConnector: to('Get') }] };
   if (i === 2) return { ...base, description: '', recordCreates: [{ name: 'Save', label: 'Create listing', faultConnector: to('Get') }] };
   return { ...base, recordUpdates: [{ name: 'Save', label: 'Save changes' }] };
@@ -66,6 +80,8 @@ export function mockTools(method: string, url: URL, body: string): { status: num
   const at = url.pathname;
   const q = url.searchParams.get('q') ?? '';
   const last = at.split('/').pop() ?? '';
+  // The Release page's look-up of an id written in a flow: the target has one of the two.
+  if (q.startsWith('SELECT Id FROM EmailTemplate WHERE Id IN')) return ok(q.includes('00X5j000001HereEAC') ? [{ Id: '00X5j000001HereEAC' }] : []);
   if (/\/tooling\/sobjects\/FlowDefinition\//.test(at) && method === 'PATCH') {
     on.set(last, (JSON.parse(body) as { Metadata: { activeVersionNumber: number } }).Metadata.activeVersionNumber);
     return { status: 204, json: null };
@@ -97,7 +113,7 @@ export function mockTools(method: string, url: URL, body: string): { status: num
     if (/^SELECT Id, Label FROM PermissionSet /.test(q)) return ok(SETS.map((Label, i) => ({ Id: id('0PS', i), Label })));
     if (/^SELECT Id, MasterLabel FROM PermissionSetGroup/.test(q)) return ok([{ Id: id('0PG', 1), MasterLabel: 'Back office' }]);
   }
-  if (/\/search\/?$/.test(at) && /RETURNING/.test(q)) {
+  if (/\/search\/?$/.test(at) && /RETURNING (?!Case\(Id, CaseNumber)/.test(q)) {
     const has = (o: string) => new RegExp(`\\b${o}\\(`).test(q);
     const rec = (type: string, prefix: string, n: number, fields: Row) => ({ attributes: { type }, Id: id(prefix, n), ...fields });
     const all = [

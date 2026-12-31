@@ -11,7 +11,9 @@
 //!   only when the target's own list doesn't have it.
 //! - Production asks first, for a release and for an undo (see `guard`).
 
+mod ids;
 pub mod pipeline;
+pub mod rename;
 
 use crate::backup_meta::{merge_into, parts, project};
 use crate::commands::{args, cancel, cancellable, get_sf, join_err, org_class, AppState, R};
@@ -105,7 +107,7 @@ impl ReleaseState {
 
 struct Compared {
     id: u32,
-    /// `release`, `pipeline` or `drift`.
+    /// `release`, `pipeline`, `drift`, `align`, `request` or `time`.
     page: &'static str,
     /// The branch that's one of the two sides, on the Pipeline page.
     branch: Option<pipeline::Side>,
@@ -466,6 +468,14 @@ async fn read_org(
     Ok((listed, copy, unread))
 }
 
+/// Says which of the two orgs an error is about.
+pub(crate) fn in_org(org: &str) -> impl Fn(SfError) -> SfError + '_ {
+    move |e| SfError::InOrg {
+        org: org.to_owned(),
+        error: Box::new(e),
+    }
+}
+
 pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
     let from = sf::check_target(&input.source)?;
     let to = sf::check_target(&input.target)?;
@@ -486,8 +496,16 @@ pub(crate) async fn compare(state: &AppState, input: CompareInput) -> R<Value> {
     let (at_source, at_target) = (work.path().join("source"), work.path().join("target"));
     let job = async {
         tokio::try_join!(
-            read_org(state, &cli, "source", &from, &types, &version, &at_source),
-            read_org(state, &cli, "target", &to, &types, &version, &at_target)
+            async {
+                read_org(state, &cli, "source", &from, &types, &version, &at_source)
+                    .await
+                    .map_err(in_org(&from))
+            },
+            async {
+                read_org(state, &cli, "target", &to, &types, &version, &at_target)
+                    .await
+                    .map_err(in_org(&to))
+            }
         )
     };
     let (source, target) = cancellable(&state.release_cancel, job).await?;
@@ -561,7 +579,8 @@ async fn keep(state: &AppState, sides: Sides, source: Read, target: Read) -> R<V
     let id = st.next;
     // Org Drift checks one org after the other, and shows the lines of each.
     st.compares.retain(|c| {
-        c.page != sides.page || (c.page == "drift" && c.source_org != sides.source_org)
+        c.page != sides.page
+            || (matches!(c.page, "drift" | "align") && c.source_org != sides.source_org)
     });
     st.compares.push(Compared {
         id,
@@ -859,8 +878,12 @@ fn scan(c: &Compared, picks: &BTreeSet<Key>, deletes: &BTreeSet<Key>) -> Value {
     let mut warn = Vec::new();
     for k in picks {
         let source = raw_text(&c.source, k).unwrap_or_default();
-        for text in cautions(k, &source, raw_text(&c.target, k).as_deref()) {
+        let target = raw_text(&c.target, k);
+        for text in cautions(k, &source, target.as_deref()) {
             warn.push(json!({ "item": key_json(k), "text": text }));
+        }
+        if let Some((text, ids)) = ids::warning(&k.0, &source, target.as_deref()) {
+            warn.push(json!({ "item": key_json(k), "text": text, "ids": ids }));
         }
     }
     json!({
@@ -1149,6 +1172,7 @@ async fn send(cli: &Sf, dir: &Path, p: &Plan<'_>, o: &Options) -> R<(String, Str
             // This module compares with the org itself, right before sending.
             ignore_conflicts: true,
             confirmed: None,
+            fingerprint: None,
         },
         &p.target,
     )?);
@@ -1432,6 +1456,11 @@ async fn start_with(
 ) -> R<Value> {
     if c.branch.as_ref().is_some_and(|b| b.save) {
         return Err(bad("This comparison saves to a branch, not to an org."));
+    }
+    if c.page == "request" && !input.options.check_only {
+        return Err(bad(
+            "A request can only be checked. Merge it first, then deploy its branch.",
+        ));
     }
     if let Some(k) = picks
         .iter()

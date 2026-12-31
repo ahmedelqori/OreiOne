@@ -9,10 +9,8 @@ use crate::commands::AppState;
 /// The most streams the API gives at once. It takes longer for each one, so the
 /// window asks for a few at a time.
 const PAGE: usize = 200;
-/// Mappings read for one object. Most have one or two.
-const MAX_MAPS: usize = 20;
-/// shortcut: an org's mappings after the first 400 aren't read; ask by data model object when one has more.
-const ALL_MAPS: usize = 400;
+/// Mappings asked for side by side: each is small and answers in half a second.
+const MAPS_AT_ONCE: usize = 10;
 /// What the Ingestion API takes in one request.
 const MAX_EVENT: usize = 200_000;
 
@@ -147,9 +145,40 @@ fn maps_for(names: &[Value], table: Option<&str>) -> Vec<String> {
         .iter()
         .map(|n| text(n, "name"))
         .filter(|n| n.to_lowercase().contains(&base))
-        .take(if table.is_some() { MAX_MAPS } else { ALL_MAPS })
         .map(str::to_owned)
         .collect()
+}
+
+/// The mappings read, and the ones Salesforce couldn't give: it fails on some of its own.
+#[derive(Default)]
+struct Maps {
+    found: Vec<Value>,
+    unread: Vec<Value>,
+}
+
+impl Maps {
+    /// Everything, or the first error when nothing could be read.
+    fn of(answers: Vec<(String, R<Option<Value>>)>) -> R<Self> {
+        let mut maps = Maps::default();
+        let mut first = None;
+        for (name, answer) in answers {
+            match answer {
+                // How a stream fills its own data lake object is listed with them.
+                Ok(Some(m)) if text(&m, "targetEntityDeveloperName").ends_with("__dll") => {}
+                Ok(Some(m)) => maps.found.push(m),
+                Ok(None) => {}
+                Err(e) => {
+                    maps.unread
+                        .push(json!({ "name": name, "message": e.to_string() }));
+                    first.get_or_insert(e);
+                }
+            }
+        }
+        match first {
+            Some(e) if maps.found.is_empty() => Err(e),
+            _ => Ok(maps),
+        }
+    }
 }
 
 fn map(m: &Value) -> Value {
@@ -161,7 +190,7 @@ fn map(m: &Value) -> Value {
 }
 
 /// The API lists mappings by their data model object only, so their names come from the org's metadata.
-async fn maps(side: &Side, table: Option<&str>, spaces: &[String]) -> R<Vec<Value>> {
+async fn maps(side: &Side, table: Option<&str>, spaces: &[String]) -> R<Maps> {
     let a = args(&[
         "org",
         "list",
@@ -179,33 +208,37 @@ async fn maps(side: &Side, table: Option<&str>, spaces: &[String]) -> R<Vec<Valu
         .collect();
     spaces.sort();
     spaces.dedup();
-    let found = each(maps_for(&names, table), |name| {
+    let answers = each_of(MAPS_AT_ONCE, maps_for(&names, table), |name| {
         let (side, spaces) = (side.clone(), spaces.clone());
         async move {
+            let mut answer = Ok(None);
             for space in spaces {
                 let path = format!(
                     "ssot/data-model-object-mappings/{}?dataspace={space}",
                     encode(&name)
                 );
                 match side.request(&path, None).await {
-                    Ok(v) => return Ok(Some(v)),
+                    Ok(v) => {
+                        answer = Ok(Some(v));
+                        break;
+                    }
                     // Another data space's.
                     Err(e) if not_there(&e) => {}
+                    Err(e @ SfError::Command { .. }) => answer = Err(e),
+                    // The connection, not this mapping.
                     Err(e) => return Err(e),
                 }
             }
-            Ok(None)
+            Ok((name, answer))
         }
     })
     .await?;
-    Ok(found
-        .iter()
-        .flatten()
-        .filter(|m| {
-            table.is_none_or(|t| text(m, "sourceEntityDeveloperName").eq_ignore_ascii_case(t))
-        })
-        .map(map)
-        .collect())
+    let mut maps = Maps::of(answers)?;
+    maps.found.retain(|m| {
+        table.is_none_or(|t| text(m, "sourceEntityDeveloperName").eq_ignore_ascii_case(t))
+    });
+    maps.found = maps.found.iter().map(map).collect();
+    Ok(maps)
 }
 
 /// How a stream's rows get from their source to its data lake object, and on to data model objects.
@@ -231,7 +264,10 @@ pub async fn datacloud_path(
         Err(e) => (came_in(&Value::Null), Some(e.to_string())),
     };
     let (maps, maps_error) = match maps {
-        Ok(m) => (m, None),
+        Ok(m) => {
+            let failed = m.unread.first().map(|u| text(u, "message").to_owned());
+            (m.found, failed)
+        }
         Err(e) => (Vec::new(), Some(e.to_string())),
     };
     Ok(
@@ -239,17 +275,18 @@ pub async fn datacloud_path(
     )
 }
 
-/// Every mapping from a data lake object to a data model object.
+/// Every mapping from a data lake object to a data model object, and the ones Salesforce couldn't read.
 #[tauri::command]
 pub async fn datacloud_maps(
     state: State<'_, AppState>,
     target: String,
     spaces: Vec<String>,
-) -> R<Vec<Value>> {
+) -> R<Value> {
     if spaces.is_empty() || spaces.len() > 50 {
         return Err(invalid("Say which data spaces."));
     }
-    maps(&side(&state, &target).await?, None, &spaces).await
+    let got = maps(&side(&state, &target).await?, None, &spaces).await?;
+    Ok(json!({ "maps": got.found, "unread": got.unread }))
 }
 
 fn check_part(name: &str) -> R<String> {
@@ -344,36 +381,64 @@ fn segment(i: &Value) -> Value {
         "name": text(i, "apiName"),
         "label": text(i, "displayName"),
         "status": text(i, "segmentStatus"),
-        "run": "",
-        "at": null,
+        "run": text(i, "publishStatus"),
+        "at": i.get("lastPublishedEndDateTime").and_then(Value::as_str),
         "note": text(i, "description"),
     })
 }
 
-/// The list, or why it couldn't be read: an org can have one of these and not another.
-fn part(got: R<Value>, at: &str, each: fn(&Value) -> Value) -> Value {
-    match got {
-        Ok(v) => {
-            let items = v.pointer(at).and_then(Value::as_array);
-            let items: Vec<Value> = items.into_iter().flatten().map(each).collect();
-            json!({ "items": items, "error": null })
-        }
-        Err(e) => json!({ "items": [], "error": e.to_string() }),
+/// The items, and why the others couldn't be read: an org can have one of these lists and not another.
+fn part((items, error): (Vec<Value>, Option<SfError>), each: fn(&Value) -> Value) -> Value {
+    let items: Vec<Value> = items.iter().map(each).collect();
+    json!({ "items": items, "error": error.map(|e| e.to_string()) })
+}
+
+/// The page after this one, when there is one. Segments count from the start; insights say where to go on.
+fn after(got: &Value, first: &str, read: usize) -> Option<String> {
+    if let Some(total) = got.get("totalSize").and_then(Value::as_u64) {
+        return (total > read as u64).then(|| format!("{first}&offset={read}"));
     }
+    let next = got.pointer("/collection/nextPageUrl")?.as_str()?;
+    next.find("ssot/").map(|i| next[i..].to_owned())
+}
+
+/// Every item of a list, page after page. What was read before an error is kept.
+async fn whole(side: &Side, first: &str, at: &str) -> (Vec<Value>, Option<SfError>) {
+    let mut all = Vec::new();
+    let mut next = Some(first.to_owned());
+    while let Some(path) = next {
+        let got = match side.request(&path, None).await {
+            Ok(got) => got,
+            Err(e) => return (all, Some(e)),
+        };
+        let items = got.pointer(at).and_then(Value::as_array);
+        let items = items.map_or(&[][..], Vec::as_slice);
+        all.extend_from_slice(items);
+        next = if items.is_empty() {
+            None
+        } else {
+            after(&got, first, all.len())
+        };
+    }
+    (all, None)
 }
 
 #[tauri::command]
 pub async fn datacloud_processing(state: State<'_, AppState>, target: String) -> R<Value> {
     let side = side(&state, &target).await?;
     let (insights, identity, segments) = tokio::join!(
-        side.request("ssot/calculated-insights?batchSize=200", None),
-        side.request("ssot/identity-resolutions", None),
-        side.request("ssot/segments?batchSize=200", None),
+        whole(
+            &side,
+            "ssot/calculated-insights?batchSize=200",
+            "/collection/items"
+        ),
+        whole(&side, "ssot/identity-resolutions", "/identityResolutions"),
+        whole(&side, "ssot/segments?batchSize=200", "/segments"),
     );
     Ok(json!({
-        "insights": part(insights, "/collection/items", insight),
-        "identity": part(identity, "/identityResolutions", ruleset),
-        "segments": part(segments, "/segments", segment),
+        "insights": part(insights, insight),
+        "identity": part(identity, ruleset),
+        "segments": part(segments, segment),
     }))
 }
 
@@ -449,16 +514,50 @@ mod tests {
             json!({ "source": "exercise__dll", "target": "ssot__Account__dlm", "status": "ACTIVE", "fields": [{ "from": "runid__c", "to": "ssot__Id__c" }] })
         );
 
-        let got = json!({ "collection": { "items": [{ "apiName": "a__cio", "displayName": "A", "lastRunStatus": "SUCCESS" }] } });
-        assert_eq!(
-            part(Ok(got), "/collection/items", insight)["items"][0]["label"],
-            "A"
-        );
-        let none = part(Err(invalid("Not enabled")), "/segments", segment);
-        assert!(none["error"].is_string() && none["items"] == json!([]));
+        let to = |t: &str| Ok(Some(json!({ "targetEntityDeveloperName": t })));
+        let broken = || {
+            Err(SfError::Command {
+                message: "Unable to fetch DMOs due to invalid data".into(),
+                name: Some("DG_UNABLE_TO_FETCH_DMOS".into()),
+            })
+        };
+        let named = |r: Vec<R<Option<Value>>>| {
+            let all = r.into_iter().enumerate();
+            Maps::of(all.map(|(i, r)| (format!("m{i}"), r)).collect())
+        };
+        // One Salesforce can't read hides only itself; a stream's own object isn't a data model one.
+        let some = named(vec![to("a__dll"), broken(), to("b__dlm"), Ok(None)]).unwrap();
+        assert_eq!((some.found.len(), some.unread.len()), (1, 1));
+        assert_eq!(some.unread[0]["name"], "m1");
+        assert!(named(vec![broken(), broken()]).is_err());
+        assert!(named(vec![Ok(None)]).unwrap().unread.is_empty());
+
+        let got = json!({ "apiName": "a__cio", "displayName": "A", "lastRunStatus": "SUCCESS" });
+        let some = part((vec![got], Some(invalid("Dropped"))), insight);
+        assert_eq!(some["items"][0]["label"], "A");
+        assert!(some["error"].is_string());
+        assert!(part((Vec::new(), None), segment)["error"].is_null());
         assert_eq!(
             ruleset(&json!({ "sourceProfiles": 10, "totalUnifiedProfiles": 8 }))["note"],
             "10 profiles became 8"
         );
+    }
+
+    #[test]
+    fn goes_on_after_the_first_page() {
+        let first = "ssot/segments?batchSize=200";
+        let got = json!({ "totalSize": 340 });
+        assert_eq!(
+            after(&got, first, 200).unwrap(),
+            "ssot/segments?batchSize=200&offset=200"
+        );
+        assert_eq!(after(&got, first, 340), None);
+        let got = json!({ "collection": { "nextPageUrl": "/services/data/v64.0/ssot/calculated-insights?pageToken=x" } });
+        assert_eq!(
+            after(&got, first, 200).unwrap(),
+            "ssot/calculated-insights?pageToken=x"
+        );
+        let last = json!({ "collection": { "nextPageUrl": null } });
+        assert_eq!(after(&last, first, 201), None);
     }
 }

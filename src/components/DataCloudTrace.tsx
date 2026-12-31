@@ -155,7 +155,7 @@ export function TraceTab({ visible, org, streams, error, onShow }: { visible: bo
               <p role="status" style={{ margin: '0 0 14px', fontSize: 13, userSelect: 'text', WebkitUserSelect: 'text' }}>
                 <strong style={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{run.id}</strong>{' '}
                 <span style={{ color: stopped ? red : t.text2, fontWeight: stopped ? 600 : 400 }}>
-                  {running ? 'is being looked for…' : stopped ? `didn’t get to ${STEPS.find((x) => x.key === stopped)!.to}` : STEPS.some((x) => results[x.key].state === 'found') ? `reached every place that was looked in, at ${new Date(run.at).toLocaleTimeString()}` : 'wasn’t found anywhere'}
+                  {running ? 'is being looked for…' : stopped ? `didn’t get to ${STEPS.find((x) => x.key === stopped)!.to}` : STEPS.some((x) => results[x.key].state === 'found') ? `reached every place that was looked in, at ${new Date(run.at).toLocaleTimeString()}` : STEPS.some((x) => results[x.key].state === 'failed') ? 'wasn’t found, but not every place could be looked in' : 'wasn’t found anywhere'}
                 </span>
               </p>
               <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -249,7 +249,9 @@ async function lookInLake(b: Backend, org: Org, streams: Stream[], id: string): 
   const found = await Promise.all(
     streams.map(async (stream): Promise<Found[]> => {
       try {
-        const columns = idColumns(stream.fields.length ? stream.fields : (await b.datacloudRows(org.target, stream.space, columnsSql(stream.table))).columns);
+        // A stream lists its fields without the __c or the package’s prefix a query needs: the object has their real names.
+        const lake = await b.datacloudObject(org.target, stream.table).catch(() => null);
+        const columns = idColumns(lake?.fields.length ? lake.fields.map((f) => f.name) : (await b.datacloudRows(org.target, stream.space, columnsSql(stream.table))).columns);
         if (!columns.length) {
           failed.push(`${stream.label}: none of its fields looks like an ID.`);
           return [];
@@ -276,16 +278,22 @@ async function lookInModel(b: Backend, org: Org, rows: InLake[]): Promise<Result
       try {
         const [path, lake] = await Promise.all([b.datacloudPath(org.target, stream.name, stream.table, stream.space), b.datacloudObject(org.target, stream.table)]);
         if (path.mapsError) failed.push(`${stream.label}: ${path.mapsError}`);
-        return (
+        const unkeyed: string[] = [];
+        const models = (
           await Promise.all(
-            path.maps.slice(0, 4).map(async (m): Promise<Found[]> => {
+            path.maps.map(async (m): Promise<Found[]> => {
               const sql = modelSql(row, lake, m);
-              if (!sql) return [];
+              if (!sql) {
+                unkeyed.push(m.target);
+                return [];
+              }
               const got = rowsOf(await b.datacloudRows(org.target, stream.space, sql));
               return got.slice(0, 1).map((r) => ({ key: `${stream.name} ${m.target}`, title: m.target, sub: `From ${stream.label}`, values: values(r) }));
             }),
           )
         ).flat();
+        if (unkeyed.length) failed.push(`${stream.label}: its key isn’t mapped to ${unkeyed.join(', ')}, so the row can’t be looked up there.`);
+        return models;
       } catch (e) {
         failed.push(`${stream.label}: ${errorText(e)}`);
         return [];

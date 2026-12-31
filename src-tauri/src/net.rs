@@ -1,7 +1,8 @@
 //! The HTTPS requests OreiOne makes itself: the Salesforce CLI's latest
 //! version (Salesforce's download site, or the npm registry for npm installs),
 //! the CLI installer (Salesforce's download site), an org's own API
-//! (`direct.rs`) and MuleSoft's Anypoint Platform (`mule.rs`).
+//! (`direct.rs`), MuleSoft's Anypoint Platform (`mule.rs`) and Marketing Cloud
+//! (`marketing.rs`).
 //!
 //! They trust what the computer trusts (the macOS keychain, the Windows
 //! certificate store), the same as the OreiOne updater and the browser. A list of

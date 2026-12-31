@@ -2,7 +2,10 @@
 // GraphQL. A small scanner, not a parser: it only has to tell comments, strings,
 // numbers, keywords, types, functions and the like apart, and never fails.
 
-export type Lang = 'apex' | 'soql' | 'graphql' | 'sql';
+import { marketing } from './highlight-mc';
+
+/** mc is Marketing Cloud code: HTML with AMPscript, SSJS, GTL or Handlebars. */
+export type Lang = 'apex' | 'soql' | 'graphql' | 'sql' | 'mc';
 
 /**
  * c comment, s string, n number, k keyword, t type, f function, a annotation,
@@ -258,6 +261,7 @@ export function tokenize(text: string, lang: Lang): Token[] {
   const out: Token[] = [];
   if (lang === 'apex') apex(text, out);
   else if (lang === 'soql' || lang === 'sql') soql(text, 0, out, false);
+  else if (lang === 'mc') marketing(text, (kind, s) => push(out, kind, s));
   else graphql(text, out);
   return out;
 }

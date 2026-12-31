@@ -1,8 +1,9 @@
-// Excel workbooks for query results: one sheet, a bold header row that stays in
-// view, filters on every column, and each value written as its own type.
+// Excel workbooks for query results and reports: one sheet or several, each with a
+// bold header row that stays in view, filters on every column, and each value
+// written as its own type.
 
 use crate::sf::SfError;
-use rust_xlsxwriter::{ExcelDateTime, Format, FormatBorder, Workbook, XlsxError};
+use rust_xlsxwriter::{ExcelDateTime, Format, FormatBorder, Workbook, Worksheet, XlsxError};
 use serde_json::Value;
 
 /// Excel's limits: rows on a sheet (one is the header), columns, and characters in a cell.
@@ -70,10 +71,21 @@ fn xlsx_err(e: XlsxError) -> SfError {
     SfError::Invalid(format!("Couldn't make the Excel file: {e}"))
 }
 
-/// Builds a workbook with one sheet. Numbers stay numbers, true and false become
-/// Excel's TRUE and FALSE, dates become Excel dates, and text stays text, so IDs and
-/// codes keep their leading zeros.
-pub fn workbook(sheet: &str, columns: &[String], rows: &[Vec<Value>]) -> Result<Vec<u8>, SfError> {
+/// One sheet of a workbook, as the window sends it.
+#[derive(serde::Deserialize)]
+pub struct Sheet {
+    pub name: String,
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<Value>>,
+}
+
+/// The most sheets one workbook gets.
+const MAX_SHEETS: usize = 200;
+
+/// Writes one sheet. Numbers stay numbers, true and false become Excel's TRUE and
+/// FALSE, dates become Excel dates, and text stays text, so IDs and codes keep
+/// their leading zeros.
+fn fill(ws: &mut Worksheet, columns: &[String], rows: &[Vec<Value>]) -> Result<(), SfError> {
     if columns.is_empty() {
         return Err(SfError::Invalid("There are no columns to save.".into()));
     }
@@ -87,10 +99,6 @@ pub fn workbook(sheet: &str, columns: &[String], rows: &[Vec<Value>]) -> Result<
             "Excel holds at most 1,048,575 rows on a sheet. Save as CSV instead.".into(),
         ));
     }
-
-    let mut book = Workbook::new();
-    let ws = book.add_worksheet();
-    ws.set_name(sheet_name(sheet)).map_err(xlsx_err)?;
 
     let header = Format::new()
         .set_bold()
@@ -151,7 +159,42 @@ pub fn workbook(sheet: &str, columns: &[String], rows: &[Vec<Value>]) -> Result<
     ws.set_freeze_panes(1, 0).map_err(xlsx_err)?;
     ws.autofilter(0, 0, rows.len() as u32, (columns.len() - 1) as u16)
         .map_err(xlsx_err)?;
+    Ok(())
+}
 
+/// Builds a workbook with one sheet.
+pub fn workbook(sheet: &str, columns: &[String], rows: &[Vec<Value>]) -> Result<Vec<u8>, SfError> {
+    let mut book = Workbook::new();
+    let ws = book.add_worksheet();
+    ws.set_name(sheet_name(sheet)).map_err(xlsx_err)?;
+    fill(ws, columns, rows)?;
+    book.save_to_buffer().map_err(xlsx_err)
+}
+
+/// Builds a workbook with several sheets, in order. Names that would be the same
+/// after Excel's rules get a number.
+pub fn workbook_of(sheets: &[Sheet]) -> Result<Vec<u8>, SfError> {
+    if sheets.is_empty() || sheets.len() > MAX_SHEETS {
+        return Err(SfError::Invalid(format!(
+            "A workbook takes 1 to {MAX_SHEETS} sheets."
+        )));
+    }
+    let mut book = Workbook::new();
+    let mut taken: Vec<String> = Vec::new();
+    for sheet in sheets {
+        let base = sheet_name(&sheet.name);
+        let mut name = base.clone();
+        let mut n = 2;
+        while taken.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
+            let tail = format!(" {n}");
+            name = base.chars().take(31 - tail.len()).collect::<String>() + &tail;
+            n += 1;
+        }
+        let ws = book.add_worksheet();
+        ws.set_name(&name).map_err(xlsx_err)?;
+        fill(ws, &sheet.columns, &sheet.rows)?;
+        taken.push(name);
+    }
     book.save_to_buffer().map_err(xlsx_err)
 }
 
@@ -189,6 +232,24 @@ mod tests {
         let long = "é".repeat(MAX_TEXT + 5);
         assert_eq!(cell_text(&long).chars().count(), MAX_TEXT);
         assert_eq!(cell_text("short"), "short");
+    }
+
+    #[test]
+    fn writes_several_sheets_with_names_that_clash() {
+        let sheet = |name: &str| Sheet {
+            name: name.into(),
+            columns: cols(&["a"]),
+            rows: vec![vec![json!(1)]],
+        };
+        let long = "x".repeat(40);
+        let sheets = [
+            sheet("Findings"),
+            sheet("findings"),
+            sheet(&long),
+            sheet(&long),
+        ];
+        assert!(workbook_of(&sheets).is_ok());
+        assert!(workbook_of(&[]).is_err());
     }
 
     #[test]

@@ -55,6 +55,11 @@ export interface Mapping {
   status: string;
   fields: { from: string; to: string }[];
 }
+/** An org's mappings, and the ones Salesforce couldn't read. */
+export interface Mappings {
+  maps: Mapping[];
+  unread: { name: string; message: string }[];
+}
 /** Something Data Cloud works out from the data, or why the list couldn't be read. */
 export interface Worked {
   items: { name: string; label: string; status: string; run: string; at: string | null; note: string }[];
@@ -154,7 +159,14 @@ export function inOrder(columns: readonly string[], by: string | null, keys: rea
 
 export type Row = Record<string, Cell>;
 /** "Billing.City" in the source is billing_city__c, BillingCity__c or billingcity__c in the lake. */
-const loose = (name: string) => bare(name).replace(/[^\p{L}\p{N}]/gu, '');
+const squash = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const loose = (name: string) => squash(bare(name));
+/** "Pack__" when a package brought the data lake object. Its fields have it there and in mappings, not in what the stream reads. */
+const packOf = (table: string) => /^([a-z0-9_]+?__).+__dll$/i.exec(table)?.[1].toLowerCase() ?? '';
+const withoutPack = (field: string, pack: string) => (pack && bare(field).startsWith(pack) ? bare(field).slice(pack.length) : bare(field));
+const ENTITIES: Record<string, string> = { '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>', '&amp;': '&' };
+/** Salesforce sends formulas escaped, as for a web page. */
+const unescaped = (text: string) => text.replace(/&(?:quot|#39|lt|gt|amp);/g, (e) => ENTITIES[e]);
 
 /** A stored row's fields: what each was called when it came in, or what filled it. */
 export interface Stored {
@@ -163,12 +175,14 @@ export interface Stored {
   sent: string | null;
   formula: string | null;
 }
-export function stored(row: Row, path: Path): Stored[] {
-  const sent = new Map(path.sent.map((n) => [loose(n), n]));
-  const formulas = new Map(path.formulas.map((f) => [bare(f.to), f.formula]));
+export function stored(row: Row, path: Path, table: string): Stored[] {
+  const pack = packOf(table);
+  // Salesforce's own "Channel__c" is Channel_c__c in the lake, so a source's name counts as it is first.
+  const sent = new Map([...path.sent.map((n) => [loose(n), n] as const), ...path.sent.map((n) => [squash(n), n] as const)]);
+  const formulas = new Map(path.formulas.map((f) => [withoutPack(f.to, pack), unescaped(f.formula)]));
   return Object.entries(row).map(([field, value]) => {
-    const formula = formulas.get(bare(field)) ?? null;
-    return { field, value, formula, sent: formula || SYSTEM.test(field) ? null : (sent.get(loose(field)) ?? null) };
+    const formula = formulas.get(withoutPack(field, pack)) ?? null;
+    return { field, value, formula, sent: formula || SYSTEM.test(field) ? null : (sent.get(squash(withoutPack(field, pack))) ?? null) };
   });
 }
 /** The record as its source named it. Null when the stream doesn't say what it reads. */
@@ -225,8 +239,8 @@ const AT_ONCE = 4;
 const MOST = 2000;
 
 /** Every stream. `show` gets what's there after each page, `stopped` ends it early, and `likely` is how many there were the last time. */
-export async function readStreams(page: (offset: number, limit: number) => Promise<StreamPage>, show: (sofar: Stream[], total: number | null) => void, stopped: () => boolean, likely = MOST): Promise<Stream[]> {
-  const pages: Stream[][] = [];
+export async function readStreams<S extends { name: string } = Stream>(page: (offset: number, limit: number) => Promise<{ streams: S[]; total: number | null }>, show: (sofar: S[], total: number | null) => void, stopped: () => boolean, likely = MOST): Promise<S[]> {
+  const pages: S[][] = [];
   const failed: { at: number; error: unknown }[] = [];
   let next = 0;
   let end = MOST;
@@ -256,6 +270,8 @@ export async function readStreams(page: (offset: number, limit: number) => Promi
   const e = real();
   const past = e && total === null && e.at > 0 && e.at === all().length && /offset|not.?found|out of range/i.test(`${(e.error as { name?: string }).name} ${(e.error as { message?: string }).message}`);
   if (e && !past) throw e.error;
+  // Salesforce starts each page after the first one stream early, so when the pages are exactly full the last stream is left out.
+  if (total !== null && all().length < total && !stopped()) pages.push((await page(total, PAGE).catch(() => null))?.streams ?? []);
   return all();
 }
 
@@ -269,39 +285,25 @@ export interface Coverage {
   /** Fields that go nowhere. Salesforce's own aren't counted. */
   unmapped: string[];
   fields: number;
+  /** A mapping of its data lake object couldn't be read, so this may be too short. */
+  unsure: boolean;
 }
 /** Per stream, what isn't mapped to any data model object. Those with the most first. */
-export function coverage(streams: readonly Stream[], maps: readonly Mapping[]): Coverage[] {
+export function coverage(streams: readonly Stream[], maps: readonly Mapping[], unread: Mappings['unread'] = []): Coverage[] {
+  // Salesforce names a mapping "Orders_map_Account_1755672548340".
+  const failed = unread.map((u) => u.name.toLowerCase());
   return streams
     .filter((s) => s.table)
     .map((stream) => {
       const mine = maps.filter((m) => m.source.toLowerCase() === stream.table.toLowerCase());
-      const mapped = new Set(mine.flatMap((m) => m.fields.map((f) => bare(f.from))));
+      const pack = packOf(stream.table);
+      const own = (f: string) => withoutPack(f, pack);
+      const mapped = new Set(mine.flatMap((m) => m.fields.map((f) => own(f.from))));
       const fields = stream.fields.filter((f) => !SYSTEM.test(f));
-      return { stream, targets: mine.map((m) => m.target), unmapped: fields.filter((f) => !mapped.has(bare(f))), fields: fields.length };
+      const base = `${stream.table.toLowerCase().replace(/__dll$/, '')}_map_`;
+      return { stream, targets: mine.map((m) => m.target), unmapped: fields.filter((f) => !mapped.has(own(f))), fields: fields.length, unsure: failed.some((n) => n.startsWith(base)) };
     })
     .sort((a, b) => Number(!!a.targets.length) - Number(!!b.targets.length) || b.unmapped.length - a.unmapped.length || a.stream.label.localeCompare(b.stream.label));
-}
-
-export interface MapDifference {
-  source: string;
-  target: string;
-  /** Pairs only one of the two orgs has. */
-  here: { from: string; to: string }[];
-  there: { from: string; to: string }[];
-}
-export function mapDifferences(here: readonly Mapping[], there: readonly Mapping[]): MapDifference[] {
-  const key = (m: Mapping) => `${m.source}\n${m.target}`.toLowerCase();
-  const pair = (f: { from: string; to: string }) => `${f.from}\n${f.to}`.toLowerCase();
-  const [a, b] = [here, there].map((x) => new Map(x.map((m) => [key(m), m])));
-  return [...new Set([...a.keys(), ...b.keys()])]
-    .map((k) => {
-      const [x, y] = [a.get(k), b.get(k)];
-      const only = (p?: Mapping, o?: Mapping) => (p?.fields ?? []).filter((f) => !o?.fields.some((g) => pair(g) === pair(f)));
-      return { source: (x ?? y)!.source, target: (x ?? y)!.target, here: only(x, y), there: only(y, x) };
-    })
-    .filter((d) => d.here.length || d.there.length)
-    .sort((p, r) => p.source.localeCompare(r.source) || p.target.localeCompare(r.target));
 }
 
 // ---------------------------------------------------------------------------

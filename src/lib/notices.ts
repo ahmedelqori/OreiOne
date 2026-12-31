@@ -20,16 +20,16 @@ export type Sound = 'done' | 'failed' | 'attention';
 export const dueTasks = (b: TaskBoard, now: Date): Task[] => b.tasks.filter((t) => t.kind !== 'epic' && !isDone(b, t) && (daysTo(t.due, now) ?? 1) <= 0);
 
 const DAY = 86_400_000;
-/** Apex jobs that failed after `since`, but no older than a day. */
+/** Apex jobs that failed after `since`, but no older than a day. A failed Queueable has no CompletedDate, so its start counts. */
 export function failedJobsQuery(since: string, now: number): string {
-  const from = new Date(Math.max(Date.parse(since) || 0, now - DAY)).toISOString();
-  return `SELECT Id, ApexClass.Name, CompletedDate FROM AsyncApexJob WHERE CompletedDate > ${quoted(from)} AND (Status = 'Failed' OR NumberOfErrors > 0) ORDER BY CompletedDate DESC LIMIT 200`;
+  const from = quoted(new Date(Math.max(Date.parse(since) || 0, now - DAY)).toISOString());
+  return `SELECT Id, ApexClass.Name, CreatedDate, CompletedDate FROM AsyncApexJob WHERE (CompletedDate > ${from} OR (CompletedDate = null AND CreatedDate > ${from})) AND (Status = 'Failed' OR NumberOfErrors > 0) ORDER BY CreatedDate DESC LIMIT 200`;
 }
 
 /** Their classes, and the newest one's end, to ask from the next time. */
 export function failedJobs(rows: readonly Row[]): { classes: string[]; newest: string } | null {
   if (!rows.length) return null;
-  return { classes: rows.map((r) => str(r, 'ApexClass.Name') || 'Apex'), newest: str(rows[0], 'CompletedDate') };
+  return { classes: rows.map((r) => str(r, 'ApexClass.Name') || 'Apex'), newest: rows.map((r) => str(r, 'CompletedDate') || str(r, 'CreatedDate')).sort().at(-1)! };
 }
 
 /** Something that happened, as the bell lists it. */

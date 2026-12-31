@@ -11,10 +11,12 @@ describe('notices', () => {
   });
   it('asks for jobs since the last one it told about, at most a day back', () => {
     const now = Date.parse('2026-12-25T10:00:00Z');
-    expect(failedJobsQuery('2026-12-25T09:00:00.000+0000', now)).toContain('CompletedDate > 2026-12-25T09:00:00.000Z AND');
-    expect(failedJobsQuery('2026-12-01T09:00:00Z', now)).toContain('CompletedDate > 2026-12-24T10:00:00.000Z AND');
+    expect(failedJobsQuery('2026-12-25T09:00:00.000+0000', now)).toContain('(CompletedDate > 2026-12-25T09:00:00.000Z OR (CompletedDate = null AND CreatedDate > 2026-12-25T09:00:00.000Z))');
+    expect(failedJobsQuery('2026-12-01T09:00:00Z', now)).toContain('CompletedDate > 2026-12-24T10:00:00.000Z OR');
     expect(failedJobs([])).toBeNull();
     expect(failedJobs([{ ApexClass: { Name: 'A' }, CompletedDate: 'x' }, { ApexClass: null, CompletedDate: 'w' }])).toEqual({ classes: ['A', 'Apex'], newest: 'x' });
+    // A failed Queueable never gets an end.
+    expect(failedJobs([{ ApexClass: { Name: 'Q' }, CreatedDate: '2026-12-25T09:30:00.000+0000', CompletedDate: null }, { ApexClass: { Name: 'A' }, CreatedDate: '2026-12-25T09:00:00.000+0000', CompletedDate: '2026-12-25T09:40:00.000+0000' }])?.newest).toBe('2026-12-25T09:40:00.000+0000');
   });
   it('keeps the newest 100 notes of the last 30 days, and nothing that is not a note', () => {
     const now = Date.parse('2026-12-25T10:00:00Z');

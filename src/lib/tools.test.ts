@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { channelsOf, headline, matches, readChannel, type Got } from './events';
-import { apiName, EMPTY_ROW, fieldBody, readRows, readType, rowProblem, takesAccess, type FieldRow } from './fields';
-import { checkFlow, oldVersions, readFlows } from './flows';
+import { apiName, EMPTY_ROW, fieldBody, HOLDERS, readRows, readType, rowProblem, takesAccess, type FieldRow } from './fields';
+import { checkFlow, oldVersions, readFlows, stepProblems } from './flows';
 import { isSosl, readFound, sosl } from './search';
 import { readSpots, SETUP_PAGES } from './setup-pages';
 
@@ -9,6 +9,11 @@ const to = (targetReference: string) => ({ targetReference });
 describe('flows', () => {
   const version = (n: number, status: string) => ({ Id: `301v${n}`, DefinitionId: '300a', MasterLabel: `Close ${n}`, VersionNumber: n, Status: status, ProcessType: 'Flow', LastModifiedDate: '', LastModifiedBy: { Name: 'Ana' } });
   const versions = [version(1, 'Obsolete'), version(3, 'Active'), version(2, 'Obsolete'), version(4, 'Draft')];
+  it('asks no path for errors of a before-save flow’s own record', () => {
+    const flow = (triggerType: string) => ({ start: { triggerType, connector: { targetReference: 'Set' } }, recordUpdates: [{ name: 'Set', label: 'Set', inputReference: '$Record' }] });
+    expect(stepProblems(flow('RecordBeforeSave')).size).toBe(0);
+    expect(stepProblems(flow('RecordAfterSave')).get('Set')).toEqual([{ word: 'No error path', high: false }]);
+  });
   it('never offers the version that’s on, or a newer one, to delete', () => {
     const [f] = readFlows([{ Id: '300a', DeveloperName: 'Close', NamespacePrefix: null, ActiveVersionId: '301v3' }], versions);
     expect([f.label, f.on?.number, f.versions.map((v) => v.number)]).toEqual(['Close 3', 3, [4, 3, 2, 1]]);
@@ -100,5 +105,11 @@ describe('search and setup', () => {
     expect(new Set(SETUP_PAGES.map((p) => p[0])).size).toBe(SETUP_PAGES.length);
     const [flow, profile] = readSpots([{ records: [{ Id: '300', DeveloperName: 'Close_Case', ActiveVersionId: null, LatestVersionId: '301b' }, { Id: '300b', DeveloperName: 'Empty' }] }, { records: [{ Id: '00e1', Name: 'Admin' }] }, { error: { message: 'no', name: null } }]);
     expect([flow.title, flow.record, profile.record]).toEqual(['Close Case', '301b', 'EnhancedProfiles/page?address=%2F00e1']);
+  });
+});
+
+describe('who a new field can be opened to', () => {
+  it('leaves out the sets Salesforce doesn’t let anyone change', () => {
+    expect(HOLDERS).toContain("WHERE Type != 'Group' AND (IsCustom = true OR IsOwnedByProfile = true)");
   });
 });

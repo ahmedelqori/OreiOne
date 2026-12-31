@@ -929,6 +929,7 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
   const [mine, setMine] = useState<ManifestObject[] | null>(null);
   const [before, setBefore] = useState<ManifestObject[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [beforeError, setBeforeError] = useState<unknown>(null);
   const [tab, setTab] = useState<DetailsTab>('objects');
   const [search, setSearch] = useState('');
   // The full backup this one is compared with: the one before it that finished.
@@ -941,10 +942,11 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
         const m = manifestObjects(await b.backupManifest(past.path));
         if (gone) return;
         setMine(m);
-        if (base) {
-          const o = manifestObjects(await b.backupManifest(base.path).catch(() => null));
-          if (!gone) setBefore(o);
-        }
+        if (base)
+          b.backupManifest(base.path).then(
+            (o) => !gone && setBefore(manifestObjects(o)),
+            (e) => !gone && setBeforeError(e),
+          );
       } catch (e) {
         if (!gone) setError(e);
       }
@@ -1019,7 +1021,8 @@ function DetailsDialog({ past, list, onClose, onReveal, onRestore }: { past: Pas
         {mine && tab === 'compare' && past.kind === 'full' && (
           <>
             {!base && <Placeholder>There’s no earlier full backup in the folder to compare with.</Placeholder>}
-            {base && !changes && (
+            {base && beforeError !== null && <ErrorAlert>{`The full backup before this one couldn’t be read, so there’s nothing to compare with. ${errorText(beforeError)}`}</ErrorAlert>}
+            {base && !changes && beforeError === null && (
               <Hint>
                 <Spinner size={10} /> Reading the backup of {new Date(base.started).toLocaleString()}…
               </Hint>

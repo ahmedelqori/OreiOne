@@ -1,12 +1,14 @@
 import { LockButton } from './ProdLock';
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, BookMarked, BookOpenText, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, Cloud, CloudUpload, DatabaseBackup, Ellipsis, Gauge, Gift, GitBranch, GitCompareArrows, Handshake, History, Network, Package, PanelLeft, PenTool, Radio, Rocket, ScanSearch, ScrollText, Search, Settings as Gear, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TrainFront, UserCog, Waves, Waypoints, Workflow } from 'lucide-react';
+import { ArrowDownUp, BookMarked, BookOpenText, Bot, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, ClipboardList, Cloud, CloudUpload, CodeXml, DatabaseBackup, Ellipsis, FolderCode, Gauge, Gift, GitBranch, GitCompareArrows, Globe, Hammer, Handshake, Headset, History, KeyRound, Languages, Megaphone, MailCheck, MailPlus, MessagesSquare, Mails, Network, Package, PackageOpen, PanelLeft, PenTool, Radio, Rocket, Route, ScanSearch, ScrollText, Search, Settings as Gear, Shapes, SlidersHorizontal, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TextCursorInput, TrainFront, UserCog, UserRoundCog, UserRoundPlus, UserRoundSearch, Waves, Waypoints, Workflow, Store, ClipboardCheck, FileInput } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
 import { pageDigit, pageKeys, pageShortcut } from '../lib/page-keys';
 import { paletteShortcut } from '../lib/palette';
+import { CLOUDS } from '../lib/clouds';
 import { envOf } from '../lib/org-look';
+import { pageName, productOf, type Product } from '../lib/page-groups';
 import { KINDS, STATUS } from '../lib/orgs';
 import type { Settings } from '../lib/types';
 import { ConnectionMenu } from './ConnectionMenu';
@@ -16,16 +18,41 @@ import { ReminderDot } from './Pools';
 import { EnvTag, OrgTile, StatusDot } from './ui';
 
 /** Every page, in sidebar order, under its heading. Command-1 to Command-9, then Command-0 (Ctrl on Windows), open the ones shown. */
-export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps' | 'Salesforce Clouds'; Icon: typeof Table2; keywords?: string }[] = [
+export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' | 'Release' | 'Apps' | 'Salesforce Clouds' | Product; Icon: typeof Table2; keywords?: string }[] = [
   { view: 'connections', label: 'Connections', group: 'Org', Icon: Cloud },
   { view: 'wall', label: 'Mission Control', group: 'Org', Icon: TrainFront, keywords: 'live wall monitor dashboard map metro status overview all orgs full screen tv office deployments limits failed jobs' },
   { view: 'org', label: 'Org Info', group: 'Org', Icon: Gauge },
+  { view: 'audit', label: 'Org Audit', group: 'Org', Icon: ClipboardCheck, keywords: 'audit health security technical debt best practice review report' },
+  { view: 'business', label: 'Understand the Business', group: 'Org', Icon: Store, keywords: 'business discovery objects processes lifecycle glossary workshop documentation onboarding who does what' },
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
+  { view: 'permissions', label: 'Permissions', group: 'Org', Icon: KeyRound, keywords: 'permissions who can do access object field system permission set group profile muting modify all matrix roles excel audit' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
+  { view: 'clouds', label: 'All Clouds', group: 'Salesforce Clouds', Icon: Shapes, keywords: CLOUDS.map((c) => `${c.name} ${c.words}`).join(' ').toLowerCase() },
   { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
   { view: 'sales', label: 'Sales Cloud', group: 'Salesforce Clouds', Icon: Handshake, keywords: 'sales cloud pipeline opportunity opportunities deals forecast leads stages quota win rate crm' },
+  { view: 'service', label: 'Service Cloud', group: 'Salesforce Clouds', Icon: Headset, keywords: 'service cloud cases tickets sla entitlements milestones omni-channel queues knowledge messaging whatsapp chat voice email-to-case macros incidents backlog escalation support' },
   { view: 'loyalty', label: 'Loyalty Cloud', group: 'Salesforce Clouds', Icon: Gift, keywords: 'loyalty management setup partners benefits vouchers program members points balance ledger transaction journal tier promotion accrual redemption' },
   { view: 'datacloud', label: 'Data Cloud', group: 'Salesforce Clouds', Icon: Waves, keywords: 'data cloud data 360 cdp ingestion api streams stream live real time realtime dlo dmo lake segments calculated insights identity resolution' },
+  { view: 'agentforce', label: 'Agentforce', group: 'Salesforce Clouds', Icon: Bot, keywords: 'agentforce agent agents copilot einstein bot bots prompt template topic subagent action genai trust layer testing center sessions conversations' },
+  { view: 'journeys', label: 'Journeys', group: 'Marketing Cloud Next', Icon: Route, keywords: 'journey performance campaign flow open rate opens clicks delivered bounced funnel sent nothing queued report' },
+  { view: 'channels', label: 'Channels', group: 'Marketing Cloud Next', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app rcs line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc unified messaging' },
+  { view: 'content', label: 'Marketing Content', group: 'Marketing Cloud Next', Icon: Mails, keywords: 'cms email emails sms form template images pictures workspace copy content preview replace unsubscribe' },
+  { view: 'publiclinks', label: 'Public Links', group: 'Marketing Cloud Next', Icon: Globe, keywords: 'what can anybody open public link content delivery file files pdf brochure document replace keep the link download share expire password' },
+  { view: 'consent', label: 'Consent', group: 'Marketing Cloud Next', Icon: MailCheck, keywords: 'consent opt in opt out email sms not sent unsubscribe subscription preference segment' },
+  { view: 'formhandlers', label: 'Form Handlers', group: 'Marketing Cloud Next', Icon: FileInput, keywords: 'form handler forms flow submission submit test check website html identifier campaign is every form working' },
+  { view: 'code', label: 'Marketing Code', group: 'Marketing Cloud Next', Icon: CodeXml, keywords: 'handlebars merge fields personalization data graph preview lint check' },
+  { view: 'personalization', label: 'Personalization', group: 'Marketing Cloud Next', Icon: UserRoundCog, keywords: 'recommendations recommender einstein experiment a/b test ab decisions decisioning points gear' },
+  { view: 'marketing', label: 'Contacts & Data', group: 'Marketing Cloud Engagement', Icon: Megaphone, keywords: 'contact history journey builder automation studio automations data extension extensions de sql query activity sign in business unit' },
+  { view: 'mcejourneys', label: 'Journeys', group: 'Marketing Cloud Engagement', Icon: Route, keywords: 'journey builder performance open rate opens clicks delivered bounced funnel sent nothing queued report' },
+  { view: 'workshop', label: 'Journey Workshop', group: 'Marketing Cloud Engagement', Icon: Hammer, keywords: 'journey builder whatsapp wait reply keyword version publish draft pause stop package manager deployment fix check compare decision split stage map' },
+  { view: 'mcechannels', label: 'Channels', group: 'Marketing Cloud Engagement', Icon: MessagesSquare, keywords: 'channels email sms whatsapp push in-app line sender short code deliverability bounce template meta error opt-out unsubscribe domain dkim spf dmarc mobileconnect mobilepush' },
+  { view: 'mcecode', label: 'Marketing Code', group: 'Marketing Cloud Engagement', Icon: CodeXml, keywords: 'ampscript ssjs server-side javascript gtl guide template language cloudpages landing page code resource script activity personalization preview lint check' },
+  { view: 'interaction', label: 'Interaction Studio', group: 'Marketing Cloud Engagement', Icon: UserRoundSearch, keywords: 'marketing cloud personalization evergage mcp sitemap template web campaigns recommendations catalog export check' },
+  { view: 'pardot', label: 'Pardot', group: 'Account Engagement (Pardot)', Icon: ClipboardList, keywords: 'forms form handlers landing pages engagement studio automation rules prospects scoring audit email templates lists inventory' },
+  { view: 'migrate', label: 'Move to Next', group: 'Marketing Migration', Icon: PackageOpen, keywords: 'move to marketing cloud next migration migrate pardot account engagement engagement sfmc form handler marketing cloud next cut-over cutover plan wave' },
+  { view: 'moveconsent', label: 'Move Consent', group: 'Marketing Migration', Icon: MailPlus, keywords: 'consent opt in opt out pardot account engagement prospects subscription csv import' },
+  { view: 'translate', label: 'Translate Code', group: 'Marketing Migration', Icon: Languages, keywords: 'ampscript gtl hml pardot merge fields into handlebars convert' },
+  { view: 'movepersonalization', label: 'Move Personalization', group: 'Marketing Migration', Icon: UserRoundPlus, keywords: 'interaction studio evergage sitemap salesforce personalization data cloud web connector equivalent plan' },
   { view: 'query', label: 'Query', group: 'Data', Icon: Table2 },
   { view: 'schema', label: 'Schema', group: 'Data', Icon: Network },
   { view: 'dictionary', label: 'Org Dictionary', group: 'Data', Icon: BookOpenText, keywords: 'dictionary documentation document fields describe unused clean up cleanup technical debt impact analysis filled population metadata notes' },
@@ -36,6 +63,8 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'data', label: 'Import & Export', group: 'Data', Icon: ArrowDownUp },
   { view: 'backup', label: 'Backup', group: 'Data', Icon: DatabaseBackup, keywords: 'backup back up export all data records attachments files documents metadata snapshot schedule daily weekly archive restore copy' },
   { view: 'fields', label: 'Field Creator', group: 'Data', Icon: TableProperties, keywords: 'create custom fields many bulk csv permissions field level security fls' },
+  { view: 'rename', label: 'Rename a Field', group: 'Data', Icon: TextCursorInput, keywords: 'rename field api name label refactor replace developer name change column find and replace' },
+  { view: 'configs', label: 'Custom Metadata', group: 'Data', Icon: SlidersHorizontal, keywords: 'custom metadata types records mdt custom settings configuration config hierarchy list compare orgs' },
   { view: 'apex', label: 'Anonymous Apex', group: 'Code', Icon: SquareCode },
   { view: 'terminal', label: 'Terminal', group: 'Code', Icon: SquareTerminal, keywords: 'terminal shell console command line zsh bash sf cli git' },
   { view: 'commands', label: 'Commands', group: 'Code', Icon: BookMarked, keywords: 'sf commands cli help helper reference list all flags examples salesforce cli sfdx cheat sheet plugins' },
@@ -51,14 +80,15 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'drift', label: 'Org Drift', group: 'Release', Icon: GitCompareArrows, keywords: 'org drift changes outside git by hand unsaved who changed branch out of sync' },
   { view: 'time', label: 'Time Machine', group: 'Release', Icon: History, keywords: 'time machine history what changed since who changed audit trail earlier version restore put back revert' },
   { view: 'deploy', label: 'Deploy & Retrieve', group: 'Release', Icon: CloudUpload },
+  { view: 'workspace', label: 'VS Code Project', group: 'Release', Icon: FolderCode, keywords: 'vs code vscode cursor editor project package.xml manifest retrieve feature components download source git open folder' },
   { view: 'packages', label: 'Packages', group: 'Release', Icon: Package },
   { view: 'tasks', label: 'Tasks', group: 'Apps', Icon: SquareKanban, keywords: 'task board jira kanban ticket story issue bug to do todo backlog' },
   { view: 'drawings', label: 'Drawings', group: 'Apps', Icon: PenTool, keywords: 'excalidraw draw drawing diagram whiteboard sketch flowchart architecture mermaid' },
 ];
 
-/** The pages the sidebar shows: Packages can be turned off in Settings. */
-export function shownPages(settings: Pick<Settings, 'showPackages'>): typeof PAGES {
-  return PAGES.filter((p) => p.view !== 'packages' || settings.showPackages);
+/** The pages the sidebar shows: Packages and whole marketing products can be turned off in Settings. A link still opens those, and the `open` page always shows. */
+export function shownPages(settings: Pick<Settings, 'showPackages' | 'hiddenGroups'>, open?: View): typeof PAGES {
+  return PAGES.filter((p) => (p.view !== 'packages' || settings.showPackages) && (p.view === open || !settings.hiddenGroups.includes(p.group)));
 }
 
 /** The gap around the window's panes, and the sidebar's width. */
@@ -66,17 +96,17 @@ export const GAP = 8;
 const WIDTH = 236;
 
 /** Each group's icons share a colour, as in System Settings. */
-const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release: '#a04fd0', Apps: '#d9630f', 'Salesforce Clouds': '#0b8794' } as const;
+const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release: '#a04fd0', Apps: '#d9630f', 'Salesforce Clouds': '#0b8794', 'Marketing Cloud Next': '#c2347b', 'Marketing Cloud Engagement': '#c8402f', 'Account Engagement (Pardot)': '#8a3d5c', 'Marketing Migration': '#ad7a9f' } as const;
 
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'search', 'events', 'fields', 'flows'];
-const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || LATER.includes(p.view);
+const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'search', 'events', 'fields', 'rename', 'flows', 'permissions', 'configs', 'workspace', 'business', 'audit'];
+const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || !!productOf(p) || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 
 /** The page behind each of Command-1 to 9 and 0, as picked in Settings or in the sidebar's order. */
-export function shownPageKeys(settings: Pick<Settings, 'showPackages' | 'pageShortcuts'>): (View | '')[] {
+export function shownPageKeys(settings: Pick<Settings, 'showPackages' | 'hiddenGroups' | 'pageShortcuts'>): (View | '')[] {
   return pageKeys(settings.pageShortcuts, keyOrder(shownPages(settings)), keyOrder(PAGES));
 }
 
@@ -87,7 +117,7 @@ export function isSidebarShortcut(e: KeyboardEvent, mac: boolean): boolean {
 }
 
 /** The page a Command-1…9 or Command-0 (Ctrl on Windows) press opens. A hidden page doesn't open. */
-export function pageForShortcut(e: KeyboardEvent, mac: boolean, settings: Pick<Settings, 'showPackages' | 'pageShortcuts'>): View | null {
+export function pageForShortcut(e: KeyboardEvent, mac: boolean, settings: Pick<Settings, 'showPackages' | 'hiddenGroups' | 'pageShortcuts'>): View | null {
   const i = pageDigit(e, mac);
   if (i === null) return null;
   const view = shownPageKeys(settings)[i];
@@ -143,12 +173,12 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const [later, setLater] = useState('');
   const working = appNews ? app.state === 'updating' : busy;
   const anyUpdate = (appNews || cliNews) && (working || later !== newsKey);
-  const pages = shownPages(s.settings);
+  const pages = shownPages(s.settings, s.view);
   const keys = shownPageKeys(s.settings);
   /** A page's tooltip: its name, and its shortcut when it has one. */
-  const pageTip = (view: View, label: string) => {
-    const k = pageShortcut(mac, keys, view);
-    return k ? `${label} (${k})` : label;
+  const pageTip = (page: (typeof PAGES)[number]) => {
+    const k = pageShortcut(mac, keys, page.view);
+    return k ? `${pageName(page)} (${k})` : pageName(page);
   };
   const groups = [...new Set(pages.map((p) => p.group))].map((name) => ({ name, pages: pages.filter((p) => p.group === name) }));
   const [closed, setClosed] = useRemembered<Record<string, boolean>>('mdivo-sf.sidebar', (raw) => (raw && typeof raw === 'object' ? (raw as Record<string, boolean>) : {}));
@@ -199,14 +229,15 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
               {/* A closed section still shows the page that's open. */}
               {g.pages
                 .filter((p) => !shut || p.view === s.view)
-                .map(({ view, label, Icon }) => {
+                .map((page) => {
+                  const { view, label, Icon } = page;
                   const current = s.view === view;
                   return (
-                    <NavItem key={view} current={current} onClick={() => act.showView(view)} title={pageTip(view, label)}>
+                    <NavItem key={view} current={current} onClick={() => act.showView(view)} title={pageTip(page)}>
                       <span aria-hidden style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 5.5, background: GROUP_COLOR[g.name], color: '#ffffff' }}>
                         <Icon size={13} strokeWidth={2} />
                       </span>
-                      <span style={{ flex: 1 }}>{label}</span>
+                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
                       {view === 'connections' && <ReminderDot />}
                     </NavItem>
                   );

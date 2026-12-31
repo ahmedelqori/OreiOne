@@ -499,3 +499,6 @@ button:active:not(:disabled) {
 .xterm .xterm-viewport {
   background-color: transparent !important;
 }
+
+/* A box of a picture reached with the keyboard. */
+.od-picbox:focus-visible .od-picring { stroke: currentColor; }

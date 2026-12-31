@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseLog } from './apex';
-import { categoryCounts, categoryOf, filterEntries, filterLogs, formatBytes, formatSeconds, keyLimits, leftText, levelLabel, limitBytes, logFileName, logInsights, makesLogs, minutesLeft, normalizeCode, normalizeLogs, normalizeSpecialUsers, normalizeTraces, operation, traceTitle, type LogCategory, type LogRow } from './logs';
+import { categoryCounts, categoryOf, errorsNote, filterEntries, filterLogs, formatBytes, formatSeconds, keyLimits, leftText, levelLabel, limitBytes, logFileName, logInsights, makesLogs, minutesLeft, normalizeCode, normalizeLogs, normalizeSpecialUsers, normalizeTraces, onlyNewest, operation, traceTitle, type LogCategory, type LogRow } from './logs';
 
 const row = (over: Partial<LogRow>): LogRow => ({ id: '07L000000000001AAA', userId: '005A', user: 'Maya Chen', operation: '/aura', request: 'Application', application: 'Browser', status: 'Success', durationMs: 120, size: 2048, start: '2026-12-01T10:00:00.000Z', location: 'Monitoring', ...over });
 
@@ -161,5 +161,16 @@ describe('logInsights', () => {
     const only = filterEntries(entries, new Set<LogCategory>(['errors']), 'null');
     expect(only.map((e) => e.event)).toEqual(['EXCEPTION_THROWN', 'FATAL_ERROR']);
     expect(filterEntries(entries, new Set(), 'hello').map((e) => e.event)).toEqual(['USER_DEBUG']);
+  });
+});
+
+describe('what the page may claim when the org keeps more logs than were read', () => {
+  const list = (total: number) => normalizeLogs({ logs: [{ id: '07L000000000001' }], total, bytes: 0 });
+  it('says “No failed transactions” only when every log was read', () => {
+    expect(errorsNote(list(1), 0, 1)).toBe('No failed transactions');
+    expect(errorsNote(list(900), 0, 1)).toBe('None in the newest 1');
+    expect(errorsNote(list(900), 1, 4)).toBe('25% of these failed');
+    expect(errorsNote(null, 0, 0)).toBe(' ');
+    expect(onlyNewest(list(900))).toBe(true);
   });
 });

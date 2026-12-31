@@ -52,11 +52,12 @@ import {
 } from '../lib/sandboxes';
 import { errorText, type Org } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
+import { orgsUnknown } from '../lib/orgs';
 import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal, Note } from './Dialogs';
 import { useTick } from './Overlays';
-import { ErrorAlert, MenuButton, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, type MenuItem } from './Page';
+import { ErrorAlert, MenuButton, OrgsUnknown, RunError, useCopy, HEADER_PAD, PageTitle, Pane, useRemembered, type MenuItem } from './Page';
 import { Badge, Meter, SearchField } from './Panels';
 import { CloseButton, CmdLine, IconButton, KindAvatar, PrimaryButton, SecondaryButton, Spinner, Switch, fieldStyle, srOnly } from './ui';
 
@@ -400,7 +401,9 @@ export function SandboxesView({ visible }: { visible: boolean }) {
   );
 
   let body: ReactNode;
-  if (!prod && lone) {
+  if (orgsUnknown(s)) {
+    body = <OrgsUnknown />;
+  } else if (!prod && lone) {
     const pick = prods.length ? ' Pick a production org at the top to see its sandboxes.' : '';
     const add = (
       <div style={{ marginTop: 14 }}>

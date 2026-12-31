@@ -352,6 +352,9 @@ export function nameList(names: string[], max = 3): string {
 }
 
 /** A scratch org that is still there to delete. One that expired is gone already: only its connection is left. */
+/** No list to go by: still being read, or reading it failed. Not the same as having no connections. */
+export const orgsUnknown = (s: { orgs: readonly unknown[]; loaded: boolean; listError: string | null }) => !s.orgs.length && (!s.loaded || !!s.listError);
+
 export const isLiveScratch = (o: Pick<Org, 'kind' | 'status'>): boolean => o.kind === 'scratch' && o.status !== 'expired';
 
 /**
