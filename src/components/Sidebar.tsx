@@ -1,6 +1,6 @@
 import { LockButton } from './ProdLock';
 import { Fragment, useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { ArrowDownUp, BookMarked, BookOpenText, Bot, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, ClipboardList, Cloud, CloudUpload, CodeXml, DatabaseBackup, Ellipsis, FolderCode, Gauge, Gift, GitBranch, GitCompareArrows, Globe, Hammer, Handshake, Headset, History, KeyRound, Languages, Megaphone, MailCheck, MailPlus, MessagesSquare, Mails, Network, Package, PackageOpen, PanelLeft, PenTool, Radio, Rocket, Route, ScanSearch, ScrollText, Search, Settings as Gear, Shapes, SlidersHorizontal, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TextCursorInput, TrainFront, UserCog, UserRoundCog, UserRoundPlus, UserRoundSearch, Waves, Waypoints, Workflow, Store, ClipboardCheck, FileInput } from 'lucide-react';
+import { ArrowDownUp, BookMarked, BookOpenText, Bot, Boxes, Braces, Bug, CalendarClock, ChartNoAxesCombined, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, ClipboardList, Cloud, CloudUpload, CodeXml, DatabaseBackup, Ellipsis, FolderCode, Gauge, Gift, GitBranch, GitCompareArrows, Globe, Hammer, Handshake, Headset, History, KeyRound, Languages, Megaphone, MailCheck, MailPlus, MessagesSquare, Mails, Network, Package, PackageOpen, PanelLeft, PenTool, Plug, Radio, Rocket, Route, ScanSearch, ScrollText, Search, Settings as Gear, Shapes, SlidersHorizontal, SquareCode, SquareTerminal, SquareKanban, Table2, TableProperties, TestTubes, TextCursorInput, TrainFront, UserCog, UserRoundCog, UserRoundPlus, UserRoundSearch, Waves, Waypoints, Workflow, Store, ClipboardCheck, FileInput } from 'lucide-react';
 import { GraphqlIcon, SalesforceLogo } from './icons';
 import { useStore, type View } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -26,6 +26,7 @@ export const PAGES: { view: View; label: string; group: 'Org' | 'Data' | 'Code' 
   { view: 'business', label: 'Understand the Business', group: 'Org', Icon: Store, keywords: 'business discovery objects processes lifecycle glossary workshop documentation onboarding who does what' },
   { view: 'users', label: 'Users', group: 'Org', Icon: UserCog, keywords: 'permission sets groups password reset freeze unfreeze unlock locked out log in as login history profile' },
   { view: 'permissions', label: 'Permissions', group: 'Org', Icon: KeyRound, keywords: 'permissions who can do access object field system permission set group profile muting modify all matrix roles excel audit' },
+  { view: 'connected', label: 'Connected Apps', group: 'Org', Icon: Plug, keywords: 'connected apps oauth tokens sign-ins revoke integrations external client app usage access third party' },
   { view: 'sandboxes', label: 'Sandboxes', group: 'Org', Icon: Boxes, keywords: 'sandbox create clone refresh copy activate environment' },
   { view: 'clouds', label: 'All Clouds', group: 'Salesforce Clouds', Icon: Shapes, keywords: CLOUDS.map((c) => `${c.name} ${c.words}`).join(' ').toLowerCase() },
   { view: 'tableau', label: 'Tableau Next', group: 'Salesforce Clouds', Icon: ChartNoAxesCombined, keywords: 'reports dashboards visualizations semantic models workspace move copy between orgs' },
@@ -101,7 +102,7 @@ const GROUP_COLOR = { Org: '#0a7aff', Data: '#1f9d55', Code: '#6e6e76', Release:
 export const sidebarShortcut = (mac: boolean) => (mac ? '⌃⌘S' : 'Ctrl+B');
 
 /** The order the shortcuts follow. Pages added later come last, so they moved nobody's Command-5. */
-const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'search', 'events', 'fields', 'rename', 'flows', 'permissions', 'configs', 'workspace', 'business', 'audit'];
+const LATER: View[] = ['wall', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'search', 'events', 'fields', 'rename', 'flows', 'permissions', 'configs', 'workspace', 'business', 'audit', 'connected'];
 const added = (p: (typeof PAGES)[number]) => p.group === 'Salesforce Clouds' || !!productOf(p) || LATER.includes(p.view);
 export const keyOrder = (pages: typeof PAGES) => [...pages.filter((p) => !added(p)), ...pages.filter(added)].map((p) => p.view);
 

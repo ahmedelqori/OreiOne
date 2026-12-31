@@ -24,6 +24,7 @@ import { mockClouds } from './mock-clouds';
 import { mockQuery } from './mock-query';
 import type { RenameAnswer } from './mock-rename';
 import { mockService } from './mock-service';
+import { mockConnectedApps } from './mock-connected-apps';
 import { mockTools } from './mock-tools';
 import { mockWorkspaceQuery } from './mock-workspace';
 import { mockRows } from './mock-rows';
@@ -63,6 +64,7 @@ export function mockApiCalls(host: Host): Pick<Backend, 'apiSend' | 'contentPict
       const q = url.searchParams.get('q') ?? '';
       const get = method === 'GET';
       const tools =
+        mockConnectedApps(method, url, body ?? '') ??
         mockPublicLinks(org.username, method, url, body ?? '') ??
         mockChainFlows(method, url) ??
         mockFlowCopy(org.username, method, url, body ?? '') ??

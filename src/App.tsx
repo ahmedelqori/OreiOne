@@ -36,6 +36,7 @@ import { MigrateView } from './components/Migrate';
 import { EventsView } from './components/Events';
 import { FieldsView } from './components/Fields';
 import { RenameView } from './components/Rename';
+import { ConnectedAppsView } from './components/ConnectedApps';
 import { FlowsView } from './components/Flows';
 import { SearchView } from './components/Search';
 import { RecorderView } from './components/Recorder';
@@ -87,7 +88,7 @@ import { accentOf, AURORA_PICTURE, detectPlatform, lookOf } from './theme/tokens
 import { UiProvider, makeUi, useResolvedTheme } from './theme/theme';
 
 /** The pages that work on the active connection: a lock page covers them. The rest pick their own orgs, or need it for one part only (Marketing Code's Library), so those ask when needed. */
-const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'agentforce', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales', 'search', 'events', 'fields', 'rename', 'configs', 'flows', 'consent', 'workspace', 'journeys', 'permissions', 'clouds', 'channels', 'content', 'personalization', 'migrate', 'service', 'business', 'audit', 'moveconsent', 'formhandlers', 'publiclinks']);
+const ACTIVE_PAGES = new Set<string>(['query', 'data', 'graphql', 'schema', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'users', 'backup', 'loyalty', 'datacloud', 'agentforce', 'org', 'uses', 'api', 'time', 'terminal', 'dictionary', 'recorder', 'sales', 'search', 'events', 'fields', 'rename', 'configs', 'flows', 'connected', 'consent', 'workspace', 'journeys', 'permissions', 'clouds', 'channels', 'content', 'personalization', 'migrate', 'service', 'business', 'audit', 'moveconsent', 'formhandlers', 'publiclinks']);
 
 function useWide(min: number): boolean {
   const [wide, setWide] = useState(() => window.innerWidth >= min);
@@ -405,6 +406,7 @@ function Shell() {
                   {opened.current.has('fields') && <FieldsView visible={view === 'fields'} />}
                   {opened.current.has('rename') && <RenameView visible={view === 'rename'} />}
                   {opened.current.has('configs') && <ConfigsView visible={view === 'configs'} />}
+                  {opened.current.has('connected') && <ConnectedAppsView visible={view === 'connected'} />}
                   {opened.current.has('flows') && <FlowsView visible={view === 'flows'} />}
                   {opened.current.has('recorder') && <RecorderView visible={view === 'recorder'} />}
                   {opened.current.has('dictionary') && <DictionaryView visible={view === 'dictionary'} />}

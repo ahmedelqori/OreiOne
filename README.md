@@ -38,7 +38,7 @@ To work on the interface without building the app, run `npm run dev` and open ht
 | Option | Effect |
 | --- | --- |
 | `?lock=1` | Lock the pretend production org (its PIN is 2468; `?lock=pin` is a computer without Touch ID) |
-| `?view=query` | Open that page (`connections`, `audit`, `business`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `clouds`, `sales`, `service`, `consent`, `configs`, `jobs`, `search`, `events`, `fields`, `rename`, `flows`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `permissions`, `backup`, `terminal`, `commands`, `tableau`, `loyalty`, `agentforce`, `datacloud`, `journeys`, `channels`, `content`, `code`, `marketing`, `mcejourneys`, `workshop`, `mcechannels`, `mcecode`, `pardot`, `migrate`, `personalization`, `moveconsent`, `translate`, `interaction`, `movepersonalization`, `formhandlers`, `publiclinks`, `workspace`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
+| `?view=query` | Open that page (`connections`, `audit`, `business`, `wall`, `schema`, `dictionary`, `query`, `graphql`, `data`, `apex`, `tests`, `logs`, `recorder`, `clouds`, `sales`, `service`, `consent`, `configs`, `jobs`, `search`, `events`, `fields`, `rename`, `connected`, `flows`, `deploy`, `analyzer`, `packages`, `sandboxes`, `users`, `permissions`, `backup`, `terminal`, `commands`, `tableau`, `loyalty`, `agentforce`, `datacloud`, `journeys`, `channels`, `content`, `code`, `marketing`, `mcejourneys`, `workshop`, `mcechannels`, `mcecode`, `pardot`, `migrate`, `personalization`, `moveconsent`, `translate`, `interaction`, `movepersonalization`, `formhandlers`, `publiclinks`, `workspace`, `tasks`, `drawings`, `pipeline`, `release`, `drift`, `time`, `api` or `org`) |
 | `?update=1` | Pretend a new OreiOne is out |
 | `?platform=mac` or `?platform=windows` | Show that platform's look |
 | `?theme=light` or `dark` | Start in that theme |
@@ -85,6 +85,7 @@ OreiOne shows every Salesforce org your computer is signed in to, and gives you 
 | **Users** | Find a user, edit their fields, reset their password, freeze them, log in as them, manage their permission sets and see why they can or can't use something, as a picture too | ⌘3 |
 | **Permissions** | Who in the org can do something, what a profile, set or group gives, and roles side by side in Excel | |
 | **Sandboxes** | Create, clone, refresh and delete sandboxes, and follow each copy | ⌘4 |
+| **Connected Apps** | See the apps that can get into an org, who signed in with each and who may, revoke sign-ins, and approve profiles and permission sets | |
 | **Query** | Run SOQL, then sort, search, copy, save or delete the results | ⌘5 |
 | **Schema** | Browse objects, fields, relationships and record types, or draw a diagram of how objects connect | ⌘6 |
 | **GraphQL** | Run read-only GraphQL queries | ⌘7 |
@@ -442,6 +443,14 @@ You need a production org with sandbox licenses, and the Manage Sandboxes permis
 
 Every change asks first. On production, OreiOne checks with the org itself and says so before anything changes, as it does for Apex.
 
+### Connected Apps
+
+- **Each app** with who can use it, its sign-ins and when it was last used. **To look at** marks sign-ins nobody used for 90 days, those of people who are switched off, apps open to anybody, and apps nobody is approved for.
+- **Revoke** the sign-ins you tick, or every unused one at once. It can't be undone. Your own are left out unless you ask, as OreiOne may be using one. Afterwards the org is read again, to see that they're gone.
+- **Approve** profiles and permission sets for an app, or take it away from them.
+- **In Setup:** an app's policies and blocking it. Salesforce's API can't change those here, so the page opens Setup for you.
+- Salesforce shows other people's sign-ins only if you may customize the application, and up to 2,500 of them. An external client app shows by its sign-ins only.
+
 ### Permissions
 
 - **Who can:** ask who can delete an object, see a field, open an app or has a system permission. You see how many people, what gives it to them and who they are.
@@ -756,6 +765,7 @@ See [SECURITY.md](SECURITY.md) for details.
 | `src-tauri/src/terminal.rs`, `src/components/Terminal.tsx` | The Terminal page and its shells |
 | `src-tauri/src/cli_help.rs`, `src/lib/sf-commands.ts`, `src/components/Commands.tsx` | Every sf command, its flags and examples |
 | `src-tauri/src/events.rs`, `src/lib/events.ts`, `src/components/Events.tsx` | Listening to events over CometD |
+| `src/lib/connected-apps.ts`, `src/components/ConnectedApps.tsx` | The connected apps of an org, their sign-ins and who's approved |
 | `src-tauri/src/batches.rs` | Imports that need an assignment rule or allow duplicates |
 | `src/lib/direct.ts`, `src/components/Direct.tsx` | Requests to the org's APIs from a page, and the question before a change in production |
 | `src/lib/flows.ts`, `src/lib/fields.ts`, `src/lib/search.ts`, `src/lib/setup-pages.ts` | The rules of the Flows, Field Creator and Search pages, and the Setup pages ⌘K knows |

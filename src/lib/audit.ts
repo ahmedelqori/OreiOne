@@ -603,9 +603,9 @@ export const CHECKS: Check[] = [
     ['{n} other security setting is weaker than the baseline', '{n} other security settings are weaker than the baseline', 'Salesforce’s own Health Check flags each of them as a way in or a missing protection.', 'Review them in Setup → Health Check and fix those that don’t break anything.'],
     ['{n} autre paramètre de sécurité est sous la référence', '{n} autres paramètres de sécurité sont sous la référence', 'Le Health Check de Salesforce signale chacun comme une faille ou une protection absente.', 'Les revoir dans Configuration → Health Check et corriger ceux qui ne cassent rien.']),
   check({
-    id: 'apps-idle', name: ['Connected apps nobody uses', 'Applications connectées inutilisées'], area: 'access', page: 'users', reads: `OauthToken: apps whose newest use is over ${LIMITS.appIdleDays} days old.`,
+    id: 'apps-idle', name: ['Connected apps nobody uses', 'Applications connectées inutilisées'], area: 'access', page: 'connected', reads: `OauthToken: apps whose newest use is over ${LIMITS.appIdleDays} days old.`,
     cols: ['app', 'who', 'last'],
-    en: ['{n} connected app still holds access nobody has used in six months', '{n} connected apps still hold access nobody has used in six months', 'A forgotten token keeps working, and whoever has it gets in.', 'Revoke it in Setup → Connected Apps OAuth Usage.'],
+    en: ['{n} connected app still holds access nobody has used in six months', '{n} connected apps still hold access nobody has used in six months', 'A forgotten token keeps working, and whoever has it gets in.', 'Revoke it in Connected Apps.'],
     fr: ['{n} application connectée conserve un accès inutilisé depuis six mois', '{n} applications connectées conservent un accès inutilisé depuis six mois', 'Un jeton oublié fonctionne toujours, et celui qui le détient peut entrer.', 'Le révoquer dans Configuration → Utilisation OAuth des applications connectées.'],
     load: (io) => io.q(Q.oauth),
     judge: (rows, now) => {
@@ -621,7 +621,7 @@ export const CHECKS: Check[] = [
     },
   }),
   check({
-    id: 'apps-open', name: ['Connected apps open to any user', 'Applications ouvertes à tout utilisateur'], area: 'access', page: 'users', reads: 'ConnectedApplication.OptionsAllowAdminApprovedUsersOnly = false. Their scopes (such as full access) can’t be read this way.',
+    id: 'apps-open', name: ['Connected apps open to any user', 'Applications ouvertes à tout utilisateur'], area: 'access', page: 'connected', reads: 'ConnectedApplication.OptionsAllowAdminApprovedUsersOnly = false. Their scopes (such as full access) can’t be read this way.',
     cols: ['app'],
     en: ['Any user can connect {n} app without approval', 'Any user can connect {n} apps without approval', 'Anyone with a login can give such an app access to what they see.', 'Set “Admin approved users are pre-authorized” and choose the profiles.'],
     fr: ['Tout utilisateur peut connecter {n} application sans approbation', 'Tout utilisateur peut connecter {n} applications sans approbation', 'Toute personne ayant un identifiant peut donner à cette application accès à ce qu’elle voit.', 'Activer « Utilisateurs approuvés par l’administrateur » et choisir les profils.'],
