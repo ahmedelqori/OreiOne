@@ -70,6 +70,10 @@ pub enum SfError {
         port: u16,
         holder: Option<crate::login_port::Holder>,
     },
+    /// What went wrong in one of the two orgs a command reads, so the window
+    /// offers to sign in to the right one.
+    #[error("{error}")]
+    InOrg { org: String, error: Box<SfError> },
 }
 
 fn production_message(org: &crate::guard::OrgClass) -> &'static str {
@@ -83,8 +87,12 @@ fn production_message(org: &crate::guard::OrgClass) -> &'static str {
 impl Serialize for SfError {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut st = s.serialize_struct("SfError", 4)?;
-        let kind = match self {
+        let mut st = s.serialize_struct("SfError", 5)?;
+        let (this, org) = match self {
+            SfError::InOrg { org, error } => (&**error, Some(org)),
+            e => (e, None),
+        };
+        let kind = match this {
             SfError::NotFound => "notFound",
             SfError::Invalid(_) => "invalid",
             SfError::Command { .. } => "command",
@@ -95,18 +103,22 @@ impl Serialize for SfError {
             SfError::Io(_) => "io",
             SfError::Production { .. } => "production",
             SfError::PortBusy { .. } => "portBusy",
+            SfError::InOrg { .. } => "command",
         };
         st.serialize_field("kind", kind)?;
-        st.serialize_field("message", &self.to_string())?;
-        let name = match self {
+        st.serialize_field("message", &this.to_string())?;
+        if let Some(org) = org {
+            st.serialize_field("org", org)?;
+        }
+        let name = match this {
             SfError::Command { name, .. } => name.clone(),
             _ => None,
         };
         st.serialize_field("name", &name)?;
-        if let SfError::Network { detail, .. } = self {
+        if let SfError::Network { detail, .. } = this {
             st.serialize_field("detail", detail)?;
         }
-        if let SfError::Production { org, confirm } = self {
+        if let SfError::Production { org, confirm } = this {
             st.serialize_field(
                 "production",
                 &serde_json::json!({
@@ -117,7 +129,7 @@ impl Serialize for SfError {
                 }),
             )?;
         }
-        if let SfError::PortBusy { port, holder } = self {
+        if let SfError::PortBusy { port, holder } = this {
             st.serialize_field(
                 "portBusy",
                 &serde_json::json!({ "port": port, "holder": holder }),
@@ -209,6 +221,16 @@ impl Sf {
     /// the result (see `scrub`).
     pub async fn run(&self, args: &[String], timeout: Duration) -> Result<Ran, SfError> {
         self.run_json(args, None, timeout, Output::Org).await
+    }
+
+    /// `run`, for a command that asks a question whose empty answer is fine.
+    pub async fn run_pressing_enter(
+        &self,
+        args: &[String],
+        timeout: Duration,
+    ) -> Result<Ran, SfError> {
+        self.run_json(args, Some(PRESS_ENTER), timeout, Output::Org)
+            .await
     }
 
     /// Runs a command that returns the org's data or metadata (`data query`,
@@ -342,7 +364,7 @@ impl Sf {
         )
         .await?;
         let mut command = display_command("sf", args);
-        if stdin.is_some() {
+        if stdin.is_some_and(|s| s != PRESS_ENTER) {
             command.push_str("   (secret sent through stdin)");
         }
         let parsed = parse_json(&out.stdout);
@@ -442,6 +464,9 @@ pub async fn exec_in(
     exec_with(program, args, stdin, cwd, env_path, &[], timeout).await
 }
 
+/// As stdin: answers what the command asks with Enter, for a minute.
+pub const PRESS_ENTER: &str = "\n";
+
 /// `exec_in` with more environment variables, for git.
 pub async fn exec_with(
     program: &Path,
@@ -491,8 +516,21 @@ pub async fn exec_with(
     let mut tree = Tree(child.id());
     if let Some(input) = stdin {
         if let Some(mut pipe) = child.stdin.take() {
-            pipe.write_all(input.as_bytes()).await?;
-            pipe.shutdown().await?;
+            if input == PRESS_ENTER {
+                // sf's questions ignore what came before they were asked, and end the run when
+                // the input closes. So it stays open, and Enter is pressed again and again.
+                tokio::spawn(async move {
+                    for _ in 0..120 {
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        if pipe.write_all(PRESS_ENTER.as_bytes()).await.is_err() {
+                            break;
+                        }
+                    }
+                });
+            } else {
+                pipe.write_all(input.as_bytes()).await?;
+                pipe.shutdown().await?;
+            }
         }
     }
     let output = tokio::time::timeout(timeout, child.wait_with_output())
@@ -933,6 +971,7 @@ pub fn slim_describe(v: &Value) -> Value {
                     "digits",
                     "defaultValueFormula",
                     "aggregatable",
+                    "permissionable",
                     "filterable",
                 ],
             );
@@ -1165,6 +1204,21 @@ pub fn check_apex(code: &str) -> Result<String, SfError> {
     Ok(code.to_owned())
 }
 
+/// An app's consumer key, for `sf org login web --client-id`.
+pub fn check_client_id(id: &str) -> Result<String, SfError> {
+    let id = id.trim();
+    let ok = (20..=300).contains(&id.len())
+        && !id.starts_with('-')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    ok.then(|| id.to_owned()).ok_or_else(|| {
+        SfError::Invalid(
+            "That isn't a consumer key. It's the long text that often starts with 3MVG, on the app's page in Setup.".into(),
+        )
+    })
+}
+
 /// Sign-in URLs must be https and point at a Salesforce domain.
 pub fn check_instance_url(u: &str) -> Result<String, SfError> {
     const SUFFIXES: &[&str] = &[
@@ -1342,6 +1396,21 @@ pub fn is_sf_file(p: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_error_says_which_of_two_orgs_it_is_about() {
+        let e = SfError::InOrg {
+            org: "acme-uat".into(),
+            error: Box::new(SfError::Command {
+                message: "expired".into(),
+                name: Some("RefreshTokenAuthError".into()),
+            }),
+        };
+        assert_eq!(
+            serde_json::to_value(&e).unwrap(),
+            serde_json::json!({ "kind": "command", "message": "expired", "org": "acme-uat", "name": "RefreshTokenAuthError" })
+        );
+    }
 
     #[test]
     fn drops_the_windows_verbatim_prefix_when_it_is_safe() {
@@ -1759,6 +1828,31 @@ echo '{"status":0,"result":{"ok":true}}'
         let stat = String::from_utf8_lossy(&out.stdout);
         let stat = stat.trim();
         !stat.is_empty() && !stat.starts_with('Z')
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn answers_a_question_with_enter() {
+        // Like sf's: what comes before the question is lost, and an end of the input ends it.
+        let ask = "sleep 1; while read -t 0 x; do read x; done; read x && echo \"got[$x]\"";
+        let args = ["-c".to_owned(), ask.to_owned()];
+        let sh = Path::new("/bin/bash");
+        let r = block_on(exec(
+            sh,
+            &args,
+            Some(PRESS_ENTER),
+            None,
+            Duration::from_secs(20),
+        ));
+        assert_eq!(r.unwrap().stdout.trim(), "got[]");
+    }
+
+    #[test]
+    fn takes_only_a_consumer_key() {
+        assert!(check_client_id(" 3MVG9made.up_key0000000 ").is_ok());
+        for bad in ["", "--scopes", "3MVG9 with a space 000000", "short"] {
+            assert!(check_client_id(bad).is_err(), "{bad}");
+        }
     }
 
     /// Stopping a run stops what it started too, like the node the installer's

@@ -95,9 +95,17 @@ pub async fn read_secret(s: &Sf, target: &str, secret: Secret) -> R<(Zeroizing<S
     if !run.ok {
         return Err(run.error());
     }
+    // A connection that drops for a moment gives the same warning, so it gets a second try.
+    if secret == Secret::Token && is_stale(&run) {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        run = s.run_raw(&a, QUICK).await?;
+        if !run.ok {
+            return Err(run.error());
+        }
+    }
     if secret == Secret::Token && is_stale(&run) {
         return Err(SfError::Invalid(
-            "Salesforce didn't renew this connection's session. Sign in again, then copy the token."
+            "Salesforce didn't renew this connection's session. Try again in a moment. If it stays like this, sign in to this org again."
                 .into(),
         ));
     }

@@ -3,6 +3,8 @@
 // share afterwards. The core compares, sends and undoes (src-tauri/src/release.rs).
 
 import { deployFinished, manifestXml, typeLabel, type DeployInfo, type Item, type TestLevel } from './deploy';
+import { keyPrefix, sameRecord } from './record-view';
+import { isRecordId } from './records';
 import type { Cell } from './soql';
 
 /** What a comparison can cover, in groups people think in. */
@@ -15,6 +17,7 @@ export const AREAS: { key: string; label: string; hint: string; types: string[] 
   { key: 'access', label: 'Access', hint: 'Permission sets, groups, queues and roles', types: ['PermissionSet', 'PermissionSetGroup', 'CustomPermission', 'Queue', 'Group', 'Role', 'SharingRules'] },
   { key: 'config', label: 'Custom metadata and labels', hint: 'Custom metadata records and custom labels', types: ['CustomMetadata', 'CustomLabels'] },
   { key: 'connections', label: 'Outside connections', hint: 'Named credentials, remote sites and trusted URLs', types: ['NamedCredential', 'ExternalCredential', 'RemoteSiteSetting', 'CspTrustedSite'] },
+  { key: 'agents', label: 'Agents', hint: 'Agents, bots, their topics, prompt templates and tests', types: ['Bot', 'GenAiPlannerBundle', 'AiAuthoringBundle', 'GenAiPlugin', 'GenAiFunction', 'GenAiPromptTemplate', 'AiEvaluationDefinition'] },
   { key: 'reports', label: 'Reports and dashboards', hint: 'In shared folders', types: ['Report', 'Dashboard', 'ReportType'] },
 ];
 export const DEFAULT_AREAS = ['apex', 'lightning', 'flows'];
@@ -55,7 +58,8 @@ export interface Scan {
   needs: { item: Ref; by: Ref }[];
   tests: string[];
   stillUsed: { item: Ref; by: Ref }[];
-  cautions: { item: Ref; text: string }[];
+  /** `ids`: the record ids a caution is about, to look up in the target. */
+  cautions: { item: Ref; text: string; ids?: string[] }[];
 }
 export const NO_SCAN: Scan = { needs: [], tests: [], stillUsed: [], cautions: [] };
 
@@ -153,6 +157,22 @@ export function filterItems(items: readonly ReleaseItem[], f: Filter, hidden: Re
   });
 }
 
+/**
+ * What a comparison left out, for the line that says so and its tooltip.
+ * Salesforce's messages explain it: they aren't more components, one component
+ * can have several, and some are empty.
+ */
+export function leftOut(c: Pick<Compared, 'unread' | 'skipped' | 'notes'>): { text: string; why: string } | null {
+  const notes = [...new Set(c.notes.filter((n) => n.trim()))];
+  const n = c.unread.length + c.skipped.length;
+  if (!n && !notes.length) return null;
+  const more = c.unread.length - 20;
+  return {
+    text: n ? `${n.toLocaleString()} couldn’t be compared` : `${notes.length} ${notes.length === 1 ? 'message' : 'messages'} from Salesforce`,
+    why: [...c.skipped.map((x) => `${typeLabel(x)}: not in one of the orgs`), ...c.unread.slice(0, 20).map((u) => `${u.name}: Salesforce didn’t send it`), ...(more > 0 ? [`and ${more} more`] : []), ...notes.slice(0, 10)].join('\n'),
+  };
+}
+
 export function countStates(items: readonly ReleaseItem[]): Record<ItemState, number> {
   const c = { new: 0, changed: 0, targetOnly: 0, same: 0 };
   for (const i of items) c[i.state]++;
@@ -235,6 +255,7 @@ export interface Concern {
   tone: 'red' | 'amber';
   text: string;
   items: Ref[];
+  ids?: string[];
 }
 
 const WHOLE_FILE = ['CustomLabels', 'Workflow', 'SharingRules'];
@@ -247,9 +268,41 @@ export function concerns(send: readonly ReleaseItem[], remove: readonly ReleaseI
   add('red', 'Deleting these fields or objects deletes their data. Undo brings the field back, not the data.', remove.filter((i) => i.type === 'CustomField' || i.type === 'CustomObject'));
   add('red', 'Set to be deleted, but something in the target still uses them.', [...new Map(scan.stillUsed.map((u) => [refKey(u.item), u.item])).values()]);
   add('amber', 'Changed later in the target than in the source. Look at the change first: it may take back someone’s work.', send.filter(targetIsNewer));
-  for (const text of new Set(scan.cautions.map((c) => c.text))) add('amber', text, scan.cautions.filter((c) => c.text === text).map((c) => c.item));
+  for (const text of new Set(scan.cautions.map((c) => c.text))) {
+    const same = scan.cautions.filter((c) => c.text === text);
+    add('amber', text, same.map((c) => c.item));
+    // The text names three ids at most, so two components with the same text can have others.
+    const ids = [...new Set(same.flatMap((c) => c.ids ?? []))];
+    if (ids.length) out[out.length - 1].ids = ids;
+  }
   add('amber', 'New flows can’t be undone from here: Salesforce won’t delete an active flow.', send.filter((i) => i.type === 'Flow' && i.state === 'new'));
   add('amber', 'These go as one file, with every entry in it, not only the ones that changed.', send.filter((i) => WHOLE_FILE.includes(i.type)));
+  return out;
+}
+
+/** Objects a key prefix names that hold only some of its records: 069 is every file, not only notes. */
+const ASK_INSTEAD: Record<string, string> = { '069': 'ContentDocument' };
+
+/**
+ * Whether the target has each record: true or false. An id the target couldn't
+ * be asked about (no such object there, or the query failed) is left out.
+ */
+export async function idsInTarget(ids: readonly string[], prefixes: Record<string, string>, query: (soql: string) => Promise<{ Id?: unknown }[]>): Promise<Record<string, boolean>> {
+  const by = new Map<string, string[]>();
+  for (const id of ids) {
+    const object = ASK_INSTEAD[keyPrefix(id)] ?? prefixes[keyPrefix(id)];
+    // The ids come from a file: only letters and digits go into a query.
+    if (object && isRecordId(id)) by.set(object, [...(by.get(object) ?? []), id]);
+  }
+  const out: Record<string, boolean> = {};
+  for (const [object, asked] of by) {
+    try {
+      const rows = await query(`SELECT Id FROM ${object} WHERE Id IN (${asked.map((id) => `'${id}'`).join(', ')})`);
+      for (const id of asked) out[id] = rows.some((r) => typeof r.Id === 'string' && sameRecord(r.Id, id));
+    } catch {
+      // The plain warning stays: nothing is guessed.
+    }
+  }
   return out;
 }
 

@@ -24,6 +24,15 @@ describe('canStopSignIn', () => {
   it('keeps the message from the core', () => {
     expect(errorText(busy(true))).toBe('Port 1717 is taken.');
   });
+
+  it('says what’s wrong with a Data Cloud query, not its JSON', () => {
+    const said = (message: string) => errorText({ kind: 'command', name: null, message });
+    const json = '{"errorMessage":"INVALID_ARGUMENT: unknown column \\"id\\" [TraceId:1]","primaryMessage":"unknown column \\"id\\"","customerHint":"Did you mean \\"id__c\\"?","customerDetail":"\\nline 1, column 8: SELECT id';
+    expect(said(`${json}"}`)).toBe('Unknown column "id" (line 1, column 8). Did you mean "id__c"?');
+    // The core keeps the first 500 characters.
+    expect(said(json)).toBe('Unknown column "id". Did you mean "id__c"?');
+    expect(said('{"other":1}')).toBe('{"other":1}');
+  });
 });
 
 describe('errorDetail', () => {
@@ -39,4 +48,10 @@ describe('errorDetail', () => {
     expect(errorDetail(new Error('x'))).toBeUndefined();
     expect(errorDetail(null)).toBeUndefined();
   });
+});
+
+it('says in words that a connection dropped, and keeps other messages', () => {
+  const e = (message: string) => ({ kind: 'command', message, name: null });
+  expect(errorText(e('fetch failed'))).toContain('look first whether it went through');
+  expect(errorText(e('The fetch failed for row 3'))).toBe('The fetch failed for row 3');
 });

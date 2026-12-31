@@ -340,7 +340,7 @@ function Links({ uses, users, all, kind, onPick }: { uses: Asset[]; users: Whole
     );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {kind !== 'model' && <Section title="Uses">{rows(uses, 'Nothing.')}</Section>}
+      {(kind !== 'model' || uses.length > 0) && <Section title="Uses">{rows(uses, 'Nothing.')}</Section>}
       {kind !== 'dashboard' && <Section title="Used by">{rows(users, 'Nothing in this workspace.')}</Section>}
       {kind === 'dashboard' && <Hint>Salesforce doesn’t say who opens a dashboard.</Hint>}
     </div>

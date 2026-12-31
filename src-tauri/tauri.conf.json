@@ -35,7 +35,7 @@
     "shortDescription": "A Mac desktop app for Salesforce work",
     "longDescription": "Work with your Salesforce orgs, data, Apex, logs and packages using buttons instead of commands. OreiOne runs the official Salesforce CLI for every action and never stores credentials itself. Not made by or affiliated with Salesforce.",
     "publisher": "Ahmed EL Qori",
-    "copyright": "Copyright 2026 Ahmed EL Qori. Licensed under Apache 2.0.",
+    "copyright": "Copyright 2026 Ahmed EL Qori and Nabil Mita. Licensed under Apache 2.0.",
     "license": "Apache-2.0",
     "resources": { "../LICENSE": "LICENSE", "../NOTICE": "NOTICE", "sounds/*": "sounds/" },
     "icon": [

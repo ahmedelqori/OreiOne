@@ -78,7 +78,7 @@ export function RecordPanel({ org, stream, lake, row, onMove, onClose }: { org: 
 function Payload({ stream, row, path }: { stream: Stream; row: Row; path: Path }) {
   const { t } = useUi();
   const copy = useCopy();
-  const fields = stored(row, path);
+  const fields = stored(row, path, stream.table);
   const sent = payload(fields);
   const text = JSON.stringify(sent ?? row, null, 2);
   const filled = fields.filter((f) => f.formula);
@@ -139,14 +139,14 @@ function Journey({ org, stream, lake, row, path }: { org: Org; stream: Stream; l
   const model = useMemo(() => (answer?.row ? new Map(Object.entries(answer.row).map(([k, v]) => [k.toLowerCase(), v])) : null), [answer]);
   const to = byField(map?.fields ?? []);
   // What's mapped first: the rest stops at the lake.
-  const fields = stored(row, path).sort((a, b) => Number(to.has(b.field.toLowerCase())) - Number(to.has(a.field.toLowerCase())));
+  const fields = stored(row, path, stream.table).sort((a, b) => Number(to.has(b.field.toLowerCase())) - Number(to.has(a.field.toLowerCase())));
   const mapped = fields.filter((f) => to.has(f.field.toLowerCase())).length;
   const red = tone('red')[1];
   const how: ReactNode = !map ? null : !sql ? (
     'This row’s key isn’t mapped, so it can’t be looked up there.'
   ) : !answer ? (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Spinner size={11} /> Looking for this row in the data model…</span>
-  ) : answer.row ? (
+  ) : answer.error !== null ? null : answer.row ? (
     'This row is in the data model.'
   ) : (
     'This row isn’t in the data model yet. Mapped rows can take a few minutes to arrive.'
@@ -156,9 +156,8 @@ function Journey({ org, stream, lake, row, path }: { org: Org; stream: Stream; l
   const value = { display: 'block', marginTop: 2, fontSize: 12, color: t.text2 } as const;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, userSelect: 'text', WebkitUserSelect: 'text' }}>
-      {path.mapsError ? (
-        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5 }}>The mappings couldn’t be read: {path.mapsError}</p>
-      ) : !map ? (
+      {path.mapsError && <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5 }}>{map ? 'Another mapping' : 'The mappings'} couldn’t be read: {path.mapsError}</p>}
+      {path.mapsError && !map ? null : !map ? (
         <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5 }}>No mapping found from this data lake object to a data model object, so its rows stop here.</p>
       ) : (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px' }}>

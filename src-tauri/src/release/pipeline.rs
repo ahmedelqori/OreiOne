@@ -142,7 +142,7 @@ fn check_branch(name: &str) -> R<String> {
 }
 
 /// What git's message means, in words that say what to do.
-fn explain(stderr: &str) -> SfError {
+pub(crate) fn explain(stderr: &str) -> SfError {
     let has = |list: &[&str]| list.iter().any(|x| stderr.contains(x));
     bad(
         if has(&[
@@ -216,7 +216,7 @@ struct With<'a> {
 }
 
 /// Read once: it starts a login shell, which takes longer than most git commands.
-fn search_path() -> &'static OsString {
+pub(crate) fn search_path() -> &'static OsString {
     static PATH: OnceLock<OsString> = OnceLock::new();
     PATH.get_or_init(sf::search_path)
 }
@@ -286,6 +286,9 @@ async fn repo(state: &AppState, url: &str) -> R<(PathBuf, String)> {
     #[cfg(unix)]
     std::fs::set_permissions(&root, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
     let dir = root.join(format!("{name}.git"));
+    // Two reads at once would both write git's settings file, and git refuses the second.
+    static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _one = ONE.lock().await;
     if !dir.join("HEAD").is_file() {
         plain(&dir, &["init", "--bare", "--quiet"]).await?;
     }
@@ -404,6 +407,9 @@ const PARTS: &[(&str, &str, &str)] = &[
     ("webLinks", "WebLink", "webLink"),
 ];
 
+/// Kinds the project may keep in a folder of any name.
+const APEX: &[&str] = &["ApexClass", "ApexTrigger", "ApexPage", "ApexComponent"];
+
 /// Files next to components that never go to an org.
 fn stray(path: &str) -> bool {
     path.split('/')
@@ -421,34 +427,45 @@ fn component_of(path: &str) -> Option<(Key, String)> {
         let name = bare.strip_suffix(end)?.strip_suffix('.')?;
         Some((decoded(name), file[name.len() + 1..].to_owned()))
     };
-    (0..p.len().saturating_sub(1)).find_map(|i| {
-        let (folder, kind, end) = FOLDERS.iter().find(|f| f.0 == p[i])?;
-        let rest = &p[i + 1..];
-        let file = rest[rest.len() - 1];
-        let key = |k: &str, n: String| (k.to_owned(), n);
-        match *folder {
-            "lwc" | "aura" => {
-                (rest.len() > 1).then(|| (key(kind, rest[0].to_owned()), rest[1..].join("/")))
+    (0..p.len().saturating_sub(1))
+        .find_map(|i| {
+            let (folder, kind, end) = FOLDERS.iter().find(|f| f.0 == p[i])?;
+            let rest = &p[i + 1..];
+            let file = rest[rest.len() - 1];
+            let key = |k: &str, n: String| (k.to_owned(), n);
+            match *folder {
+                "lwc" | "aura" => {
+                    (rest.len() > 1).then(|| (key(kind, rest[0].to_owned()), rest[1..].join("/")))
+                }
+                "staticresources" => {
+                    let name = rest[0].split('.').next()?.to_owned();
+                    let tail = rest.join("/")[name.len()..].to_owned();
+                    Some((key(kind, name), tail))
+                }
+                "objects" if rest.len() == 3 => {
+                    let (_, part, end) = PARTS.iter().find(|x| x.0 == rest[1])?;
+                    let (name, tail) = named(file, end)?;
+                    Some((key(part, format!("{}.{name}", rest[0])), tail))
+                }
+                "reports" | "dashboards" => {
+                    let (name, tail) = named(file, end)?;
+                    let mut at: Vec<&str> = rest[..rest.len() - 1].to_vec();
+                    at.push(&name);
+                    Some((key(kind, at.join("/")), tail))
+                }
+                _ => named(file, end).map(|(n, tail)| (key(kind, n), tail)),
             }
-            "staticresources" => {
-                let name = rest[0].split('.').next()?.to_owned();
-                let tail = rest.join("/")[name.len()..].to_owned();
-                Some((key(kind, name), tail))
-            }
-            "objects" if rest.len() == 3 => {
-                let (_, part, end) = PARTS.iter().find(|x| x.0 == rest[1])?;
-                let (name, tail) = named(file, end)?;
-                Some((key(part, format!("{}.{name}", rest[0])), tail))
-            }
-            "reports" | "dashboards" => {
-                let (name, tail) = named(file, end)?;
-                let mut at: Vec<&str> = rest[..rest.len() - 1].to_vec();
-                at.push(&name);
-                Some((key(kind, at.join("/")), tail))
-            }
-            _ => named(file, end).map(|(n, tail)| (key(kind, n), tail)),
-        }
-    })
+        })
+        // Salesforce takes Apex from any folder: its ending says what it is.
+        .or_else(|| {
+            let file = p.last()?;
+            FOLDERS
+                .iter()
+                .filter(|f| APEX.contains(&f.1))
+                .find_map(|(_, kind, end)| {
+                    named(file, end).map(|(n, tail)| (((*kind).to_owned(), n), tail))
+                })
+        })
 }
 
 /// Whether an org's own list would have it: not a standard object as a whole,
@@ -680,6 +697,11 @@ async fn push(dir: &Path, sha: &str, name: &str) -> R<()> {
 /// How the branches differ, component by component, and the commits waiting
 /// between each and the next. Reads only what was fetched, no org.
 pub(crate) async fn board(state: &AppState, url: &str, names: &[String]) -> R<Value> {
+    board_of(state, url, names, false).await
+}
+
+/// `dated`: with each component's newest version, which reads the branches' history.
+async fn board_of(state: &AppState, url: &str, names: &[String], dated: bool) -> R<Value> {
     if names.is_empty() || names.len() > 12 {
         return Err(bad("Pick a branch for each org."));
     }
@@ -750,8 +772,11 @@ pub(crate) async fn board(state: &AppState, url: &str, names: &[String]) -> R<Va
     }
     let differ = rows.len();
     rows.truncate(MOST_ROWS);
+    if dated {
+        changes::date_rows(&dir, &tips, &all, &mut rows).await?;
+    }
     Ok(
-        json!({ "steps": steps, "rows": rows, "differ": differ, "total": total, "problems": problems }),
+        json!({ "steps": steps, "rows": rows, "differ": differ, "total": total, "problems": problems, "tips": tips }),
     )
 }
 
@@ -780,6 +805,9 @@ pub struct BranchInput {
     /// For the Org Drift page, so it doesn't replace the comparison open on Pipeline.
     #[serde(default)]
     pub drift: bool,
+    /// The same for Pipeline's own Alignment.
+    #[serde(default)]
+    pub align: bool,
 }
 
 /// When each component last changed on the branch itself, and who brought it
@@ -823,6 +851,21 @@ async fn read_branch(
     work: &Path,
     on: &(dyn Fn(String) + Sync),
 ) -> R<Read> {
+    read_part(cli, dir, sha, types, version, work, on, None).await
+}
+
+/// `read_branch` for some components only, when `only` names them.
+#[allow(clippy::too_many_arguments)]
+async fn read_part(
+    cli: &Sf,
+    dir: &Path,
+    sha: Option<&str>,
+    types: &[String],
+    version: &str,
+    work: &Path,
+    on: &(dyn Fn(String) + Sync),
+    only: Option<&BTreeSet<Key>>,
+) -> R<Read> {
     let root = work.join("branch");
     project(&root, version)?;
     let root = sf::real_path(&root)?;
@@ -839,8 +882,11 @@ async fn read_branch(
         .files
         .iter()
         .filter(|(p, _)| {
-            component_of(p).is_some_and(|((k, _), _)| {
-                types.contains(&k) || (k == "CustomObject" && object_parts)
+            component_of(p).is_some_and(|(key, _)| {
+                let object = key.0 == "CustomObject" && object_parts;
+                (object || types.contains(&key.0))
+                    // An object's own file goes along with its parts.
+                    && only.is_none_or(|o| object || o.contains(&key))
             })
         })
         .map(|(p, _)| format!("{p}\0"))
@@ -887,7 +933,8 @@ async fn read_branch(
     }
     let (tags, _) = deploy::to_source(cli, &root, &md, &root.join("force-app")).await?;
     copy.files = index(&root, &tags);
-    copy.files.retain(|k, _| types.contains(&k.0) && ours(k));
+    copy.files
+        .retain(|k, _| types.contains(&k.0) && ours(k) && only.is_none_or(|o| o.contains(k)));
     let _ = std::fs::remove_dir_all(&md);
     let _ = std::fs::remove_dir_all(&raw);
     let mut seen = dates(dir, sha).await?;
@@ -956,7 +1003,13 @@ pub(crate) async fn compare_branch(state: &AppState, input: BranchInput) -> R<Va
         (label, org)
     };
     let sides = Sides {
-        page: if input.drift { "drift" } else { "pipeline" },
+        page: if input.align {
+            "align"
+        } else if input.drift {
+            "drift"
+        } else {
+            "pipeline"
+        },
         branch: Some(side),
         work,
         source_org,
@@ -1288,8 +1341,12 @@ pub async fn pipeline_save(state: State<'_, AppState>, input: SaveInput) -> R<Va
     save(&state, input).await
 }
 
+#[path = "changes.rs"]
+pub mod changes;
 #[path = "conflicts.rs"]
 pub mod conflicts;
+#[path = "requests.rs"]
+pub mod requests;
 #[path = "track.rs"]
 pub mod track;
 

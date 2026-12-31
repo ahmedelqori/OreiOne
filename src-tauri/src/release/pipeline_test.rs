@@ -4,7 +4,7 @@
 use super::*;
 use crate::release_e2e::{classes, release, Fake};
 
-fn sh(dir: &Path, a: &[&str]) -> String {
+pub(crate) fn sh(dir: &Path, a: &[&str]) -> String {
     let o = std::process::Command::new("git")
         .args(["-c", "user.name=Dana", "-c", "user.email=dana@example.com"])
         .args(a)
@@ -19,17 +19,17 @@ fn sh(dir: &Path, a: &[&str]) -> String {
     String::from_utf8(o.stdout).unwrap()
 }
 
-struct Repo {
-    f: Fake,
-    url: String,
-    clone: PathBuf,
+pub(crate) struct Repo {
+    pub(crate) f: Fake,
+    pub(crate) url: String,
+    pub(crate) clone: PathBuf,
 }
 
-const CLASSES: &str = "src/app/main/core/classes";
+pub(crate) const CLASSES: &str = "src/app/main/core/classes";
 
 impl Repo {
     /// Branches dev, uat and main, all with the same project.
-    async fn new() -> Repo {
+    pub(crate) async fn new() -> Repo {
         let f = Fake::new(&[
             (
                 "dev@x.com",
@@ -64,12 +64,12 @@ impl Repo {
         }
         r
     }
-    fn write(&self, path: &str, text: &str) {
+    pub(crate) fn write(&self, path: &str, text: &str) {
         let p = self.clone.join(path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, text).unwrap();
     }
-    fn push(&self, to: &str, message: &str) {
+    pub(crate) fn push(&self, to: &str, message: &str) {
         sh(&self.clone, &["add", "-A"]);
         sh(&self.clone, &["commit", "-q", "-m", message]);
         sh(
@@ -92,6 +92,7 @@ impl Repo {
             types: vec!["ApexClass".into()],
             save,
             drift: false,
+            align: false,
         };
         compare_branch(&self.f.state, input).await
     }
@@ -290,6 +291,32 @@ async fn deploys_a_branch_and_shows_the_board() {
 }
 
 #[tokio::test]
+async fn several_reads_at_once_do_not_meet() {
+    let state = AppState::new(
+        std::env::temp_dir().join(format!("pipeline-at-once-{}", std::process::id())),
+        Default::default(),
+    );
+    let url = "https://gitlab.com/acme/at-once";
+    let four = || async {
+        let (a, b, c, d) = tokio::join!(
+            repo(&state, url),
+            repo(&state, url),
+            repo(&state, url),
+            repo(&state, url)
+        );
+        [a, b, c, d]
+    };
+    let (a, b, c) = tokio::join!(four(), four(), four());
+    let bad: Vec<_> = [a, b, c]
+        .into_iter()
+        .flatten()
+        .filter_map(Result::err)
+        .collect();
+    let _ = std::fs::remove_dir_all(&state.dir);
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+#[tokio::test]
 async fn starts_an_empty_repository_and_makes_branches() {
     let mut r = Repo::new().await;
     sh(
@@ -397,10 +424,17 @@ fn knows_whose_file_it_is() {
         ),
         // A package folder called pages.
         ("pages/main/classes/A.cls", "ApexClass|A|cls"),
+        // Apex in a folder of any name.
+        ("a/tests/System/A.cls", "ApexClass|A|cls"),
+        (
+            "a/rate/T.trigger-meta.xml",
+            "ApexTrigger|T|trigger-meta.xml",
+        ),
     ] {
         assert_eq!(is(p).as_deref(), Some(want));
     }
     assert_eq!(is("a/classes/README.md"), None);
+    assert_eq!(is("a/tests/x.flow-meta.xml"), None);
     let own = |k: &str, n: &str| ours(&(k.into(), n.into()));
     assert!(own("CustomField", "Account.Tier__c") && own("CustomObject", "Tier__c"));
     assert!(

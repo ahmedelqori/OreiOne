@@ -250,6 +250,13 @@ const GAP_GROUP = 72;
 /** Height of the room a line takes where it passes a column of cards. */
 const LANE = 4;
 
+export interface LayoutOptions {
+  gapX?: number;
+  gapY?: number;
+  /** Which column each card goes in, when that isn't for the lines to say. All cards then stay together. */
+  column?: ReadonlyMap<string, number>;
+}
+
 /** Where two cards' line was laid out: `parent>child`. Lines between the same two cards share it. */
 export const routeKey = (parent: string, child: string) => `${parent}>${child}`;
 
@@ -269,7 +276,7 @@ export interface Laid {
  * each column it passes). Groups of cards that don't touch are laid out on their own
  * and packed into rows.
  */
-export function layout(boxes: readonly Box[], links: readonly Link[]): Laid {
+export function layout(boxes: readonly Box[], links: readonly Link[], options: LayoutOptions = {}): Laid {
   const ids = boxes.map((b) => b.id);
   const known = new Set(ids);
   const pairs = new Map<string, Link>();
@@ -282,6 +289,8 @@ export function layout(boxes: readonly Box[], links: readonly Link[]): Laid {
     neighbours.get(l.from)!.add(l.to);
     neighbours.get(l.to)!.add(l.from);
   }
+  const size = new Map(boxes.map((b) => [b.id, b]));
+  if (options.column && ids.length) return layoutGroup(ids, [...pairs.values()], size, options);
   // Groups of connected cards, biggest first.
   const seen = new Set<string>();
   const groups: string[][] = [];
@@ -299,10 +308,9 @@ export function layout(boxes: readonly Box[], links: readonly Link[]): Laid {
   }
   groups.sort((a, b) => b.length - a.length);
 
-  const size = new Map(boxes.map((b) => [b.id, b]));
   const placed = groups.map((g) => {
     const inGroup = new Set(g);
-    return layoutGroup(g, [...pairs.values()].filter((l) => inGroup.has(l.from)), size);
+    return layoutGroup(g, [...pairs.values()].filter((l) => inGroup.has(l.from)), size, options);
   });
   return pack(placed);
 }
@@ -310,7 +318,7 @@ export function layout(boxes: readonly Box[], links: readonly Link[]): Laid {
 type Group = Laid & { w: number; h: number };
 
 /** One connected group of cards, with its top-left at 0,0. */
-function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Group {
+function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>, { gapX = GAP_X, gapY = GAP_Y, column }: LayoutOptions): Group {
   if (ids.length === 1) {
     const b = size.get(ids[0])!;
     return { pos: { [ids[0]]: { x: 0, y: 0 } }, routes: {}, w: b.w, h: b.h };
@@ -338,7 +346,13 @@ function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Grou
     }
     state.set(u, 2);
   };
-  for (const id of start) if (!state.has(id)) visit(id);
+  if (column) {
+    for (const l of links) {
+      const [p, c] = [column.get(l.to)!, column.get(l.from)!];
+      // A line within a column takes no room between columns.
+      if (p !== c) arcs.push(p < c ? [l.to, l.from, routeKey(l.to, l.from)] : [l.from, l.to, routeKey(l.to, l.from)]);
+    }
+  } else for (const id of start) if (!state.has(id)) visit(id);
 
   const kids = new Map<string, string[]>(ids.map((id) => [id, []]));
   const parents = new Map<string, string[]>(ids.map((id) => [id, []]));
@@ -349,9 +363,9 @@ function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Grou
 
   // Columns: the longest path from a card with no parents, then cards with no
   // parents move right, next to their nearest child.
-  const topo: string[] = [];
+  const topo: string[] = column ? [...ids] : [];
   const left = new Map(ids.map((id) => [id, parents.get(id)!.length]));
-  const ready = start.filter((id) => left.get(id) === 0);
+  const ready = column ? [] : start.filter((id) => left.get(id) === 0);
   while (ready.length) {
     const u = ready.shift()!;
     topo.push(u);
@@ -361,9 +375,12 @@ function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Grou
     }
   }
   const rank = new Map<string, number>();
-  for (const u of topo) rank.set(u, parents.get(u)!.reduce((r, p) => Math.max(r, rank.get(p)! + 1), 0));
+  if (column) {
+    const used = [...new Set(ids.map((id) => column.get(id)!))].sort((a, b) => a - b);
+    for (const u of ids) rank.set(u, used.indexOf(column.get(u)!));
+  } else for (const u of topo) rank.set(u, parents.get(u)!.reduce((r, p) => Math.max(r, rank.get(p)! + 1), 0));
   for (const u of [...topo].reverse()) {
-    if (parents.get(u)!.length || !kids.get(u)!.length) continue;
+    if (column || parents.get(u)!.length || !kids.get(u)!.length) continue;
     rank.set(u, Math.min(...kids.get(u)!.map((k) => rank.get(k)!)) - 1);
   }
   const low = Math.min(...rank.values());
@@ -424,15 +441,15 @@ function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Grou
   // x by column; y stacked, then pulled level with neighbours without overlapping.
   const colW = columns.map((col) => Math.max(0, ...col.map(w)));
   const colX: number[] = [];
-  colW.reduce((x, cw, i) => ((colX[i] = x), x + cw + GAP_X), 0);
+  colW.reduce((x, cw, i) => ((colX[i] = x), x + cw + gapX), 0);
   const y = new Map<string, number>();
-  const colH = (col: string[]) => col.reduce((s, u) => s + h(u) + GAP_Y, -GAP_Y);
+  const colH = (col: string[]) => col.reduce((s, u) => s + h(u) + gapY, -gapY);
   const tall = Math.max(...columns.map(colH));
   for (const col of columns) {
     let top = (tall - colH(col)) / 2;
     for (const u of col) {
       y.set(u, top);
-      top += h(u) + GAP_Y;
+      top += h(u) + gapY;
     }
   }
   const mid = (u: string) => y.get(u)! + h(u) / 2;
@@ -444,7 +461,7 @@ function layoutGroup(ids: string[], links: Link[], size: Map<string, Box>): Grou
         const n = nb.get(u)!;
         return n.length ? n.reduce((s, v) => s + mid(v), 0) / n.length - h(u) / 2 : y.get(u)!;
       });
-      const tops = stackNear(want, col.map(h), GAP_Y);
+      const tops = stackNear(want, col.map(h), gapY);
       col.forEach((u, i) => y.set(u, tops[i]));
     }
   }

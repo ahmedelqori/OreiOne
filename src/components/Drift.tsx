@@ -6,16 +6,17 @@ import { GitCommitHorizontal, RefreshCw, Rocket, Settings2, Square } from 'lucid
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBackend } from '../lib/backend';
 import { typeLabel } from '../lib/deploy';
-import { driftOf, driftPeople, loadChecked, toKeep, type Checked, type Drift } from '../lib/drift';
+import { driftOf, driftPeople, driftWords, loadChecked, toKeep, type Checked, type Drift } from '../lib/drift';
 import { isProd, prodLocked } from '../lib/prod-lock';
 import { AREAS, areaTypes, DEFAULT_AREAS, refKey, type Compared } from '../lib/release';
 import { repoLabel } from '../lib/pipeline';
 import { isSfError, type Org } from '../lib/types';
+import { orgsUnknown } from '../lib/orgs';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Footer, Modal } from './Dialogs';
-import { PageShell, Placeholder, RunError, SHEETS, ToolButton, useRemembered } from './Page';
+import { OrgsUnknown, PageShell, Placeholder, RunError, SHEETS, ToolButton, useRemembered } from './Page';
 import { ago, SearchField, Select, Tabs } from './Panels';
 import { loadPrefs } from './Pipeline';
 import { AreaPicker } from './Release';
@@ -106,6 +107,12 @@ export function DriftView({ visible }: { visible: boolean }) {
     getBackend().then((b) => b.releaseCancel()).catch(() => {});
   };
 
+  if (orgsUnknown(s))
+    return (
+      <PageShell visible={visible} title="Org Drift" sub="What changed in each org outside Git">
+        <OrgsUnknown />
+      </PageShell>
+    );
   if (!url || !rows.length)
     return (
       <PageShell visible={visible} title="Org Drift" sub="What changed in each org outside Git">
@@ -125,8 +132,8 @@ export function DriftView({ visible }: { visible: boolean }) {
     if (errors[r.org.username] !== undefined) return { text: 'Couldn’t check it', color: tone('red')[1] };
     const c = checkedOf(r);
     if (!c) return { text: isProd(r.org) && prodLocked() ? 'Locked' : 'Not checked yet' };
-    if (c.org) return { text: `${c.org.toLocaleString()} not in Git`, color: tone('amber')[1] };
-    return c.git ? { text: `${c.git.toLocaleString()} not deployed` } : { text: 'Same as Git', color: tone('green')[1] };
+    const said = driftWords(c);
+    return { text: said.text, color: said.tone ? tone(said.tone)[1] : undefined };
   };
   return (
     <PageShell

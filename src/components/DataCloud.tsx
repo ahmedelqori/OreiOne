@@ -11,8 +11,10 @@ import { refreshProps } from '../lib/refresh';
 import type { Cell } from '../lib/soql';
 import type { TableSort } from './Page';
 import type { Org } from '../lib/types';
-import { useStore } from '../state/store';
+import { useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
+import { CompareTab } from './DataCloudCompare';
+import { CreditsTab } from './DataCloudCredits';
 import { MappingsTab } from './DataCloudMappings';
 import { RecordPanel } from './DataCloudRecord';
 import { SendEvent } from './DataCloudSend';
@@ -31,7 +33,9 @@ const TABS = [
   { key: 'data', label: 'Data' },
   { key: 'trace', label: 'Trace' },
   { key: 'mappings', label: 'Mappings' },
+  { key: 'compare', label: 'Compare' },
   { key: 'processing', label: 'Processing' },
+  { key: 'credits', label: 'Credits' },
   { key: 'sql', label: 'SQL' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
@@ -72,7 +76,7 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
     return { tab: TABS.find((x) => x.key === r.tab)?.key ?? 'live', follow: FOLLOWS.find((x) => x.value === r.follow)?.value ?? 'arrival' };
   });
   const { tab } = prefs;
-  const live = useStreams(org, visible && tab !== 'processing');
+  const live = useStreams(org, visible && tab !== 'processing' && tab !== 'compare' && tab !== 'credits');
   const [picked, setPicked] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const tables = useMemo(() => {
@@ -85,6 +89,13 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
     savePrefs({ tab: 'data' });
   };
   const on = (key: Tab) => visible && tab === key;
+  const [asked, setAsked] = useState<{ other: string; n: number } | null>(null);
+  useRequest('datacloud', (r) => {
+    if (r.what === 'credits') savePrefs({ tab: 'credits' });
+    if (r.what !== 'compareCloud') return;
+    savePrefs({ tab: 'compare' });
+    setAsked({ other: r.other, n: r.n });
+  });
   return (
     <PageShell
       visible={visible}
@@ -116,8 +127,10 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
         <Data visible={on('data')} live={live} org={org} tick={tick} picked={picked} onPick={setPicked} follow={prefs.follow} onFollow={(follow) => savePrefs({ follow })} />
       </div>
       <TraceTab visible={on('trace')} org={org} streams={live.streams} error={live.error} onShow={show} />
-      <MappingsTab visible={on('mappings')} org={org} streams={live.complete ? live.streams : null} error={live.error} tick={tick} />
+      <MappingsTab visible={on('mappings')} org={org} streams={live.complete ? live.streams : null} error={live.error} tick={tick} onCompare={() => savePrefs({ tab: 'compare' })} />
+      <CompareTab visible={on('compare')} org={org} tick={tick} asked={asked} />
       <ProcessingTab visible={on('processing')} org={org} tick={tick} />
+      <CreditsTab visible={on('credits')} org={org} tick={tick} />
       <SqlTab visible={on('sql')} ws={{ org, items: null }} tables={tables} />
     </PageShell>
   );
@@ -273,7 +286,7 @@ function Live({ live, org, onShow }: { live: Streams; org: Org; onShow: (name: s
                 onClick: () => onShow(s.name),
                 cells: [
                   <button key="n" type="button" title={s.table} style={{ maxWidth: '100%', padding: 0, border: 0, background: 'transparent', color: t.text, fontSize: 'inherit', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</button>,
-                  <span key="c" title={schedule(s)}>{connectorName(s.connector)} <span style={{ color: t.text2 }}>{s.source}</span></span>,
+                  <span key="c" title={[s.source, schedule(s)].filter(Boolean).join('\n')} style={{ display: 'block', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>{connectorName(s.connector)} <span style={{ color: t.text2 }}>{s.source}</span></span>,
                   s.at ? <span key="a" title={new Date(s.at).toLocaleString()}>{ago(s.at)}</span> : <span key="a" style={{ color: t.text2 }}>Never</span>,
                   count(s.added ?? s.processed),
                   count(s.total),
@@ -584,16 +597,14 @@ function ProcessingTab({ visible, org, tick }: { visible: boolean; org: Org; tic
     };
   }, [due, org.target, tick]);
   const list = (w: Worked, p: (typeof PARTS)[number]) =>
-    w.error ? (
-      <ErrorAlert>{w.error}</ErrorAlert>
-    ) : !w.items.length ? (
+    !w.items.length ? (
       <span style={{ fontSize: 12.5, color: t.text2 }}>{p.empty}</span>
     ) : (
       <Grid
-        head={['Name', 'Status', ...(p.key === 'segments' ? [] : ['Last run', 'When']), p.note]}
+        head={['Name', 'Status', p.key === 'segments' ? 'Last publish' : 'Last run', 'When', p.note]}
         rows={w.items.map((i) => {
           const run = <span key="r" style={{ color: color(stateOf(i.run)), fontWeight: stateOf(i.run) === 'failed' ? 600 : 400 }}>{inWords(i.run) || '–'}</span>;
-          return { key: i.name, cells: [<strong key="n" title={i.name} style={{ fontWeight: 600 }}>{i.label || i.name}</strong>, <span key="s" style={{ color: color(stateOf(i.status)) }}>{inWords(i.status)}</span>, ...(p.key === 'segments' ? [] : [run, i.at ? ago(i.at) : '–']), <span key="o" title={i.note}>{plain(i.note) === 'none' ? '' : i.note}</span>] };
+          return { key: i.name, cells: [<strong key="n" title={i.name} style={{ fontWeight: 600 }}>{i.label || i.name}</strong>, <span key="s" style={{ color: color(stateOf(i.status)) }}>{inWords(i.status)}</span>, run, i.at ? ago(i.at) : p.key === 'segments' && !i.run ? 'Never' : '–', <span key="o" title={i.note}>{plain(i.note) === 'none' ? '' : i.note}</span>] };
         })}
       />
     );
@@ -608,7 +619,8 @@ function ProcessingTab({ visible, org, tick }: { visible: boolean; org: Org; tic
           PARTS.map((p) => (
             <div key={p.key} style={{ ...sheet(t), flex: '0 0 auto', padding: '14px 18px 16px' }}>
               <Section title={p.title} aside={got?.data[p.key].items.length ? got.data[p.key].items.length.toLocaleString() : undefined}>
-                {got ? list(got.data[p.key], p) : <span style={{ fontSize: 12.5, color: t.text2 }}>Reading…</span>}
+                {got?.data[p.key].error && <ErrorAlert>{got.data[p.key].items.length ? `Only the first ${got.data[p.key].items.length.toLocaleString()} could be read. ` : ''}{got.data[p.key].error}</ErrorAlert>}
+                {got ? (got.data[p.key].error && !got.data[p.key].items.length ? null : list(got.data[p.key], p)) : <span style={{ fontSize: 12.5, color: t.text2 }}>Reading…</span>}
               </Section>
             </div>
           ))

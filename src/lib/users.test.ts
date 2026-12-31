@@ -12,6 +12,7 @@ import {
   kindLabel,
   lastLoginText,
   loginOk,
+  endState,
   normalizeDetail,
   normalizeCounts,
   normalizeGrantable,
@@ -49,7 +50,7 @@ const org = (username: string): Org => ({
   tracksSource: false,
 });
 
-const assignment = (o: Partial<Assignment>): Assignment => ({ id: '0Pa000000000001AAA', of: '0PS000000000001AAA', group: false, name: 'Sales', label: 'Sales', description: null, since: null, ...o });
+const assignment = (o: Partial<Assignment>): Assignment => ({ id: '0Pa000000000001AAA', of: '0PS000000000001AAA', group: false, name: 'Sales', label: 'Sales', description: null, since: null, until: null, ...o });
 const grantable = (o: Partial<Grantable>): Grantable => ({ id: '0PS000000000001AAA', group: false, name: 'Sales', label: 'Sales', description: null, status: null, ...o });
 
 describe('normalizing what the core returns', () => {
@@ -131,6 +132,11 @@ describe('normalizing what the core returns', () => {
 });
 
 describe('permission sets', () => {
+  it('marks what ends within 14 days', () => {
+    const now = Date.parse('2026-12-28T12:00:00Z');
+    expect([null, '2026-12-28T11:00:00.000+0000', '2027-01-11T12:00:00.000+0000', '2027-01-11T12:00:01.000+0000'].map((d) => endState(d, now))).toEqual([null, 'ended', 'soon', 'later']);
+  });
+
   it('matches ids whether they have 15 or 18 characters', () => {
     expect(sameId('0PS000000000001', '0PS000000000001AAA')).toBe(true);
     expect(sameId('0PS000000000001AAA', '0PS000000000002AAA')).toBe(false);

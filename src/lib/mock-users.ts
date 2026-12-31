@@ -87,6 +87,12 @@ const GROUPS: MockGrant[] = [
 ].map(([name, label, description, status], i) => ({ id: `0PG5j00000Grp${pad(i + 1, 2)}GAA`, name, label, description, group: true, status }));
 
 const ALL = [...GRANTS, ...GROUPS];
+// The Access tab's sample answers (mock-access.ts) follow what the page assigns and removes.
+export const MOCK_GRANTS: readonly MockGrant[] = ALL;
+let lastPeople: MockUser[] = [];
+/** The people of the org the Users page last read. */
+/** Before the Users page has read an org, the Permissions page still has people to count. */
+export const mockPeople = (): readonly MockUser[] => (lastPeople.length ? lastPeople : (lastPeople = seedFor({ username: 'alex.morgan@acme.example' })));
 const grant = (name: string) => ALL.find((g) => g.name === name) as MockGrant;
 
 const OK = 'Success';
@@ -222,7 +228,7 @@ export function mockUsersCalls(host: Host): UserCalls & UserRecords {
   const byOrg = new Map<string, MockUser[]>();
   const usersOf = (o: ReturnType<Host['signedIn']>) => {
     if (!byOrg.has(o.username)) byOrg.set(o.username, seedFor(o));
-    return byOrg.get(o.username) as MockUser[];
+    return (lastPeople = byOrg.get(o.username) as MockUser[]);
   };
   const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString().replace('Z', '+0000');
   const find = (o: ReturnType<Host['signedIn']>, id: string) => usersOf(o).find((u) => u.id.slice(0, 15) === id.slice(0, 15)) ?? host.fail('This user isn’t in the org any more, or you can’t see them.');
@@ -340,7 +346,7 @@ export function mockUsersCalls(host: Host): UserCalls & UserRecords {
         const g = grant(name);
         const aid = assignmentId(u, g);
         const added = assignedAt.get(aid);
-        return { id: aid, of: g.id, group: g.group, name: g.name, label: g.label, description: g.description, since: added === undefined ? at((i + 1) * 13 * DAY_H) : at((Date.now() - added) / 3_600_000) };
+        return { id: aid, of: g.id, group: g.group, name: g.name, label: g.label, description: g.description, since: added === undefined ? at((i + 1) * 13 * DAY_H) : at((Date.now() - added) / 3_600_000), until: added !== undefined ? null : i === 0 ? at(-9 * DAY_H) : i === 1 ? at(-90 * DAY_H) : null };
       });
       const logins = u.logins.map(([h, status, device]) => {
         const d = DEVICES[device];

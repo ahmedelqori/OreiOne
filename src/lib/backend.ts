@@ -5,17 +5,25 @@
 
 import { guarded, type ProdLock, type UnlockWay } from './prod-lock';
 import type { ApiAnswer, ApiRequest } from './api-client';
-import type { Lake, Mapping, Path, Processing, Row, StreamPage } from './datacloud';
+import type { Lake, Mappings, Path, Processing, Row, StreamPage } from './datacloud';
 import type { Asset, LabeledAsset, LogLine, PlannedAsset, TableauCreated, TableauPlan, Workspace } from './tableau';
 import type { OrgRelease, PartDiff } from './tableau-deploy';
 import type { SavedVersion, WholeAsset } from './tableau-workspace';
-import type { Board, Repo, Saved } from './pipeline';
-import type { Compared, Look, Release, ReleaseStart, Scan, Started } from './release';
+import type { Between, DatedBoard } from './align';
+import type { Board, Provider, Repo, Saved } from './pipeline';
+import type { Ask, Changed, Changes, SiteReady } from './requests';
+import type { PictureUpload } from './cms';
+import type { FileUpload, PickedFile } from './public-links';
+import type { Compared, Look, Release, ReleaseOptions, ReleaseStart, Scan, Started } from './release';
 import type { CliInfo, Ran, Settings, WindowButtons } from './types';
 import type { Cell } from './soql';
 import type { Exported, OpenedFile, TransferConnection } from './transfer';
 import type { Snippet, SnippetDraft } from './snippets';
 import type { NewNote, Notice, Sound } from './notices';
+import type { PardotAnswer } from './pardot-read';
+import type { ActivityKind as McActivityKind, McAccount, McChanged, McDone, McFound, McKeep, McList, McMade, McMovedTable, McNewQuery, McNewTable, McPause, McSeen, McSignIn, McWas, McWhen, Raw as McRaw } from './marketing';
+import type { MailRecords } from './channels';
+import type { McPart, What as McWhat } from './channels-engagement';
 import type { Conflict, TaskBoard, TaskChange, Track } from './tasks';
 import type { Pool, PoolInput } from './pools';
 import type { ConfigInput, Project, ReportKind } from './analyzer';
@@ -50,7 +58,12 @@ export interface IssuedKey {
   expires: string | null;
 }
 
-export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw' | 'html';
+export interface Sheet {
+  name: string;
+  columns: string[];
+  rows: Cell[][];
+}
+export type SaveKind = 'csv' | 'json' | 'log' | 'svg' | 'excalidraw' | 'html' | 'xml';
 
 /** A drawing on the Drawings page, without what's in it. */
 export interface Drawing {
@@ -69,6 +82,32 @@ export interface MuleLogs {
   /** Whether there was more. */
   cut: boolean;
   error: string | null;
+}
+
+/** A component's file, for Rename a Field. */
+export interface RenameFile {
+  type: string;
+  name: string;
+  path: string;
+  text: string;
+}
+export interface RenameSend {
+  target: string;
+  version: string;
+  name: string;
+  edits: (RenameFile & { base: string | null })[];
+  remove?: string;
+  options: Partial<ReleaseOptions>;
+}
+
+/** A request, or a branch that has none yet. `sha`: its newest commit, as the site says. */
+export interface RequestInput {
+  url: string;
+  provider: Provider;
+  number: number | null;
+  from: string;
+  to: string;
+  sha: string | null;
 }
 
 export interface Backend {
@@ -102,7 +141,7 @@ export interface Backend {
    */
   orgShareAccess(target: string, what: Share, confirmed: string | null): Promise<Ran>;
   /** With stopWaiting, an earlier sf sign-in still waiting on the port is stopped first. */
-  orgLoginWeb(instanceUrl: string, alias: string | null, setDefault: boolean, stopWaiting?: boolean): Promise<Ran>;
+  orgLoginWeb(instanceUrl: string, alias: string | null, setDefault: boolean, stopWaiting?: boolean, pardotApp?: string): Promise<Ran>;
   orgLoginCancel(): Promise<void>;
   orgLogout(target: string): Promise<Ran>;
   /** Deletes a scratch org for good (`sf org delete scratch`), in its Dev Hub and on this computer. */
@@ -182,8 +221,26 @@ export interface Backend {
   loyaltyRead(target: string, queries: string[]): Promise<Ran>;
   /** The files that hold each loyalty program's processes (src/lib/loyalty-process.ts). Result: {files: [{name, xml}], notes}. */
   loyaltyProcesses(target: string): Promise<Ran>;
+  /** The files of custom metadata records (`Type.Record`) as the org has them: `[{name, xml}]`. */
+  configFiles(target: string, names: string[]): Promise<Ran>;
+  /** Saves and deletes custom metadata records: all or none. Answers with the deploy's `id`. */
+  configDeploy(input: { target: string; records: { name: string; xml: string }[]; deletes: string[]; confirmed: string | null }): Promise<Ran>;
+  /** The rows of a CSV or Excel file from `dataFilePick`, its header first. */
+  configTable(path: string): Promise<string[][]>;
   /** The same against the Tooling API, for Where Used (src/lib/uses.ts). */
   usesRead(target: string, queries: string[]): Promise<Ran>;
+  /** The org's components of up to three types, with their IDs. Each: {type, members, error?}. */
+  workspaceList(target: string, types: string[]): Promise<unknown>;
+  /** VS Code and the editors like it that are on this computer. */
+  workspaceEditors(): Promise<{ id: string; name: string }[]>;
+  /** Makes a project folder for these components, without their files yet. Never in a folder that has something in it. */
+  workspaceMake(input: WorkspaceInput): Promise<{ path: string; production: boolean }>;
+  /** Starts the project's Git history with a first commit. */
+  workspaceGit(project: string, message: string): Promise<void>;
+  /** Opens the project in an editor, or one of its files at a line. */
+  workspaceOpen(project: string, editor: string, file: string | null, line: number | null): Promise<void>;
+  /** Whether these projects are still there, and how many files have edits that aren't committed. */
+  workspaceLook(projects: string[]): Promise<unknown>;
   /** The reports that use these components, from a bulk query: it takes some seconds. Result: [{id, name, of}], `of` being the component. */
   usesReports(target: string, ids: string[]): Promise<Ran>;
   /** A system notification. The core writes the text. */
@@ -226,6 +283,8 @@ export interface Backend {
   savePng(name: string, data: string): Promise<string>;
   /** Saves a table as an Excel workbook (.xlsx) in the Downloads folder and returns its file name. */
   saveXlsx(name: string, sheet: string, columns: string[], rows: Cell[][]): Promise<string>;
+  /** The same with several sheets in one workbook. */
+  saveWorkbook(name: string, sheets: Sheet[]): Promise<string>;
   /** Shows the last saved file in Finder or File Explorer. */
   revealSaved(): Promise<void>;
   /** Where the macOS window buttons are. Null on Windows and in full screen. */
@@ -282,6 +341,11 @@ export interface Backend {
   /** Saves a new one, or changes the one with `id`. Without `content` only its name and task change. */
   drawingSave(id: string | null, name: string, task: number | null, content: string | null): Promise<Drawing>;
   drawingDelete(id: string): Promise<void>;
+  /** Moves to Marketing Cloud Next, one file each on this Mac. `damaged` are files that can't be read. */
+  migrationsList(): Promise<{ migrations: { id: string; name: string; updatedAt: string }[]; damaged: string[] }>;
+  migrationOpen(id: string): Promise<string>;
+  migrationSave(id: string, content: string): Promise<void>;
+  migrationDelete(id: string): Promise<void>;
   /** The Tasks page's board. Every change answers with all of it. */
   tasksBoard(): Promise<TaskBoard>;
   tasksChange(change: TaskChange): Promise<TaskBoard>;
@@ -455,6 +519,15 @@ export interface Backend {
   releaseUndo(input: { id: string; overwrite: boolean; confirmed: string | null }): Promise<Started>;
   releaseReveal(id: string): Promise<void>;
   releaseDelete(id: string): Promise<void>;
+  /** Rename a Field: components' files as the org has them. It only reads. */
+  renameRead(target: string, items: Item[]): Promise<{ version: string; files: RenameFile[]; missing: { type: string; name: string }[]; notes: string[] }>;
+  /** Checks or deploys files with new text. `base` is the text that was seen: another one stops it. `remove` is a field to delete. */
+  renameSend(input: RenameSend): Promise<Started>;
+  /** Renames a custom field in place, at once: Salesforce has no trial run for it. `usedBy` is the Apex it refuses for, `busy` that it's still finishing a deployment. */
+  renameField(target: string, object: string, field: string, next: string, confirmed: string | null): Promise<{ renamed: boolean; busy: boolean; usedBy: { type: string; name: string }[]; message: string }>;
+  /** The project's files that name a field, and writing them back. */
+  renameProjectRead(project: string, field: string): Promise<{ path: string; text: string }[]>;
+  renameProjectSave(project: string, edits: { path: string; text: string; base: string; to: string | null }[]): Promise<number>;
 
   /** Opens the pipeline's repository, after fetching it when `fresh`. */
   pipelineOpen(url: string, fresh: boolean): Promise<Repo>;
@@ -468,9 +541,30 @@ export interface Backend {
   /** Components that two unmerged branches of different tasks both change. Reads what was fetched. */
   pipelineConflicts(input: { url: string; fresh: boolean; stages: string[]; tasks: { key: string; branches: string[] }[] }): Promise<Conflict[]>;
   /** An org against its branch, for `releaseFile`, `releaseScan`, `releaseStart` and `pipelineSave`. */
-  pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean; drift?: boolean }): Promise<Ran>;
+  pipelineCompare(input: { url: string; branch: string; org: string; types: string[]; save: boolean; drift?: boolean; align?: boolean }): Promise<Ran>;
   /** Commits what's picked and pushes it: to the org's branch, or to a new one (`to`). */
   pipelineSave(input: { id: number; items: Item[]; deletes: Item[]; message: string; to: string | null }): Promise<Saved>;
+  /** `pipelineBoard`, with which version of each component is the newest and who changed it last. */
+  pipelineAlign(url: string, branches: string[]): Promise<DatedBoard>;
+  /** The commits one branch has and another doesn't, as last fetched. */
+  pipelineBetween(url: string, from: string, to: string): Promise<Between>;
+  /** One component on two branches: its files that differ, for `requestFile`. */
+  pipelineComponent(url: string, old: string, now: string, kind: string, name: string): Promise<{ base: string; head: string; state: Changed['state'] | 'same'; files: string[] }>;
+  /** Whether gh or glab is there and signed in. They keep the sign-in. */
+  requestReady(url: string, provider: Provider): Promise<SiteReady>;
+  /** One question to GitHub or GitLab, from a fixed list. Only reads. */
+  requestRead(url: string, provider: Provider, ask: Ask): Promise<unknown>;
+  /** The components a request changes, or a branch without one (`number` null). */
+  requestChanges(input: RequestInput): Promise<Changes>;
+  /** Both sides of one file, as `releaseFile` gives them. */
+  requestFile(url: string, base: string, head: string, path: string): Promise<unknown>;
+  /** The request as it would be after the merge, against an org, with what can’t be checked. `releaseStart` can only check it. */
+  requestCompare(input: RequestInput, org: string): Promise<Ran>;
+  /** These four write to GitHub or GitLab, once, after the person said yes. */
+  requestComment(url: string, provider: Provider, number: number, text: string): Promise<void>;
+  requestCreate(url: string, provider: Provider, input: { from: string; to: string; title: string; text: string; draft: boolean }): Promise<{ number: number | null }>;
+  requestApprove(url: string, provider: Provider, number: number, sha: string): Promise<void>;
+  requestMerge(url: string, provider: Provider, number: number, sha: string): Promise<void>;
   tableauWorkspaces(target: string): Promise<Workspace[]>;
   tableauRelease(target: string): Promise<OrgRelease>;
   /** A workspace's assets; `listed` also counts the data objects it lists. */
@@ -500,12 +594,22 @@ export interface Backend {
   /** Where a stream's rows come from and go to. */
   datacloudPath(target: string, stream: string, table: string, space: string): Promise<Path>;
   datacloudProcessing(target: string): Promise<Processing>;
-  /** Every mapping from a data lake object to a data model object. */
-  datacloudMaps(target: string, spaces: string[]): Promise<Mapping[]>;
+  /** Every mapping from a data lake object to a data model object, and the ones Salesforce couldn't read. */
+  datacloudMaps(target: string, spaces: string[]): Promise<Mappings>;
   /** Sends records through the Ingestion API, or only has them checked. Never to production. */
   datacloudIngest(target: string, source: string, object: string, records: Row[], check: boolean): Promise<void>;
   /** Sends a request to the org's own address. What could change production asks first. */
   apiSend(target: string, input: ApiRequest & { confirmed: string | null }): Promise<ApiAnswer>;
+  /** A published picture of the org's own content, as a data: address. */
+  contentPicture(target: string, key: string, channels: string[]): Promise<string>;
+  /** A picture on the web, got without any sign-in, as a data: address. */
+  webPicture(address: string): Promise<string>;
+  /** Copies a published picture into another org, or one on the web when it has an `address`, as a draft. Production asks first. */
+  contentUpload(from: string, to: string, input: PictureUpload): Promise<unknown>;
+  /** The system's file picker, for any file. Null when cancelled. */
+  orgFilePick(): Promise<PickedFile | null>;
+  /** Makes a file in the org, or a new version of one, from the web or from the file that was picked. Gives the version's ID. Production asks first. */
+  orgFileUpload(target: string, input: FileUpload): Promise<string>;
   /** The Anypoint sign-in is kept in the Mac's Keychain. */
   muleSignedIn(): Promise<boolean>;
   muleSignIn(region: MuleRegion, id: string, secret: string): Promise<void>;
@@ -514,6 +618,117 @@ export interface Backend {
   muleApps(org: string, env: string): Promise<{ id: string; name: string }[]>;
   /** The log lines that have the text, per app. */
   muleFind(org: string, env: string, apps: [id: string, name: string][], text: string): Promise<MuleLogs[]>;
+  /** Marketing Cloud Engagement. What changes something there takes the person's yes to a question that names the account (`yesFor`). The sign-ins are kept in the Mac's Keychain, and `account` is the name of one. */
+  marketingAccounts(): Promise<McAccount[]>;
+  /** Tries the package and keeps it. Gives the areas it may not read. */
+  marketingSignIn(input: McSignIn): Promise<string[]>;
+  marketingSignOut(account: string): Promise<void>;
+  /** Switches on or off that OreiOne may change things in an account. On needs the business unit's MID, unless it's known. */
+  marketingAllowChanges(account: string, on: boolean, mid: string): Promise<McAccount[]>;
+  /** Every version of one journey, without its steps. */
+  marketingVersions(account: string, id: string): Promise<McRaw[]>;
+  /** An event, a message or a data extension with its columns. Null when it isn't there. */
+  marketingEvent(account: string, key: string): Promise<McRaw | null>;
+  marketingMessage(account: string, id: string): Promise<McRaw | null>;
+  marketingTable(account: string, byName: boolean, value: string): Promise<McRaw | null>;
+  /** Starts Marketing Cloud's own check of a draft. Gives the number for `marketingProgress`. */
+  marketingValidate(account: string, id: string, version: number): Promise<string>;
+  marketingProgress(account: string, publish: boolean, id: string): Promise<McRaw>;
+  marketingMembership(account: string, contacts: string[]): Promise<McRaw>;
+  /** Saves a journey as a new draft version, or over the draft it was made from. Once it was sent it never fails: without a journey it couldn't be found or read. `yes` is the answer to a question (`yesFor`), here and below. */
+  marketingDraft(account: string, yes: string, id: string, version: number, modified: string, journey: McRaw): Promise<{ answered: boolean; journey: McRaw | null }>;
+  /** Moving a journey: looks for one thing by exactly this ID, key or name, and makes one thing at a time. */
+  marketingFind(account: string, what: 'journey' | 'event' | 'table' | 'message' | 'query' | 'sender' | 'classification', by: 'id' | 'key' | 'name' | 'legacy', value: string): Promise<McRaw[]>;
+  marketingSets(account: string): Promise<McRaw[]>;
+  marketingNumbers(account: string): Promise<McRaw[]>;
+  marketingMakeTable(account: string, yes: string, table: McMovedTable): Promise<McMade>;
+  marketingAddColumns(account: string, yes: string, key: string, columns: McMovedTable['columns']): Promise<McMade>;
+  marketingMakeEvent(account: string, yes: string, event: McRaw): Promise<McMade>;
+  marketingMakeMessage(account: string, yes: string, asset: McRaw): Promise<McMade>;
+  marketingChangeMessage(account: string, yes: string, id: string, modified: string, asset: McRaw): Promise<McMade>;
+  marketingMakeJourney(account: string, yes: string, journey: McRaw): Promise<McMade>;
+  marketingMakeQuery(account: string, yes: string, query: { key: string; name: string; description: string; sql: string; target: string; mode: string }): Promise<McMade>;
+  marketingTakeBack(account: string, yes: string, what: 'journey' | 'event' | 'table' | 'message', id: string): Promise<{ answered: boolean; gone: boolean | null }>;
+  marketingPublish(account: string, yes: string, id: string, version: number, modified: string): Promise<McDone>;
+  marketingStopJourney(account: string, yes: string, id: string, version: number): Promise<McDone>;
+  marketingPauseJourney(account: string, yes: string, id: string, version: number, options: McPause): Promise<McDone>;
+  marketingResumeJourney(account: string, yes: string, id: string, version: number): Promise<McDone>;
+  /** Takes at most 50 people out of a journey, and says how far that is. */
+  marketingTakeOut(account: string, yes: string, key: string, version: number | null, contacts: string[]): Promise<{ answered: boolean; result: McRaw | null }>;
+  marketingTakenOut(account: string, key: string, version: number | null, contacts: string[]): Promise<unknown>;
+  marketingSetMessage(account: string, yes: string, id: string, values: { kind: 'button' | 'variable'; key: string; was: string; now: string }[]): Promise<{ answered: boolean; done: boolean; before: McRaw; after: McRaw | null }>;
+  /** A package or a journey's JSON on this Mac. */
+  journeyFilePick(): Promise<string | null>;
+  journeyFileOpen(path: string): Promise<{ path: string; name: string; content: string }>;
+  /** Writes `<name>-fixed.json` next to it, never over a file. Gives its path. */
+  journeyFileSave(path: string, content: string): Promise<string>;
+  journeyBackup(folder: string, name: string, content: string): Promise<string>;
+  /** The newest version of each journey, or every version that runs now. */
+  marketingJourneys(account: string, running: boolean): Promise<McList>;
+  marketingJourney(account: string, id: string, version: number | null): Promise<McRaw>;
+  /** What happened in one journey during the last 1, 24, 168 or 720 hours, as CSV. */
+  marketingJourneyHistory(account: string, definition: string, hours: number): Promise<{ csv: string; cut: boolean }>;
+  marketingContact(account: string, contact: string): Promise<McFound>;
+  marketingAutomations(account: string): Promise<McList>;
+  marketingAutomation(account: string, id: string): Promise<McRaw>;
+  marketingQuery(account: string, id: string): Promise<McRaw>;
+  marketingRuns(account: string, key: string): Promise<McFound>;
+  /** What became of emails, by the keys of their sends: `items` with numbers, `states` with whether a send is paused. */
+  marketingSends(account: string, keys: string[]): Promise<{ items: McRaw[]; states: McRaw[]; unread: string | null }>;
+  marketingExtensions(account: string, text: string): Promise<McFound>;
+  marketingFields(account: string, key: string): Promise<McRaw[]>;
+  /** One page of rows, at most 2,500: all of them, or those where a field has this value. */
+  marketingRows(account: string, key: string, page: number, size: number, filter: [field: string, value: string] | null): Promise<McRaw>;
+  /** All queries, scripts, imports, filters or data extracts of the business unit. */
+  marketingActivities(account: string, kind: McActivityKind): Promise<McList>;
+  marketingExtract(account: string, id: string): Promise<McRaw>;
+  marketingEvents(account: string): Promise<McList>;
+  /** Every data extension with its settings, without its columns. */
+  marketingTables(account: string): Promise<McFound>;
+  /** The columns of these data extensions, each with `DataExtension.CustomerKey`. */
+  marketingColumns(account: string, keys: string[]): Promise<McFound>;
+  marketingFolders(account: string): Promise<McFound>;
+  /** Who saved and paused each automation last: `key`, `savedBy`, `savedAt`, `pausedBy`, `pausedAt`. */
+  marketingAutomationPeople(account: string): Promise<McRaw[]>;
+  /** Marketing Cloud's own check of SQL. */
+  marketingQueryCheck(account: string, sql: string): Promise<McRaw>;
+  /** How far a query is that was started, by the number from `marketingQueryRun`. */
+  marketingQueryProgress(account: string, task: string): Promise<{ items: McRaw[] }>;
+  /** Each change below is sent once. `answered` is false when no answer came, and `now` is the thing as it is after. `was` is what the person saw: it stops when somebody changed it meanwhile. */
+  marketingQuerySave(account: string, yes: string, id: string, was: McWas, sql: string): Promise<McChanged>;
+  marketingScriptSave(account: string, yes: string, id: string, was: McWas, script: string): Promise<McChanged>;
+  marketingQueryCreate(account: string, yes: string, query: McNewQuery): Promise<McChanged>;
+  marketingQueryRun(account: string, yes: string, id: string, was: McWas): Promise<{ answered: boolean; task: string | null }>;
+  marketingAutomationPause(account: string, yes: string, id: string): Promise<McChanged>;
+  marketingAutomationSchedule(account: string, yes: string, id: string, when: McWhen): Promise<McChanged>;
+  marketingAutomationRun(account: string, yes: string, id: string, seen: McSeen): Promise<McChanged>;
+  /** Saves every row to a CSV in the folder, and only then clears it. `name` is what the person typed, `rows` how many they saw. */
+  marketingTableClear(account: string, yes: string, key: string, name: string, rows: number, folder: string, writers: string[]): Promise<{ answered: boolean; path: string; saved: number; left: number | null }>;
+  marketingTableBackup(account: string, key: string, name: string, folder: string): Promise<{ path: string; saved: number }>;
+  marketingTableCreate(account: string, yes: string, table: McNewTable): Promise<McChanged>;
+  marketingTableChange(account: string, yes: string, key: string, modified: string, settings: { folder: number | null; description: string | null; keep: McKeep | null }): Promise<McChanged>;
+  marketingFolderCreate(account: string, yes: string, parent: number, name: string): Promise<{ answered: boolean; id: string | null }>;
+  /** A new file in the folder for backups. Gives its path. */
+  marketingBackup(folder: string, name: string, ext: 'sql' | 'js' | 'json' | 'txt', content: string): Promise<string>;
+  /** Writes a picture of the setup to a new folder in this one. Gives its path. */
+  marketingPictureSave(folder: string, name: string, files: { part: string; name: string; ext: string; text: string }[], whole: string): Promise<string>;
+  marketingPictures(folder: string): Promise<string[]>;
+  marketingPictureRead(path: string): Promise<string>;
+  /** Pardot (Account Engagement), version 5 of its API: one GET, whatever its status. `demo` is for sandboxes and developer orgs. */
+  pardotGet(target: string, unit: string, demo: boolean, path: string): Promise<PardotAnswer>;
+  /** The text of a CSV or JSON file dropped on the window. */
+  pardotFile(path: string): Promise<{ name: string; text: string }>;
+  /** Whether a public address answers: its last status, or 0 and why. */
+  pardotLink(url: string): Promise<{ status: number; why: string | null }>;
+  /** One of the Channels page's lists: sends, bounces, domains, apps, messages… `days` for the first two. */
+  marketingChannelRead(account: string, what: McWhat, days: number | null): Promise<McPart>;
+  marketingChannelMessage(account: string, id: number): Promise<McRaw>;
+  /** SPF, DMARC and DKIM of a domain, as the computer's DNS server answers. */
+  mailRecords(domain: string, selectors: string[]): Promise<MailRecords>;
+  /** Everything of a kind that can have code in it, with its code and without its design. */
+  marketingCodeContent(account: string, kind: 'emails' | 'blocks' | 'messages' | 'pages'): Promise<McList>;
+  /** The SSJS of script activities, or the SQL of query activities. */
+  marketingCodeActivities(account: string, queries: boolean): Promise<McList>;
   /** Changes a calculated field's formula, unless it isn't `was` anymore. Saves the model first. This and the next two ask first in production. */
   tableauFormula(input: { target: string; model: string; measure: boolean; field: string; was: string; formula: string; confirmed: string | null }): Promise<void>;
   /** Copies an asset under another name, in its own workspace. */
@@ -592,6 +807,19 @@ export interface DeployInput {
   ignoreWarnings: boolean;
   ignoreConflicts: boolean;
   confirmed: string | null;
+  /** From the comparison the person saw: the core refuses when the project changed since. */
+  fingerprint: string | null;
+}
+
+export interface WorkspaceInput {
+  folder: string;
+  name: string;
+  /** The connection's username. */
+  target: string;
+  orgName: string;
+  items: Item[];
+  version: string | null;
+  connect: boolean;
 }
 
 export interface RetrieveInput {
@@ -728,7 +956,7 @@ async function tauriBackend(): Promise<Backend> {
     orgOpen: (target, page, privateWindow, recordId) => invoke('org_open', { target, page, private: privateWindow, record: recordId ?? null }),
     orgCopyLink: (target, page) => invoke('org_copy_link', { target, page }),
     orgShareAccess: (target, what, confirmed) => invoke('org_share_access', { target, what, confirmed }),
-    orgLoginWeb: (instanceUrl, alias, setDefault, stopWaiting = false) => invoke('org_login_web', { instanceUrl, alias, setDefault, stopWaiting }),
+    orgLoginWeb: (instanceUrl, alias, setDefault, stopWaiting = false, pardotApp) => invoke('org_login_web', { instanceUrl, alias, setDefault, stopWaiting, pardotApp }),
     orgLoginCancel: () => invoke('org_login_cancel'),
     orgLogout: (target) => invoke('org_logout', { target }),
     orgDeleteScratch: (username) => invoke('org_delete_scratch', { username }),
@@ -788,12 +1016,21 @@ async function tauriBackend(): Promise<Backend> {
     coverageList: (target) => invoke('coverage_list', { target }),
     coverageDetail: (target, id) => invoke('coverage_detail', { target, id }),
     usesRead: (target, queries) => invoke('uses_read', { target, queries }),
+    workspaceList: (target, types) => invoke('workspace_list', { target, types }),
+    workspaceEditors: () => invoke('workspace_editors'),
+    workspaceMake: (input) => invoke('workspace_make', { input }),
+    workspaceGit: (project, message) => invoke('workspace_git', { project, message }),
+    workspaceOpen: (project, editor, file, line) => invoke('workspace_open', { project, editor, file, line }),
+    workspaceLook: (projects) => invoke('workspace_look', { projects }),
     usesReports: (target, ids) => invoke('uses_reports', { target, ids }),
     notice: (notice) => invoke('notice', { notice }),
     soundPlay: (sound) => invoke('sound_play', { sound }),
     onNote: (cb) => listen<NewNote>('note', (e) => cb(e.payload)),
     loyaltyRead: (target, queries) => invoke('loyalty_read', { target, queries }),
     loyaltyProcesses: (target) => invoke('loyalty_processes', { target }),
+    configFiles: (target, names) => invoke('config_files', { target, names }),
+    configDeploy: (input) => invoke('config_deploy', { input }),
+    configTable: (path) => invoke('config_table', { path }),
     jobsList: (target) => invoke('jobs_list', { target }),
     jobsAbort: (target, ids, confirmed) => invoke('jobs_abort', { target, ids, confirmed }),
     orgOverview: (target) => invoke('org_overview', { target }),
@@ -808,6 +1045,7 @@ async function tauriBackend(): Promise<Backend> {
     saveFile: (name, ext, content) => invoke('save_file', { name, ext, content }),
     savePng: (name, data) => invoke('save_png', { name, data }),
     saveXlsx: (name, sheet, columns, rows) => invoke('save_xlsx', { name, sheet, columns, rows }),
+    saveWorkbook: (name, sheets) => invoke('save_workbook', { name, sheets }),
     revealSaved: () => invoke('reveal_saved'),
     windowButtons: () => invoke('window_buttons'),
     connectionsExport: (name, connections, password) => invoke('connections_export', { name, connections, password }),
@@ -850,6 +1088,10 @@ async function tauriBackend(): Promise<Backend> {
     drawingOpen: (id) => invoke('drawings_open', { id }),
     drawingSave: (id, name, task, content) => invoke('drawings_save', { id, name, task, content }),
     drawingDelete: (id) => invoke('drawings_delete', { id }),
+    migrationsList: () => invoke('migrations_list'),
+    migrationOpen: (id) => invoke('migration_open', { id }),
+    migrationSave: (id, content) => invoke('migration_save', { id, content }),
+    migrationDelete: (id) => invoke('migration_delete', { id }),
     tasksBoard: () => invoke('tasks_board'),
     tasksChange: (change) => invoke('tasks_change', { change }),
     poolsList: () => invoke('pools_list'),
@@ -953,6 +1195,11 @@ async function tauriBackend(): Promise<Backend> {
     releaseUndo: (input) => invoke('release_undo', { input }),
     releaseReveal: (id) => invoke('release_reveal', { id }),
     releaseDelete: (id) => invoke('release_delete', { id }),
+    renameRead: (target, items) => invoke('rename_read', { target, items }),
+    renameSend: (input) => invoke('rename_send', { input }),
+    renameField: (target, object, field, next, confirmed) => invoke('rename_field', { target, object, field, next, confirmed }),
+    renameProjectRead: (project, field) => invoke('rename_project_read', { project, field }),
+    renameProjectSave: (project, edits) => invoke('rename_project_save', { project, edits }),
     pipelineOpen: (url, fresh) => invoke('pipeline_open', { url, fresh }),
     pipelineRemote: (project) => invoke('pipeline_remote', { project }),
     pipelineBranch: (url, name, from) => invoke('pipeline_branch', { url, name, from }),
@@ -961,6 +1208,18 @@ async function tauriBackend(): Promise<Backend> {
     pipelineTrack: (input) => invoke('pipeline_track', { input }),
     pipelineCompare: (input) => invoke('pipeline_compare', { input }),
     pipelineSave: (input) => invoke('pipeline_save', { input }),
+    pipelineAlign: (url, branches) => invoke('pipeline_align', { url, branches }),
+    pipelineBetween: (url, from, to) => invoke('pipeline_between', { url, from, to }),
+    pipelineComponent: (url, old, now, kind, name) => invoke('pipeline_component', { url, old, new: now, kind, name }),
+    requestReady: (url, provider) => invoke('request_ready', { url, provider }),
+    requestRead: (url, provider, ask) => invoke('request_read', { url, provider, ask }),
+    requestChanges: (input) => invoke('request_changes', { input }),
+    requestFile: (url, base, head, path) => invoke('request_file', { url, base, head, path }),
+    requestCompare: (input, org) => invoke('request_compare', { input, org }),
+    requestComment: (url, provider, number, text) => invoke('request_comment', { url, provider, number, text }),
+    requestCreate: (url, provider, input) => invoke('request_create', { url, provider, input }),
+    requestApprove: (url, provider, number, sha) => invoke('request_approve', { url, provider, number, sha }),
+    requestMerge: (url, provider, number, sha) => invoke('request_merge', { url, provider, number, sha }),
     tableauRelease: (target) => invoke('tableau_release', { target }),
     tableauWorkspaces: (target) => invoke('tableau_workspaces', { target }),
     tableauAssets: (target, workspace) => invoke('tableau_assets', { target, workspace }),
@@ -982,12 +1241,96 @@ async function tauriBackend(): Promise<Backend> {
     datacloudMaps: (target, spaces) => invoke('datacloud_maps', { target, spaces }),
     datacloudIngest: (target, source, object, records, check) => invoke('datacloud_ingest', { target, source, object, records, check }),
     apiSend: (target, input) => invoke('api_send', { target, input }),
+    contentPicture: (target, key, channels) => invoke('content_picture', { target, key, channels }),
+    webPicture: (address) => invoke('web_picture', { address }),
+    contentUpload: (from, to, input) => invoke('content_upload', { from, to, input }),
+    orgFilePick: () => invoke('org_file_pick'),
+    orgFileUpload: (target, input) => invoke('org_file_upload', { target, input }),
     muleSignedIn: () => invoke('mule_signed_in'),
     muleSignIn: (region, id, secret) => invoke('mule_sign_in', { region, id, secret }),
     muleSignOut: () => invoke('mule_sign_out'),
     muleEnvironments: () => invoke('mule_environments'),
     muleApps: (org, env) => invoke('mule_apps', { org, env }),
     muleFind: (org, env, apps, text) => invoke('mule_find', { org, env, apps, text }),
+    marketingAccounts: () => invoke('marketing_accounts'),
+    marketingSignIn: ({ name, subdomain, id, secret, mid }) => invoke('marketing_sign_in', { name, subdomain, id, secret, mid }),
+    marketingSignOut: (account) => invoke('marketing_sign_out', { account }),
+    marketingAllowChanges: (account, on, mid) => invoke('marketing_allow_changes', { account, on, mid }),
+    marketingVersions: (account, id) => invoke('marketing_versions', { account, id }),
+    marketingEvent: (account, key) => invoke('marketing_event', { account, key }),
+    marketingMessage: (account, id) => invoke('marketing_message', { account, id }),
+    marketingTable: (account, byName, value) => invoke('marketing_table', { account, byName, value }),
+    marketingValidate: (account, id, version) => invoke('marketing_validate', { account, id, version }),
+    marketingProgress: (account, publish, id) => invoke('marketing_progress', { account, publish, id }),
+    marketingMembership: (account, contacts) => invoke('marketing_membership', { account, contacts }),
+    marketingDraft: (account, yes, id, version, modified, journey) => invoke('marketing_draft', { account, yes, id, version, modified, journey }),
+    marketingFind: (account, what, by, value) => invoke('marketing_find', { account, what, by, value }),
+    marketingSets: (account) => invoke('marketing_sets', { account }),
+    marketingNumbers: (account) => invoke('marketing_numbers', { account }),
+    marketingMakeTable: (account, yes, table) => invoke('marketing_make_table', { account, yes, table }),
+    marketingAddColumns: (account, yes, key, columns) => invoke('marketing_add_columns', { account, yes, key, columns }),
+    marketingMakeEvent: (account, yes, event) => invoke('marketing_make_event', { account, yes, event }),
+    marketingMakeMessage: (account, yes, asset) => invoke('marketing_make_message', { account, yes, asset }),
+    marketingChangeMessage: (account, yes, id, modified, asset) => invoke('marketing_change_message', { account, yes, id, modified, asset }),
+    marketingMakeJourney: (account, yes, journey) => invoke('marketing_make_journey', { account, yes, journey }),
+    marketingMakeQuery: (account, yes, query) => invoke('marketing_make_query', { account, yes, query }),
+    marketingTakeBack: (account, yes, what, id) => invoke('marketing_take_back', { account, yes, what, id }),
+    marketingPublish: (account, yes, id, version, modified) => invoke('marketing_publish', { account, yes, id, version, modified }),
+    marketingStopJourney: (account, yes, id, version) => invoke('marketing_stop_journey', { account, yes, id, version }),
+    marketingPauseJourney: (account, yes, id, version, options) => invoke('marketing_pause_journey', { account, yes, id, version, options }),
+    marketingResumeJourney: (account, yes, id, version) => invoke('marketing_resume_journey', { account, yes, id, version }),
+    marketingTakeOut: (account, yes, key, version, contacts) => invoke('marketing_take_out', { account, yes, key, version, contacts }),
+    marketingTakenOut: (account, key, version, contacts) => invoke('marketing_taken_out', { account, key, version, contacts }),
+    marketingSetMessage: (account, yes, id, values) => invoke('marketing_set_message', { account, yes, id, values }),
+    journeyFilePick: () => invoke('journey_file_pick'),
+    journeyFileOpen: (path) => invoke('journey_file_open', { path }),
+    journeyFileSave: (path, content) => invoke('journey_file_save', { path, content }),
+    journeyBackup: (folder, name, content) => invoke('journey_backup', { folder, name, content }),
+    marketingJourneys: (account, running) => invoke('marketing_journeys', { account, running }),
+    marketingJourney: (account, id, version) => invoke('marketing_journey', { account, id, version }),
+    marketingJourneyHistory: (account, definition, hours) => invoke('marketing_journey_history', { account, definition, hours }),
+    marketingContact: (account, contact) => invoke('marketing_contact', { account, contact }),
+    marketingAutomations: (account) => invoke('marketing_automations', { account }),
+    marketingAutomation: (account, id) => invoke('marketing_automation', { account, id }),
+    marketingQuery: (account, id) => invoke('marketing_query', { account, id }),
+    marketingRuns: (account, key) => invoke('marketing_runs', { account, key }),
+    marketingSends: (account, keys) => invoke('marketing_sends', { account, keys }),
+    marketingExtensions: (account, text) => invoke('marketing_extensions', { account, text }),
+    marketingFields: (account, key) => invoke('marketing_fields', { account, key }),
+    marketingRows: (account, key, page, size, filter) => invoke('marketing_rows', { account, key, page, size, filter }),
+    marketingActivities: (account, kind) => invoke('marketing_activities', { account, kind }),
+    marketingExtract: (account, id) => invoke('marketing_extract', { account, id }),
+    marketingEvents: (account) => invoke('marketing_events', { account }),
+    marketingTables: (account) => invoke('marketing_tables', { account }),
+    marketingColumns: (account, keys) => invoke('marketing_columns', { account, keys }),
+    marketingFolders: (account) => invoke('marketing_folders', { account }),
+    marketingAutomationPeople: (account) => invoke('marketing_automation_people', { account }),
+    marketingQueryCheck: (account, sql) => invoke('marketing_query_check', { account, sql }),
+    marketingQueryProgress: (account, task) => invoke('marketing_query_progress', { account, task }),
+    marketingQuerySave: (account, yes, id, was, sql) => invoke('marketing_query_save', { account, yes, id, was, sql }),
+    marketingScriptSave: (account, yes, id, was, script) => invoke('marketing_script_save', { account, yes, id, was, script }),
+    marketingQueryCreate: (account, yes, query) => invoke('marketing_query_create', { account, yes, query }),
+    marketingQueryRun: (account, yes, id, was) => invoke('marketing_query_run', { account, yes, id, was }),
+    marketingAutomationPause: (account, yes, id) => invoke('marketing_automation_pause', { account, yes, id }),
+    marketingAutomationSchedule: (account, yes, id, when) => invoke('marketing_automation_schedule', { account, yes, id, when }),
+    marketingAutomationRun: (account, yes, id, seen) => invoke('marketing_automation_run', { account, yes, id, seen }),
+    marketingTableClear: (account, yes, key, name, rows, folder, writers) => invoke('marketing_table_clear', { account, yes, key, name, rows, folder, writers }),
+    marketingTableBackup: (account, key, name, folder) => invoke('marketing_table_backup', { account, key, name, folder }),
+    marketingTableCreate: (account, yes, table) => invoke('marketing_table_create', { account, yes, table }),
+    marketingTableChange: (account, yes, key, modified, settings) => invoke('marketing_table_change', { account, yes, key, modified, settings }),
+    marketingFolderCreate: (account, yes, parent, name) => invoke('marketing_folder_create', { account, yes, parent, name }),
+    marketingBackup: (folder, name, ext, content) => invoke('marketing_backup', { folder, name, ext, content }),
+    marketingPictureSave: (folder, name, files, whole) => invoke('marketing_picture_save', { folder, name, files, whole }),
+    marketingPictures: (folder) => invoke('marketing_pictures', { folder }),
+    marketingPictureRead: (path) => invoke('marketing_picture_read', { path }),
+    pardotGet: (target, unit, demo, path) => invoke('pardot_get', { target, unit, demo, path }),
+    pardotFile: (path) => invoke('pardot_file', { path }),
+    pardotLink: (url) => invoke('pardot_link', { url }),
+    marketingChannelRead: (account, what, days) => invoke('marketing_channel_read', { account, what, days }),
+    marketingChannelMessage: (account, id) => invoke('marketing_channel_message', { account, id }),
+    mailRecords: (domain, selectors) => invoke('mail_records', { domain, selectors }),
+    marketingCodeContent: (account, kind) => invoke('marketing_code_content', { account, kind }),
+    marketingCodeActivities: (account, queries) => invoke('marketing_code_activities', { account, queries }),
     tableauFormula: (input) => invoke('tableau_formula', { input }),
     tableauDuplicate: (input) => invoke('tableau_duplicate', { input }),
     tableauAddWorkspace: (input) => invoke('tableau_add_workspace', input),

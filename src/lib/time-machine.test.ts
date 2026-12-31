@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PastBackup } from './backup';
 import { AREAS } from './release';
-import { backupsBefore, byDay, canGoBack, componentChanges, filterChanges, people, setupChanges, TYPES } from './time-machine';
+import { backupsBefore, byDay, canGoBack, componentChanges, filterChanges, noneText, people, setupChanges, TYPES } from './time-machine';
 
 const since = new Date('2026-12-20T00:00:00Z');
 
@@ -28,5 +28,11 @@ describe('Time Machine', () => {
     const b = (started: string, over: Partial<PastBackup> = {}) => ({ path: started, username: 'a@b.c', started, metadata: { state: 'done' }, ...over }) as PastBackup;
     const list = [b('2026-12-10T00:00:00Z'), b('2026-12-18T00:00:00Z'), b('2026-12-21T00:00:00Z'), b('2026-12-19T00:00:00Z', { metadata: null }), b('2026-12-19T00:00:00Z', { username: 'other' })];
     expect(backupsBefore(list, 'a@b.c', since).map((x) => x.path)).toEqual(['2026-12-18T00:00:00Z', '2026-12-10T00:00:00Z']);
+  });
+
+  it('doesn’t say nothing changed when something couldn’t be read', () => {
+    expect(noneText('acme-uat', 0, false)).toBe('Nothing changed in acme-uat since then.');
+    expect(noneText('acme-uat', 0, true)).toContain('could be read');
+    expect(noneText('acme-uat', 3, true)).toBe('No changes match.');
   });
 });

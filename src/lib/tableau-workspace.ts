@@ -162,6 +162,8 @@ export function usesOf(a: WholeAsset): Asset[] {
   const body = a.body ?? {};
   const out = new Map<string, Asset>();
   const add = (kind: Asset['kind'], name: string) => name && out.set(assetKey({ kind, name }), { kind, name });
+  // The model it extends.
+  if (a.kind === 'model') for (const b of list(body.baseModels)) add('model', str(b.apiName));
   if (a.kind === 'visualization') {
     const d = obj(body.dataSource);
     if (str(d.type) === 'SemanticModel') add('model', str(d.name));
@@ -177,6 +179,20 @@ export function usesOf(a: WholeAsset): Asset[] {
 }
 
 export const usedBy = (a: Asset, all: readonly WholeAsset[]) => all.filter((x) => usesOf(x).some((u) => assetKey(u) === assetKey(a)));
+
+/** A calculated field that comes with the model this one extends. */
+const inherited = (f: Json) => !!str(f.baseModelApiName) && f.isOverrideBase !== true;
+
+/** What's built on a model: its users, the models that extend it without the fields they got from it, and what's built on those. */
+function builtOn(model: Asset, all: readonly WholeAsset[], seen: readonly string[] = []): WholeAsset[] {
+  if (seen.includes(assetKey(model))) return [];
+  return usedBy(model, all).flatMap((x) => {
+    if (x.kind !== 'model') return [x];
+    const own = (k: string) => list(x.body?.[k]).filter((f) => !inherited(f));
+    const body = { ...x.body, semanticCalculatedMeasurements: own('semanticCalculatedMeasurements'), semanticCalculatedDimensions: own('semanticCalculatedDimensions') };
+    return [{ ...x, body }, ...builtOn(x, all, [...seen, assetKey(model)])];
+  });
+}
 
 /** Every text in it, to see whether a name shows up anywhere. */
 function texts(v: unknown, into: Set<string>) {
@@ -196,9 +212,9 @@ function modelNames(v: unknown, into = new Set<string>()): Set<string> {
   return into;
 }
 
-/** The other assets that name one of a model's fields: visualizations and dashboards on that model. */
+/** The other assets that name one of a model's fields: what's built on that model, or on one that extends it. */
 export function fieldUsers(model: Asset, field: string, all: readonly WholeAsset[]): WholeAsset[] {
-  return usedBy(model, all).filter((x) => {
+  return builtOn(model, all).filter((x) => {
     const seen = new Set<string>();
     texts(x.body, seen);
     return seen.has(field);
@@ -293,10 +309,11 @@ export function checkWorkspace(all: readonly WholeAsset[]): CheckResult[] {
         if (state && state !== 'Queryable') refused.push({ asset: a, text: `${readable(str(f.label)) || str(f.apiName)}: ${state}` });
       }
       const seen = new Set<string>();
-      usedBy(a, all).forEach((x) => texts(x.body, seen));
+      builtOn(a, all).forEach((x) => texts(x.body, seen));
       const parts = partsOf(a);
+      const passed = new Set([...list(a.body.semanticCalculatedMeasurements), ...list(a.body.semanticCalculatedDimensions)].filter(inherited).map((f) => str(f.apiName)));
       const idle = parts.filter((p) => {
-        if (p.system || seen.has(p.name)) return false;
+        if (p.system || passed.has(p.name) || seen.has(p.name)) return false;
         // Its own description names it too, so look in the rest of the model.
         const inModel = parts.some((o) => o !== p && formulaNames(o.formula ?? '').includes(p.name)) || JSON.stringify([a.body!.semanticMetrics, a.body!.semanticGroupings, a.body!.semanticDimensionHierarchies, a.body!.semanticModelFilters, a.body!.semanticRelationships]).includes(`"${p.name}"`);
         return !inModel;
@@ -311,6 +328,9 @@ export function checkWorkspace(all: readonly WholeAsset[]): CheckResult[] {
     .map((same) => ({ asset: same[0].asset, text: `${same[0].part.name} differs in ${same.map((x) => x.asset.label).join(', ')}`, search: same[0].part.name }));
   const unused: Finding[] = all.filter((a) => a.kind !== 'dashboard' && !used.has(assetKey(a))).map((asset) => ({ asset, text: asset.kind === 'model' ? 'No visualization or dashboard here uses it' : 'On no dashboard here' }));
 
+  // One of these can use what looks unused.
+  const unsure = unread.length ? 'Some assets couldn’t be read, and they may use these. ' : '';
+
   return [
     { key: 'unread', title: 'Couldn’t be read', about: 'The other checks skip these.', tone: 'red', found: unread },
     { key: 'escaped', title: 'Broken formulas', about: 'They were saved with &quot; where a quotation mark belongs. In a model, open the field, press Edit, then Save.', tone: 'red', found: escaped },
@@ -319,8 +339,8 @@ export function checkWorkspace(all: readonly WholeAsset[]): CheckResult[] {
     { key: 'refused', title: 'Fields that can’t be used', about: 'Salesforce says these don’t work in a query.', tone: 'red', found: refused },
     { key: 'differ', title: 'Same name, different formula', about: 'Two models calculate a field with the same name in different ways, so their numbers can disagree. That’s fine when it’s on purpose.', tone: 'amber', found: differ },
     { key: 'outside', title: 'Built on another workspace', about: 'Moving or backing up this workspace alone leaves these behind.', tone: 'amber', found: outside },
-    { key: 'unused', title: 'Not used', about: 'Other workspaces can still use them, so look there before deleting any.', tone: 'gray', found: unused },
-    { key: 'idle', title: 'Calculated fields nobody uses', about: 'No visualization, dashboard, metric or other formula in this workspace names them.', tone: 'gray', found: unusedFields },
+    { key: 'unused', title: 'Not used', about: `${unsure}Other workspaces can still use them, so look there before deleting any.`, tone: 'gray', found: unused },
+    { key: 'idle', title: 'Calculated fields nobody uses', about: `${unsure}No visualization, dashboard, metric or other formula in this workspace names them.`, tone: 'gray', found: unusedFields },
   ];
 }
 

@@ -215,6 +215,23 @@ export interface CompareFile {
   type: string | null;
   name: string | null;
   binary: boolean;
+  /** Only the org has it, and a deploy takes it out all the same: its component is sent whole. */
+  removed?: boolean;
+}
+
+/**
+ * Components a deploy replaces whole: what the project's copy lacks is gone from
+ * the org afterwards. sf itself deletes one file of a bundle by deploying the
+ * bundle without it. A static resource is one zip.
+ */
+const SENT_WHOLE = ['LightningComponentBundle', 'AuraDefinitionBundle', 'StaticResource'];
+export const sentWhole = (type: string | null) => !!type && SENT_WHOLE.includes(type);
+
+function markRemoved(files: CompareFile[]): CompareFile[] {
+  const key = (f: CompareFile) => `${f.type}:${f.name}`;
+  // A component the project has nothing of isn't sent, so it stays as it is.
+  const sent = new Set(files.filter((f) => f.state !== 'orgOnly' && sentWhole(f.type)).map(key));
+  return files.map((f) => (f.state === 'orgOnly' && sent.has(key(f)) ? { ...f, removed: true } : f));
 }
 
 export interface Comparison {
@@ -225,6 +242,8 @@ export interface Comparison {
   /** Files changed both here and in the org since the last sync (orgs with source tracking). */
   conflicts: { type: string; name: string; path: string | null }[];
   notes: string[];
+  /** Names what the project held when it was compared for a deploy. */
+  fingerprint: string | null;
 }
 
 const STATES: FileState[] = ['changed', 'same', 'projectOnly', 'orgOnly'];
@@ -233,16 +252,20 @@ export function normalizeComparison(result: unknown): Comparison {
   const r = (result ?? {}) as Record<string, unknown>;
   return {
     id: num(r.id),
-    files: objs(r.files).map((f) => ({
-      path: str(f.path),
-      state: STATES.includes(f.state as FileState) ? (f.state as FileState) : 'same',
-      type: strOrNull(f.type),
-      name: strOrNull(f.name),
-      binary: f.binary === true,
-    })),
+    files: markRemoved(
+      objs(r.files).map((f) => ({
+        path: str(f.path),
+        state: STATES.includes(f.state as FileState) ? (f.state as FileState) : 'same',
+        type: strOrNull(f.type),
+        name: strOrNull(f.name),
+        binary: f.binary === true,
+      })),
+    ),
     missing: objs(r.missing).map((m) => ({ type: str(m.type), name: str(m.name) })),
     conflicts: objs(r.conflicts).map((c) => ({ type: str(c.type), name: str(c.name), path: strOrNull(c.path) })),
-    notes: strs(r.notes),
+    // Some of sf's messages are empty: they'd show as blank lines and use up the few that show.
+    notes: strs(r.notes).filter(Boolean),
+    fingerprint: strOrNull(r.fingerprint),
   };
 }
 
@@ -254,12 +277,19 @@ export function stateLabel(s: FileState, dir: Direction): string {
   return dir === 'deploy' ? 'Only in the org' : 'New to the project';
 }
 
-/** What happens to the file: deploys never delete, retrieves never delete either. */
-export function stateHint(s: FileState, dir: Direction): string {
+/** What happens to the file. `removed`: see `CompareFile.removed`. Retrieves never delete. */
+export function stateHint(s: FileState, dir: Direction, removed = false): string {
   if (s === 'changed') return dir === 'deploy' ? 'The deploy replaces the org’s version with the project’s.' : 'The retrieve replaces the project’s file with the org’s.';
   if (s === 'same') return 'Nothing changes.';
   if (s === 'projectOnly') return dir === 'deploy' ? 'The deploy adds it to the org.' : 'The retrieve leaves it as it is.';
-  return dir === 'deploy' ? 'The deploy leaves it in the org. Deploys don’t delete.' : 'The retrieve adds it to the project.';
+  if (dir === 'retrieve') return 'The retrieve adds it to the project.';
+  return removed ? 'The deploy removes it from the org: it replaces the whole component with the project’s files.' : 'The deploy leaves it in the org.';
+}
+
+/** The same for a group of files: some of the org's own may go and others stay. */
+export function groupHint(s: FileState, dir: Direction, files: readonly CompareFile[]): string {
+  if (dir === 'deploy' && s === 'orgOnly' && files.some((f) => f.removed)) return 'A file missing from a Lightning component or static resource you deploy is removed from the org. Other files stay.';
+  return stateHint(s, dir);
 }
 
 export const stateTone = (s: FileState, dir: Direction): ToneKey | null => (s === 'changed' ? 'amber' : s === 'same' ? null : (s === 'projectOnly') === (dir === 'deploy') ? 'green' : 'gray');
@@ -312,6 +342,13 @@ export const validTestName = (n: string) => {
 
 /** Test names typed with commas, spaces or line breaks between them. */
 export const parseTests = (text: string) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
+
+/** Why these tests can't be sent, or null when they can. */
+export function testProblem(level: TestLevel, text: string): string | null {
+  const tests = parseTests(text);
+  const bad = tests.find((n) => !validTestName(n));
+  return level === 'RunSpecifiedTests' && !tests.length ? 'Name at least one test class.' : bad ? `“${bad}” isn’t a test class name.` : tests.length > 150 ? 'Name up to 150 test classes.' : null;
+}
 
 export interface DeployCounts {
   total: number;
@@ -556,6 +593,17 @@ export function normalizeHistory(result: unknown): DeployRow[] {
     .filter((r) => r.id);
 }
 
+/** The core reads at most this many of the newest deployments (`history_query` in deploy.rs). */
+export const HISTORY_MOST = 200;
+
+/** What a full list leaves out, or null. A busy org passes the limit within days. */
+export function historyCut(rows: readonly DeployRow[]): string | null {
+  if (rows.length < HISTORY_MOST) return null;
+  const times = rows.map((r) => Date.parse(r.created ?? '')).filter(Number.isFinite);
+  const back = times.length ? `, back to ${new Date(Math.min(...times)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '';
+  return `Only the newest ${HISTORY_MOST} deployments are here${back}. Older ones aren’t listed or counted: see Setup.`;
+}
+
 /** What a deployment was: a validation, a change set, or a deploy. */
 export function deployKind(r: Pick<DeployRow, 'checkOnly' | 'kind' | 'changeSet'>): string {
   const what = r.checkOnly ? 'Validation' : 'Deploy';
@@ -666,7 +714,7 @@ export function normalizeRetrieve(result: unknown): RetrieveResult {
     success: r.success === true,
     files: objs(r.files).map((f) => ({ type: str(f.type), name: str(f.name), state: str(f.state), path: str(f.path), problem: strOrNull(f.problem) })),
     missing: objs(r.missing).map((m) => ({ type: str(m.type), name: str(m.name) })),
-    notes: strs(r.notes),
+    notes: strs(r.notes).filter(Boolean),
   };
 }
 

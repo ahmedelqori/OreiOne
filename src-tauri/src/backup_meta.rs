@@ -236,12 +236,12 @@ pub fn merge_into(from: &Path, to: &Path, top: bool) -> std::io::Result<u64> {
 }
 
 /// A file's head, its top-level elements (tag and text), and its tail.
-type Elements = (String, Vec<(String, String)>, String);
+pub(crate) type Elements = (String, Vec<(String, String)>, String);
 
 /// A Metadata API file split into what comes before its elements, its top-level
 /// elements (tag and text), and what comes after. None when it isn't laid out
 /// the way the Metadata API writes files.
-fn elements(xml: &str) -> Option<Elements> {
+pub(crate) fn elements(xml: &str) -> Option<Elements> {
     let lines: Vec<&str> = xml.lines().collect();
     let tag = |t: &str| -> String {
         t.trim_start_matches('<')

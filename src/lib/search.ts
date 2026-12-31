@@ -18,6 +18,34 @@ export function sosl(words: string, objects: readonly { name: string; field: str
 }
 export const nameField = (info: ObjectInfo): string | null => info.fields.find((f) => f.nameField)?.name ?? null;
 
+/** The object Salesforce refused a whole search over, like a custom object with “Allow Search” off. Only the
+ *  search itself says it, so it is read from the refusal. */
+export const notSearched = (error: unknown): string | null => /entity type (\w+) does not support search/i.exec((error as { message?: string } | null)?.message ?? '')?.[1] ?? null;
+
+/** Runs the search, leaving out each object Salesforce won’t search, and says which those were. */
+export async function searchWithout<T>(words: string, objects: readonly { name: string; field: string | null }[], run: (q: string) => Promise<T>): Promise<{ answer: T; sosl: string; closed: string[] }> {
+  let left = [...objects];
+  const closed: string[] = [];
+  for (;;) {
+    const q = sosl(words, left);
+    try {
+      return { answer: await run(q), sosl: q, closed };
+    } catch (e) {
+      const name = notSearched(e)?.toLowerCase();
+      const rest = left.filter((o) => o.name.toLowerCase() !== name);
+      if (!rest.length || rest.length === left.length) throw e;
+      closed.push(...left.filter((o) => !rest.includes(o)).map((o) => o.name));
+      left = rest;
+    }
+  }
+}
+
+/** What was left out of a search and why, in one line. */
+export function leftOut(unread: readonly string[], closed: readonly string[]): string {
+  const said = [unread.length && `${unread.join(', ')} couldn’t be read here`, closed.length && `${closed.join(', ')} can’t be searched in this org (a custom object needs “Allow Search”)`];
+  return said.filter(Boolean).map((x) => `${x}.`).join(' ');
+}
+
 export interface Found {
   object: string;
   records: { id: string; name: string; more: string }[];

@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { checkedText, type Note } from '../lib/notices';
+import { productOf } from '../lib/page-groups';
 import { dayKey } from '../lib/reminders';
 import { checkNow, clearNotes, readNotes, useNotes } from '../state/notes';
 import { getBackend } from '../lib/backend';
@@ -11,6 +12,7 @@ import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useTick } from './Overlays';
 import { ago } from './Panels';
+import { PAGES } from './Sidebar';
 import { Popover, SecondaryButton, Spinner, srOnly } from './ui';
 
 export function NotesBell() {
@@ -119,7 +121,7 @@ function NoteList() {
                     </span>
                     <span style={{ flex: '0 0 auto', fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap' }}>{day(n) === 'Today' ? ago(new Date(n.at).toISOString()) : new Date(n.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>
                   </span>
-                  <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{n.text}</span>
+                  <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', fontSize: 12, lineHeight: 1.4, color: t.text2 }}>{[productOf(PAGES.find((p) => p.view === n.view)), n.text].filter(Boolean).join(' · ')}</span>
                 </span>
               </button>
             </div>

@@ -75,6 +75,22 @@ describe('a workspace', () => {
     const child = model('Child', { baseModels: [{ apiName: 'Base' }], semanticCalculatedMeasurements: [{ apiName: 'X_clc', label: 'X', expression: '[From_base]' }] });
     expect(found([child]).missing).toBeUndefined();
   });
+  it('knows that a model is used by the ones that extend it', () => {
+    const extended = model('Extended', { baseModels: [{ apiName: 'Sales' }], semanticCalculatedMeasurements: [{ apiName: 'Won_clc', label: 'Won', expression: 'SUM([Lv].[Stage])', baseModelApiName: 'Sales' }, { apiName: 'Own_clc', label: 'Own', expression: '1' }] });
+    const onIt = { ...viz, body: { ...viz.body, dataSource: { type: 'SemanticModel', name: 'Extended' } } };
+    const all = [sales, extended, onIt, dash({ v: { type: 'visualization', status: 'Ok', source: { type: 'Visualization', name: 'Deals' } } })];
+    expect(fieldUsers(sales, 'Won_clc', all).map((a) => a.name)).toEqual(['Deals']);
+    const { unused, idle } = found(all);
+    expect([unused, idle]).toEqual([undefined, ['Extended: Own']]);
+    // With nothing on it, only the model that has the field itself is told about.
+    expect(found([sales, extended]).idle).toEqual(['Sales: Won', 'Extended: Own']);
+    expect(found([extended]).outside).toEqual(['Extended: Sales']);
+  });
+  it('doesn’t call anything unused for sure when an asset couldn’t be read', () => {
+    const about = (all: WholeAsset[]) => checkWorkspace(all).filter((c) => c.about.includes('couldn’t be read')).map((c) => c.key);
+    expect(about([sales])).toEqual([]);
+    expect(about([sales, { ...board, body: null, error: 'No access' }])).toEqual(['unused', 'idle']);
+  });
   it('lists every field to save', () => {
     const { columns, rows } = fieldTable([sales]);
     expect(rows).toHaveLength(3);

@@ -4,6 +4,8 @@
 import { prodLocked } from '../lib/prod-lock';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getBackend, type Backend, type Drawing, type SaveKind } from '../lib/backend';
+import type { Item } from '../lib/deploy';
+import type { FieldRow } from '../lib/fields';
 import { linkOf, parseSandboxes, type SandboxLinks } from '../lib/families';
 import { linkCommand, mergeKnownStatus, nameList, normalizeOrgs, openCommand, orderOrgs, plural, recentAfterSwitch, recentAfterUse, removableAlias, slug, startPage, STATUS, statusFromDisplay, type FilterKey, type OpenPage } from '../lib/orgs';
 import { shellArg } from '../lib/shell';
@@ -14,6 +16,9 @@ import { buildDefinition, canonicalFeature, chosen, featureProblem, findFeature,
 import { canStopSignIn, DEFAULT_BUTTONS, DEFAULT_SETTINGS, errorDetail, errorText, isSfError, type CliInfo, type Org, type OrgLook, type Ran, type Settings, type WindowButtons } from '../lib/types';
 import type { NewNote, Notice } from '../lib/notices';
 import { addNote } from './notes';
+import type { OpenCode } from '../lib/code-library';
+import type { From } from '../lib/code-translate';
+import { HIDDEN_KEY, readHidden, splitSaved } from '../lib/page-groups';
 import { EMPTY_BOARD, type TaskBoard } from '../lib/tasks';
 import { SNIPPET_KINDS, withSnippet, type Snippet, type SnippetDraft } from '../lib/snippets';
 
@@ -23,8 +28,8 @@ export const INSTALLER_BASE = 'https://developer.salesforce.com/media/salesforce
 export type FirstRun = 'checking' | 'missing' | 'locate' | 'installing' | 'browser' | 'done' | 'found';
 export type AddEnv = 'prod' | 'sandbox' | 'custom';
 export type Pop = 'picker' | 'upd' | 'settings' | 'recent' | 'saved' | 'notes' | null;
-export type View = 'connections' | 'wall' | 'schema' | 'query' | 'graphql' | 'data' | 'apex' | 'logs' | 'tests' | 'jobs' | 'deploy' | 'analyzer' | 'packages' | 'sandboxes' | 'users' | 'backup' | 'tableau' | 'loyalty' | 'datacloud' | 'pipeline' | 'release' | 'org' | 'tasks' | 'drawings' | 'uses' | 'api' | 'time' | 'terminal' | 'drift' | 'dictionary' | 'recorder' | 'sales' | 'commands' | 'search' | 'events' | 'fields' | 'flows';
-const VIEWS: readonly View[] = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales', 'commands', 'search', 'events', 'fields', 'flows'];
+const VIEWS = ['connections', 'wall', 'schema', 'query', 'graphql', 'data', 'apex', 'logs', 'tests', 'jobs', 'deploy', 'analyzer', 'packages', 'sandboxes', 'users', 'backup', 'tableau', 'loyalty', 'datacloud', 'agentforce', 'marketing', 'code', 'channels', 'workshop', 'pardot', 'personalization', 'pipeline', 'release', 'org', 'tasks', 'drawings', 'uses', 'api', 'time', 'terminal', 'drift', 'dictionary', 'recorder', 'sales', 'commands', 'search', 'events', 'fields', 'rename', 'configs', 'flows', 'consent', 'workspace', 'journeys', 'permissions', 'clouds', 'content', 'migrate', 'service', 'business', 'audit', 'mcejourneys', 'mcechannels', 'mcecode', 'moveconsent', 'translate', 'interaction', 'movepersonalization', 'formhandlers', 'publiclinks'] as const;
+export type View = (typeof VIEWS)[number];
 
 /** A newer OreiOne. `off`: this copy has no address to ask. */
 export interface AppUpdState {
@@ -109,15 +114,25 @@ export type PageAsk =
   | { what: 'runAllTests'; view: 'tests' }
   | { what: 'turnOnLogs'; view: 'logs' }
   | { what: 'deployStatus'; view: 'deploy'; id?: string }
+  | { what: 'openProject'; view: 'deploy'; path: string; items: Item[] }
   | { what: 'compareOrgs'; view: 'org' }
+  | { what: 'credits'; view: 'datacloud' }
+  | { what: 'release'; view: 'release'; source: string; target: string; items: { type: string; name: string }[] }
+  | { what: 'compareCloud'; view: 'datacloud'; other: string }
+  | { what: 'copyContent'; view: 'content'; other: string; ids: string[] }
+  | { what: 'pickMetadata'; view: 'deploy'; items: Item[] }
   | { what: 'newSandbox'; view: 'sandboxes' }
   | { what: 'newTask'; view: 'tasks' }
   | { what: 'openTask'; view: 'tasks'; id: number }
   | { what: 'pipelineSetup'; view: 'pipeline' }
   | { what: 'syncOrg'; view: 'pipeline'; org: string; save: boolean }
   | { what: 'whereUsed'; view: 'uses'; name: string }
+  | { what: 'renameField'; view: 'rename'; name: string }
+  | { what: 'openCode'; view: 'code' | 'mcecode'; open: OpenCode }
+  | { what: 'translateCode'; view: 'translate'; code: string; from: From }
   | { what: 'newDrawing'; view: 'drawings'; task: number | null }
-  | { what: 'openDrawing'; view: 'drawings'; id: string };
+  | { what: 'openDrawing'; view: 'drawings'; id: string }
+  | { what: 'newFields'; view: 'fields'; object: string; rows: FieldRow[] };
 export type PageRequest = PageAsk & { n: number };
 
 export interface State {
@@ -462,6 +477,7 @@ export interface Actions {
   savePng(name: string, data: string): Promise<string | null>;
   /** Saves a table as an Excel workbook in Downloads. Returns the file name, or null if it failed. */
   saveXlsx(name: string, sheet: string, columns: string[], rows: Cell[][]): Promise<string | null>;
+  saveWorkbook(name: string, sheets: { name: string; columns: string[]; rows: Cell[][] }[]): Promise<string | null>;
   revealSaved(): void;
   /** Opens the Export dialog for these connections, or all of them. */
   openExport(usernames?: string[]): void;
@@ -1153,6 +1169,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       updateSettings(patch) {
         patchSettings(patch);
+        try {
+          if (patch.hiddenGroups) localStorage.setItem(HIDDEN_KEY, JSON.stringify(patch.hiddenGroups));
+        } catch {
+          /* storage can be unavailable */
+        }
         // Hiding the page you are on goes back to Connections.
         if (patch.showPackages === false && ref.current.view === 'packages') showView('connections');
       },
@@ -1482,6 +1503,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       },
 
+      async saveWorkbook(name, sheets) {
+        try {
+          const file = await b().saveWorkbook(name, sheets);
+          toast(`Saved ${file} in Downloads`);
+          return file;
+        } catch (e) {
+          toast(`Couldn't save: ${errorText(e)}`, 'error');
+          return null;
+        }
+      },
+
       revealSaved() {
         b()
           .revealSaved()
@@ -1679,8 +1711,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       async boot() {
         be.current = await getBackend();
         setNative(be.current.native);
-        const [settings, appVersion] = await Promise.all([b().settingsGet().catch(() => DEFAULT_SETTINGS), b().appVersion().catch(() => '')]);
+        const [saved, appVersion] = await Promise.all([b().settingsGet().catch(() => DEFAULT_SETTINGS), b().appVersion().catch(() => '')]);
+        let settings: Settings = { ...saved, hiddenGroups: [] };
+        try {
+          settings = { ...saved, hiddenGroups: readHidden(localStorage), pageShortcuts: splitSaved(localStorage, saved.pageShortcuts) };
+        } catch {
+          /* storage can be unavailable */
+        }
         set({ settings, appVersion, booted: true, firstRun: 'checking' });
+        if (settings.pageShortcuts !== saved.pageShortcuts) saveSettings(settings);
         b()
           .snippetsList()
           .then((snippets) => set({ snippets }))

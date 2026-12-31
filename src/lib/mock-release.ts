@@ -50,8 +50,15 @@ export function mockReleaseCalls(host: Host): Calls {
 
   return {
     async releaseCompare({ source, target, types }) {
-      const from = host.signedIn(source).username;
-      const to = host.signedIn(target).username;
+      const user = (org: string) => {
+        try {
+          return host.signedIn(org).username;
+        } catch (e) {
+          throw { ...(e as object), org };
+        }
+      };
+      const from = user(source);
+      const to = user(target);
       stopped = false;
       for (let i = 1; i <= 8; i++) {
         progress = { source: i < 6 ? `Listing: ${Math.min(types.length, i * 2)} of ${types.length} types` : 'Reading the components', target: i < 5 ? `Listing: ${Math.min(types.length, i * 2)} of ${types.length} types` : 'Sorting the files' };
@@ -99,7 +106,12 @@ export function mockReleaseCalls(host: Host): Calls {
         needs: [...need('CustomField:Property__c.Days_On_Market__c', 'LightningComponentBundle:daysOnMarket'), ...need('CustomField:Property__c.Days_On_Market__c', 'PermissionSet:dreamhouse'), ...need('ApexClass:GeocodingService', 'ApexClass:GeocodingServiceTest')].filter((n, i, a) => a.findIndex((x) => refKey(x.item) === refKey(n.item)) === i),
         tests: [...(on.has('ApexClass:PropertyController') ? ['PropertyControllerTest'] : []), ...(on.has('ApexClass:GeocodingServiceTest') ? ['GeocodingServiceTest'] : [])],
         stillUsed: removed.filter((r) => r.name === 'LegacyImportJob').map((item) => ({ item, by: ref('ApexClass', 'LegacyImportJobTest') })),
-        cautions: on.has('CustomField:Property__c.Price__c') ? [{ item: ref('CustomField', 'Property__c.Price__c'), text: 'It becomes required.' }] : [],
+        cautions: [
+          ...(on.has('CustomField:Property__c.Price__c') ? [{ item: ref('CustomField', 'Property__c.Price__c'), text: 'It becomes required.' }] : []),
+          ...[['Create_Property', '00X5j000001GoneEAC'], ['Send_Listing_Alert', '00X5j000001HereEAC']]
+            .filter(([flow]) => on.has(`Flow:${flow}`))
+            .map(([flow, id]) => ({ item: ref('Flow', flow), text: `It has an ID written in it: an email template, ${id}. That record may not exist in the target.`, ids: [id] })),
+        ],
       };
     },
     async releaseFile(from, path) {

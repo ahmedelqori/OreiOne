@@ -16,6 +16,7 @@ import { errorText, type Org, type Settings } from '../lib/types';
 import { cmd, devHubs, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useCopy, useRemembered } from './Page';
+import { pageEntry, pageName } from '../lib/page-groups';
 import { pageShortcut } from '../lib/page-keys';
 import { columnName, taskKey } from '../lib/tasks';
 import { PAGES, shownPageKeys, shownPages, sidebarShortcut } from './Sidebar';
@@ -110,9 +111,9 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     const checkMark = <Check size={15} strokeWidth={2.4} aria-label="Current" />;
 
     const pageKeys = shownPageKeys(s.settings);
-    for (const { view, label, Icon, keywords } of shownPages(s.settings)) {
-      const keys = pageShortcut(mac, pageKeys, view);
-      out.push({ id: `page:${view}`, group: 'Pages', title: label, keywords: keywords ? `page go to open ${keywords}` : 'page go to open', icon: icon(Icon), meta: keys ? kbd(keys) : undefined, run: () => act.showView(view) });
+    for (const p of shownPages(s.settings)) {
+      const keys = pageShortcut(mac, pageKeys, p.view);
+      out.push({ id: `page:${p.view}`, group: 'Pages', ...pageEntry(p), icon: icon(p.Icon), meta: keys ? kbd(keys) : undefined, run: () => act.showView(p.view) });
     }
 
     const live = s.orgs.filter((o) => o.status !== 'expired');
@@ -162,7 +163,7 @@ export function CommandPalette({ onClose, refresh }: { onClose: () => void; refr
     const onConnections = s.view === 'connections';
     if (refresh && !onConnections) {
       const page = PAGES.find((p) => p.view === s.view);
-      out.push({ id: 'action:refresh-page', group: 'Actions', title: refresh.what, subtitle: page?.label, keywords: 'refresh reload again update', boost: 4, icon: icon(RefreshCw), meta: kbd(refreshShortcut(mac)), run: refresh.run });
+      out.push({ id: 'action:refresh-page', group: 'Actions', title: refresh.what, subtitle: page && pageName(page), keywords: 'refresh reload again update', boost: 4, icon: icon(RefreshCw), meta: kbd(refreshShortcut(mac)), run: refresh.run });
     }
     out.push({
       id: 'action:add',

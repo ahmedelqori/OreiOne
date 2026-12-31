@@ -2,19 +2,21 @@
 // org, and see everything that uses it. It only reads (src/lib/uses.ts).
 
 import { Copy, ExternalLink } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Answer } from '../lib/loyalty';
 import { plural } from '../lib/orgs';
 import { errorText, type Org } from '../lib/types';
-import { FIND_MAX, findQueries, foundThings, groupUses, OPENS, thingLabel, USES_MAX, usesQuery, usesText, type Thing, type UseGroup } from '../lib/uses';
+import { FIND_MAX, findQueries, foundThings, groupUses, namesQueries, OPENS, thingLabel, USES_MAX, usesQuery, usesText, withFullNames, type Thing, type UseGroup } from '../lib/uses';
+import { aroundPicture } from '../lib/uses-picture';
 import { cmd, useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Hint, Note } from './DataIO';
 import { Loading } from './OrgInfoParts';
 import { NoConnection, PageShell, RunError, ToolButton, useCopy, SHEETS, PickHint } from './Page';
 import { Badge, SearchField, Section, Tabs } from './Panels';
+import { PictureButton } from './Picture';
 import { cut } from './TaskParts';
-import { IconButton, sheet } from './ui';
+import { IconButton, SecondaryButton, sheet } from './ui';
 
 export function UsesView({ visible }: { visible: boolean }) {
   const { s } = useStore();
@@ -34,6 +36,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
   const [search, setSearch] = useState('');
   const [found, setFound] = useState<{ of: string; things: Thing[]; missed: number; full: boolean; error: unknown } | null>(null);
   const [picked, setPicked] = useState<Thing | null>(null);
+  const [again, setAgain] = useState(0);
   const [way, setWay] = useState<Way>('by');
   /** From Schema: the field to show as soon as it's found. */
   const wanted = useRef('');
@@ -70,7 +73,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, enough]);
+  }, [q, enough, again]);
 
   const pane = { ...sheet(t), overflow: 'hidden auto' };
   return (
@@ -85,7 +88,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
           ) : found?.of !== q ? (
             <Loading>Looking in {org.name}…</Loading>
           ) : found.error ? (
-            <RunError error={found.error} org={org} />
+            <RunError error={found.error} org={org} onRetry={() => setAgain((n) => n + 1)} />
           ) : (
             <>
               {found.missed > 0 && <Note tone="amber">Some kinds of component couldn’t be searched.</Note>}
@@ -96,7 +99,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
                   return (
                     <button key={x.id} type="button" className="od-act" aria-pressed={on} onClick={() => setPicked(x)} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '6px 8px', border: 0, borderRadius: t.rowRadius, background: on ? t.codeBg : 'transparent', color: t.text, textAlign: 'left' }}>
                       <span title={x.name} style={{ ...cut, maxWidth: '100%', fontFamily: t.mono, fontSize: 12.5 }}>{x.name}</span>
-                      <span style={{ fontSize: 11.5, color: t.text2 }}>{thingLabel(x.type)}</span>
+                      <span style={{ fontSize: 11.5, color: t.text2 }}>{thingLabel(x.type)}{x.off ? ', not active' : ''}</span>
                     </button>
                   );
                 })}
@@ -112,6 +115,7 @@ function Uses({ visible, org }: { visible: boolean; org: Org }) {
 }
 
 type Way = 'by' | 'needs';
+const LIMITS = 'This is Salesforce’s own dependency list. It doesn’t know names written as text in code, like dynamic SOQL, or anything outside the org, like Tableau Next and integrations.';
 
 function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (w: Way) => void }) {
   const needs = way === 'needs';
@@ -133,9 +137,13 @@ function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (
     const soql = usesQuery(x, needs);
     act
       .tool(org, cmd.query(org.target, soql, true, false), (b, target) => b.usesRead(target, [soql]))
-      .then((r) => {
+      .then(async (r) => {
         const rows = (r.result as Answer[])[0]?.records ?? [];
-        if (!stop) setMain({ groups: groupUses(rows, needs), full: rows.length >= USES_MAX });
+        const groups = groupUses(rows, needs);
+        const names = namesQueries(groups);
+        // Without them, the list still says what it knows.
+        const full = names.length ? await act.tool(org, cmd.query(org.target, names[0]!, true, false), (b, target) => b.usesRead(target, names), true).then((x) => (x.result as Answer[]).flatMap((a) => a.records ?? []), () => []) : [];
+        if (!stop) setMain({ groups: withFullNames(groups, full), full: rows.length >= USES_MAX });
       })
       .catch((e) => !stop && setError(e));
     // A report uses things, and nothing it's asked about here uses one.
@@ -156,6 +164,14 @@ function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (
     act.tool(org, cmd.openRecord(org.target, id), (b, target) => b.orgOpen(target, 'record', false, id)).catch((e) => act.toast(`Couldn’t open ${name}: ${errorText(e)}`, 'error'));
   };
   const done = !!main && (!!reports || !!reportsError);
+  const pic = useMemo(
+    () => aroundPicture(x, groups.map((g) => ({ type: g.type, items: g.uses.map((u) => ({ id: u.id || u.name, name: u.name, ...(u.count > 1 ? { sub: `${u.count} versions` } : {}) })) })), {
+      out: needs,
+      notes: [...(main?.full ? [`Salesforce lists only the first ${USES_MAX.toLocaleString()} here, so some may be missing.`] : []), ...(reportsError ? [`Reports couldn’t be checked: ${reportsError}`] : []), LIMITS],
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [main, reports, reportsError],
+  );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '16px 18px 20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -163,6 +179,15 @@ function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (
           <h2 title={x.name} style={{ ...cut, margin: 0, fontFamily: t.mono, fontSize: 16, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{x.name}</h2>
           <span role="status" style={{ fontSize: 12.5, color: t.text2 }}>{main ? `${needs ? 'Uses' : 'Used in'} ${needs ? plural(n, 'thing', 'things') : plural(n, 'place', 'places')}${done ? '' : ', and still looking in reports'}` : error ? '' : 'Looking…'}</span>
         </div>
+        {n > 0 && done && (
+          <PictureButton
+            pic={pic} title={`${needs ? 'What' : 'What uses'} ${x.name}${needs ? ' uses' : ''}`} org={org.name} most={60}
+            about={(box) => {
+              const use = groups.flatMap((g) => (OPENS.has(g.type) ? g.uses : []).map((u) => ({ key: `${g.type} ${u.id}`, u }))).find((y) => y.key === box.id);
+              return use?.u.id ? <div><SecondaryButton onClick={() => open(use.u.id, use.u.name)} style={{ height: 28, fontSize: 12.5 }}>Open in Salesforce</SecondaryButton></div> : null;
+            }}
+          />
+        )}
         {n > 0 && <ToolButton Icon={Copy} onClick={() => copy(usesText(groups), plural(n, 'name', 'names'))} title="Copy the list, ready to paste in a spreadsheet">Copy list</ToolButton>}
       </div>
       <Tabs line label="Which way" value={way} onChange={onWay} items={[{ key: 'by', label: 'Used by' }, { key: 'needs', label: 'Depends on' }]} style={{ borderBottom: `1px solid ${t.divider}` }} />
@@ -188,7 +213,7 @@ function UsedBy({ x, org, way, onWay }: { x: Thing; org: Org; way: Way; onWay: (
           </div>
         </Section>
       ))}
-      {main && <Hint>This is Salesforce’s own dependency list. It doesn’t know names written as text in code, like dynamic SOQL, or anything outside the org, like Tableau Next and integrations.</Hint>}
+      {main && <Hint>{LIMITS}</Hint>}
     </div>
   );
 }

@@ -6,7 +6,8 @@ export interface El {
   kids: El[];
 }
 const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-const plain = (s: string) => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (hex || dec ? String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)) : (ENTITIES[name] ?? all)));
+/** A text of the file as people read it. */
+export const plain = (s: string) => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (hex || dec ? String.fromCodePoint(parseInt(hex ?? dec, hex ? 16 : 10)) : (ENTITIES[name] ?? all)));
 /** shortcut: only the elements and text Salesforce writes in a metadata file, use DOMParser if one ever has CDATA. */
 export function readXml(xml: string, broken = 'The file isn’t complete.'): El {
   const root: El = { tag: '', text: '', kids: [] };

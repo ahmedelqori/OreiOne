@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, connectorName, coverage, eventsOf, isQuiet, mapDifferences, readStreams, sentSql, template, watch, dateFields, inOrder, inWords, lastRuns, modelSql, noDataCloud, payload, rowsSql, sameValue, schedule, stored, streamState, type Lake, type Path, type Stream } from './datacloud';
+import { arrivals, connectorName, coverage, eventsOf, isQuiet, readStreams, sentSql, template, watch, dateFields, inOrder, inWords, lastRuns, modelSql, noDataCloud, payload, rowsSql, sameValue, schedule, stored, streamState, type Lake, type Path, type Stream } from './datacloud';
 
 const stream = (over: Partial<Stream> = {}): Stream => ({ name: 'Orders', label: 'Orders', table: 'Orders__dll', category: 'Engagement', space: 'default', connector: 'IngestApi', connection: 'Bank', fields: [], source: '', mode: 'UPSERT', every: 'BATCH', status: 'ACTIVE', run: 'SUCCESS', at: '2026-12-25T10:00:00.000Z', added: 5, processed: 5, total: 100, direct: false, ...over });
 const NOW = '2026-12-25T10:05:00.000Z';
@@ -39,11 +39,17 @@ describe('Data Cloud', () => {
     const row = { id__c: "O'1", billing_city__c: 'Dubai', key__c: 'k', DataSource__c: 'Bank', KQ_id__c: null };
     const maps = [{ source: 'Orders__dll', target: 'ssot__Account__dlm', status: 'ACTIVE', fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'DataSource__c', to: 'ssot__DataSourceId__c' }] }];
     const path: Path = { sent: ['Id', 'Billing.City', 'key', 'DataSource'], formulas: [{ to: 'key__c', formula: 'UUID()' }], sourceError: null, maps, mapsError: null };
-    const fields = stored(row, path);
+    const fields = stored(row, path, 'Orders__dll');
     // What a formula or Data Cloud fills didn't come from the source.
     expect(payload(fields)).toEqual({ Id: "O'1", 'Billing.City': 'Dubai' });
     expect(fields[2]).toMatchObject({ sent: null, formula: 'UUID()' });
-    expect(payload(stored(row, { ...path, sent: [] }))).toBeNull();
+    expect(payload(stored(row, { ...path, sent: [] }, 'Orders__dll'))).toBeNull();
+
+    // A custom field of Salesforce's, one a package brought, and a formula as Salesforce sends it.
+    const crm = stored({ Channel_c__c: 'App', Note__c: 'x' }, { ...path, sent: ['Channel__c', 'Note'], formulas: [] }, 'Contact_Home__dll');
+    expect(crm.map((f) => f.sent)).toEqual(['Channel__c', 'Note']);
+    const pack = stored({ Pack__Id__c: '1', Pack__Kind__c: 'a' }, { ...path, sent: ['Id'], formulas: [{ to: 'Kind', formula: 'sourceField[&#39;A&#39;] == &quot;&amp;lt;&quot;' }] }, 'Pack__Runs_1A__dll');
+    expect(pack).toMatchObject([{ sent: 'Id' }, { sent: null, formula: `sourceField['A'] == "&lt;"` }]);
 
     const lake: Lake = { event: '', modified: '', fields: [{ name: 'Id__c', label: '', type: 'Text', key: true }, { name: 'KQ_id__c', label: '', type: 'Text', key: true }] };
     expect(modelSql(row, lake, maps[0])).toBe(`SELECT * FROM "ssot__Account__dlm" WHERE "ssot__Id__c" = 'O''1' AND "ssot__DataSourceId__c" = 'Bank' LIMIT 1`);
@@ -82,17 +88,23 @@ describe('Data Cloud', () => {
     // Half a list isn't passed off as the whole one.
     await expect(run(() => 34, null, 20)).rejects.toEqual({ message: 'fetch failed' });
     await expect(run(() => null, null, 10)).rejects.toEqual({ message: 'fetch failed' });
+    // As Salesforce answers: each page after the first starts one stream early.
+    const early = async (offset: number, limit: number) => ({ streams: all.slice(0, 30).slice(Math.max(offset - 1, 0), Math.max(offset - 1, 0) + limit), total: 30 });
+    expect((await readStreams(early, () => {}, () => false)).length).toBe(30);
     // An org with exactly one page.
     expect((await readStreams(async (o) => { if (o) throw { message: 'Invalid offset' }; return { streams: all.slice(0, 10), total: null }; }, () => {}, () => false)).length).toBe(10);
   });
 
-  it('finds fields that go nowhere, and what another org maps differently', () => {
+  it('finds fields that go nowhere', () => {
     const maps = [{ source: 'orders__dll', target: 'ssot__SalesOrder__dlm', status: '', fields: [{ from: 'Id__c', to: 'ssot__Id__c' }] }];
     const all = coverage([stream({ fields: ['id__c', 'amount__c', 'KQ_id__c', 'cdp_sys_SourceVersion__c'] }), stream({ name: 'B', table: 'B__dll', fields: ['x__c'] })], maps);
     expect(all.map((c) => [c.stream.name, c.targets.length, c.unmapped])).toEqual([['B', 0, ['x__c']], ['Orders', 1, ['amount__c']]]);
-    const other = [{ ...maps[0], fields: [{ from: 'id__c', to: 'ssot__Id__c' }, { from: 'amount__c', to: 'ssot__Total__c' }] }];
-    expect(mapDifferences(maps, maps)).toEqual([]);
-    expect(mapDifferences(maps, other)).toEqual([{ source: 'orders__dll', target: 'ssot__SalesOrder__dlm', here: [], there: [{ from: 'amount__c', to: 'ssot__Total__c' }] }]);
+    // A package's stream lists its fields without the prefix its mappings have.
+    const packed = coverage([stream({ table: 'Pack__Runs_1A__dll', fields: ['Id', 'Status', 'Note'] })], [{ source: 'Pack__Runs_1A__dll', target: 'Runs__dlm', status: '', fields: [{ from: 'Pack__Id__c', to: 'Id__c' }, { from: 'Status__c', to: 'Status__c' }] }]);
+    expect(packed[0].unmapped).toEqual(['Note']);
+    // "Nowhere" is only sure when all of its mappings could be read.
+    const unread = [{ name: 'B_map_Account_17', message: 'x' }, { name: 'Orders2_map_Account_9', message: 'x' }];
+    expect(coverage([stream(), stream({ name: 'B', table: 'B__dll' })], maps, unread).map((c) => [c.stream.name, c.unsure])).toEqual([['B', true], ['Orders', false]]);
   });
 
   it('tells once when a stream fails or goes quiet', () => {

@@ -9,7 +9,7 @@ import { normalizeHistory, normalizePlan, type PastBackup } from '../lib/backup'
 import { normalizeMembers, typeLabel } from '../lib/deploy';
 import type { Answer } from '../lib/loyalty';
 import { pickRefs, type Ref } from '../lib/release';
-import { auditQuery, AUDIT_DAYS, AUDIT_MAX, backupsBefore, byDay, canGoBack, componentChanges, filterChanges, people, setupChanges, TYPES, type Change, type Filter } from '../lib/time-machine';
+import { auditQuery, AUDIT_DAYS, AUDIT_MAX, backupsBefore, byDay, canGoBack, componentChanges, filterChanges, noneText, people, setupChanges, TYPES, type Change, type Filter } from '../lib/time-machine';
 import { errorText, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -175,7 +175,7 @@ function TimeMachine({ visible, org }: { visible: boolean; org: Org }) {
 
         <section aria-label="Changes" style={{ ...sheet(t), flex: '1 1 0' }}>
           {!got ? (
-            <Placeholder>Pick a day to see each component and setting that changed in {org.name} since then, and who changed it. You can put components back as they were, from the org’s branch on the Pipeline page or from a backup.</Placeholder>
+            <Placeholder>Pick a day to see what was changed in {org.name} since then, and who changed it: flows, fields, classes and other components, and settings in Setup. You can put components back as they were that day, from the org’s branch on the Pipeline page or from a backup.</Placeholder>
           ) : (
             <>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '9px 14px 9px 18px', borderBottom: `1px solid ${t.divider}` }}>
@@ -195,7 +195,7 @@ function TimeMachine({ visible, org }: { visible: boolean; org: Org }) {
                   {typeof got.audit === 'object' && <div>Setup’s history couldn’t be read: {got.audit.why}</div>}
                   {got.audit === 'most' && <div>Setup’s history shows its newest {AUDIT_MAX.toLocaleString()} changes. Pick a later day to see all of them.</div>}
                   {tooOld && typeof got.audit !== 'object' && <div>Salesforce keeps Setup’s history for {AUDIT_DAYS} days, so older changes to settings aren’t here.</div>}
-                  {got.failed.length > 0 && <div title={got.failed.map((f) => `${f.type}: ${f.why}`).join('\n')}>Couldn’t read {got.failed.map((f) => typeLabel(f.type)).join(', ')}.</div>}
+                  {got.failed.length > 0 && <div title={got.failed.map((f) => `${f.type}: ${f.why}`).join('\n')}>Couldn’t read {got.failed.map((f) => typeLabel(f.type)).join(', ')}, so their changes aren’t here. Press Look to try again. Salesforce said: {got.failed[0].why}</div>}
                 </div>
               )}
               <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '4px 0 12px' }}>
@@ -221,11 +221,11 @@ function TimeMachine({ visible, org }: { visible: boolean; org: Org }) {
                     })}
                   </section>
                 ))}
-                {!shown.length && <Placeholder>{reading ? 'Nothing so far.' : got.changes.length ? 'No changes match.' : `Nothing changed in ${org.name} since then.`}</Placeholder>}
+                {!shown.length && <Placeholder>{reading ? 'Nothing so far.' : noneText(org.name, got.changes.length, got.failed.length > 0 || typeof got.audit === 'object')}</Placeholder>}
                 {shown.length > MAX_ROWS && <Placeholder>{(shown.length - MAX_ROWS).toLocaleString()} older changes aren’t shown. Use the filters to find them.</Placeholder>}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 14px 10px 18px', borderTop: `1px solid ${t.divider}` }}>
-                <span style={{ flex: '1 1 240px', fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{picks.length ? `${picks.length} ticked` : 'Salesforce shows only the last change of each component. Tick the ones to put back.'}</span>
+                <span style={{ flex: '1 1 240px', fontSize: 12.5, lineHeight: 1.45, color: t.text2 }}>{picks.length ? `${picks.length} ticked` : 'A component changed several times shows only its last change: Salesforce doesn’t keep the others. Tick the components to put back.'}</span>
                 <PrimaryButton disabled={!types.length || reading} onClick={() => setAsking(true)}>
                   <Undo2 size={14} strokeWidth={2} aria-hidden /> {picks.length ? 'Put back…' : 'Compare with then…'}
                 </PrimaryButton>

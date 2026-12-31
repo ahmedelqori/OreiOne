@@ -158,6 +158,8 @@ const COMMENTS: Record<Lang, { line: string; block: boolean }> = {
   soql: { line: '//', block: false },
   graphql: { line: '#', block: false },
   sql: { line: '--', block: true },
+  // No mark works in HTML and in AMPscript for a whole line.
+  mc: { line: '', block: true },
 };
 
 export function CodeEditor({ id, label, value, onChange, onRun, placeholder, height, indent, lineNumbers, markLine, noWrap, complete, onNeed, opensOn, editorRef, toolbar, format, copyWhat, problems, problemsNote, onSave, lang, onSelection, style, panel }: Props) {
@@ -502,7 +504,7 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
             const { selectionStart: from, selectionEnd: to } = el;
             // ⌘/ comments lines (Ctrl+/; the / key, here or on the keypad, or one that types /, like Shift+7 on a German keyboard).
             const slash = e.code === 'Slash' || e.code === 'NumpadDivide';
-            if (comments && cmd && !e.altKey && (slash ? !e.shiftKey : e.key === '/')) {
+            if (comments?.line && cmd && !e.altKey && (slash ? !e.shiftKey : e.key === '/')) {
               e.preventDefault();
               applyEdit(el, toggleLineComment(el.value, from, to, comments.line));
               return;
@@ -719,13 +721,13 @@ export function CodeEditor({ id, label, value, onChange, onRun, placeholder, hei
           {(allProblems ? shown : shown.slice(0, SHOW_PROBLEMS)).map((p, i) => {
             const Icon = p.severity === 'error' ? CircleX : TriangleAlert;
             return (
-              <div key={`${p.from}-${p.to}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 28, padding: '0 2px 0 6px' }}>
+              <div key={`${p.from}-${p.to}-${i}`} style={{ display: 'flex', flexWrap: p.fix && 'wrap', alignItems: 'center', gap: '0 8px', minHeight: 28, padding: '0 2px 0 6px' }}>
                 <Icon size={14} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: colorOf(p, true) }} />
                 <button
                   type="button"
                   onClick={() => reveal(p)}
                   title="Show it in the text"
-                  style={{ flex: '1 1 auto', minWidth: 0, padding: '4px 0', border: 0, background: 'transparent', color: t.text, fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.4, textAlign: 'left', cursor: 'pointer' }}
+                  style={{ flex: p.fix ? '1 1 220px' : '1 1 auto', minWidth: 0, padding: '4px 0', border: 0, background: 'transparent', color: t.text, fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.4, textAlign: 'left', cursor: 'pointer' }}
                 >
                   <span style={srOnly}>{p.severity === 'error' ? 'Error: ' : 'Warning: '}</span>
                   {p.message}

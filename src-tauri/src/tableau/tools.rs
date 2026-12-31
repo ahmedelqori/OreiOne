@@ -68,7 +68,7 @@ pub struct Whole {
 /// Every asset of a workspace. One that can't be read doesn't stop the others.
 async fn read_all(side: &Side, workspace: &str) -> R<Vec<Whole>> {
     let w = check_name(workspace)?;
-    let listed = side.get(&format!("tableau/workspaces/{w}/assets")).await?;
+    let listed = workspace_assets(side, &w).await?;
     let items: Vec<(Asset, String)> = assets_of(&listed)
         .into_iter()
         .map(|a| {
@@ -192,11 +192,14 @@ pub struct Rows {
     pub total: u64,
 }
 
-/// Data Cloud SQL without its last semicolon, when it's a query.
+/// Data Cloud SQL without its last semicolon and the comments before it, when it's a query.
 fn check_sql(sql: &str) -> R<&str> {
     let mut s = sql.trim().trim_end_matches(';').trim_end();
-    while s.starts_with("--") {
-        s = s.split_once('\n').map_or("", |(_, rest)| rest.trim_start());
+    while let Some(end) = [("--", "\n"), ("/*", "*/")]
+        .iter()
+        .find_map(|(open, close)| s.starts_with(open).then_some(*close))
+    {
+        s = s.split_once(end).map_or("", |(_, rest)| rest.trim_start());
     }
     if s.len() > MAX_SQL {
         return Err(invalid("That query is too long."));
@@ -805,6 +808,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn reads_a_workspace_with_more_than_one_page() {
+        let p = Pretend::new("pages", |orgs| {
+            let assets = (0..230)
+                .map(|i| json!({"assetType": "MktDataLakeObject", "name": format!("Lake_{i}")}));
+            let has = &mut orgs[UAT]["has"]["tableau/workspaces/Sales/assets"]["workspaceAssets"];
+            let mut all: Vec<Value> = assets.collect();
+            all.extend(has.as_array().unwrap().clone());
+            *has = Value::Array(all);
+        });
+        let side = side(&p.state, UAT).await.unwrap();
+        assert_eq!(read_all(&side, "Sales").await.unwrap().len(), 3);
+        let all = workspace_assets(&side, "Sales").await.unwrap();
+        assert_eq!(all["workspaceAssets"].as_array().unwrap().len(), 233);
+    }
+
+    #[tokio::test]
     async fn a_backed_up_workspace_restores_what_was_deleted() {
         let p = Pretend::new("backup", |_| {});
         let kept = p.dir.join("kept");
@@ -893,6 +912,11 @@ mod tests {
         assert_eq!(check_sql(" select 1 ;\n").unwrap(), "select 1");
         assert!(check_sql("WITH a AS (SELECT 1) SELECT * FROM a").is_ok());
         assert_eq!(check_sql("-- all\n\n--\nSELECT 1").unwrap(), "SELECT 1");
+        assert_eq!(
+            check_sql("/* Members,\n by tier */ -- mine\nSELECT 1").unwrap(),
+            "SELECT 1"
+        );
+        assert!(check_sql("/* SELECT 1 */ DROP TABLE a").is_err());
         for bad in ["", "DELETE FROM x", "selected", "-- hi", "-- a\nDROP x"] {
             assert!(check_sql(bad).is_err(), "{bad}");
         }

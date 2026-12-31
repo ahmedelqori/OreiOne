@@ -13,12 +13,14 @@
 
 import type { ProdLock } from './prod-lock';
 import type { Activation, Backend, IssuedKey } from './backend';
+import { mockAgentMembers } from './mock-agentforce';
 import { mockWall, mockWallHistory } from './mock-wall';
 import { mockDescribe, mockObjects, mockPrefixes, mockQuery } from './mock-query';
 import { mockDeleteRecords, mockGetRecord, mockUpdateRecord, withEdits, withoutDeleted, type MockEdits } from './mock-records';
 import { mockApex, mockGraphql } from './mock-scripts';
 import { mockSnippets } from './mock-snippets';
 import { mockDrawingCalls } from './mock-drawings';
+import { mockMigrationCalls } from './mock-migrate';
 import { mockTasksCalls } from './mock-tasks';
 import { classId, COVERED, FAILURES, mockLines, mockLogBody, mockCode, mockLogs, mockSource, mockSpecialUsers, mockUsers, ORG_ONLY, TEST_CLASSES, triggerId, type MockLog } from './mock-devtools';
 import { mockHealth } from './mock-health';
@@ -28,6 +30,7 @@ import { mockTerminal } from './mock-terminal';
 import { MOCK_PROCESSES, mockLoyalty } from './mock-loyalty';
 import { mockDictionary, mockDictionaryReports } from './mock-dictionary';
 import { mockSales } from './mock-sales';
+import { mockServiceNames } from './mock-service';
 import { mockRecorded, mockRecorder } from './mock-recorder';
 import { mockEvents, mockEventsClose } from './mock-tools';
 import { mockUses, mockUsesReports } from './mock-uses';
@@ -39,8 +42,15 @@ import { MOCK_BACKUP_FOLDER, mockBackupCalls } from './mock-backup';
 import { mockOrgCopyCalls } from './mock-orgcopy';
 import { mockPipelineCalls } from './mock-pipeline';
 import { mockReleaseCalls } from './mock-release';
+import { mockRenameCalls } from './mock-rename';
+import { mockRequestCalls } from './mock-requests';
 import { mockApiCalls } from './mock-api';
+import { mockConfigCalls, mockConfigStatus } from './mock-configs';
 import { mockDataCloudCalls } from './mock-datacloud';
+import { mockMailRecords } from './mock-channels-mce';
+import { mockCodeCalls } from './mock-code';
+import { mockMarketingCalls } from './mock-marketing';
+import { mockPardotCalls } from './mock-pardot';
 import { mockTableauCalls } from './mock-tableau';
 import { runLine } from './analyzer';
 import { shareCommand } from './access';
@@ -48,7 +58,8 @@ import { shellArg } from './shell';
 import { mockBuildList, mockBuildReport, mockInstallReport, mockPackageList, mockPromote, mockStartBuild, mockStartInstall, mockVersions } from './mock-packages';
 import { MOCK_HOME, MOCK_PROJECT, mockProject, mockRules, mockManyResults, mockRunResults, mockSource as mockAnalyzerSource } from './mock-analyzer';
 import { MOCK_CONTACTS, MOCK_PICKED, mockAbort, mockCheck, mockCloseFile, mockFinishExport, mockJob, mockOpenFile, mockResults, mockStartExport, mockStartImport, mockStartLoad } from './mock-dataio';
-import { mockCancelDeploy, mockCancelSeeded, mockCompare, mockCompareClose, mockCompareFile, mockDeployStatus, mockHistory, mockInventory, mockManifestList, mockManifestRead, mockMembers, mockQuickDeploy, mockRetrieve, mockSourceRead, mockSourceSave, mockStartDeploy, mockTestFailuresSince, mockTypes } from './mock-deploy';
+import { mockWorkspace, mockWorkspaceList } from './mock-workspace';
+import { mockCancelDeploy, mockCancelSeeded, mockCompare, mockCompareClose, mockCompareFile, mockDeployStatus, mockFingerprint, mockHistory, mockInventory, mockManifestList, mockManifestRead, mockMembers, mockQuickDeploy, mockRetrieve, mockSourceRead, mockSourceSave, mockStartDeploy, mockTestFailuresSince, mockTypes } from './mock-deploy';
 import { DAY, linkCommand, openCommand, type RawOrg } from './orgs';
 import { oneLine, parseSelect } from './soql';
 import type { ImportItem } from './transfer';
@@ -340,6 +351,25 @@ export function mockBackend(): Backend {
     productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
     fail,
   });
+  const sobjectDescribe: Backend['sobjectDescribe'] = async (target, name, tooling) => {
+    needCli();
+    signedIn(target);
+    const cmd = `sf sobject describe --sobject ${name} --target-org ${target}${tooling ? ' --use-tooling-api' : ''} --json`;
+    await wait(450);
+    const info = mockDescribe(name, tooling);
+    const plain = (f: { type: string }) => !['textarea', 'address', 'boolean'].includes(f.type);
+    return { command: cmd, ms: 450, result: { ...info, fields: info.fields.map((f) => ({ ...f, aggregatable: plain(f), filterable: plain(f) })) } };
+  };
+  const rename = mockRenameCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
+    productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
+    fail,
+    release: releaseCalls,
+    describe: sobjectDescribe,
+  });
   const apiCalls = mockApiCalls({
     signedIn: (target) => {
       needCli();
@@ -347,6 +377,14 @@ export function mockBackend(): Backend {
     },
     productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
     release: releaseCalls,
+    rename: rename.answer,
+  });
+  const configCalls = mockConfigCalls({
+    signedIn: (target) => {
+      needCli();
+      return signedIn(target);
+    },
+    productionCheck: (o, confirmed, message) => productionCheck(o as MockOrg, confirmed, message),
   });
   const dataCloudCalls = mockDataCloudCalls({
     production: (target) => !signedIn(target).scratch && !signedIn(target).isSandbox,
@@ -605,15 +643,6 @@ export function mockBackend(): Backend {
       needCli();
       signedIn(target);
       return ran(`sf sobject list --sobject all --target-org ${target} --json`, 700, mockObjects());
-    },
-    async sobjectDescribe(target, name, tooling) {
-      needCli();
-      signedIn(target);
-      const cmd = `sf sobject describe --sobject ${name} --target-org ${target}${tooling ? ' --use-tooling-api' : ''} --json`;
-      await wait(450);
-      const info = mockDescribe(name, tooling);
-      const plain = (f: { type: string }) => !['textarea', 'address', 'boolean'].includes(f.type);
-      return { command: cmd, ms: 450, result: { ...info, fields: info.fields.map((f) => ({ ...f, aggregatable: plain(f), filterable: plain(f) })) } };
     },
     async graphqlQuery(target, query) {
       needCli();
@@ -924,6 +953,28 @@ export function mockBackend(): Backend {
       signedIn(target);
       return ran(`sf data query --query ${shellArg(queries[0])} --target-org ${target} --use-tooling-api --json`, 700, mockDictionary(queries) ?? mockUses(queries));
     },
+    async workspaceList(target, types) {
+      const o = signedIn(target);
+      await wait(120);
+      if (types.includes('DataCategoryGroup')) return types.map((type) => ({ type, members: mockServiceNames(o.username, type) }));
+      return mockWorkspaceList(o.username, types);
+    },
+    workspaceEditors: async () => [{ id: 'vscode', name: 'Visual Studio Code' }, { id: 'cursor', name: 'Cursor' }],
+    async workspaceMake(input) {
+      await wait(300);
+      return { path: mockWorkspace.make(input.folder, input.name, input.items), production: false };
+    },
+    async workspaceGit(project) {
+      await wait(500);
+      mockWorkspace.git(project);
+    },
+    async workspaceOpen() {
+      await wait(300);
+    },
+    async workspaceLook(projects) {
+      await wait(150);
+      return mockWorkspace.look(projects);
+    },
     async usesReports(target, ids) {
       needCli();
       signedIn(target);
@@ -1017,6 +1068,7 @@ export function mockBackend(): Backend {
     },
     // The preview can't write workbooks; the app does that in its Rust core.
     saveXlsx: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.xlsx`,
+    saveWorkbook: async (name) => `${name.replace(/[^A-Za-z0-9 ._-]/g, '-').slice(0, 80) || 'OreiOne'}.xlsx`,
     revealSaved: async () => {},
     windowButtons: async () => null,
 
@@ -1081,6 +1133,7 @@ export function mockBackend(): Backend {
 
     ...mockSnippets(),
     ...mockDrawingCalls((m) => fail(m)),
+    ...mockMigrationCalls((m) => fail(m)),
     ...mockTasksCalls((m) => fail(m)),
     ...pools.calls,
     ...sandboxes,
@@ -1088,15 +1141,22 @@ export function mockBackend(): Backend {
     ...backupCalls,
     ...orgCopyCalls,
     ...releaseCalls,
+    ...rename.calls,
     ...mockPipelineCalls(releaseCalls, (m) => fail(m)),
+    ...mockRequestCalls(releaseCalls, (m) => fail(m)),
     ...tableauCalls,
     ...dataCloudCalls,
     ...apiCalls,
+    ...mockMarketingCalls(),
+    mailRecords: mockMailRecords,
+    ...mockCodeCalls(),
+    ...configCalls,
+    ...mockPardotCalls(),
 
     homeDir: async () => MOCK_HOME,
     async pickFolder(title) {
       await wait(300);
-      return /backup/i.test(title) ? MOCK_BACKUP_FOLDER : MOCK_PROJECT;
+      return /backup/i.test(title) ? MOCK_BACKUP_FOLDER : /goes/.test(title) ? `${MOCK_HOME}/Projects` : MOCK_PROJECT;
     },
     onFileDrop: async () => () => {},
     async projectInspect(path) {
@@ -1287,8 +1347,10 @@ export function mockBackend(): Backend {
       await wait(120);
       return mockManifestList();
     },
-    async manifestRead(_project, file) {
+    async manifestRead(project, file) {
       await wait(150);
+      const mine = mockWorkspace.list(project, file);
+      if (mine) return { items: mine, version: '68.0' };
       return mockManifestRead(file);
     },
     async manifestSave(_project, file, items, _version, replace) {
@@ -1303,7 +1365,7 @@ export function mockBackend(): Backend {
     },
     async metadataMembers(target, type) {
       const o = signedIn(target);
-      return ran(`sf org list metadata --metadata-type ${type} --target-org ${target} --json`, 450, mockMembers(o.username, type));
+      return ran(`sf org list metadata --metadata-type ${type} --target-org ${target} --json`, 450, mockAgentMembers(o.username, type) ?? mockMembers(o.username, type));
     },
     async deployCompare(input) {
       const o = signedIn(input.target);
@@ -1333,6 +1395,7 @@ export function mockBackend(): Backend {
       if (!input.checkOnly) await productionCheck(o, input.confirmed, 'This is a production org. Deploying changes it for everyone.');
       if (input.testLevel === 'RunSpecifiedTests' && !input.tests.length) fail('Name at least one test class to run.');
       await wait(900);
+      if (input.fingerprint && input.fingerprint !== mockFingerprint()) throw { kind: 'command', message: 'The project changed since it was compared, so nothing was sent. Compare again, then start over.', name: 'ProjectChanged' } satisfies SfError;
       const flags = [input.testLevel && `--test-level ${input.testLevel}`, ...input.tests.map((t) => `--tests ${t}`), input.checkOnly && '--dry-run', input.ignoreWarnings && '--ignore-warnings', input.ignoreConflicts && '--ignore-conflicts'].filter(Boolean).join(' ');
       touch(o);
       return { command: `cd ${input.project} && sf project deploy start --manifest package.xml --target-org ${input.target}${flags ? ` ${flags}` : ''} --async --json`, ms: 900, result: mockStartDeploy(o.username, 'Alex Morgan', input.items, input.checkOnly, input.testLevel, input.tests) };
@@ -1340,7 +1403,7 @@ export function mockBackend(): Backend {
     async deployStatus(target, id, details) {
       const o = find(target);
       await wait(details ? 450 : 200);
-      return { command: `sf api request rest services/data/v68.0/metadata/deployRequest/${id}${details ? '?includeDetails=true' : ''} --target-org ${target} --json`, ms: 200, result: mockDeployStatus(o.username, id, details) };
+      return { command: `sf api request rest services/data/v68.0/metadata/deployRequest/${id}${details ? '?includeDetails=true' : ''} --target-org ${target} --json`, ms: 200, result: mockConfigStatus(id) ?? mockDeployStatus(o.username, id, details) };
     },
     async deployTestFailures(target, since) {
       const o = find(target);

@@ -56,6 +56,9 @@ export function normalizeOverview(result: unknown): Overview | null {
   if (!o || typeof o !== 'object' || typeof o.id !== 'string') return null;
   const month = numOrNull(o.fiscalYearStart);
   const version = strOrNull(r.release?.version);
+  // Since Winter '27 Salesforce lists its newest version a second time, as "Latest Release".
+  const named = strOrNull(r.release?.label);
+  const label = named && !/^latest/i.test(named) ? named : null;
   return {
     org: {
       id: str(o.id),
@@ -75,7 +78,7 @@ export function normalizeOverview(result: unknown): Overview | null {
       country: strOrNull(o.country),
       fiscalYearStart: month !== null && month >= 1 && month <= 12 ? month : null,
     },
-    release: version ? { version, label: strOrNull(r.release?.label) ?? releaseName(version) ?? '' } : null,
+    release: version ? { version, label: label ?? releaseName(version) ?? '' } : null,
   };
 }
 

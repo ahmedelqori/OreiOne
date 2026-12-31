@@ -13,7 +13,7 @@ const q = (name: string) => `"${name.replaceAll('"', '""')}"`;
 /** The columns an ID can be in: Salesforce's own are left out, and so are amounts, dates and names. */
 export function idColumns(columns: readonly string[]): string[] {
   const like = /(id|ids|key|number|num|no|nbr|code|ref|reference|correlation|trace|transaction|order|member|external|uuid|guid)$/i;
-  return columns.filter((c) => !SYSTEM.test(c) && like.test(c.replace(/__c$/i, ''))).slice(0, 40);
+  return columns.filter((c) => !SYSTEM.test(c) && like.test(c.replace(/__c$/i, '')));
 }
 
 export const columnsSql = (table: string) => `SELECT * FROM ${q(table)} LIMIT 1`;

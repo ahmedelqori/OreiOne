@@ -20,10 +20,13 @@ const RUNNING: &str = "SELECT Id, ApexClass.Name, JobType, JobItemsProcessed, To
                        WHERE JobType NOT IN ('BatchApexWorker', 'ScheduledApex') \
                        AND Status IN ('Queued', 'Preparing', 'Processing') \
                        ORDER BY CreatedDate LIMIT 50";
-const FAILED: &str = "SELECT Id, ApexClass.Name, CompletedDate FROM AsyncApexJob \
-                      WHERE JobType != 'BatchApexWorker' AND CompletedDate = LAST_N_DAYS:1 \
+/// A failed Queueable never gets a CompletedDate. A failed test is in the last test run instead.
+const FAILED: &str = "SELECT Id, ApexClass.Name, CreatedDate, CompletedDate FROM AsyncApexJob \
+                      WHERE JobType NOT IN ('BatchApexWorker', 'TestRequest') \
+                      AND (CompletedDate = LAST_N_DAYS:1 \
+                      OR (CompletedDate = null AND CreatedDate = LAST_N_DAYS:1)) \
                       AND (Status = 'Failed' OR NumberOfErrors > 0) \
-                      ORDER BY CompletedDate DESC LIMIT 200";
+                      ORDER BY CreatedDate DESC LIMIT 200";
 const DEPLOYS: &str = "SELECT Id, Status, Type, ChangeSetName, CheckOnly, CreatedDate, StartDate, \
                        CompletedDate, CreatedBy.Name, NumberComponentsTotal, \
                        NumberComponentsDeployed, NumberComponentErrors, NumberTestsTotal, \
@@ -45,10 +48,12 @@ const PAST: &str = "SELECT Id, Status, Type, ChangeSetName, CheckOnly, CreatedDa
 const SIGN_INS: &str = "SELECT DAY_ONLY(convertTimezone(LoginTime)) d, COUNT_DISTINCT(UserId) n \
                         FROM LoginHistory WHERE LoginTime = LAST_N_DAYS:13 \
                         GROUP BY DAY_ONLY(convertTimezone(LoginTime))";
-const JOB_FAILS: &str = "SELECT Id, ApexClass.Name, CompletedDate FROM AsyncApexJob \
-                         WHERE JobType != 'BatchApexWorker' AND CompletedDate = LAST_N_DAYS:14 \
+const JOB_FAILS: &str = "SELECT Id, ApexClass.Name, CreatedDate, CompletedDate FROM AsyncApexJob \
+                         WHERE JobType NOT IN ('BatchApexWorker', 'TestRequest') \
+                         AND (CompletedDate = LAST_N_DAYS:14 \
+                         OR (CompletedDate = null AND CreatedDate = LAST_N_DAYS:14)) \
                          AND (Status = 'Failed' OR NumberOfErrors > 0) \
-                         ORDER BY CompletedDate DESC LIMIT 1000";
+                         ORDER BY CreatedDate DESC LIMIT 1000";
 const LICENSES: &str =
     "SELECT UsedLicenses, TotalLicenses FROM UserLicense WHERE Name = 'Salesforce'";
 const STUCK: &str = "SELECT COUNT(Id) n FROM FlowInterview WHERE InterviewStatus = 'Error'";
@@ -138,7 +143,13 @@ fn class(job: &Value) -> Value {
 }
 fn failed_jobs(rows: &[Value]) -> Vec<Value> {
     rows.iter()
-        .map(|j| json!({ "id": text(j, "Id"), "name": class(j), "at": text(j, "CompletedDate") }))
+        .map(|j| {
+            let at = match text(j, "CompletedDate") {
+                Value::Null => text(j, "CreatedDate"),
+                ended => ended,
+            };
+            json!({ "id": text(j, "Id"), "name": class(j), "at": at })
+        })
         .collect()
 }
 
@@ -264,6 +275,12 @@ mod tests {
         assert_eq!((&v["coverage"], &v["people"]), (&json!(49), &json!(7)));
         assert_eq!(v["failed"][0]["id"], "707");
         assert_eq!(v["failed"][0]["name"], Value::Null);
+        assert_eq!(v["failed"][0]["at"], "2026-12-25T10:00:00.000+0000");
+        // A Queueable that failed has no end.
+        let queued = failed_jobs(&[
+            json!({"Id": "707", "CreatedDate": "2026-12-25T09:00:00.000+0000", "CompletedDate": null}),
+        ]);
+        assert_eq!(queued[0]["at"], "2026-12-25T09:00:00.000+0000");
         assert_eq!(v["deploys"], Value::Null);
         let none = || Err("Session expired".to_owned());
         assert!(reading(&[none(), none(), none(), none()]).is_err());

@@ -31,10 +31,15 @@ const MODELS = 'ssot/semantic/models'
 
 const method = flag('--method') ?? 'GET'
 if (method === 'GET') {
+  // 100 at a time, unless asked for more.
+  const [list, query] = at.split('?')
+  const [limit, offset] = [['limit', 100], ['offset', 0]].map(([k, usual]) => Number(new URLSearchParams(query).get(k) ?? usual))
+  const page = [offset, offset + limit]
   if (at.startsWith('tableau/workspaces?')) {
     const all = Object.entries(has).filter(([k]) => /^tableau\/workspaces\/\w+$/.test(k))
-    answer(200, { workspaces: all.map(([, v]) => v) })
+    answer(200, { workspaces: all.map(([, v]) => v).slice(...page) })
   }
+  if (has[list]?.workspaceAssets) answer(200, { workspaceAssets: has[list].workspaceAssets.slice(...page) })
   // Made with a newer release: an older version can't read it.
   const asked = Number(/\/v([\d.]+)/.exec(argv[3])?.[1])
   if (org.since?.[at] > asked) refuse('DOWNGRADE_VERSION_ERROR', 'Made with a newer version')
