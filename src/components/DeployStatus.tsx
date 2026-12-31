@@ -17,6 +17,7 @@ import {
   deployTone,
   durationText,
   filterHistory,
+  historyCut,
   keepFailures,
   lookForFailures,
   lookedForFailures,
@@ -31,9 +32,10 @@ import {
   type DeployStage,
   type HistoryFilter,
 } from '../lib/deploy';
+import { noticeName } from '../lib/orgs';
 import { errorText, isSfError, type Org, type ProductionOrg } from '../lib/types';
 import { refreshProps } from '../lib/refresh';
-import { cmd, useStore } from '../state/store';
+import { cmd, useStore, type Actions } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useWidth } from './AnalyzerResults';
 import { Footer, Modal } from './Dialogs';
@@ -132,6 +134,14 @@ export function QuickDeploy({ org, id, onStarted, compact }: { org: Org; id: str
       )}
     </>
   );
+}
+
+/** Says a deploy is over, for a person on another page or in another app. One they cancelled needs no word. */
+export function noteDeployEnd(act: Actions, org: Org, done: DeployInfo) {
+  if (done.status === 'Canceled') return;
+  const ok = done.status === 'Succeeded';
+  act.note({ ok, title: `The ${done.checkOnly ? 'check' : 'deploy'} ${ok ? (done.checkOnly ? 'passed' : 'is done') : 'failed'}`, text: noticeName(org.name, org.username), view: 'deploy', org: org.username, ask: { what: 'deployStatus', view: 'deploy', id: done.id } });
+  act.tell({ what: 'deploy', org: noticeName(org.name, org.username), check: done.checkOnly, ok });
 }
 
 /** Stops a running deploy. Nothing it did is kept. */
@@ -432,8 +442,12 @@ export function DeployStatusView({ org, visible, refreshKey, focus, onRunning }:
   );
 
   const row = (r: DeployRow) => <HistoryRow key={r.id} r={r} on={r.id === picked} now={now} onClick={() => { setPicked(r.id); if (!wide) setDetailOnly(true); }} />;
+  const cut = list && historyCut(list);
   const listPane = (
     <div style={{ ...sheet(t), flex: wide ? '0 1 400px' : '1 1 auto', minWidth: wide ? 320 : 0 }}>
+      {cut && (
+        <div style={{ padding: '7px 14px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, lineHeight: 1.45, color: t.text2 }}>{cut}</div>
+      )}
       <div role="listbox" aria-label="Deployments" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: groups ? '0 0 6px' : '6px 0' }}>
         {error !== null ? (
           <div style={{ padding: 10 }}>

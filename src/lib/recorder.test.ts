@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogRow } from './logs';
-import { bugTitle, firstQueries, historyQuery, joinProblems, loadRecordings, newLogs, NO_BUG, readChanged, readFirst, readStory, recordQuery, reportPage, reportText, watchedOf, type Recording, type Report } from './recorder';
+import { bugTitle, cutShort, firstQueries, historyQuery, joinProblems, loadRecordings, newLogs, NO_BUG, readChanged, readFirst, readStory, recordQuery, reportPage, reportText, watchedOf, type Recording, type Report } from './recorder';
 
 const start = Date.parse('2026-12-26T10:00:00.400Z');
 const rec: Recording = { user: { id: '005000000000001AAA', name: 'Maya', username: 'maya@x.com' }, me: true, start, end: null, flag: '7tf1', level: '', before: ['07L1'] };
@@ -74,4 +74,13 @@ describe('the report', () => {
 
 it('picks up a recording the app closed on, and drops broken ones', () => {
   expect(loadRecordings({ a: { ...rec, end: 5 }, b: null, c: { start: 'x' } })).toEqual({ a: { ...rec, end: null } });
+});
+
+describe('cutShort', () => {
+  it('says which answers hit their limit, so a count of changes isn’t taken as complete', () => {
+    const account = { name: 'Account', label: 'Account', title: 'Name', fields: {} };
+    const rows = (n: number) => ({ records: Array.from({ length: n }, () => ({})) });
+    expect(cutShort(rows(50), [account], [rows(50)], [{ w: account, answer: rows(200) }])).toEqual(['Background jobs after the first 50', 'Changed Account records after the first 50', 'Field changes of Account after the first 200']);
+    expect(cutShort(rows(49), [account], [undefined], [{ w: account, answer: rows(199) }])).toEqual([]);
+  });
 });

@@ -3,8 +3,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getBackend } from '../lib/backend';
-import { deployFinished, normalizeDeploy, normalizeSides, typeLabel, type DeployInfo, type FileSides } from '../lib/deploy';
-import { refKey, type Ref, type Release } from '../lib/release';
+import { deployFinished, normalizeDeploy, normalizeSides, sentWhole, typeLabel, type DeployInfo, type FileSides } from '../lib/deploy';
+import { queryAll } from '../lib/direct';
+import { prefixMap } from '../lib/record-view';
+import { idsInTarget, refKey, type Ref, type Release } from '../lib/release';
 import { errorText, type Org, type ProductionOrg } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -31,19 +33,24 @@ export interface Job {
   confirmed?: string | null;
 }
 
-/** Follows a job until Salesforce is done with it, then calls `onEnd` once. */
-export function useFollow(job: Job | null, setJob: (update: (j: Job | null) => Job | null) => void, onEnd: (j: Job) => void) {
+/** What following a deployment needs of a job. */
+export type Followed = Pick<Job, 'org' | 'deployId' | 'info' | 'details'>;
+
+/** Follows a job until Salesforce is done with it, then calls `onEnd` once. `onMiss` hears of each read that failed; it goes on trying. */
+export function useFollow<J extends Followed>(job: J | null, setJob: (update: (j: J | null) => J | null) => void, onEnd: (j: J) => void, onMiss?: (e: unknown) => void) {
   const { act } = useStore();
   const [now, setNow] = useState(Date.now());
   const end = useRef(onEnd);
   end.current = onEnd;
+  const miss = useRef(onMiss);
+  miss.current = onMiss;
   const following = job && !job.details ? job.deployId : null;
   useEffect(() => {
     if (!following || !job) return;
     let stop = false;
     let timer = 0;
     const read = (details: boolean) => act.tool(job.org, cmd.deployStatus(job.org.target, following, details), (b, target) => b.deployStatus(target, following, details), true);
-    const put = (patch: Partial<Job>) => setJob((j) => (j?.deployId === following ? { ...j, ...patch } : j));
+    const put = (patch: Partial<Followed>) => setJob((j) => (j?.deployId === following ? { ...j, ...patch } : j));
     const step = async () => {
       try {
         const info = normalizeDeploy((await read(false)).result);
@@ -56,8 +63,9 @@ export function useFollow(job: Job | null, setJob: (update: (j: Job | null) => J
           return;
         }
         put({ info });
-      } catch {
-        /* a missed read: the next one tries again */
+      } catch (e) {
+        // A missed read: the next one tries again.
+        if (!stop) miss.current?.(e);
       }
       if (!stop) timer = window.setTimeout(step, POLL_MS);
     };
@@ -80,7 +88,7 @@ export interface FileItem extends Ref {
 }
 
 /** A component's files, one at a time, with what the target has now (or had) against what's sent. */
-export function FileDiffs({ item, from, org, names }: { item: FileItem; from: { id: number } | { release: string }; org: Org; names: { old: string; new: string; legend: string } }) {
+export function FileDiffs({ item, from, org, names }: { item: FileItem; from: { id: number } | { release: string } | { url: string; base: string; head: string }; org: Org; names: { old: string; new: string; legend: string } }) {
   const { t } = useUi();
   const [path, setPath] = useState(item.files[0]);
   const [got, setGot] = useState<{ path: string; sides: FileSides | null; error: unknown } | null>(null);
@@ -91,7 +99,7 @@ export function FileDiffs({ item, from, org, names }: { item: FileItem; from: { 
     let old = false;
     setGot(null);
     getBackend()
-      .then((b) => b.releaseFile(from, shown))
+      .then((b) => ('url' in from ? b.requestFile(from.url, from.base, from.head, shown) : b.releaseFile(from, shown)))
       .then((r) => !old && setGot({ path: shown, sides: normalizeSides(r), error: null }))
       .catch((error) => !old && setGot({ path: shown, sides: null, error }));
     return () => {
@@ -103,10 +111,12 @@ export function FileDiffs({ item, from, org, names }: { item: FileItem; from: { 
   const sides = got?.path === shown ? got.sides : null;
   const same = !!sides && sides.project !== null && sides.project === sides.org;
   const state = same ? 'same' : item.state === 'targetOnly' ? 'orgOnly' : item.state === 'new' ? 'projectOnly' : 'changed';
+  // A file only the target has, inside a component that goes whole, is removed by the release.
+  const removed = item.state === 'changed' && sentWhole(item.type) && !!sides && sides.project === null && sides.org !== null;
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       {item.files.length > 1 && (
-        <div role="tablist" aria-label={`Files of ${item.name}`} style={{ display: 'flex', gap: 4, padding: '6px 8px', overflowX: 'auto', borderBottom: `1px solid ${t.divider}` }}>
+        <div role="tablist" aria-label={`Files of ${item.name}`} style={{ flex: '0 0 auto', display: 'flex', gap: 4, padding: '6px 8px', overflowX: 'auto', borderBottom: `1px solid ${t.divider}` }}>
           {item.files.map((f) => (
             <button key={f} type="button" role="tab" aria-selected={f === shown} title={f} onClick={() => setPath(f)} style={{ flex: '0 0 auto', height: 24, padding: '0 9px', border: 0, borderRadius: 6, background: f === shown ? t.chipBg : 'transparent', color: f === shown ? t.accentText : t.text2, fontSize: 12, fontWeight: f === shown ? 600 : 400 }}>
               {f.split('/').pop()}
@@ -114,7 +124,7 @@ export function FileDiffs({ item, from, org, names }: { item: FileItem; from: { 
           ))}
         </div>
       )}
-      <DiffView file={{ path: shown, state, type: typeLabel(item.type), name: item.name, binary: false }} sides={sides} dir="deploy" loading={!got} error={got?.error ?? null} org={org} names={names} />
+      <DiffView file={{ path: shown, state, type: typeLabel(item.type), name: item.name, binary: false, removed }} sides={sides} dir="deploy" loading={!got} error={got?.error ?? null} org={org} names={names} />
     </div>
   );
 }
@@ -158,3 +168,32 @@ export function ProductionNote({ ask, org, children }: { ask: ProductionOrg; org
 }
 
 export const failedText = (what: string, e: unknown) => `${what}: ${errorText(e)}`;
+
+/** Under a warning about record ids: whether the target has each one. Says nothing when it can't be asked. */
+export function IdsThere({ ids, org }: { ids: string[]; org: Org }) {
+  const [found, setFound] = useState<Record<string, boolean>>({});
+  const key = `${org.username}|${ids.join()}`;
+  useEffect(() => {
+    let old = false;
+    setFound({});
+    getBackend()
+      .then(async (b) => idsInTarget(ids, prefixMap((await b.sobjectPrefixes(org.target, false)).result), (soql) => queryAll(org, soql)))
+      .then((got) => !old && setFound(got))
+      .catch(() => {});
+    return () => {
+      old = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const asked = ids.filter((id) => id in found);
+  if (!asked.length) return null;
+  return (
+    <span role="status" style={{ display: 'block', marginTop: 4, fontSize: 12.5 }}>
+      {asked.map((id) => (
+        <span key={id} style={{ display: 'block' }}>
+          {id}: <strong style={{ fontWeight: 600 }}>{found[id] ? `exists in ${org.name} too` : `isn’t in ${org.name}, as far as your sign-in there can see`}</strong>
+        </span>
+      ))}
+    </span>
+  );
+}

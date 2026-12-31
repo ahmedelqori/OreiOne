@@ -13,12 +13,14 @@ import {
   available,
   batchOutcome,
   day,
+  endState,
   filterAssignments,
   filterGrantable,
   friendlyError,
   isSelf,
   kindLabel,
   lastLoginText,
+  LOGINS_MOST,
   loginOk,
   normalizeCounts,
   normalizeDetail,
@@ -48,9 +50,10 @@ import { request } from '../lib/direct';
 import { cancelled, useSend } from './Direct';
 import { Badge, SearchField, Select, Tabs } from './Panels';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
+import { NO_ASK, UserAccess, type Ask } from './UserAccess';
 import { CloseButton, CmdLine, IconButton, PrimaryButton, SecondaryButton, Spinner, Switch, sheet, listRow } from './ui';
 
-type Tab = 'permsets' | 'logins' | 'details';
+type Tab = 'permsets' | 'access' | 'logins' | 'details';
 
 interface Prefs {
   show: UserShow;
@@ -61,7 +64,7 @@ function loadPrefs(raw: unknown): Prefs {
   const r = (raw ?? {}) as Partial<Prefs>;
   return {
     show: USER_SHOWS.includes(r.show as UserShow) ? (r.show as UserShow) : 'active',
-    tab: r.tab === 'logins' || r.tab === 'details' ? r.tab : 'permsets',
+    tab: r.tab === 'access' || r.tab === 'logins' || r.tab === 'details' ? r.tab : 'permsets',
   };
 }
 
@@ -107,6 +110,8 @@ export function UsersView({ visible }: { visible: boolean }) {
   const countsFailed = useRef<string | null>(null);
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const viewSeq = useRef(0);
+  // The Access tab's question stays when someone else is picked. Names and IDs in it are this org's.
+  const [asked, setAsked] = useState<{ org: string; ask: Ask } | null>(null);
   const [pageRef, width] = useWidth();
   const wide = width >= 860;
   const shell = useRef<HTMLSpanElement | null>(null);
@@ -321,6 +326,8 @@ export function UsersView({ visible }: { visible: boolean }) {
         onBack={wide ? null : () => setDetailOnly(false)}
         tab={prefs.tab}
         onTab={(tab) => savePrefs({ tab })}
+        ask={asked && asked.org === who ? asked.ask : NO_ASK}
+        onAsk={(ask) => setAsked({ org: org.username, ask })}
         reload={() => {
           forgetOtherLists();
           loadDetail(pickedId, true);
@@ -454,7 +461,7 @@ function UserItem({ u, current, onClick }: { u: UserRow; current: boolean; onCli
 // One user
 // ---------------------------------------------------------------------------
 
-type Dialog = { kind: 'assign' } | { kind: 'remove'; a: Assignment } | { kind: 'login'; change: 'freeze' | 'unfreeze' | 'unlock' } | { kind: 'reset' } | null;
+type Dialog = { kind: 'assign'; start?: string } | { kind: 'remove'; a: Assignment } | { kind: 'login'; change: 'freeze' | 'unfreeze' | 'unlock' } | { kind: 'reset' } | null;
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   const { t } = useUi();
@@ -466,7 +473,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { org: Org; d: UserDetail; loading: boolean; onBack: (() => void) | null; tab: Tab; onTab: (t: Tab) => void; reload: () => void; /** Opens every field of the user in the record panel, to edit. */ onEdit: () => void }) {
+function UserPanel({ org, d, loading, onBack, tab, onTab, ask, onAsk, reload, onEdit }: { org: Org; d: UserDetail; loading: boolean; onBack: (() => void) | null; tab: Tab; onTab: (t: Tab) => void; ask: Ask; onAsk: (a: Ask) => void; reload: () => void; /** Opens every field of the user in the record panel, to edit. */ onEdit: () => void }) {
   const { act } = useStore();
   const { t } = useUi();
   const copy = useCopy();
@@ -574,7 +581,8 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
           onChange={onTab}
           items={[
             { key: 'permsets', label: 'Permission sets', count: d.permsets ? assigned.length : undefined },
-            { key: 'logins', label: 'Logins', count: d.logins ? loginCount : undefined },
+            { key: 'access', label: 'Access' },
+            { key: 'logins', label: 'Logins', count: d.logins && loginCount < LOGINS_MOST ? loginCount : undefined },
             { key: 'details', label: 'Details' },
           ]}
         />
@@ -609,6 +617,7 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
           ) : (
             <PermsetTable items={shownSets} onRemove={(a) => setDialog({ kind: 'remove', a })} />
           ))}
+        <UserAccess org={org} d={d} hidden={tab !== 'access'} ask={ask} onAsk={onAsk} onAssign={(start) => setDialog({ kind: 'assign', start })} />
         {tab === 'logins' &&
           (d.errors.logins ? (
             <div style={{ padding: 12 }}>
@@ -617,13 +626,16 @@ function UserPanel({ org, d, loading, onBack, tab, onTab, reload, onEdit }: { or
           ) : !d.logins?.length ? (
             <div style={{ padding: '16px 18px', textAlign: 'left', fontSize: 13, color: t.text2 }}>No logins in the last six months.</div>
           ) : (
-            <LoginTable items={d.logins} />
+            <>
+              <LoginTable items={d.logins} />
+              {d.logins.length >= LOGINS_MOST && <div style={{ padding: '10px 16px', fontSize: 12, color: t.text2 }}>Only the {LOGINS_MOST} newest logins are here. For older ones, open Login History in Setup.</div>}
+            </>
           ))}
         {tab === 'details' && <Details d={d} />}
         {tab === 'details' && <Comfort key={u.id} org={org} id={u.id} name={u.name} onChanged={reload} />}
       </div>
 
-      {dialog?.kind === 'assign' && <AssignDialog org={org} d={d} onClose={() => setDialog(null)} onChanged={reload} />}
+      {dialog?.kind === 'assign' && <AssignDialog org={org} d={d} start={dialog.start} onClose={() => setDialog(null)} onChanged={reload} />}
       {dialog?.kind === 'remove' && (
         <ActionDialog
           org={org}
@@ -704,6 +716,7 @@ function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: 
             </td>
             <td style={{ padding: '8px 10px', color: t.text2, whiteSpace: 'nowrap', verticalAlign: 'top', paddingTop: 10 }} title={a.since ? when(a.since) : undefined}>
               {day(a.since)}
+              <Ends until={a.until} />
             </td>
             <td style={{ padding: '6px 10px', verticalAlign: 'top' }}>
               <IconButton label={`Remove ${a.label}`} onClick={() => onRemove(a)} style={{ width: 26, height: 26 }}>
@@ -714,6 +727,18 @@ function PermsetTable({ items, onRemove }: { items: Assignment[]; onRemove: (a: 
         ))}
       </tbody>
     </table>
+  );
+}
+
+function Ends({ until }: { until: string | null }) {
+  const { tone } = useUi();
+  const state = endState(until);
+  if (!state) return null;
+  const color = state === 'later' ? undefined : tone(state === 'ended' ? 'red' : 'amber')[1];
+  return (
+    <div title={when(until)} style={{ marginTop: 2, fontSize: 12, color, fontWeight: color ? 600 : 400 }}>
+      {state === 'ended' ? 'Ended' : 'Ends'} {day(until)}
+    </div>
   );
 }
 
@@ -1056,7 +1081,7 @@ function LoginDialog({ org, name, id, change, onClose, onDone }: { org: Org; nam
 /** The org's permission sets and groups, read once a session per connection. */
 const grantableCache = new Map<string, { items: Grantable[]; groupsError: string | null }>();
 
-function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail; onClose: () => void; onChanged: () => void }) {
+function AssignDialog({ org, d, start, onClose, onChanged }: { org: Org; d: UserDetail; /** A set or group chosen from the start. */ start?: string; onClose: () => void; onChanged: () => void }) {
   const { s, act } = useStore();
   const { t } = useUi();
   const u = d.user;
@@ -1064,7 +1089,7 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
   const [loadError, setLoadError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<GrantKind>('all');
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(start ? [start] : []));
   const [failed, setFailed] = useState<{ label: string; message: string }[]>([]);
   const [given, setGiven] = useState<string[]>([]);
   const g = useGuarded(org);
@@ -1087,7 +1112,8 @@ function AssignDialog({ org, d, onClose, onChanged }: { org: Org; d: UserDetail;
   }, []);
 
   const open = useMemo(() => (loaded ? available(loaded.items, d.permsets ?? []).filter((x) => !given.some((id) => sameId(id, x.id))) : []), [loaded, d.permsets, given]);
-  const shown = filterGrantable(open, search, kind);
+  const isStart = (x: Grantable) => !!start && sameId(x.id, start);
+  const shown = filterGrantable(open, search, kind).sort((x, y) => Number(isStart(y)) - Number(isStart(x)));
   const sets = open.filter((x) => !x.group).length;
   const groups = open.length - sets;
   const picked = open.filter((x) => chosen.has(x.id));

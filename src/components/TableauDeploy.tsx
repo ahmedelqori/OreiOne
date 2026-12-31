@@ -198,7 +198,7 @@ export function TableauDeploy({ visible, active, names, onName, log, say, onNumb
       if (isSfError(e) && e.kind === 'cancelled') say('Comparing stopped');
       else {
         say('Comparing failed', errorText(e));
-        setError({ error: e, org: needsSignIn(e) ? to : from });
+        setError({ error: e, org: isSfError(e) && e.org ? (e.org === to.target ? to : from) : needsSignIn(e) ? to : from });
       }
     }
     setComparing(null);

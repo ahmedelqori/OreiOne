@@ -1235,6 +1235,11 @@ function FieldDetails({ f, object, onOpen }: { f: FieldInfo; object: string; onO
             <LinkButton onClick={() => act.askPage({ what: 'whereUsed', view: 'uses', name: `${object}.${f.name}` })}>See where it’s used</LinkButton>
           </Fact>
         )}
+        {f.custom && (
+          <Fact label="Name">
+            <LinkButton onClick={() => act.askPage({ what: 'renameField', view: 'rename', name: `${object}.${f.name}` })}>Rename it</LinkButton>
+          </Fact>
+        )}
         {f.dependentPicklist && f.controllerName && <Fact label="Depends on">{f.controllerName}</Fact>}
         {f.restrictedPicklist && <Fact label="Other values">Not allowed</Fact>}
         {f.unique && <Fact label="Unique">Yes</Fact>}

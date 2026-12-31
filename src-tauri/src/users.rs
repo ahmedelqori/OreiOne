@@ -52,9 +52,8 @@ impl Show {
 const USER_FIELDS: &str =
     "Id, Name, Username, Email, IsActive, UserType, Profile.Name, UserRole.Name, LastLoginDate";
 
-/// Frozen users, for the Frozen list. UserLogin holds the flag, so they're found
-/// first and the users read by id.
-pub const FROZEN: &str = "SELECT UserId FROM UserLogin WHERE IsFrozen = true LIMIT 200";
+/// Frozen users, for the Frozen list. UserLogin holds the flag.
+const FROZEN: &str = "Id IN (SELECT UserId FROM UserLogin WHERE IsFrozen = true)";
 
 /// `'id1', 'id2'` for an `IN` list. The ids are checked first.
 fn id_list(ids: &[String]) -> String {
@@ -64,13 +63,12 @@ fn id_list(ids: &[String]) -> String {
         .join(", ")
 }
 
-/// The user search. `frozen` is the ids of frozen users, for the Frozen list.
-pub fn search_query(search: &str, show: Show, frozen: &[String]) -> String {
+pub fn search_query(search: &str, show: Show) -> String {
     let mut wh: Vec<String> = Vec::new();
     match show {
         Show::Active => wh.push("IsActive = true".into()),
         Show::Inactive => wh.push("IsActive = false".into()),
-        Show::Frozen => wh.push(format!("Id IN ({})", id_list(frozen))),
+        Show::Frozen => wh.push(FROZEN.into()),
         Show::All => {}
     }
     let like = like_text(search.trim());
@@ -158,26 +156,7 @@ pub async fn users_search(
     let show = Show::parse(&show)?;
     let s = get_sf(&state).await?;
     let started = Instant::now();
-    let frozen = if show == Show::Frozen {
-        let rows = query(&s, &t, FROZEN, false, QUICK).await?;
-        let ids: Vec<String> = rows
-            .iter()
-            .filter_map(|r| r.get("UserId").and_then(Value::as_str))
-            .filter(|id| check_id(id, "005", "user").is_ok())
-            .map(str::to_owned)
-            .collect();
-        if ids.is_empty() {
-            return Ok(ran(
-                shown_query(&t, FROZEN, false),
-                started,
-                json!({ "users": [], "more": false }),
-            ));
-        }
-        ids
-    } else {
-        Vec::new()
-    };
-    let q = search_query(&search, show, &frozen);
+    let q = search_query(&search, show);
     let rows = query(&s, &t, &q, false, QUICK).await?;
     let ids = user_ids(&rows);
     let logins = if ids.is_empty() {
@@ -276,7 +255,7 @@ pub fn assignments_query(id: &str) -> String {
         "SELECT Id, PermissionSetId, PermissionSet.Name, PermissionSet.Label, \
          PermissionSet.NamespacePrefix, PermissionSet.Description, PermissionSetGroupId, \
          PermissionSetGroup.DeveloperName, PermissionSetGroup.MasterLabel, \
-         PermissionSetGroup.NamespacePrefix, PermissionSetGroup.Description, SystemModstamp \
+         PermissionSetGroup.NamespacePrefix, PermissionSetGroup.Description, SystemModstamp, ExpirationDate \
          FROM PermissionSetAssignment WHERE AssigneeId = '{id}' \
          AND PermissionSet.IsOwnedByProfile = false"
     )
@@ -326,6 +305,7 @@ pub fn assignment_row(r: &Value) -> Value {
         "label": if label.is_null() { name.clone() } else { label },
         "description": related(r, rel, "Description"),
         "since": text(r, "SystemModstamp"),
+        "until": text(r, "ExpirationDate"),
     })
 }
 
@@ -859,24 +839,18 @@ mod tests {
     #[test]
     fn builds_the_search() {
         assert_eq!(
-            search_query("", Show::Active, &[]),
+            search_query("", Show::Active),
             format!("SELECT {USER_FIELDS} FROM User WHERE IsActive = true ORDER BY Name LIMIT 200")
         );
         assert_eq!(
-            search_query("  ", Show::All, &[]),
+            search_query("  ", Show::All),
             format!("SELECT {USER_FIELDS} FROM User ORDER BY Name LIMIT 200")
         );
-        let q = search_query("o'brien 50%", Show::Inactive, &[]);
+        let q = search_query("o'brien 50%", Show::Inactive);
         assert!(q.contains("WHERE IsActive = false AND (Name LIKE '%o\\'brien 50\\%%'"));
         assert!(q.contains("OR Email LIKE '%o\\'brien 50\\%%')"));
-        let q = search_query(
-            "jo",
-            Show::Frozen,
-            &ids(&["0055j00000AbCdEAAV", "0055j00000AbCdF"]),
-        );
-        assert!(q.contains(
-            "WHERE Id IN ('0055j00000AbCdEAAV', '0055j00000AbCdF') AND (Name LIKE '%jo%'"
-        ));
+        let q = search_query("jo", Show::Frozen);
+        assert!(q.contains("WHERE IsFrozen = true) AND (Name LIKE '%jo%'"));
         assert!(Show::parse("frozen").is_ok());
         assert!(Show::parse("everyone").is_err());
     }
@@ -916,12 +890,14 @@ mod tests {
             "PermissionSetGroupId": null,
             "PermissionSetGroup": null,
             "SystemModstamp": "2026-11-02T10:00:00.000+0000",
+            "ExpirationDate": "2027-01-05T00:00:00.000+0000",
         });
         let row = assignment_row(&set);
         assert_eq!(row["group"], false);
         assert_eq!(row["of"], "0PS5j00000Prm01GAA");
         assert_eq!(row["name"], "Report_Builder");
         assert_eq!(row["label"], "Report Builder");
+        assert_eq!(row["until"], "2027-01-05T00:00:00.000+0000");
         let group = json!({
             "Id": "0Pa5j00000Asg02CAA",
             "PermissionSetId": "0PS5j00000Agg01GAA",

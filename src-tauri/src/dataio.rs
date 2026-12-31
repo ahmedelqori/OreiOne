@@ -2201,6 +2201,12 @@ fn csv_bytes(columns: &[String], rows: &[Vec<String>]) -> R<Vec<u8>> {
     w.into_inner().map_err(join_err)
 }
 
+/// A whole file as rows of text, its header first.
+pub(crate) fn file_rows(path: &Path) -> R<Vec<Vec<String>>> {
+    let f = load(path, None)?;
+    Ok(std::iter::once(f.columns).chain(f.rows).collect())
+}
+
 /// A whole file as the upload of an upsert, and its number of rows. Its header has
 /// the fields' API names, `key` among them.
 pub(crate) fn upsert_file(path: &Path, key: &str) -> R<(String, usize)> {

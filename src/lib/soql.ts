@@ -29,6 +29,8 @@ export interface FieldInfo {
   nameField?: boolean;
   defaultedOnCreate?: boolean;
   inlineHelpText?: string;
+  /** Profiles and permission sets decide who sees it. Not so for required fields. */
+  permissionable?: boolean;
   /** COUNT() takes it. */
   aggregatable?: boolean;
   /** WHERE takes it. */
@@ -378,8 +380,10 @@ function isRelated(v: unknown): v is Record<string, unknown> {
  * Turns query records into table columns and rows. Related records become
  * dotted columns (Owner.Name), subqueries show how many child records they
  * returned, and other structured values (addresses, Tooling metadata) show as JSON.
+ * `selected` is the query's SELECT list: a relationship that is empty in every row
+ * comes back as one `null`, and only the query says which columns it stood for.
  */
-export function flattenRecords(records: Record<string, unknown>[]): { columns: string[]; rows: Cell[][] } {
+export function flattenRecords(records: Record<string, unknown>[], selected: readonly string[] = []): { columns: string[]; rows: Cell[][] } {
   const columns: string[] = [];
   const known = new Set<string>();
   const addColumn = (name: string) => {
@@ -430,7 +434,13 @@ export function flattenRecords(records: Record<string, unknown>[]): { columns: s
 
   // A related record that is empty in some rows gives a bare "Owner" column next to "Owner.Name". Drop it.
   const keep = columns.filter((c) => !(columns.some((o) => o.startsWith(`${c}.`)) && flat.every((r) => r[c] === null || r[c] === undefined)));
-  return { columns: keep, rows: flat.map((r) => keep.map((c) => (r[c] === undefined ? null : r[c]))) };
+  const asked = keep.flatMap((c) => {
+    if (!flat.every((r) => r[c] === null || r[c] === undefined)) return [c];
+    const under = `${c.toLowerCase()}.`;
+    const names = selected.filter((f) => /^[\w.]+$/.test(f) && f.toLowerCase().startsWith(under)).map((f) => `${c}.${f.slice(under.length)}`);
+    return names.length ? names : [c];
+  });
+  return { columns: asked, rows: flat.map((r) => asked.map((c) => (r[c] === undefined ? null : r[c]))) };
 }
 
 export function cellText(v: Cell): string {

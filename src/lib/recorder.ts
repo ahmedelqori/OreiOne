@@ -136,9 +136,13 @@ export function joinProblems(all: readonly Problem[]): Problem[] {
 // shortcut: goes by this computer's clock; ask Salesforce for its time when someone's clock is off and records go missing.
 const since = (r: Recording) => new Date(Math.floor(r.start / 1000) * 1000).toISOString().replace('.000', '');
 
+/** The most jobs and field changes read per question. */
+const JOBS = 50;
+const HISTORY = 200;
+
 /** Failed jobs, then for the person themselves what they looked at: a plain save leaves nothing in a log. */
 export const firstQueries = (r: Recording): string[] => [
-  `SELECT Id, ApexClass.Name, JobType, Status, NumberOfErrors, ExtendedStatus, CreatedDate FROM AsyncApexJob WHERE CreatedById = '${quoted(r.user.id)}' AND CreatedDate >= ${since(r)} ORDER BY CreatedDate LIMIT 50`,
+  `SELECT Id, ApexClass.Name, JobType, Status, NumberOfErrors, ExtendedStatus, CreatedDate FROM AsyncApexJob WHERE CreatedById = '${quoted(r.user.id)}' AND CreatedDate >= ${since(r)} ORDER BY CreatedDate LIMIT ${JOBS}`,
   ...(r.me ? [`SELECT Id, Type FROM RecentlyViewed WHERE LastViewedDate >= ${since(r)} LIMIT 100`] : []),
 ];
 export function readFirst([jobs, viewed]: readonly Answer[]): { problems: Problem[]; objects: string[] } {
@@ -174,7 +178,7 @@ const parentOf = (name: string) => (name.endsWith('__c') ? 'ParentId' : `${name}
 export function historyQuery(w: Watched, r: Recording): string | null {
   if (/__(?!c$)[a-z]+$/i.test(w.name)) return null;
   const table = w.name === 'Opportunity' ? 'OpportunityFieldHistory' : w.name.endsWith('__c') ? w.name.replace(/__c$/, '__History') : `${w.name}History`;
-  return `SELECT ${parentOf(w.name)}, Field, OldValue, NewValue, CreatedDate FROM ${table} WHERE CreatedById = '${quoted(r.user.id)}' AND CreatedDate >= ${since(r)} ORDER BY CreatedDate LIMIT 200`;
+  return `SELECT ${parentOf(w.name)}, Field, OldValue, NewValue, CreatedDate FROM ${table} WHERE CreatedById = '${quoted(r.user.id)}' AND CreatedDate >= ${since(r)} ORDER BY CreatedDate LIMIT ${HISTORY}`;
 }
 
 export interface Changed {
@@ -202,6 +206,16 @@ export function readChanged(w: Watched, r: Recording, records: Answer | undefine
       .map((h) => ({ label: w.fields[h.field] ?? h.field, from: h.from, to: h.to }));
     return { id, object: w.label, name: str(x, w.title) || id, made: Date.parse(str(x, 'CreatedDate')) >= Math.floor(r.start / 1000) * 1000, at: str(x, 'LastModifiedDate'), fields };
   });
+}
+
+/** What the queries’ limits left out, in words. A full answer can’t be told from a cut one. */
+export function cutShort(jobs: Answer | undefined, watched: readonly Watched[], records: readonly (Answer | undefined)[], history: readonly { w: Watched; answer: Answer | undefined }[]): string[] {
+  const full = (a: Answer | undefined, most: number) => (a?.records?.length ?? 0) >= most;
+  return [
+    ...(full(jobs, JOBS) ? [`Background jobs after the first ${JOBS}`] : []),
+    ...watched.filter((_, i) => full(records[i], RECORDS)).map((w) => `Changed ${w.label} records after the first ${RECORDS}`),
+    ...history.filter((h) => full(h.answer, HISTORY)).map((h) => `Field changes of ${h.w.label} after the first ${HISTORY}`),
+  ];
 }
 
 // ---- The report ----

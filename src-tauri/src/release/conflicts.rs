@@ -62,7 +62,7 @@ where
 }
 
 /// The files git can't merge by itself, or None when it couldn't be tried.
-async fn clashing(dir: PathBuf, a: String, b: String) -> Option<HashSet<String>> {
+pub(super) async fn clashing(dir: PathBuf, a: String, b: String) -> Option<HashSet<String>> {
     let x = args(&[
         "-c",
         "core.quotePath=false",

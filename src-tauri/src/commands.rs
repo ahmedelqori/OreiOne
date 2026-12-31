@@ -522,6 +522,8 @@ fn login_link(json: Option<Value>) -> R<(String, Value)> {
 /// Browser sign-in. The CLI opens the default browser and waits for the person.
 /// With `stop_waiting`, an earlier sf sign-in still waiting on the port is
 /// stopped first (the person chose to, after a "port taken" error).
+/// With `pardot_app`, the consumer key of the person's own app, it asks for Pardot's
+/// API too, besides what sf always asks for.
 #[tauri::command]
 pub async fn org_login_web(
     state: State<'_, AppState>,
@@ -529,9 +531,14 @@ pub async fn org_login_web(
     alias: Option<String>,
     set_default: bool,
     stop_waiting: Option<bool>,
+    pardot_app: Option<String>,
 ) -> R<Ran> {
     let url = sf::check_instance_url(&instance_url)?;
     let mut a = args(&["org", "login", "web", "--instance-url", &url]);
+    if let Some(id) = &pardot_app {
+        a.extend(["--client-id".to_string(), sf::check_client_id(id)?]);
+        a.extend(args(&["--scopes", "api web refresh_token pardot_api"]));
+    }
     if let Some(al) = alias.filter(|s| !s.is_empty()) {
         a.extend(["--alias".to_string(), sf::check_alias(&al)?]);
     }
@@ -547,16 +554,23 @@ pub async fn org_login_web(
     // Dropping the run future stops the waiting sf process and what it started,
     // which frees the port for the next sign-in.
     tokio::select! {
-        r = sign_in(&s, &a, stop_waiting.unwrap_or(false)) => r,
+        r = sign_in(&s, &a, stop_waiting.unwrap_or(false), pardot_app.is_some()) => r,
         _ = rx => Err(SfError::Cancelled),
     }
 }
 
 /// Runs `sf org login web` once the port it waits on is free. Only one sign-in
 /// can wait there at a time, and sf's own error doesn't say what holds it.
-async fn sign_in(s: &Sf, a: &[String], stop_waiting: bool) -> R<Ran> {
+async fn sign_in(s: &Sf, a: &[String], stop_waiting: bool, own_app: bool) -> R<Ran> {
     login_port::make_free(stop_waiting).await?;
-    match s.run(a, Duration::from_secs(10 * 60)).await {
+    let wait = Duration::from_secs(10 * 60);
+    let ran = if own_app {
+        // sf asks for the app's secret first. Enter says it doesn't need one.
+        s.run_pressing_enter(a, wait).await
+    } else {
+        s.run(a, wait).await
+    };
+    match ran {
         // Something took the port after the check.
         Err(e) if login_port::is_busy_error(&e) => Err(login_port::busy_error().await),
         r => r,
@@ -925,8 +939,8 @@ pub async fn sobject_describe(
 const MAX_SAVE: usize = 256 * 1024 * 1024;
 
 /// Kinds of text file the app saves: query results, GraphQL responses, Apex logs,
-/// schema diagrams, an object's documentation.
-const SAVE_KINDS: &[&str] = &["csv", "json", "log", "svg", "excalidraw", "html"];
+/// schema diagrams, an object's documentation, a flow to deploy.
+const SAVE_KINDS: &[&str] = &["csv", "json", "log", "svg", "excalidraw", "html", "xml"];
 
 /// A safe file name in the Downloads folder: letters, numbers, spaces, dots, dashes
 /// and underscores, then the extension. `n` above 1 adds " (n)" to avoid a clash.
@@ -1031,6 +1045,25 @@ pub async fn save_xlsx(
     })
     .await
     .map_err(join_err)??;
+    if bytes.len() > MAX_SAVE {
+        return Err(SfError::Invalid(
+            "That's too much to save as one file.".into(),
+        ));
+    }
+    save_download(&app, &state, name, "xlsx".into(), bytes).await
+}
+
+/// Saves several tables as one Excel workbook, a sheet each.
+#[tauri::command]
+pub async fn save_workbook(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    name: String,
+    sheets: Vec<crate::xlsx::Sheet>,
+) -> R<String> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || crate::xlsx::workbook_of(&sheets))
+        .await
+        .map_err(join_err)??;
     if bytes.len() > MAX_SAVE {
         return Err(SfError::Invalid(
             "That's too much to save as one file.".into(),

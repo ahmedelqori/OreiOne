@@ -14,6 +14,7 @@ import { OwnerKeys, showDay, useActivation } from './Activation';
 import { PinSettings } from './ProdLock';
 import { Select, Tabs } from './Panels';
 import { useUi } from '../theme/theme';
+import { pageName, PRODUCT_NAMES } from '../lib/page-groups';
 import { digitShortcut, PAGE_DIGITS, pickPageKey, savedPageKeys } from '../lib/page-keys';
 import { ConnectionMenu } from './ConnectionMenu';
 import { Keys } from './Palette';
@@ -204,13 +205,15 @@ export function Toast() {
   if (!s.toast) return null;
   const hasSel = s.view === 'connections' && Object.values(s.selected).some(Boolean);
   const err = s.toast.tone === 'error';
+  // In a small window, the bottom is where the buttons are.
+  const low = window.innerHeight < 700;
   return (
     <div
       role={err ? 'alert' : 'status'}
       style={{
         position: 'absolute',
         left: '50%',
-        bottom: `calc(${hasSel ? 56 : 0}px + ${s.settings.showCommands ? ABOVE_COMMAND_BAR : '16px'})`,
+        ...(low ? { top: 12 } : { bottom: `calc(${hasSel ? 56 : 0}px + ${s.settings.showCommands ? ABOVE_COMMAND_BAR : '16px'})` }),
         transform: 'translateX(-50%)',
         width: 'max-content',
         maxWidth: 'min(560px, calc(100% - 32px))',
@@ -708,7 +711,7 @@ function PageShortcuts() {
     const from = before.current?.i === i ? before.current.keys : keys;
     act.updateSettings({ pageShortcuts: savedPageKeys(pickPageKey(from, i, page), shown) });
   };
-  const options = [{ value: '' as const, label: 'No page' }, ...pages.map((p) => ({ value: p.view, label: p.label }))];
+  const options = [{ value: '' as const, label: 'No page' }, ...pages.map((p) => ({ value: p.view, label: pageName(p) }))];
   return (
     <SettingGroup title="Pages">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -725,7 +728,7 @@ function PageShortcuts() {
                 <Select
                   label={`${digitShortcut(mac, d)} opens`}
                   value={view}
-                  options={hidden ? [...options, { value: hidden.view, label: `${hidden.label} (hidden)` }] : options}
+                  options={hidden ? [...options, { value: hidden.view, label: `${pageName(hidden)} (hidden)` }] : options}
                   onChange={(v) => pick(i, v)}
                   width={'100%'}
                   plain
@@ -799,6 +802,11 @@ export function SettingsPopover() {
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
             <Switch on={s.settings.showPackages} onClick={() => act.updateSettings({ showPackages: !s.settings.showPackages })} title="Packages" hint="For ISVs and teams that ship unlocked packages" />
             <Switch on={s.settings.showPools} onClick={() => act.updateSettings({ showPools: !s.settings.showPools })} title="Scratch org pools" hint="For teams that create many scratch orgs" />
+            {PRODUCT_NAMES.map((p) => {
+              const off = s.settings.hiddenGroups;
+              const on = !off.includes(p);
+              return <Switch key={p} on={on} onClick={() => act.updateSettings({ hiddenGroups: on ? [...off, p] : off.filter((x) => x !== p) })} title={p} hint={PAGES.filter((x) => x.group === p).map((x) => x.label).join(', ')} />;
+            })}
           </div>
         </SettingGroup>
         <SettingGroup title="Remind me before scratch orgs expire" id="od-set-remind">

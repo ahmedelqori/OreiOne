@@ -78,8 +78,9 @@ export function Tabs<K extends string>({ items, value, onChange, label, style, l
 }
 
 /** A compact dropdown for filters. `plain` drops the highlight a filter gets when it isn't on its first choice (for settings). */
-export function Select<V extends string>({ label, value, options, onChange, width, plain }: { label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; width?: number | string; plain?: boolean }) {
+export function Select<V extends string>({ label, value, options, onChange, width, plain }: { label: string; value: V; options: { value: V; label: string; group?: string }[]; onChange: (v: V) => void; width?: number | string; plain?: boolean }) {
   const { t } = useUi();
+  const list = (group?: string) => options.filter((o) => o.group === group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>);
   const on = !plain && options[0] && value !== options[0].value;
   return (
     <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', flex: '0 1 auto', minWidth: 0, width }}>
@@ -89,11 +90,8 @@ export function Select<V extends string>({ label, value, options, onChange, widt
         onChange={(e) => onChange(e.target.value as V)}
         style={{ appearance: 'none', WebkitAppearance: 'none', width: '100%', height: 28, padding: '0 26px 0 10px', borderRadius: t.btnRadius, border: t.fieldBorder, background: on ? t.chipBg : t.fieldBg, color: on ? t.accentText : t.text, fontSize: 12.5, fontWeight: on ? 600 : 400, fontFamily: 'inherit', textOverflow: 'ellipsis' }}
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
+        {list()}
+        {[...new Set(options.flatMap((o) => o.group ?? []))].map((g) => <optgroup key={g} label={g}>{list(g)}</optgroup>)}
       </select>
       <ChevronDown size={13} strokeWidth={2.2} aria-hidden style={{ position: 'absolute', right: 8, pointerEvents: 'none', color: t.text2 }} />
     </label>

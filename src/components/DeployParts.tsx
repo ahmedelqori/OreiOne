@@ -12,6 +12,7 @@ import {
   typeWords,
   COMMON_TYPES,
   compareCounts,
+  groupHint,
   deployFinished,
   deployStatusText,
   deployTone,
@@ -24,6 +25,7 @@ import {
   typeLabel,
   typeState,
   type CompareFile,
+  type ComponentFailure,
   type DeployInfo,
   type Direction,
   type FileSides,
@@ -58,7 +60,7 @@ export interface TypeNode {
 const memberOf = (name: string): Member => ({ name, modified: null, modifiedBy: null, namespace: null, managed: null });
 export const membersFrom = (names: string[]) => names.map(memberOf);
 
-function TriBox({ state, onChange, label, disabled }: { state: 'all' | 'some' | 'none'; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
+export function TriBox({ state, onChange, label, disabled }: { state: 'all' | 'some' | 'none'; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   const { t } = useUi();
   const ref = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -234,9 +236,9 @@ export function Picker({
 
 const STATE_ORDER: FileState[] = ['changed', 'projectOnly', 'orgOnly', 'same'];
 
-function FileIcon({ state, dir }: { state: FileState; dir: Direction }) {
+function FileIcon({ state, dir, removed }: { state: FileState; dir: Direction; removed?: boolean }) {
   const { t, tone } = useUi();
-  const toneKey = stateTone(state, dir);
+  const toneKey = removed && dir === 'deploy' ? 'red' : stateTone(state, dir);
   const color = toneKey ? tone(toneKey)[2] : t.text2;
   const Icon = state === 'changed' ? FileDiff : state === 'same' ? FileText : (state === 'projectOnly') === (dir === 'deploy') ? FilePlus2 : FileMinus2;
   return <Icon size={14} strokeWidth={2} color={color} aria-hidden style={{ flex: '0 0 auto' }} />;
@@ -250,7 +252,7 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
     <div role="listbox" aria-label="Compared files" style={{ display: 'flex', flexDirection: 'column' }}>
       {groups.map((g) => (
         <div key={g.s} role="group" aria-label={stateLabel(g.s, dir)}>
-          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={stateHint(g.s, dir)}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: t.headBg, borderBottom: `1px solid ${t.divider}`, fontSize: 11.5, fontWeight: 600, color: t.text2 }} title={groupHint(g.s, dir, g.list.map((x) => x.f))}>
             {stateLabel(g.s, dir)}
             <span style={{ fontWeight: 400 }}>{g.list.length}</span>
           </div>
@@ -259,7 +261,7 @@ export function FileList({ files, dir, current, onPick, showSame }: { files: Com
             const on = current === i;
             return (
               <button key={i} type="button" role="option" aria-selected={on} className="od-row" data-state={on ? 'on' : undefined} onClick={() => onPick(i)} title={f.path} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '6px 10px', border: 0, borderBottom: `1px solid ${t.divider}`, background: on ? selBg : 'transparent', color: t.text, textAlign: 'left' }}>
-                <FileIcon state={f.state} dir={dir} />
+                <FileIcon state={f.state} dir={dir} removed={f.removed} />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.path.slice(slash + 1)}</span>
                   <span style={{ fontSize: 11.5, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl', textAlign: 'left' }}>{slash > 0 ? f.path.slice(0, slash) : ' '}</span>
@@ -278,7 +280,7 @@ export function CompareSummary({ files, dir }: { files: CompareFile[]; dir: Dire
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }}>
       {STATE_ORDER.filter((s) => c[s]).map((s) => (
-        <Badge key={s} tone={stateTone(s, dir) ?? 'gray'} title={stateHint(s, dir)}>
+        <Badge key={s} tone={stateTone(s, dir) ?? 'gray'} title={groupHint(s, dir, files.filter((f) => f.state === s))}>
           {c[s].toLocaleString()} {stateLabel(s, dir).toLowerCase()}
         </Badge>
       ))}
@@ -311,7 +313,7 @@ function Marked({ text, marks, color }: { text: string; marks?: [number, number]
  * One file's change, old above new: for a deploy the org's version is the old
  * one, for a retrieve the project's.
  */
-export function DiffView({ file, sides, dir, loading, error, org, names }: { file: CompareFile; sides: FileSides | null; dir: Direction; loading: boolean; error: unknown; org: Org; /** Other names for the two sides, when they aren’t a project and an org. */ names?: { old: string; new: string; legend: string } }) {
+export function DiffView({ file, sides, dir, loading, error, org, names }: { file: CompareFile; sides: FileSides | null; dir: Direction; loading: boolean; error: unknown; /** Left out when no org is involved. */ org?: Org; /** Other names for the two sides, when they aren’t a project and an org. */ names?: { old: string; new: string; legend: string } }) {
   const { t, tone } = useUi();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [whole, setWhole] = useState(false);
@@ -325,9 +327,9 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
     const oldText = dir === 'deploy' ? sides.org : sides.project;
     const newText = dir === 'deploy' ? sides.project : sides.org;
     // A file the action leaves alone shows as it is, not as removed.
-    if (newText === null) return diffTexts(oldText ?? '', oldText ?? '');
+    if (newText === null) return diffTexts(oldText ?? '', file.removed && dir === 'deploy' ? '' : (oldText ?? ''));
     return diffTexts(oldText ?? '', newText);
-  }, [sides, dir]);
+  }, [sides, dir, file.removed]);
   const [lines, setLines] = useState(false);
   const flow = useMemo(() => {
     if (!sides || sides.binary || sides.tooLarge || !file.path.endsWith('.flow-meta.xml')) return null;
@@ -341,11 +343,11 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
   const mark = (c: string) => `color-mix(in srgb, ${c} 38%, transparent)`;
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: `1px solid ${t.divider}`, minWidth: 0 }}>
-      <FileIcon state={file.state} dir={dir} />
+      <FileIcon state={file.state} dir={dir} removed={file.removed} />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <strong style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', WebkitUserSelect: 'text' }}>{file.path}</strong>
         <span style={{ fontSize: 11.5, color: t.text2 }}>
-          {names ? `${file.type} ${file.name}` : `${stateHint(file.state, dir)}${file.type && file.name ? ` · ${file.type} ${file.name}` : ''}`}
+          {names ? `${file.type} ${file.name}` : `${stateHint(file.state, dir, file.removed)}${file.type && file.name ? ` · ${file.type} ${file.name}` : ''}`}
         </span>
       </span>
       {flow && (
@@ -367,7 +369,7 @@ export function DiffView({ file, sides, dir, loading, error, org, names }: { fil
   );
 
   let body: ReactNode;
-  if (error !== null && error !== undefined) body = <div style={{ padding: 12 }}><RunError error={error} org={org} /></div>;
+  if (error !== null && error !== undefined) body = <div style={{ padding: 12 }}>{org ? <RunError error={error} org={org} /> : <ErrorAlert>{errorText(error)}</ErrorAlert>}</div>;
   else if (loading || !sides) body = <span role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 14, fontSize: 12.5, color: t.text2 }}><Spinner size={12} />Reading the file…</span>;
   else if (sides.binary) body = <Placeholder>A binary file, like an image or a zip: it can’t be shown as text. {file.state === 'same' ? 'Both copies are the same.' : 'The copies differ.'}</Placeholder>;
   else if (sides.tooLarge) body = <Placeholder>This file is over 2 MB, too big to show here.</Placeholder>;
@@ -459,7 +461,7 @@ function Why({ advice }: { advice: Advice | null }) {
   );
 }
 
-export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; detailsLoading: boolean }) {
+export function DeployDetails({ info, detailsLoading, onOpen }: { info: DeployInfo; detailsLoading: boolean; /** Opens a failed component’s file at the line, where the project is known. */ onOpen?: { label: string; run: (f: ComponentFailure) => void } }) {
   const { t, tone } = useUi();
   const [showAll, setShowAll] = useState(false);
   const finished = deployFinished(info.status);
@@ -496,6 +498,11 @@ export function DeployDetails({ info, detailsLoading }: { info: DeployInfo; deta
                     {f.line !== null ? `:${f.line}${f.column !== null ? `:${f.column}` : ''}` : ''}
                   </span>
                   {f.problemType === 'Warning' && <Badge tone="amber">Warning</Badge>}
+                  {onOpen && EDITABLE.includes(f.type) && (
+                    <button type="button" className="od-act" onClick={() => onOpen.run(f)} style={{ padding: 0, border: 0, background: 'transparent', color: t.accentText, fontSize: 12 }}>
+                      {onOpen.label}
+                    </button>
+                  )}
                 </span>
                 <span style={{ color: f.problemType === 'Warning' ? t.text : redFg, overflowWrap: 'anywhere' }}>{f.problem}</span>
                 <Why advice={advise(f)} />

@@ -4,7 +4,7 @@
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { drawFlow, flowChanges, NODE, readFlow, START, type Change, type Flow, type FlowChange } from '../lib/flow-picture';
+import { drawFlow, flowChanges, NODE, readFlow, round, START, type Change, type Flow, type FlowChange } from '../lib/flow-picture';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Tabs } from './Panels';
@@ -14,7 +14,12 @@ export interface FlowPair {
   old: Flow | null;
   now: Flow | null;
 }
-const WORDS: Record<Change, { word: string; tone: 'green' | 'amber' | 'red' }> = { new: { word: 'New', tone: 'green' }, changed: { word: 'Changed', tone: 'amber' }, removed: { word: 'Removed', tone: 'red' } };
+/** What's said on a step, in its colour. */
+export interface Mark {
+  word: string;
+  tone: 'green' | 'amber' | 'red';
+}
+const WORDS: Record<Change, Mark> = { new: { word: 'New', tone: 'green' }, changed: { word: 'Changed', tone: 'amber' }, removed: { word: 'Removed', tone: 'red' } };
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Both versions, or null when they can't be read as a flow. */
@@ -57,7 +62,7 @@ export function FlowPicture({ pair, names, large }: { pair: FlowPair; names: { o
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '6px 10px 6px 14px', borderBottom: `1px solid ${t.divider}`, fontSize: 12.5 }}>
         {both && !wide && <Tabs label="Version" value={side} onChange={setSide} items={[{ key: 'old', label: cut(names.old, 18) }, { key: 'now', label: cut(names.new, 18) }]} />}
         {(['new', 'changed', 'removed'] as Change[]).map((k) => count(k) > 0 && <span key={k} style={{ fontWeight: 600, color: tone(WORDS[k].tone)[1] }}>{count(k)} {WORDS[k].word.toLowerCase()}</span>)}
-        {both && !changes.length && <span style={{ color: t.text2 }}>Both do the same. Only where steps are drawn differs.</span>}
+        {both && !changes.length && <span style={{ color: t.text2 }}>{large ? 'No step differs.' : 'Both do the same. Only where steps are drawn differs.'}</span>}
         <span style={{ display: 'flex', marginLeft: 'auto' }}>
           <IconButton label="Smaller" onClick={() => setZoom((z) => Math.max(0.3, (z ?? 0.8) - 0.15))}><Minus size={14} strokeWidth={2} /></IconButton>
           <IconButton label="Larger" onClick={() => setZoom((z) => Math.min(1.6, (z ?? 0.8) + 0.15))}><Plus size={14} strokeWidth={2} /></IconButton>
@@ -118,7 +123,8 @@ function Whole({ pair, names, onClose }: { pair: FlowPair; names: { old: string;
   );
 }
 
-function Canvas({ flow, marks, zoom, picked, onPick }: { flow: Flow; marks: Map<string, Change>; zoom: number | null; picked: string | null; onPick: (id: string | null) => void }) {
+/** The steps and lines of a flow, or of a journey. */
+export function Canvas({ flow, marks, zoom, picked, onPick, label = 'The flow’s steps' }: { flow: Pick<Flow, 'nodes' | 'edges'>; label?: string; marks: Map<string, Change | Mark>; zoom: number | null; picked: string | null; onPick: (id: string | null) => void }) {
   const { t, tone } = useUi();
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
@@ -146,7 +152,7 @@ function Canvas({ flow, marks, zoom, picked, onPick }: { flow: Flow; marks: Map<
   }, [p, !!room]);
   return (
     <div ref={box} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
-      <svg width={p.width * scale} height={p.height * scale} viewBox={`0 0 ${p.width} ${p.height}`} role="group" aria-label="The flow’s steps" style={{ display: 'block', margin: '0 auto', fontFamily: 'inherit' }}>
+      <svg width={p.width * scale} height={p.height * scale} viewBox={`0 0 ${p.width} ${p.height}`} role="group" aria-label={label} style={{ display: 'block', margin: '0 auto', fontFamily: 'inherit' }}>
         {p.lines.map(({ edge, points, ends }, i) => {
           const end = points[points.length - 1];
           const side = points[points.length - 2][1] === end[1];
@@ -161,7 +167,7 @@ function Canvas({ flow, marks, zoom, picked, onPick }: { flow: Flow; marks: Map<
         {flow.nodes.map((n) => {
           const at = p.at[n.id];
           const change = marks.get(n.id);
-          const w = change && WORDS[change];
+          const w = typeof change === 'string' ? WORDS[change] : change;
           const on = n.id === picked;
           const act = () => onPick(on ? null : n.id);
           return (
@@ -186,15 +192,4 @@ function Canvas({ flow, marks, zoom, picked, onPick }: { flow: Flow; marks: Map<
       </svg>
     </div>
   );
-}
-
-/** A line through the points, with small round corners. */
-function round(points: [number, number][]): string {
-  const pts = points.filter((p, i) => !i || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
-  const toward = (a: [number, number], b: [number, number]) => {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const r = Math.min(7, len / 2) / (len || 1);
-    return `${a[0] + (b[0] - a[0]) * r} ${a[1] + (b[1] - a[1]) * r}`;
-  };
-  return pts.map((p, i) => (!i ? `M${p[0]} ${p[1]}` : i === pts.length - 1 ? `L${p[0]} ${p[1]}` : `L${toward(p, pts[i - 1])}Q${p[0]} ${p[1]} ${toward(p, pts[i + 1])}`)).join('');
 }

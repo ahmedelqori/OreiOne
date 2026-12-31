@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "A Mac desktop app for Salesforce work",
   "author": "Ahmed EL Qori",
+  "contributors": ["Nabil Mita"],
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

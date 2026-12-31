@@ -53,6 +53,8 @@ describe('org details', () => {
     expect(o?.org.fiscalYearStart).toBe(2);
     expect(o?.org.language).toBeNull();
     expect(o?.release).toEqual({ version: '68.0', label: "Winter '27" });
+    // Salesforce lists its newest version twice, the second time without its season.
+    expect(normalizeOverview({ org: { id: 'x' }, release: { version: '68.0', label: 'Latest Release' } })?.release?.label).toBe("Winter '27");
     expect(normalizeOverview({ org: { id: 'x', fiscalYearStart: 13 }, release: null })?.org.fiscalYearStart).toBeNull();
     expect(normalizeOverview({})).toBeNull();
     expect(normalizeOverview(null)).toBeNull();

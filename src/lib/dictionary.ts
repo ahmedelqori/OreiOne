@@ -185,7 +185,8 @@ const where = (since: Since, more = '') => {
 };
 const always = (f: FieldInfo) => f.type === 'boolean' || f.nillable !== true;
 /** A field whose fullness says something: not a formula, not a checkbox, not one that always has a value. */
-export const countable = (f: FieldInfo) => !always(f) && !f.calculated && (f.aggregatable === true || f.filterable === true);
+// An address or a location can only be filtered by distance, so it can't be asked whether it has a value.
+export const countable = (f: FieldInfo) => !always(f) && !f.calculated && f.type !== 'address' && f.type !== 'location' && (f.aggregatable === true || f.filterable === true);
 
 const slow = (e: Answer['error']) => /timeout|timed out|took too long|too long/i.test(`${e?.name ?? ''} ${e?.message ?? ''}`);
 

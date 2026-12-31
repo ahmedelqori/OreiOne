@@ -60,6 +60,8 @@ export interface SfError {
   kind: 'notFound' | 'invalid' | 'command' | 'network' | 'timeout' | 'cancelled' | 'locked' | 'io' | 'production' | 'portBusy';
   message: string;
   name: string | null;
+  /** Set when a command reads two orgs: the one it went wrong in, as the command named it. */
+  org?: string;
   /** Set when kind is 'network': the technical text behind the message, for whoever helps out. */
   detail?: string;
   /** Set when kind is 'production': Apex was about to run on a production org, or one OreiOne couldn't check. */
@@ -166,6 +168,8 @@ export interface Settings {
   showPools: boolean;
   /** The pages ⌘1 to ⌘9 and ⌘0 open, in that order, '' for none. Empty: the sidebar's order (see lib/page-keys.ts). */
   pageShortcuts: string[];
+  /** Groups of the sidebar that are off (see lib/page-groups.ts). The window's storage keeps them: the core's settings don't have this. */
+  hiddenGroups: string[];
   /** Each connection's project folder, by username. Pages that work on a project open it for the active connection. */
   projects: Record<string, string>;
   /** The code editors' colors (lib/code-themes.ts). */
@@ -202,6 +206,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showPackages: true,
   showPools: true,
   pageShortcuts: [],
+  hiddenGroups: [],
   projects: {},
   codeTheme: 'mdivo',
 };
@@ -215,8 +220,23 @@ export function canStopSignIn(e: unknown): boolean {
   return isSfError(e) && e.kind === 'portBusy' && !!e.portBusy?.holder?.signIn;
 }
 
+/** Data Cloud answers a query it can't run with JSON, which can be cut short: what's wrong, the hint and where. */
+function queryError(message: string): string {
+  const part = (key: string) => {
+    const text = new RegExp(`"${key}":("(?:[^"\\\\]|\\\\.)*")`).exec(message)?.[1];
+    return text ? (JSON.parse(text) as string).trim() : '';
+  };
+  const what = message.startsWith('{"') ? part('primaryMessage') : '';
+  if (!what) return message;
+  const where = /^line \d+, column \d+/.exec(part('customerDetail'))?.[0];
+  return [`${what[0].toUpperCase()}${what.slice(1)}${where ? ` (${where})` : ''}`, part('customerHint')].filter(Boolean).map((s) => s.replace(/[.\s]*$/, s.endsWith('?') ? '' : '.')).join(' ');
+}
+
+/** Node's words for a request that got no answer. A read, or a change nobody knows the end of. */
+const DROPPED = 'The connection to Salesforce dropped before the answer came. Check your internet or VPN, then try again. If it was a change, look first whether it went through.';
+
 export function errorText(e: unknown): string {
-  if (isSfError(e)) return e.message;
+  if (isSfError(e)) return /^(TypeError: )?fetch failed\.?$/i.test(e.message.trim()) ? DROPPED : queryError(e.message);
   if (e instanceof Error) return e.message;
   if (typeof e === 'string') return e;
   return 'Something went wrong.';

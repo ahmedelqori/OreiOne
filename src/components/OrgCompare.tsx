@@ -116,7 +116,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
 
       <StatRow min={150}>
         <StatCard label="Org-wide coverage" value={<CoverageValue a={cov?.orgWide.a ?? null} b={cov?.orgWide.b ?? null} />} sub={coverageSub(sideA.coverage.data, sideB.coverage.data)} title={`Org-wide Apex coverage in ${a.name}, then ${b.name}. Production deploys need ${DEPLOY_MIN}%.`} />
-        <StatCard label="Apex that differs" value={cov ? differences(cov.rows).toLocaleString() : dash(sideA.coverage, sideB.coverage)} sub={cov ? `of ${cov.rows.length.toLocaleString()} classes and triggers` : ' '} tone={cov && differences(cov.rows) ? 'amber' : undefined} />
+        <StatCard label="Apex coverage that differs" title="Compares test coverage and the number of lines tests can cover, not the code. To compare the code, use Release." value={cov ? differences(cov.rows).toLocaleString() : dash(sideA.coverage, sideB.coverage)} sub={cov ? `of ${cov.rows.length.toLocaleString()} with coverage` : ' '} tone={cov && differences(cov.rows) ? 'amber' : undefined} />
         <StatCard label="Limits that differ" value={limits ? differences(limits).toLocaleString() : dash(sideA.limits, sideB.limits)} sub={limits ? `of ${limits.length.toLocaleString()} limits` : ' '} tone={limits && differences(limits) ? 'amber' : undefined} />
         <StatCard label="Licenses that differ" value={licenses ? differences(licenses).toLocaleString() : dash(sideA.licenses, sideB.licenses)} sub={licenses ? `of ${licenses.length.toLocaleString()} in use` : ' '} tone={licenses && differences(licenses) ? 'amber' : undefined} />
         <StatCard label="Packages that differ" value={packages ? differences(packages).toLocaleString() : dash(sideA.packages, sideB.packages)} sub={packages ? `of ${packages.length.toLocaleString()} installed` : ' '} tone={packages && differences(packages) ? 'amber' : undefined} />
@@ -134,7 +134,7 @@ export function CompareTab({ a, b, choices, onPick, showSame, onShowSame, sideA,
         )}
       </Card>
 
-      <Section title="Apex coverage" a={a} b={b} left={sideA.coverage} right={sideB.coverage} what="Apex coverage" rows={cov?.rows ?? null} showSame={showSame} empty="Neither org has Apex with coverage." same="Every class and trigger has the same coverage in both orgs." head="Class or trigger" render={(p) => coverageRow(p, a, b)} />
+      <Section title="Apex coverage" a={a} b={b} left={sideA.coverage} right={sideB.coverage} what="Apex coverage" rows={cov?.rows ?? null} showSame={showSame} empty="Neither org has Apex with coverage." same="Every class and trigger has the same coverage in both orgs." head="Class or trigger" render={(p) => coverageRow(p, a, b)} aside="Test coverage only, not the code" />
       <Section title="Limits" a={a} b={b} left={sideA.limits} right={sideB.limits} what="limits" rows={limits} showSame={showSame} empty="Neither org reported its limits." same="Both orgs have the same maximum for every limit." head="Limit" render={(p) => limitRow(p, a, b)} aside="Usage always differs, so only different maximums count" />
       <Section title="Licenses" a={a} b={b} left={sideA.licenses} right={sideB.licenses} what="licenses" rows={licenses} showSame={showSame} empty="Neither org has licenses in use." same="Both orgs have the same licenses, with the same totals." head="License" render={(p) => licenseRow(p, a, b)} />
       <Section title="Installed packages" a={a} b={b} left={sideA.packages} right={sideB.packages} what="installed packages" rows={packages} showSame={showSame} empty="Neither org has installed packages." same="Both orgs have the same packages at the same versions." head="Package" render={(p) => packageRow(p, a, b)} />
@@ -304,7 +304,7 @@ function Value({ text, strong, sub }: { text: ReactNode; strong?: boolean; sub?:
   );
 }
 
-const Missing = () => <Value text="" sub="Not in this org" />;
+const Missing = ({ text = 'Not in this org' }: { text?: string }) => <Value text="" sub={text} />;
 
 function Note({ tone, children }: { tone?: ToneKey; children: ReactNode }) {
   const { t } = useUi();
@@ -323,7 +323,7 @@ const only = (state: PairState, a: Org, b: Org) => (state === 'onlyA' ? <Note to
 
 function CoverageCell({ c }: { c: CoverageRow | null }) {
   const { tone } = useUi();
-  if (!c) return <Missing />;
+  if (!c) return <Missing text="No coverage" />;
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
       <span style={{ fontSize: 13, fontWeight: 600, color: tone(coverageTone(c.pct))[1], fontVariantNumeric: 'tabular-nums' }}>{c.pct}%</span>
@@ -335,8 +335,9 @@ function CoverageCell({ c }: { c: CoverageRow | null }) {
 }
 
 function coverageRow(p: CoveragePair, a: Org, b: Org): ReactNode[] {
+  // No coverage isn't proof it isn't there: tests may just never have run it.
   const note =
-    only(p.state, a, b) ??
+    (p.a && p.b ? null : <Note>No coverage in {(p.a ? b : a).name}</Note>) ??
     (p.delta !== null && p.delta !== 0 ? (
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
         <Note tone={p.delta > 0 ? 'green' : 'red'}>{deltaText(p.delta)}</Note>

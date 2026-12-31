@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automationOf, companyOf, couldGo, countFilled, documentOf, impactOf, loadMarks, readFields, readOrg, readUses, type FieldRow, type Run } from './dictionary';
+import { automationOf, companyOf, couldGo, countable, countFilled, documentOf, impactOf, loadMarks, readFields, readOrg, readUses, type FieldRow, type Run } from './dictionary';
 import type { FieldInfo, ObjectInfo } from './soql';
 
 const f = (name: string, type = 'string', more: Partial<FieldInfo> = {}): FieldInfo => ({ name, label: name, type, custom: name.endsWith('__c'), nillable: true, aggregatable: true, filterable: true, ...more });
@@ -96,4 +96,11 @@ it('shares notes between a company’s orgs, and drops broken ones', () => {
 it('escapes everything in the document', () => {
   const html = documentOf({ name: 'Deal__c', label: '<script>x</script>', org: 'a"b', at: new Date(0), records: 1, rows: [row({ about: '<img src=x>' })], automation: [{ kind: 'flow', id: '1', name: '<b>', on: true, about: '' }], marks: { Deal__c: { note: '</p><script>', decision: '' } } });
   expect(html).not.toMatch(/<script|<img|<b>/);
+});
+
+describe('countable', () => {
+  it('leaves out addresses and locations, which Salesforce won’t filter on having a value', () => {
+    const f = (type: string) => ({ name: 'X', type, nillable: true, filterable: true, aggregatable: false }) as unknown as FieldInfo;
+    expect([countable(f('address')), countable(f('location')), countable(f('multipicklist'))]).toEqual([false, false, true]);
+  });
 });

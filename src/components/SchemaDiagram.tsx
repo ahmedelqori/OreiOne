@@ -48,9 +48,9 @@ import type { ObjectInfo } from '../lib/soql';
 import { errorText, type Org } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { rgba } from '../theme/tokens';
 import { MenuButton, useCopy, type MenuGroup } from './Page';
 import { Select } from './Panels';
+import { canvasOf, fit, useMeasure, usePalette, useWheel, type Palette } from './PictureParts';
 import { IconButton, PrimaryButton, SecondaryButton, srOnly } from './ui';
 
 type Load<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'error'; error: unknown };
@@ -79,73 +79,6 @@ const RADIUS = 10;
 const ANIMATE_MS = 320;
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/** Text widths from a canvas, remembered. */
-function useMeasure(sans: string, mono: string): Measure {
-  return useMemo(() => {
-    const ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
-    const fonts = { title: `600 13px ${sans}`, api: `11px ${mono}`, mono: `11.5px ${mono}`, small: `11px ${sans}` };
-    const seen = new Map<string, number>();
-    return (text, font) => {
-      const key = `${font}\u0000${text}`;
-      let w = seen.get(key);
-      if (w === undefined) {
-        if (ctx) {
-          ctx.font = fonts[font];
-          w = ctx.measureText(text).width;
-        } else w = text.length * 7;
-        seen.set(key, w);
-      }
-      return w;
-    };
-  }, [sans, mono]);
-}
-
-/** `text` cut with an ellipsis to fit `max` pixels. */
-function fit(text: string, max: number, font: Parameters<Measure>[1], measure: Measure): string {
-  if (measure(text, font) <= max) return text;
-  let lo = 0;
-  let hi = text.length;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (measure(`${text.slice(0, mid)}…`, font) <= max) lo = mid;
-    else hi = mid - 1;
-  }
-  return `${text.slice(0, lo)}…`;
-}
-
-/** Solid colors for the cards and lines, so a saved picture looks the same. */
-function usePalette() {
-  const { t, a, dark } = useUi();
-  return useMemo(() => {
-    const mix = (rgb: string, base: [number, number, number], amount: number) => {
-      const c = rgb.split(',').map(Number);
-      return `rgb(${base.map((b, i) => Math.round(b + (c[i] - b) * amount)).join(',')})`;
-    };
-    const card: [number, number, number] = dark ? [40, 41, 47] : [255, 255, 255];
-    return {
-      dark,
-      sans: t.font,
-      mono: t.mono,
-      bg: t.contentBg,
-      card: `rgb(${card.join(',')})`,
-      head: dark ? 'rgb(48,49,56)' : 'rgb(244,245,248)',
-      headCustom: mix(a.rgb, card, dark ? 0.2 : 0.09),
-      border: dark ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.13)',
-      shadow: dark ? 'rgba(0,0,0,0.35)' : 'rgba(20,30,60,0.07)',
-      text: t.text,
-      text2: t.text2,
-      accent: dark ? t.accentText : a.fill,
-      accentText: t.accentText,
-      rowLit: rgba(a.rgb, dark ? 0.22 : 0.1),
-      lookup: dark ? 'rgba(235,235,245,0.5)' : 'rgba(60,64,80,0.5)',
-      dots: dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.1)',
-      danger: t.danger,
-      labelBg: dark ? 'rgb(52,53,60)' : 'rgb(255,255,255)',
-    };
-  }, [t, a, dark]);
-}
-type Palette = ReturnType<typeof usePalette>;
 
 export function SchemaDiagram({
   where,
@@ -370,63 +303,11 @@ export function SchemaDiagram({
     if (hover?.card && !byName.has(hover.card)) setHover(null);
   }, [byName, selected, hover]);
 
-  // Zooming and moving around with the trackpad, the wheel and pinching.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    let pinching = false;
-    let pinchFrom = 1;
-    const at = (e: { clientX: number; clientY: number }) => {
-      const r = el.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top] as const;
-    };
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      stop();
-      if (e.ctrlKey || e.metaKey) {
-        if (pinching) return;
-        const [x, y] = at(e);
-        const dy = Math.max(-30, Math.min(30, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
-        viewMoved.current = true;
-        setView((v) => zoomAround(v, v.k * Math.exp(-dy * 0.01), x, y));
-        return;
-      }
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
-      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-      const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
-      viewMoved.current = true;
-      setView((v) => ({ ...v, x: v.x - dx * unit, y: v.y - dy * unit }));
-    };
-    // Safari's pinch.
-    type Gesture = Event & { scale: number; clientX: number; clientY: number };
-    const gStart = (e: Event) => {
-      e.preventDefault();
-      stop();
-      pinching = true;
-      pinchFrom = viewRef.current.k;
-    };
-    const gChange = (e: Event) => {
-      e.preventDefault();
-      const g = e as Gesture;
-      const [x, y] = at(g);
-      viewMoved.current = true;
-      setView((v) => zoomAround(v, pinchFrom * g.scale, x, y));
-    };
-    const gEnd = (e: Event) => {
-      e.preventDefault();
-      pinching = false;
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    el.addEventListener('gesturestart', gStart);
-    el.addEventListener('gesturechange', gChange);
-    el.addEventListener('gestureend', gEnd);
-    return () => {
-      el.removeEventListener('wheel', wheel);
-      el.removeEventListener('gesturestart', gStart);
-      el.removeEventListener('gesturechange', gChange);
-      el.removeEventListener('gestureend', gEnd);
-    };
-  }, []);
+  useWheel(box, (change) => {
+    stop();
+    viewMoved.current = true;
+    setView(change);
+  });
 
   // Dragging: a card moves the card, the background moves the view.
   const drag = useRef<{ kind: 'card'; id: string; sx: number; sy: number; from: Point; moved: boolean } | { kind: 'pan'; sx: number; sy: number; from: View; moved: boolean } | null>(null);
@@ -615,19 +496,7 @@ export function SchemaDiagram({
     const svg = svgText();
     if (!svg) return;
     try {
-      const img = new Image();
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-      await img.decode();
-      // Sharp at twice the size, unless that makes a picture too big to draw.
-      const scale = Math.max(0.5, Math.min(2, Math.sqrt(36_000_000 / Math.max(1, img.width * img.height))));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('no canvas');
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0);
-      const data = canvas.toDataURL('image/png').split(',')[1] ?? '';
+      const data = (await canvasOf(svg)).toDataURL('image/png').split(',')[1] ?? '';
       if (!data) throw new Error('no picture');
       await act.savePng(fileName, data);
     } catch {

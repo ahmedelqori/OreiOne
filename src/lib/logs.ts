@@ -59,6 +59,16 @@ export function normalizeLogs(result: unknown): LogList {
 
 export const failed = (l: LogRow) => l.status.toLowerCase() !== 'success';
 
+/** The org keeps more logs than the page read, so nothing here is about all of them. */
+export const onlyNewest = (list: LogList) => list.total !== null && list.total > list.logs.length;
+
+/** The line under the Errors count. “No failed transactions” only when every log was read. */
+export function errorsNote(list: LogList | null, errors: number, shown: number): string {
+  if (!list) return ' ';
+  if (errors) return `${Math.round((errors / Math.max(1, shown)) * 100)}% of these failed`;
+  return onlyNewest(list) ? `None in the newest ${list.logs.length.toLocaleString('en-US')}` : 'No failed transactions';
+}
+
 /** "812 B", "84 KB", "3.4 MB". */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${Math.round(n)} B`;

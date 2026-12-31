@@ -44,6 +44,9 @@ describe('loyalty setup', () => {
     const d = compareSetup(full(1), less);
     expect(d.list.map((x) => [x.name, x.there])).toEqual([['Lounge at Gold', null], ['Lounge', null]]);
     expect(d.skipped).toEqual(['Transaction type']);
+    // Two partners with one name are two, not one.
+    const partners = (...names: string[]) => make({ LoyaltyProgramPartner: names.map((Name, i) => ({ Id: id(70 + i), Name })) });
+    expect(compareSetup(partners('Acme Water'), partners('Acme Water', 'Acme Water')).list.map((x) => [x.name, x.here])).toEqual([['Acme Water (2)', null]]);
   });
 
   it('shows names instead of Ids, and leaves Salesforce’s own fields out', () => {

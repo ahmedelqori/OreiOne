@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellOf, firstPicks, gapCount, guessBranch, inOrder, providerOf, requestUrl, saveBranch, stagesProblem, suggestStages, repoLabel } from './pipeline';
+import { cellOf, firstPicks, gapCount, gapText, guessBranch, inOrder, providerOf, requestUrl, saveBranch, stagesProblem, suggestStages, repoLabel } from './pipeline';
 import { refKey, type ReleaseItem } from './release';
 import type { Org } from './types';
 
@@ -36,6 +36,8 @@ describe('pipeline', () => {
     const v = [0, 0, 1, null];
     expect(v.map((_, i) => cellOf(v, i))).toEqual(['first', 'same', 'different', 'none']);
     expect([0, 1, 2].map((i) => gapCount([{ type: 'ApexClass', name: 'A', versions: v }], i))).toEqual([0, 1, 1]);
+    // A cut list with none for this step isn't proof the branches are the same.
+    expect([gapText(0, false), gapText(0, true), gapText(1, false), gapText(1, true)]).toEqual(['The same', 'Too many to count', '1 difference', '1+ differences']);
     expect(saveBranch('release/uat', new Date(2026, 11, 24, 9, 5))).toBe('save/release-uat-dec-24-0905');
   });
 });

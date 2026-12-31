@@ -196,12 +196,12 @@ export function fieldText(f: FieldInfo): string {
 // Matching columns to fields
 // ---------------------------------------------------------------------------
 
-/** For comparing names: lower case, letters and digits only, without __c. */
+/** For comparing names: lower case, letters and digits of any alphabet only, without __c. */
 function squash(s: string): string {
   return s
     .toLowerCase()
     .replace(/__c$/, '')
-    .replace(/[^a-z0-9]/g, '');
+    .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 export interface AutoMap {
@@ -239,7 +239,9 @@ export function autoMap(columns: readonly string[], info: ObjectInfo, op: Operat
       else found = { field: lookup.name, via: key };
     } else {
       const exact = info.fields.find((f) => lower(f.name) === lower(col));
-      const named = exact ?? info.fields.find((f) => squash(f.name) === squash(col) || squash(f.label) === squash(col));
+      const plain = squash(col);
+      // A header of symbols only, like “#”, names no field.
+      const named = exact ?? (plain ? info.fields.find((f) => squash(f.name) === plain || squash(f.label) === plain) : undefined);
       if (named && targets.includes(named)) found = { field: named.name, via: null };
       else if (named) note = whyNotTarget(named, op, label);
     }

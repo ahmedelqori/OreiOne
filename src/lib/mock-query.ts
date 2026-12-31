@@ -37,6 +37,7 @@ const DATA_FIELDS: Record<string, F[]> = {
     ['CaseNumber', 'string'], ['Subject', 'string'], ['Status', 'picklist'], ['Priority', 'picklist'], ['Origin', 'picklist'], ['AccountId', 'reference', 'Account', 'Account'],
     ['ContactId', 'reference', 'Contact', 'Contact'], ['IsClosed', 'boolean'], ['ClosedDate', 'datetime'], ['Description', 'textarea'], ['ParentId', 'reference', 'Case', 'Parent'], ...OWNED,
   ],
+  CampaignMember: [['CampaignId', 'reference', 'Campaign', 'Campaign'], ['LeadId', 'reference', 'Lead', 'Lead'], ['ContactId', 'reference', 'Contact', 'Contact'], ['Status', 'picklist'], ...AUDIT],
   Lead: [
     ['Name', 'string'], ['FirstName', 'string'], ['LastName', 'string'], ['Company', 'string'], ['Email', 'email'], ['Status', 'picklist'], ['LeadSource', 'picklist'],
     ['Industry', 'picklist'], ['Rating', 'picklist'], ['Country', 'string'], ['Phone', 'phone'], ['MobilePhone', 'phone'], ['LastActivityDate', 'date'], ['IsConverted', 'boolean'], ...OWNED,
@@ -145,7 +146,7 @@ const DATA_OBJECTS = [
 ];
 
 const PREFIX: Record<string, string> = {
-  Account: '001', Contact: '003', Opportunity: '006', Case: '500', Lead: '00Q', User: '005', Task: '00T', Profile: '00e', UserRole: '00E',
+  Account: '001', Contact: '003', Opportunity: '006', Case: '500', Lead: '00Q', User: '005', Task: '00T', EmailTemplate: '00X', Profile: '00e', UserRole: '00E',
   ApexClass: '01p', ApexTrigger: '01q', ApexLog: '07L', CustomField: '00N', FlowDefinition: '300', Flow: '301', ValidationRule: '03d', EntityDefinition: '000',
   ApexCodeCoverageAggregate: '715', Invoice__c: 'a01', Invoice_Line__c: 'a02', Project__c: 'a03', Shipment__c: 'a04', acme__Subscription__c: 'a05',
   Region_Setting__mdt: 'm00', Integration_Settings__c: 'a06',

@@ -14,10 +14,12 @@
 //!   org, so they don't ask.
 
 use crate::analyzer::check_workspace;
+use crate::backup_meta::elements;
 use crate::commands::{args, cancel, cancellable, get_sf, join_err, org_class, AppState, QUICK, R};
 use crate::devtools::check_id;
 use crate::packages::check_package_path;
 use crate::sf::{self, Ran, SfError};
+use ring::digest::{Context, SHA256};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -149,7 +151,7 @@ pub fn check_version(v: &str) -> R<String> {
 // package.xml
 // ---------------------------------------------------------------------------
 
-fn escape_xml(s: &str) -> String {
+pub(crate) fn escape_xml(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
@@ -164,7 +166,7 @@ fn escape_xml(s: &str) -> String {
     out
 }
 
-fn unescape_xml(s: &str) -> String {
+pub(crate) fn unescape_xml(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(i) = rest.find('&') {
@@ -299,7 +301,7 @@ pub fn parse_manifest(text: &str) -> R<Manifest> {
 // ---------------------------------------------------------------------------
 
 /// The project folder: it must have an sfdx-project.json.
-fn project_root(p: &str) -> R<PathBuf> {
+pub(crate) fn project_root(p: &str) -> R<PathBuf> {
     let root = check_workspace(p)?;
     if !root.join("sfdx-project.json").is_file() {
         return Err(bad(
@@ -775,7 +777,7 @@ fn source_file(root: &Path, file: &str) -> R<PathBuf> {
 }
 
 /// A relative path inside the project, without `..` or a drive.
-fn project_rel_path(root: &Path, file: &str) -> R<PathBuf> {
+pub(crate) fn project_rel_path(root: &Path, file: &str) -> R<PathBuf> {
     let f = file.trim().replace('\\', "/");
     let ok = !f.is_empty()
         && f.len() <= 1000
@@ -1242,7 +1244,12 @@ pub fn folder_members(folders: &Value, items: &Value, field: &str) -> Vec<Value>
 pub struct DeployState {
     compare: Option<Compare>,
     next: u32,
+    /// What the last comparisons read from the project, for `deploy_start`.
+    seen: Vec<Seen>,
 }
+
+/// Comparisons whose project files are remembered: more orgs than one run has.
+const MAX_SEEN: usize = 60;
 
 struct Compare {
     id: u32,
@@ -1266,6 +1273,15 @@ pub struct CompareFile {
     pub local: Option<PathBuf>,
     #[serde(skip)]
     pub org: Option<PathBuf>,
+    /// The two versions of one entry in a file that holds several, instead of the whole files.
+    #[serde(skip)]
+    pub entry: Option<Entry>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Entry {
+    project: Option<String>,
+    org: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1296,6 +1312,41 @@ const FOLDER_TYPES: &[&str] = &[
     "DigitalExperienceBundle",
     "GenAiPlannerBundle",
 ];
+
+/// Component types that sit together in their parent's file: the type, the
+/// parent's, and the element there. sf names such a file after the parent.
+const IN_ONE_FILE: &[(&str, &str, &str)] = &[
+    ("AssignmentRule", "AssignmentRules", "assignmentRule"),
+    ("AutoResponseRule", "AutoResponseRules", "autoResponseRule"),
+    ("CustomLabel", "CustomLabels", "labels"),
+    ("EscalationRule", "EscalationRules", "escalationRule"),
+    ("MatchingRule", "MatchingRules", "matchingRules"),
+    (
+        "SharingCriteriaRule",
+        "SharingRules",
+        "sharingCriteriaRules",
+    ),
+    ("SharingGuestRule", "SharingRules", "sharingGuestRules"),
+    ("SharingOwnerRule", "SharingRules", "sharingOwnerRules"),
+    (
+        "SharingTerritoryRule",
+        "SharingRules",
+        "sharingTerritoryRules",
+    ),
+    ("WorkflowAlert", "Workflow", "alerts"),
+    ("WorkflowFieldUpdate", "Workflow", "fieldUpdates"),
+    ("WorkflowFlowAction", "Workflow", "flowActions"),
+    ("WorkflowKnowledgePublish", "Workflow", "knowledgePublishes"),
+    ("WorkflowOutboundMessage", "Workflow", "outboundMessages"),
+    ("WorkflowRule", "Workflow", "rules"),
+    ("WorkflowSend", "Workflow", "send"),
+    ("WorkflowTask", "Workflow", "tasks"),
+];
+
+/// The type of the file a component shares with others, if it does.
+fn shares_file(kind: &str) -> Option<&'static str> {
+    IN_ONE_FILE.iter().find(|x| x.0 == kind).map(|x| x.1)
+}
 
 /// A file's name without `-meta.xml` and its last extension: `Foo.cls-meta.xml`
 /// and `Foo.cls` give `Foo`, `Type.Record.md-meta.xml` gives `Type.Record`.
@@ -1403,6 +1454,26 @@ pub(crate) fn retrieve_messages(r: &Value) -> Vec<String> {
         .collect()
 }
 
+/// Why a retrieve brought no copy to compare with, or None when it did. sf
+/// reports one that failed as a result like any other, and an empty copy must
+/// not read as an org without these components.
+fn retrieve_error(result: Option<&Value>) -> Option<SfError> {
+    let get = |k: &str| {
+        result
+            .and_then(|r| r.get(k))
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let status = get("status")?;
+    (status != "Succeeded").then(|| SfError::Command {
+        message: get("errorMessage").unwrap_or_else(|| {
+            format!("Salesforce didn't send the org's copy. The retrieve ended as {status}.")
+        }),
+        name: get("errorStatusCode"),
+    })
+}
+
 /// Whether a file sf converted belongs to what was picked: the component itself,
 /// all of its type, or a child of a picked component (a field of a picked object).
 fn picked(items: &[Item], kind: &str, name: &str) -> bool {
@@ -1471,8 +1542,10 @@ async fn org_copy(
     .await?;
     let json = sf::parse_json(&raw.stdout);
     let result = json.as_ref().and_then(|j| j.get("result"));
-    let ok = raw.status_ok || result.is_some_and(|r| r.get("status").is_some());
-    if !ok {
+    if let Some(e) = retrieve_error(result) {
+        return Err(e);
+    }
+    if result.is_none_or(|r| r.get("status").is_none()) {
         return Err(sf::RawRun {
             ms: raw.ms,
             json,
@@ -1483,8 +1556,13 @@ async fn org_copy(
     }
     let messages = result.map(retrieve_messages).unwrap_or_default();
     let mut ms = raw.ms;
-    let org = work.path().join("org");
+    // sf converts labels only into the package folder of a project.
+    let org = work.path().join("org").join("force-app");
     std::fs::create_dir_all(&org)?;
+    std::fs::write(
+        work.path().join("org").join("sfdx-project.json"),
+        r#"{"packageDirectories":[{"path":"force-app","default":true}]}"#,
+    )?;
     // Nothing came back (all new, say): there's nothing to convert.
     let Some(src) = mdapi_root(&md).filter(|d| {
         std::fs::read_dir(d)
@@ -1587,14 +1665,135 @@ impl LocalIndex {
     /// The project file whose path ends with the org file's path, like
     /// force-app/main/default/classes/Foo.cls or src/classes/Foo.cls for
     /// classes/Foo.cls.
-    fn find(&self, org_rel: &str) -> Option<&String> {
-        let name = org_rel.rsplit('/').next()?;
-        let tail = format!("/{org_rel}");
-        self.by_name
-            .get(name)?
-            .iter()
-            .find(|l| l.ends_with(&tail) || *l == org_rel)
+    fn find(&self, org_rel: &str) -> Option<String> {
+        self.all(org_rel).into_iter().next()
     }
+
+    fn all(&self, org_rel: &str) -> Vec<String> {
+        let name = org_rel.rsplit('/').next().unwrap_or(org_rel);
+        let tail = format!("/{org_rel}");
+        let list = self.by_name.get(name).into_iter().flatten();
+        list.filter(|l| l.ends_with(&tail) || *l == org_rel)
+            .cloned()
+            .collect()
+    }
+}
+
+/// The files sf names for each picked component in the project: type, name, path.
+type Anchors = [(String, String, PathBuf)];
+
+/// The project's file for an org file when the project keeps the component in
+/// another folder, like classes/util/Foo.cls for classes/Foo.cls.
+fn elsewhere(root: &Path, anchor: &Path, kind: &str, name: &str, org_rel: &str) -> Option<String> {
+    let parts: Vec<&str> = org_rel.split('/').collect();
+    // A bundle can hold one file name twice: the path counts from its own folder on.
+    let from = parts[..parts.len() - 1]
+        .iter()
+        .position(|d| *d == name)
+        .unwrap_or(parts.len() - 1);
+    let tail = format!("/{}", parts[from..].join("/"));
+    component_files(anchor, kind)
+        .iter()
+        .filter_map(|f| rel_to(root, f))
+        .find(|l| l.ends_with(&tail))
+}
+
+/// A file that holds several components, in the org's copy and in the project.
+#[derive(Default)]
+struct Shared {
+    org: Vec<(PathBuf, String)>,
+    local: Vec<String>,
+}
+
+/// The components in such a file, with the text of each: type, full name, text.
+/// None when the file isn't laid out the way Salesforce writes it.
+fn entries(file: &Path, parent: &str, parent_name: &str) -> Option<Vec<(String, String, String)>> {
+    let bytes = read_capped(file)?;
+    let (_, all, _) = elements(&String::from_utf8_lossy(&bytes))?;
+    let mut out = Vec::new();
+    for (tag, text) in all {
+        let Some((kind, ..)) = IN_ONE_FILE.iter().find(|x| x.1 == parent && x.2 == tag) else {
+            continue;
+        };
+        let own = unescape_xml(tag_texts(&text, "fullName").first()?.trim());
+        let name = if parent == "CustomLabels" {
+            own
+        } else {
+            format!("{parent_name}.{own}")
+        };
+        out.push(((*kind).to_owned(), name, text));
+    }
+    Some(out)
+}
+
+/// Compares the picked components of one shared file, each by itself. Where that
+/// can't be done, each counts as changed and unreadable, never as new.
+fn pair_entries(
+    root: &Path,
+    (parent, parent_name): &(String, String),
+    file: &Shared,
+    items: &[Item],
+    retrieve_into: Option<&str>,
+) -> Vec<CompareFile> {
+    let row = |path: &str, state, kind: &str, name: &str, entry: Option<Entry>| CompareFile {
+        path: format!("{path} ({name})"),
+        state,
+        kind: Some(kind.to_owned()),
+        name: Some(name.to_owned()),
+        binary: entry.is_none(),
+        local: None,
+        org: None,
+        entry,
+    };
+    let place = |rel: &str| match (file.local.first(), retrieve_into) {
+        (Some(l), _) => l.clone(),
+        (None, Some(d)) => format!("{d}/main/default/{rel}"),
+        (None, None) => rel.to_owned(),
+    };
+    let read = |p: &Path| entries(p, parent, parent_name);
+    let ours: Option<Vec<_>> = file.local.iter().map(|l| read(&root.join(l))).collect();
+    let theirs: Option<Vec<_>> = file.org.iter().map(|(f, _)| read(f)).collect();
+    let (Some(ours), Some(theirs)) = (ours, theirs) else {
+        let path = place(file.org.first().map_or("", |x| &x.1));
+        let mine = |m: &str| {
+            m == "*" || parent == "CustomLabels" || m.starts_with(&format!("{parent_name}."))
+        };
+        return items
+            .iter()
+            .filter(|it| shares_file(&it.kind) == Some(parent))
+            .flat_map(|it| it.members.iter().map(move |m| (&it.kind, m)))
+            .filter(|(_, m)| mine(m))
+            .map(|(kind, m)| row(&path, "changed", kind, m, None))
+            .collect();
+    };
+    let mut both: BTreeMap<(String, String), (String, Entry)> = BTreeMap::new();
+    for (list, (_, rel)) in theirs.into_iter().zip(&file.org) {
+        for (kind, name, text) in list {
+            let at = both.entry((kind, name)).or_default();
+            at.0 = place(rel);
+            at.1.org = Some(text);
+        }
+    }
+    for (list, rel) in ours.into_iter().zip(&file.local) {
+        for (kind, name, text) in list {
+            let at = both.entry((kind, name)).or_default();
+            at.0 = rel.clone();
+            at.1.project = Some(text);
+        }
+    }
+    both.into_iter()
+        .filter(|((kind, name), _)| picked(items, kind, name))
+        .filter(|(_, (_, e))| retrieve_into.is_none() || e.org.is_some())
+        .map(|((kind, name), (path, e))| {
+            let state = match (&e.project, &e.org) {
+                (Some(a), Some(b)) if same_content(a.as_bytes(), b.as_bytes()) => "same",
+                (Some(_), Some(_)) => "changed",
+                (Some(_), None) => "projectOnly",
+                _ => "orgOnly",
+            };
+            row(&path, state, &kind, &name, Some(e))
+        })
+        .collect()
 }
 
 /// Puts the project's and the org's files side by side. `anchors` are the files
@@ -1607,13 +1806,20 @@ pub fn pair_files(
     tags: &[(PathBuf, String, String)],
     items: &[Item],
     index_dirs: &[String],
-    anchors: &[(String, String, PathBuf)],
+    anchors: &Anchors,
     ignore: &Ignore,
     retrieve_into: Option<&str>,
 ) -> Vec<CompareFile> {
     let index = LocalIndex::build(root, index_dirs, ignore);
     let mut out: Vec<CompareFile> = Vec::new();
     let mut seen_local: HashSet<String> = HashSet::new();
+    let place: HashMap<(&str, &str), &PathBuf> = anchors
+        .iter()
+        .map(|(k, n, p)| ((k.as_str(), n.as_str()), p))
+        .collect();
+    let mut shared: BTreeMap<(String, String), Shared> = BTreeMap::new();
+    // Files the org has too, but not under a picked component's name.
+    let mut others: HashSet<String> = HashSet::new();
     for f in walk(org, false) {
         let Some(full) = rel_to(org, &f) else {
             continue;
@@ -1627,10 +1833,21 @@ pub fn pair_files(
         if let Some((_, kind, name)) = tag {
             // A parent sf wrote around a picked child, like an object around its field.
             if !picked(items, kind, name) {
+                if IN_ONE_FILE.iter().any(|x| x.1 == kind) {
+                    let at = shared.entry((kind.clone(), name.clone())).or_default();
+                    at.local.extend(index.all(&rel));
+                    at.org.push((f, rel));
+                } else {
+                    others.extend(index.find(&rel));
+                }
                 continue;
             }
         }
-        let local = index.find(&rel).cloned();
+        let local = index.find(&rel).or_else(|| {
+            let (_, kind, name) = tag?;
+            let anchor = place.get(&(kind.as_str(), name.as_str()))?;
+            elsewhere(root, anchor, kind, name, &rel).filter(|l| !ignore.denies(l))
+        });
         let (path, state) = match &local {
             Some(l) => {
                 seen_local.insert(l.clone());
@@ -1657,13 +1874,55 @@ pub fn pair_files(
             binary,
             local: local.map(|l| root.join(l)),
             org: Some(f),
+            entry: None,
         });
     }
+    for (kind, _, anchor) in anchors {
+        let Some(parent) = shares_file(kind) else {
+            continue;
+        };
+        let Some(rel) = rel_to(root, anchor).filter(|l| !ignore.denies(l)) else {
+            continue;
+        };
+        let name = match parent {
+            "CustomLabels" => parent,
+            _ => stem(rel.rsplit('/').next().unwrap_or(&rel)),
+        };
+        if !picked(items, parent, name) {
+            let at = shared.entry((parent.to_owned(), name.to_owned()));
+            at.or_default().local.push(rel);
+        }
+    }
+    for (of, mut file) in shared {
+        file.local.sort();
+        file.local.dedup();
+        out.extend(pair_entries(root, &of, &file, items, retrieve_into));
+    }
+    let mut unread: HashSet<(&str, &str)> = HashSet::new();
     for (kind, name, anchor) in anchors {
+        if shares_file(kind).is_some() {
+            continue;
+        }
         for f in component_files(anchor, kind) {
             let Some(rel) = rel_to(root, &f) else {
                 continue;
             };
+            if others.contains(&rel) {
+                // Part of a file the org has as well: which part is not known here.
+                if unread.insert((kind, name)) {
+                    out.push(CompareFile {
+                        path: format!("{rel} ({name})"),
+                        state: "changed",
+                        kind: Some(kind.clone()),
+                        name: Some(name.clone()),
+                        binary: true,
+                        local: None,
+                        org: None,
+                        entry: None,
+                    });
+                }
+                continue;
+            }
             if seen_local.contains(&rel) || ignore.denies(&rel) {
                 continue;
             }
@@ -1677,6 +1936,7 @@ pub fn pair_files(
                 binary,
                 local: Some(f),
                 org: None,
+                entry: None,
             });
         }
     }
@@ -1748,6 +2008,145 @@ async fn local_anchors(
     Ok((anchors, conflicts, r.ms))
 }
 
+/// What a comparison read from the project. A deploy that follows it is refused
+/// when that isn't what the project holds any more.
+#[derive(Clone)]
+struct Seen {
+    /// What the window gives back to name it.
+    fingerprint: String,
+    root: PathBuf,
+    items: Vec<Item>,
+    version: Option<String>,
+    /// Each component's file as sf names it, and the digest of all its files.
+    components: Vec<(String, String, PathBuf, String)>,
+    /// The digest of the names of every file in the package folders.
+    names: String,
+    /// The digest of the files that decide what sf sends.
+    rules: String,
+}
+
+fn hex(c: Context) -> String {
+    let d = c.finish();
+    d.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The digest of files' paths and contents. One that can't be read counts as empty.
+fn files_digest(root: &Path, files: &[PathBuf]) -> String {
+    let mut c = Context::new(&SHA256);
+    for f in files {
+        let text = std::fs::read(f).unwrap_or_default();
+        c.update(rel_to(root, f).unwrap_or_default().as_bytes());
+        c.update(&[0]);
+        c.update(&(text.len() as u64).to_le_bytes());
+        c.update(&text);
+    }
+    hex(c)
+}
+
+fn rules_digest(root: &Path) -> String {
+    files_digest(
+        root,
+        &[root.join("sfdx-project.json"), root.join(".forceignore")],
+    )
+}
+
+fn names_digest(root: &Path, dirs: &[String], ignore: &Ignore) -> String {
+    let mut c = Context::new(&SHA256);
+    for f in dirs.iter().flat_map(|d| walk(&root.join(d), true)) {
+        if let Some(rel) = rel_to(root, &f).filter(|r| !ignore.denies(r)) {
+            c.update(rel.as_bytes());
+            c.update(&[0]);
+        }
+    }
+    hex(c)
+}
+
+/// The digest of what sf sends of one component.
+fn component_digest(root: &Path, anchor: &Path, kind: &str, ignore: &Ignore) -> String {
+    let mut files = component_files(anchor, kind);
+    files.retain(|f| rel_to(root, f).is_some_and(|r| !ignore.denies(&r)));
+    files_digest(root, &files)
+}
+
+impl Seen {
+    fn read(
+        root: &Path,
+        dirs: &[String],
+        items: &[Item],
+        version: Option<&str>,
+        anchors: &Anchors,
+    ) -> Self {
+        let ignore = Ignore::load(root);
+        let mut list = anchors.to_vec();
+        list.sort();
+        list.dedup();
+        let components: Vec<_> = list
+            .into_iter()
+            .map(|(kind, name, p)| {
+                let digest = component_digest(root, &p, &kind, &ignore);
+                (kind, name, p, digest)
+            })
+            .collect();
+        let mut seen = Seen {
+            fingerprint: String::new(),
+            root: root.to_owned(),
+            items: items.to_vec(),
+            version: version.map(str::to_owned),
+            components,
+            names: names_digest(root, dirs, &ignore),
+            rules: rules_digest(root),
+        };
+        let mut c = Context::new(&SHA256);
+        c.update(manifest_xml(items, version).as_bytes());
+        for x in [&seen.root.to_string_lossy(), &*seen.names, &*seen.rules] {
+            c.update(x.as_bytes());
+        }
+        for (.., digest) in &seen.components {
+            c.update(digest.as_bytes());
+        }
+        seen.fingerprint = hex(c);
+        seen
+    }
+
+    /// Whether the project would now send something else for `items` than what was
+    /// compared. Leaving some of the compared components out is fine.
+    fn changed(&self, root: &Path, dirs: &[String], items: &[Item], version: Option<&str>) -> bool {
+        let named = |kind: &str, m: &str| {
+            self.items
+                .iter()
+                .any(|it| it.kind == kind && it.members.iter().any(|x| x == "*" || x == m))
+        };
+        let all = || {
+            items
+                .iter()
+                .flat_map(|it| it.members.iter().map(move |m| (&it.kind, m)))
+        };
+        if self.root != root
+            || self.version.as_deref() != version
+            || self.rules != rules_digest(root)
+            || all().any(|(k, m)| !named(k, m))
+        {
+            return true;
+        }
+        let ignore = Ignore::load(root);
+        // Picked, but the project had no file for it, or a whole type: a new file counts too.
+        let open = all().any(|(k, m)| {
+            m == "*"
+                || !self
+                    .components
+                    .iter()
+                    .any(|(ck, cn, ..)| ck == k && cn == m)
+        });
+        if open && self.names != names_digest(root, dirs, &ignore) {
+            return true;
+        }
+        self.components.iter().any(|(kind, name, p, digest)| {
+            let left_out = !open && picked(&self.items, kind, name) && !picked(items, kind, name);
+            !left_out && *digest != component_digest(root, p, kind, &ignore)
+        })
+    }
+}
+
 /// Compares the picked items in the project with the org. For a deploy, files
 /// only the project has are found from sf's own list of what the deploy sends.
 #[tauri::command]
@@ -1783,13 +2182,16 @@ pub async fn deploy_compare(state: State<'_, AppState>, input: CompareInput) -> 
     let ((org, tags, messages, ms1), (anchors, conflicts, ms2)) =
         cancellable(&state.compare_cancel, job).await?;
     let ignore = Ignore::load(&root);
-    let files = {
+    let (seen, files) = {
         let root = root.clone();
         let items = items.clone();
         let dirs = dirs.clone();
         let into = (!deploying).then(|| dirs[0].clone());
         tauri::async_runtime::spawn_blocking(move || {
-            pair_files(
+            // Before the files are compared: a change made meanwhile then counts as one.
+            let seen =
+                deploying.then(|| Seen::read(&root, &dirs, &items, version.as_deref(), &anchors));
+            let files = pair_files(
                 &root,
                 &org,
                 &tags,
@@ -1798,7 +2200,8 @@ pub async fn deploy_compare(state: State<'_, AppState>, input: CompareInput) -> 
                 &anchors,
                 &ignore,
                 into.as_deref(),
-            )
+            );
+            (seen, files)
         })
         .await
         .map_err(join_err)?
@@ -1815,6 +2218,13 @@ pub async fn deploy_compare(state: State<'_, AppState>, input: CompareInput) -> 
     st.next += 1;
     let id = st.next;
     let shown = files.clone();
+    let fingerprint = seen.as_ref().map(|s| s.fingerprint.clone());
+    if let Some(s) = seen {
+        st.seen.retain(|x| x.fingerprint != s.fingerprint);
+        st.seen.push(s);
+        let extra = st.seen.len().saturating_sub(MAX_SEEN);
+        st.seen.drain(..extra);
+    }
     st.compare = Some(Compare {
         id,
         _work: work,
@@ -1868,6 +2278,7 @@ pub async fn deploy_compare(state: State<'_, AppState>, input: CompareInput) -> 
             "missing": missing,
             "conflicts": conflicts,
             "notes": notes,
+            "fingerprint": fingerprint,
         }),
     })
 }
@@ -1913,6 +2324,11 @@ pub fn deploy_compare_file(state: State<'_, AppState>, id: u32, index: usize) ->
     if f.binary {
         return Ok(json!({ "binary": true, "tooLarge": false, "project": null, "org": null }));
     }
+    if let Some(e) = &f.entry {
+        return Ok(
+            json!({ "binary": false, "tooLarge": false, "project": e.project, "org": e.org }),
+        );
+    }
     let (project, big1) = read_side(f.local.as_ref())?;
     let (org, big2) = read_side(f.org.as_ref())?;
     Ok(json!({ "binary": false, "tooLarge": big1 || big2, "project": project, "org": org }))
@@ -1942,6 +2358,9 @@ pub struct DeployInput {
     pub ignore_conflicts: bool,
     #[serde(default)]
     pub confirmed: Option<String>,
+    /// From the comparison the person saw: the project must still hold the same.
+    #[serde(default)]
+    pub fingerprint: Option<String>,
 }
 
 pub const TEST_LEVELS: &[&str] = &[
@@ -2013,6 +2432,28 @@ pub async fn deploy_start(state: State<'_, AppState>, input: DeployInput) -> R<R
         if !org.allows(&t, input.confirmed.as_deref()) {
             let confirm = org.key(&t);
             return Err(SfError::Production { org, confirm });
+        }
+    }
+    // Last, so little time passes before sf reads the files itself.
+    if let Some(print) = &input.fingerprint {
+        let seen = {
+            let st = state.deploy.lock().map_err(join_err)?;
+            st.seen.iter().find(|s| s.fingerprint == *print).cloned()
+        };
+        let (root, items, version) = (root.clone(), items.clone(), version.clone());
+        let same = tauri::async_runtime::spawn_blocking(move || {
+            let dirs = package_dirs(&root)?;
+            Ok::<_, SfError>(
+                seen.is_some_and(|s| !s.changed(&root, &dirs, &items, version.as_deref())),
+            )
+        })
+        .await
+        .map_err(join_err)??;
+        if !same {
+            return Err(SfError::Command {
+                message: "The project changed since it was compared, so nothing was sent. Compare again, then start over.".into(),
+                name: Some("ProjectChanged".into()),
+            });
         }
     }
     let work = WorkDir::new("deploy")?;
@@ -2892,6 +3333,250 @@ mod tests {
     }
 
     #[test]
+    fn a_retrieve_that_failed_is_not_an_empty_org() {
+        // What sf prints with --json and exit code 0 when Salesforce refused the retrieve.
+        let failed = json!({
+            "id": "09S000000000001", "done": true, "status": "Failed", "success": false,
+            "errorStatusCode": "LIMIT_EXCEEDED",
+            "errorMessage": "LIMIT_EXCEEDED: Too many files in retrieve call, limit is 10000",
+            "fileProperties": [], "zipFilePath": "md/unpackaged.zip", "files": []
+        });
+        assert!(retrieve_messages(&failed).is_empty());
+        let Some(SfError::Command { message, name }) = retrieve_error(Some(&failed)) else {
+            panic!("an error");
+        };
+        assert!(message.contains("Too many files"));
+        assert_eq!(name.as_deref(), Some("LIMIT_EXCEEDED"));
+        for s in ["InProgress", "Canceled", "SucceededPartial"] {
+            let e = retrieve_error(Some(&json!({ "status": s }))).unwrap();
+            assert!(e.to_string().contains(s), "{e}");
+        }
+        assert!(retrieve_error(Some(&json!({ "status": "Succeeded" }))).is_none());
+    }
+
+    fn put(base: &Path, p: &str, text: &str) -> PathBuf {
+        let f = base.join(p);
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(&f, text).unwrap();
+        f
+    }
+
+    fn update(name: &str, field: &str) -> String {
+        format!("    <fieldUpdates>\n        <fullName>{name}</fullName>\n        <field>{field}</field>\n    </fieldUpdates>\n")
+    }
+    fn workflow(body: &str) -> String {
+        format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Workflow xmlns=\"http://soap.sforce.com/2006/04/metadata\">\n{body}</Workflow>\n")
+    }
+    const FLOWS: &str = "force-app/main/default/workflows/Account.workflow-meta.xml";
+
+    /// The rows for the picked field updates of Account's workflow file.
+    fn compare_updates(
+        project: Option<&str>,
+        org: Option<&str>,
+        members: &[&str],
+        into: Option<&str>,
+    ) -> Vec<CompareFile> {
+        let w = WorkDir::new("test-entries").unwrap();
+        let (root, copy) = (w.path().join("proj"), w.path().join("org"));
+        std::fs::create_dir_all(root.join("force-app")).unwrap();
+        std::fs::create_dir_all(&copy).unwrap();
+        let mut anchors = Vec::new();
+        if let Some(t) = project {
+            let f = put(&root, FLOWS, t);
+            if into.is_none() {
+                for m in members {
+                    anchors.push(("WorkflowFieldUpdate".into(), m.to_string(), f.clone()));
+                }
+            }
+        }
+        let mut tags = Vec::new();
+        if let Some(t) = org {
+            let f = put(&copy, "main/default/workflows/Account.workflow-meta.xml", t);
+            tags.push((f, "Workflow".to_owned(), "Account".to_owned()));
+        }
+        pair_files(
+            &root,
+            &copy,
+            &tags,
+            &[item("WorkflowFieldUpdate", members)],
+            &["force-app".into()],
+            &anchors,
+            &Ignore::parse(""),
+            into,
+        )
+    }
+    fn states(files: &[CompareFile]) -> Vec<(&str, &str)> {
+        files
+            .iter()
+            .map(|f| (f.name.as_deref().unwrap_or(""), f.state))
+            .collect()
+    }
+
+    #[test]
+    fn compares_one_entry_of_a_shared_file() {
+        let ours = workflow(&(update("A", "Name") + &update("B", "Site") + &update("C", "Fax")));
+        let theirs = workflow(&(update("A", "Phone") + &update("B", "Site") + &update("X", "Fax")));
+        let all = ["Account.A", "Account.B", "Account.C"];
+        let files = compare_updates(Some(&ours), Some(&theirs), &all, None);
+        assert_eq!(
+            states(&files),
+            [
+                ("Account.A", "changed"),
+                ("Account.C", "projectOnly"),
+                ("Account.B", "same")
+            ]
+        );
+        assert_eq!(files[0].path, format!("{FLOWS} (Account.A)"));
+        let e = files[0].entry.clone().unwrap();
+        assert!(e.org.unwrap().contains("Phone") && e.project.unwrap().contains("Name"));
+        // Only what's picked, whatever else the file holds.
+        let one = compare_updates(Some(&ours), Some(&theirs), &["Account.B"], None);
+        assert_eq!(states(&one), [("Account.B", "same")]);
+        // A whole type also shows what only the org has.
+        let every = compare_updates(Some(&ours), Some(&theirs), &["*"], None);
+        assert!(states(&every).contains(&("Account.X", "orgOnly")));
+        // The org has no such file at all.
+        let new = compare_updates(Some(&ours), None, &["Account.A"], None);
+        assert_eq!(states(&new), [("Account.A", "projectOnly")]);
+        // Retrieving leaves what the org doesn't have.
+        let back = compare_updates(Some(&ours), Some(&theirs), &all, Some("force-app"));
+        assert_eq!(
+            states(&back),
+            [("Account.A", "changed"), ("Account.B", "same")]
+        );
+    }
+
+    #[test]
+    fn an_entry_it_cannot_read_is_not_new() {
+        let ours = workflow(&update("A", "Name"));
+        for (a, b) in [
+            (ours.as_str(), "<Workflow><fieldUpdates/></Workflow>"),
+            ("<Workflow></Workflow>", ours.as_str()),
+        ] {
+            let files = compare_updates(Some(a), Some(b), &["Account.A"], None);
+            assert_eq!(states(&files), [("Account.A", "changed")]);
+            assert!(files[0].binary && files[0].entry.is_none());
+        }
+    }
+
+    #[test]
+    fn a_part_of_a_type_it_does_not_know_is_not_new() {
+        let w = WorkDir::new("test-parts").unwrap();
+        let (root, copy) = (w.path().join("proj"), w.path().join("org"));
+        let rel = "main/default/forms/Visit.form-meta.xml";
+        let ours = put(&root, &format!("force-app/{rel}"), "<Form>a</Form>");
+        let theirs = put(&copy, rel, "<Form>b</Form>");
+        let files = pair_files(
+            &root,
+            &copy,
+            &[(theirs, "Form".into(), "Visit".into())],
+            &[item("FormSection", &["Visit.One", "Visit.Two"])],
+            &["force-app".into()],
+            &[
+                ("FormSection".into(), "Visit.One".into(), ours.clone()),
+                ("FormSection".into(), "Visit.Two".into(), ours),
+            ],
+            &Ignore::parse(""),
+            None,
+        );
+        assert_eq!(
+            states(&files),
+            [("Visit.One", "changed"), ("Visit.Two", "changed")]
+        );
+        assert!(files.iter().all(|f| f.binary));
+    }
+
+    #[test]
+    fn finds_a_component_the_project_keeps_in_a_subfolder() {
+        let w = WorkDir::new("test-moved").unwrap();
+        let (root, copy) = (w.path().join("proj"), w.path().join("org"));
+        let pd = "force-app/main/default";
+        let cls = put(&root, &format!("{pd}/classes/util/Foo.cls"), "class Foo {}");
+        let js = put(&root, &format!("{pd}/lwc/shop/card/card.js"), "new");
+        put(&root, &format!("{pd}/lwc/shop/card/a/index.js"), "a");
+        put(&root, &format!("{pd}/lwc/shop/card/b/index.js"), "b");
+        let mut tags = vec![(
+            put(&copy, "main/default/classes/Foo.cls", "class Foo {}\n"),
+            "ApexClass".to_owned(),
+            "Foo".to_owned(),
+        )];
+        let lwc = "LightningComponentBundle";
+        for (f, text) in [("card.js", "old"), ("a/index.js", "a"), ("b/index.js", "b")] {
+            let f = put(&copy, &format!("main/default/lwc/card/{f}"), text);
+            tags.push((f, lwc.into(), "card".into()));
+        }
+        let files = pair_files(
+            &root,
+            &copy,
+            &tags,
+            &[item("ApexClass", &["Foo"]), item(lwc, &["card"])],
+            &["force-app".into()],
+            &[
+                ("ApexClass".into(), "Foo".into(), cls),
+                (lwc.into(), "card".into(), js),
+            ],
+            &Ignore::parse(""),
+            None,
+        );
+        let got: Vec<_> = files.iter().map(|f| (f.path.as_str(), f.state)).collect();
+        assert_eq!(
+            got,
+            [
+                ("force-app/main/default/lwc/shop/card/card.js", "changed"),
+                ("force-app/main/default/classes/util/Foo.cls", "same"),
+                ("force-app/main/default/lwc/shop/card/a/index.js", "same"),
+                ("force-app/main/default/lwc/shop/card/b/index.js", "same"),
+            ]
+        );
+    }
+
+    #[test]
+    fn notices_a_project_that_changed_since_it_was_compared() {
+        let w = WorkDir::new("test-seen").unwrap();
+        let root = w.path();
+        let dirs = ["force-app".to_owned()];
+        put(root, "sfdx-project.json", "{}");
+        let a = put(root, "force-app/classes/A.cls", "a");
+        let b = put(root, "force-app/classes/B.cls", "b");
+        put(root, "force-app/classes/Other.cls", "other");
+        let anchors = [
+            ("ApexClass".to_owned(), "A".to_owned(), a.clone()),
+            ("ApexClass".to_owned(), "B".to_owned(), b.clone()),
+        ];
+        let both = [item("ApexClass", &["A", "B"])];
+        let seen = Seen::read(root, &dirs, &both, None, &anchors);
+        let changed = |items: &[Item]| seen.changed(root, &dirs, items, None);
+        assert!(!changed(&both));
+        // Files that aren't sent don't count.
+        put(root, "force-app/classes/Other.cls", "edited");
+        put(root, "force-app/classes/Newer.cls", "new");
+        assert!(!changed(&both));
+        // Another pick, or another API version.
+        assert!(changed(&[item("ApexClass", &["A", "Other"])]));
+        assert!(seen.changed(root, &dirs, &both, Some("62.0")));
+        // An edit, a file more, and the same text back.
+        put(root, "force-app/classes/B.cls", "b2");
+        assert!(changed(&both));
+        assert!(!changed(&[item("ApexClass", &["A"])]), "B is left out");
+        put(root, "force-app/classes/B.cls", "b");
+        assert!(!changed(&both));
+        let meta = put(root, "force-app/classes/A.cls-meta.xml", "<x/>");
+        assert!(changed(&both));
+        std::fs::remove_file(meta).unwrap();
+        // What sf skips decides what goes too.
+        put(root, ".forceignore", "**/B.cls");
+        assert!(changed(&both));
+        std::fs::remove_file(root.join(".forceignore")).unwrap();
+        assert!(!changed(&both));
+        // With a whole type picked, a new class would go along.
+        let every = [item("ApexClass", &["*"])];
+        let seen = Seen::read(root, &dirs, &every, None, &anchors);
+        assert!(!seen.changed(root, &dirs, &every, None));
+        put(root, "force-app/classes/Added.cls", "x");
+        assert!(seen.changed(root, &dirs, &every, None));
+    }
+
+    #[test]
     fn lists_org_types_with_children() {
         let r = json!({ "metadataObjects": [
             { "xmlName": "CustomObject", "directoryName": "objects", "inFolder": false, "childXmlNames": ["CustomField", "ListView"] },
@@ -3126,6 +3811,7 @@ mod tests {
             ignore_warnings: false,
             ignore_conflicts: false,
             confirmed: None,
+            fingerprint: None,
         };
         assert_eq!(
             deploy_flags(&i, "me@acme.com").unwrap().join(" "),

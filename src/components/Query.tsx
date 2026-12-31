@@ -418,7 +418,7 @@ function QueryPage({ tab, visible, bar, load, saved, save, onBusy }: { tab: numb
       if (id !== runId.current) return;
       const res = (r.result ?? {}) as Partial<QueryResult>;
       const records = Array.isArray(res.records) ? res.records : [];
-      const { columns, rows: cells } = flattenRecords(records);
+      const { columns, rows: cells } = flattenRecords(records, parseSelect(query)?.fields);
       const totalSize = typeof res.totalSize === 'number' ? res.totalSize : records.length;
       setResult({ run: id, columns, rows: cells, records, totalSize, fetched: records.length, ms: r.ms, org: active.name, username: active.username, object: parseSelect(query)?.object ?? null, query, tooling, deleted: 0 });
       setChecked(new Set());

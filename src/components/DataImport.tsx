@@ -145,6 +145,11 @@ export function ImportPanel({ visible, org, prefs, save }: { visible: boolean; o
   const runId = useRef(0);
   const [askProd, setAskProd] = useState<ProductionOrg | null>(null);
   const busy = run.at !== 'idle' && run.at !== 'confirm' && run.at !== 'failed';
+  // A production question, a delete question or a refusal was about the org that showed then.
+  useEffect(() => {
+    setAskProd(null);
+    setRun((p) => (p.at === 'confirm' || p.at === 'failed' ? { at: 'idle' } : p));
+  }, [org.username]);
   useEffect(
     () => () => {
       runId.current++;

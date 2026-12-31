@@ -22,6 +22,9 @@ import {
   lookedForFailures,
   manifestXml,
   normalizeComparison,
+  groupHint,
+  historyCut,
+  stateHint,
   normalizeDeploy,
   normalizeHistory,
   normalizeRetrieve,
@@ -128,6 +131,34 @@ describe('comparison', () => {
     expect(stateLabel('projectOnly', 'deploy')).toBe('New to the org');
     expect(stateLabel('orgOnly', 'retrieve')).toBe('New to the project');
     expect(stateLabel('orgOnly', 'deploy')).toBe('Only in the org');
+  });
+
+  it('says a deploy removes what a bundle it sends doesn’t have', () => {
+    const file = (path: string, state: string, type: string, name: string) => ({ path, state, type, name });
+    const c = normalizeComparison({
+      files: [
+        file('lwc/card/card.js', 'same', 'LightningComponentBundle', 'card'),
+        file('lwc/card/card.css', 'orgOnly', 'LightningComponentBundle', 'card'),
+        // Nothing of this one is in the project, so it isn't sent.
+        file('lwc/other/other.js', 'orgOnly', 'LightningComponentBundle', 'other'),
+        // A deploy of an object leaves the fields it doesn't name.
+        file('objects/A__c/A__c.object-meta.xml', 'same', 'CustomObject', 'A__c'),
+        file('objects/A__c/fields/B__c.field-meta.xml', 'orgOnly', 'CustomObject', 'A__c'),
+      ],
+    });
+    expect(c.files.filter((f) => f.removed).map((f) => f.path)).toEqual(['lwc/card/card.css']);
+    expect(stateHint('orgOnly', 'deploy', true)).toContain('removes it');
+    expect(stateHint('orgOnly', 'deploy')).toBe('The deploy leaves it in the org.');
+    expect(groupHint('orgOnly', 'deploy', c.files)).toContain('is removed');
+    expect(groupHint('orgOnly', 'retrieve', c.files)).toBe('The retrieve adds it to the project.');
+  });
+});
+
+describe('a long history', () => {
+  it('says when only the newest deployments are listed', () => {
+    const rows = (n: number) => normalizeHistory(Array.from({ length: n }, (_, i) => ({ id: `0Af${i}`, created: '2026-12-20T10:00:00.000+0000' })));
+    expect(historyCut(rows(199))).toBeNull();
+    expect(historyCut(rows(200))).toMatch(/newest 200 .*back to .*20.*Older ones aren’t listed/);
   });
 });
 

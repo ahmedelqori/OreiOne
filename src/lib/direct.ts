@@ -28,6 +28,24 @@ export function read(a: Pick<ApiAnswer, 'status' | 'body' | 'cut'>): unknown {
   throw { kind: 'command', name: first?.errorCode ?? `HTTP_${a.status}`, message };
 }
 
+/** What became of a question. `left`: whoever was asked went to another tab first. */
+export type Answer = 'yes' | 'no' | 'left';
+/** A question that leaves with its page. Nobody can answer it any more then, and what waits for it hears so. */
+export function question<A>(show: (q: { about: A; answer: (yes: boolean) => void } | null) => void) {
+  let here = false;
+  let asked: Promise<Answer> | null = null;
+  let end: (a: Answer) => void = () => {};
+  return {
+    open: () => void (here = true),
+    close: () => { here = false; end('left'); },
+    // Two that need the same yes at once are one question.
+    ask: (about: A): Promise<Answer> => (here ? (asked ??= new Promise((done) => {
+      end = (a) => { asked = null; show(null); done(a); };
+      show({ about, answer: (yes) => end(yes ? 'yes' : 'no') });
+    })) : Promise.resolve('left')),
+  };
+}
+
 /** Every row of a query, page after page. */
 export async function queryAll(org: Org, soql: string, tooling = false): Promise<Row[]> {
   const rows: Row[] = [];

@@ -3,13 +3,13 @@
 
 import { ClipboardPaste, FileUp, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { apiName, canExternal, canRequire, canUnique, DETAILS, EMPTY_ROW, FIELD_TYPES, fieldBody, filled, readRows, rowProblem, takesAccess, type FieldRow, type FieldType } from '../lib/fields';
+import { apiName, canExternal, canRequire, canUnique, DETAILS, EMPTY_ROW, FIELD_TYPES, fieldBody, filled, HOLDERS, readRows, rowProblem, takesAccess, type FieldRow, type FieldType } from '../lib/fields';
 import { queryAll } from '../lib/direct';
 import { get, str } from '../lib/loyalty';
 import { plural } from '../lib/orgs';
 import type { ObjectInfo } from '../lib/soql';
 import { errorText, type Org } from '../lib/types';
-import { useStore } from '../state/store';
+import { useRequest, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { DialogTitle } from './BackupParts';
 import { Hint, Note, ObjectPicker } from './DataIO';
@@ -66,7 +66,7 @@ function Creator({ visible, org }: { visible: boolean; org: Org }) {
   const file = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    queryAll(org, 'SELECT Id, Label, IsOwnedByProfile, Profile.Name FROM PermissionSet ORDER BY Label')
+    queryAll(org, HOLDERS)
       .then((r) => setHolders(r.map((x) => ({ id: str(x, 'Id'), name: x.IsOwnedByProfile ? str(x, 'Profile.Name') : str(x, 'Label'), profile: get(x, 'IsOwnedByProfile') === true })).sort((a, b) => Number(a.profile) - Number(b.profile) || a.name.localeCompare(b.name))))
       .catch((e) => setHoldersError(errorText(e)));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -81,6 +81,12 @@ function Creator({ visible, org }: { visible: boolean; org: Org }) {
     setResults({});
     void describe(name);
   };
+
+  useRequest('fields', (r) => {
+    if (r.what !== 'newFields') return;
+    pickObject(r.object);
+    setRows(r.rows.map((x) => line(x)));
+  });
 
   // Custom metadata types and events have no field access of their own.
   const hasAccess = !/__(mdt|e)$/.test(object ?? '');

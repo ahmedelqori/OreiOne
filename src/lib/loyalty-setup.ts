@@ -150,15 +150,21 @@ export function compareSetup(here: Setup, there: Setup): { list: Difference[]; s
       skipped.push(UNDER[o]);
       continue;
     }
-    const index = (rows: Row[], by: Map<string, string>) =>
-      new Map(
+    const index = (rows: Row[], by: Map<string, string>) => {
+      const seen = new Map<string, number>();
+      return new Map(
         rows.map((r) => {
           const v = values(r, by);
           // A tier's benefit has a number for a name, which is another one in every org.
-          const name = o === 'LoyaltyTierBenefit' ? `${v.BenefitId ?? 'A benefit'} at ${v.LoyaltyTierId ?? 'a tier'}` : [OWNER[o] && v[OWNER[o]!], str(r, 'Name')].filter(Boolean).join(' / ');
+          const plain = o === 'LoyaltyTierBenefit' ? `${v.BenefitId ?? 'A benefit'} at ${v.LoyaltyTierId ?? 'a tier'}` : [OWNER[o] && v[OWNER[o]!], str(r, 'Name')].filter(Boolean).join(' / ');
+          // Two partners can have the same name: each counts, in the order they were made.
+          const n = (seen.get(plain.toLowerCase()) ?? 0) + 1;
+          seen.set(plain.toLowerCase(), n);
+          const name = n > 1 ? `${plain} (${n})` : plain;
           return [name.toLowerCase(), { name, v }] as const;
         }),
       );
+    };
     const [x, y] = [index(a, mine), index(b, theirs)];
     for (const key of new Set([...x.keys(), ...y.keys()])) {
       const [p, r] = [x.get(key), y.get(key)];

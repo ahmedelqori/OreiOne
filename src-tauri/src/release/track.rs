@@ -63,7 +63,7 @@ pub(super) fn keys_in(text: &str) -> Vec<String> {
 }
 
 /// "See merge request team/app!12" and "Merge pull request #12 from…".
-fn request_in(c: &Commit) -> Option<u64> {
+pub(super) fn request_in(subject: &str, body: &str) -> Option<u64> {
     let after = |text: &str, mark: &str, sign: char| {
         let rest = text.split_once(mark)?.1;
         let n = rest.split_once(sign)?.1;
@@ -71,8 +71,7 @@ fn request_in(c: &Commit) -> Option<u64> {
             .parse()
             .ok()
     };
-    after(&c.body, "See merge request ", '!')
-        .or_else(|| after(&c.subject, "Merge pull request ", '#'))
+    after(body, "See merge request ", '!').or_else(|| after(subject, "Merge pull request ", '#'))
 }
 
 pub(crate) async fn track(state: &AppState, input: TrackInput) -> R<Value> {
@@ -187,7 +186,7 @@ pub(crate) async fn track(state: &AppState, input: TrackInput) -> R<Value> {
             if let Some(tip) = by_sha.get(commits[*i].parents[1].as_str()) {
                 work.push(*tip);
             }
-            if let Some(n) = request_in(&commits[*i]) {
+            if let Some(n) = request_in(&commits[*i].subject, &commits[*i].body) {
                 numbers.insert(n, true);
             }
         }

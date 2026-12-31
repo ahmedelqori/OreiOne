@@ -8,7 +8,7 @@ import { runAll, type Run } from '../lib/dictionary';
 import { leftText, levelLabel, minutesLeft, normalizeLogs, normalizeTraces, formatSeconds, operation, type LogRow, type TraceFlag } from '../lib/logs';
 import type { Answer } from '../lib/loyalty';
 import {
-  bugTitle, changeText, firstQueries, historyQuery, joinProblems, loadRecordings, newLogs, NO_BUG, PROBLEMS, readChanged, readFirst, readStory, recordQuery, reportPage, reportText, summary, watchedOf,
+  bugTitle, changeText, cutShort, firstQueries, historyQuery, joinProblems, loadRecordings, newLogs, NO_BUG, PROBLEMS, readChanged, readFirst, readStory, recordQuery, reportPage, reportText, summary, watchedOf,
   type Bug, type LogStory, type Recording, type Report, type Watched,
 } from '../lib/recorder';
 import { newDraft, taskKey, taskById } from '../lib/tasks';
@@ -160,6 +160,7 @@ function Recorder({ visible, org, x, rec, put, keep }: { visible: boolean; org: 
     const withPast = changed.flatMap((w) => ((q) => (q ? [{ w, q }] : []))(historyQuery(w, r)));
     // An object that keeps no field history answers with an error, and that's fine.
     const past = await runAll(run, withPast.map((p) => p.q), false);
+    missed.push(...cutShort(firsts[0], watched, records, withPast.map((p, i) => ({ w: p.w, answer: past[i] }))));
     const list = changed.flatMap((w) => readChanged(w, r, records[watched.indexOf(w)], past[withPast.findIndex((p) => p.w === w)]));
     list.sort((a, b) => a.at.localeCompare(b.at));
     put({ busy: '', report: { rec: r, stories, problems: joinProblems([...stories.flatMap((l) => l.problems), ...first.problems]), changed: list, missed } });

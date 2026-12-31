@@ -116,6 +116,8 @@ export function ExportPanel({ visible, org, prefs, save }: { visible: boolean; o
     [],
   );
   const busy = run.at === 'starting' || run.at === 'running' || run.at === 'stopping' || run.at === 'saving' || run.at === 'lost';
+  // A refusal was about the org that showed then: don't offer to sign in to another one for it.
+  useEffect(() => setRun((p) => (p.at === 'failed' ? { at: 'idle' } : p)), [org.username]);
 
   const follow = async (my: number, job: Job) => {
     let delay = 700;

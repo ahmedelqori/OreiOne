@@ -113,6 +113,11 @@ describe('autoMap', () => {
     expect(notes[3]).toBe('Opportunity has no Partner relationship.');
   });
 
+  it('keeps headers and labels in any alphabet apart', () => {
+    const info = { name: 'Deal__c', fields: [f('A__c', 'string', { label: 'اسم العميل' }), f('B__c', 'string', { label: 'المدينة' })] };
+    expect(autoMap(['المدينة', '#'], info, 'insert').map).toEqual([{ field: 'B__c', via: null }, { field: null, via: null }]);
+  });
+
   it('gives each field one column', () => {
     const { map, notes } = autoMap(['Name', 'NAME'], OPP, 'insert');
     expect(map.map((m) => m.field)).toEqual(['Name', null]);
