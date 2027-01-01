@@ -18,13 +18,17 @@ export interface Processes {
   error: unknown;
 }
 
+/** Reading them takes up to a minute, so an org's files stay in memory until Refresh. */
+const KEPT = new Map<string, Processes>();
+
 /** Every program's processes, read once and again on Refresh. */
 export function useProcesses({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>): Processes {
   const { act } = useStore();
-  const [got, setGot] = useState<Processes>({ files: null, notes: [], error: null });
+  const [got, setGot] = useState<Processes>(() => KEPT.get(org.username) ?? { files: null, notes: [], error: null });
   const asked = useRef(-1);
   useEffect(() => {
     if (!on || asked.current === tick) return;
+    if (!tick && KEPT.has(org.username)) return;
     asked.current = tick;
     const mine = () => asked.current === tick;
     busy(true);
@@ -33,6 +37,7 @@ export function useProcesses({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | '
       .then((r) => {
         const { files, notes } = r.result as { files: { name: string; xml: string }[]; notes: string[] };
         const read = files.map(readProgram);
+        KEPT.set(org.username, { files: read, notes, error: null });
         if (mine()) setGot({ files: read, notes, error: null });
       })
       .catch((error) => mine() && setGot({ files: null, notes: [], error }))

@@ -2,7 +2,7 @@
 // line, what looks wrong, and each stage's own picture (src/lib/loyalty-debug.ts). It only reads.
 
 import { Check, CircleDashed, Copy, FileText, Flag, Inbox, ListChecks, Route, Save, Coins, TriangleAlert, UserRound, Workflow, X, type LucideIcon } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DETAIL_MAX, family, get, journalQueries, points, statusTone, str, type Row } from '../lib/loyalty';
 import { between, familyPic, findingsOf, follow, processFor, requestOf, sentValues, stagesOf, traceQueries, type BoardProcess, type Outcome, type Stage, type StageKey } from '../lib/loyalty-debug';
 import type { Step } from '../lib/loyalty-process';
@@ -27,6 +27,8 @@ export function JournalTrail({ c, row: listed }: { c: Ctx; row: Row }) {
   const id = str(listed, 'Id');
   const parent = str(listed, 'RelatedJournalId');
   const { answers, error } = useRead(c, useMemo(() => [...journalQueries(id, parent), ...traceQueries(id)], [id, parent]));
+  const { steps } = c;
+  useEffect(steps, [steps]);
   const [related, entries, whole, vouchers] = answers ?? [];
   const full = whole?.records?.[0];
   // FIELDS(ALL) has the Ids, the list has the names they stand for.

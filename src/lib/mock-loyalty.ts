@@ -12,6 +12,10 @@ const POINTS = { Name: 'Reward Points', CurrencyType: 'NonQualifying' };
 const members = PEOPLE.map((name, i) => ({ id: sid('0lM', i), number: `MBR-${10021 + i * 7}`, name, status: i === 7 ? 'Inactive' : 'Active' }));
 const TYPES: [string, string | null][] = [['Accrual', 'Purchase'], ['Redemption', 'Gift Card'], ['Accrual', 'Bonus'], ['Accrual Reversal', null]];
 
+const KINDS = [['Accrual', 1], ['Redemption', 2], ['Accrual Reversal', 3], ['Parent', 4]] as const;
+const SUBS = [['Purchase', 1], ['Bonus', 1], ['Gift Card', 2], ['Exchange', 4]] as const;
+const FLOWS = ['EARN', 'REDEEM', 'CAMPAIGN', 'REVERSAL'];
+
 const journals = Array.from({ length: 60 }, (_, i) => {
   const m = members[(i * 5) % members.length];
   const kind = i % 6 === 0 ? (['Parent', 'Exchange'] as const) : TYPES[i % 4];
@@ -109,7 +113,12 @@ function answer(q: string, other: boolean): Row[] {
       const ids = /TransactionJournalId IN \((.*?)\)/.exec(q)?.[1];
       return ledger.filter(({ j }) => (member ? j.m.id === member : ids?.includes(sid('0lV', j.i)) || (j.parent !== null && ids?.includes(sid('0lV', j.parent))))).map(ledgerRow).slice(0, limit);
     }
+    case 'JournalType':
+      return KINDS.map(([Name, n]) => ({ Id: sid('0lj', n), Name }));
+    case 'JournalSubType':
+      return SUBS.map(([Name, n], i) => ({ Id: sid('0ls', i), Name, JournalTypeId: sid('0lj', n), JournalType: { Name: KINDS[n - 1][0] } }));
     case 'TransactionJournal': {
+      if (q.includes('SELECT TransactionType__c')) return FLOWS.map((label) => ({ label }));
       if (q.includes('NOT IN')) return [{ label: 'Parent', n: 10 }];
       if (q.includes('FIELDS(ALL)')) return journals.filter((j) => q.includes(sid('0lV', j.i))).map(fullJournal);
       if (q.startsWith('SELECT ErrorDescription')) return journals.some((j) => j.status === 'ProcessingError') ? [{ label: NO_POINTS, n: journals.filter((j) => j.status === 'ProcessingError').length }] : [];
@@ -118,9 +127,16 @@ function answer(q: string, other: boolean): Row[] {
       const ids = /Id IN \((.*?)\)/.exec(q)?.[1] ?? /\(Id = '(\w+)'/.exec(q)?.[1];
       const status = /Status = '(\w+)'/.exec(q)?.[1];
       const text = /Name LIKE '(.*?)%'/.exec(q)?.[1] ?? '';
+      const [type, subtype, flow] = [/JournalTypeId = '(\w+)'/, /JournalSubTypeId = '(\w+)'/, /TransactionType__c = '(\w+)'/].map((re) => re.exec(q)?.[1]);
+      const from = /ActivityDate >= (\S+)/.exec(q)?.[1];
+      const to = /ActivityDate < (\S+)/.exec(q)?.[1];
       return journals
         .filter((j) => (!status || j.status === status) && (!q.includes("Status IN ('Error'") || /Error/.test(j.status)) && (!member || !!ids || j.m.id === member))
         .filter((j) => !ids || ids.includes(sid('0lV', j.i)) || (q.includes('RelatedJournalId IN') && j.parent !== null && ids.includes(sid('0lV', j.parent))))
+        .filter((j) => !type || KINDS.some(([name, n]) => sid('0lj', n) === type && name === j.kind[0]))
+        .filter((j) => !subtype || SUBS.some(([name], n) => sid('0ls', n) === subtype && name === j.kind[1]))
+        .filter((j) => !flow || FLOWS[j.i % 4] === flow)
+        .filter((j) => !from || !to || (Date.parse(at(j.i * 9 + 1)) >= Date.parse(from) && Date.parse(at(j.i * 9 + 1)) < Date.parse(to)))
         .map(journalRow)
         .filter((r) => !text || (/^EVT-\d/.test(text) && r.Id === sid('0lV', 8)) || String(r.Name).startsWith(text) || (r.Member as Row).Name === text)
         .slice(0, limit);

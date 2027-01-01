@@ -3,15 +3,18 @@
 // that find what went wrong. It only reads the org (src/lib/loyalty.ts).
 
 import { CircleCheck, ExternalLink, RefreshCw, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
   ACCOUNTS_MAX,
+  ANY_JOURNAL,
   CHECK_MAX,
   CHECKS,
   compareBalances,
   JOURNAL_STATUSES,
   JOURNALS_MAX,
   journalsQuery,
+  kindField,
+  kindsQuery,
   ledgerSums,
   MEMBERS_MAX,
   membersQuery,
@@ -22,6 +25,7 @@ import {
   promotionState,
   statusTone,
   str,
+  TYPES,
   type Answer,
   type JournalFilter,
   type Row,
@@ -29,6 +33,7 @@ import {
 import { board, PROCESSES, timeline, type BoardProcess } from '../lib/loyalty-debug';
 import { formatDay } from '../lib/orgs';
 import { refreshProps } from '../lib/refresh';
+import type { ObjectInfo } from '../lib/soql';
 import type { Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
@@ -42,8 +47,9 @@ import { ProcessView, type OpenProcess } from './LoyaltyRules';
 import { SetupTab } from './LoyaltySetup';
 import { NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered, PickHint, SHEETS, ScrollSheets, Pane } from './Page';
 import { Badge, SearchField, Select, Tabs, ago } from './Panels';
+import { GAP } from './Sidebar';
 import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { IconButton, Spinner, sheet, listRow } from './ui';
+import { fieldStyle, IconButton, Spinner, sheet, listRow } from './ui';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -68,6 +74,8 @@ export interface Ctx {
   /** Shows the failed transactions of the last 30 days. */
   failed: () => void;
   process: (open: OpenProcess) => void;
+  /** Asks for the processes' steps, which take a while to read. */
+  steps: () => void;
   procs: Procs;
 }
 /** The program's processes: who switched them on comes first, their steps once the files are read. */
@@ -85,8 +93,20 @@ export const when = (iso: string) => {
   const d = new Date(iso);
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 };
+/** The same, short enough for a list: the year stands in for the time once it's long ago. */
+const small = (iso: string) => {
+  const d = new Date(iso);
+  const old = Date.now() - d.getTime() > 300 * 86_400_000;
+  return d.toLocaleString(undefined, old ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
 export const inWords = (status: string) => (status === 'ProcessingError' ? 'Processing error' : status);
 const many = (n: number, max: number) => `${n.toLocaleString()}${n >= max ? '+' : ''}`;
+
+/** What was read lately, in memory only: going back to something shows it at once. */
+const KEPT = new Map<string, { answers: Answer[]; at: number; tick: number }>();
+const KEEP = 100;
+/** Older than this, it's read again behind what shows. */
+const STALE = 30_000;
 
 /** Runs queries together while the tab shows, again when they change or on refresh. A late answer to an older question is dropped. */
 export function useRead({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>, queries: string[] | null, wait = 0) {
@@ -96,13 +116,26 @@ export function useRead({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick'
   const asked = useRef('');
   useEffect(() => {
     if (!on || !queries || asked.current === key) return;
+    const keep = JSON.stringify([org.username, queries]);
+    const kept = KEPT.get(keep);
+    if (kept) {
+      setGot({ key, answers: kept.answers, error: null });
+      if (kept.tick === tick && Date.now() - kept.at < STALE) {
+        asked.current = key;
+        return;
+      }
+    }
     const timer = window.setTimeout(async () => {
       asked.current = key;
       busy(true);
       let next: typeof got;
       try {
         const r = await act.tool(org, cmd.query(org.target, queries[0], false, false), (b, target) => b.loyaltyRead(target, queries));
-        next = { key, answers: r.result as Answer[], error: null };
+        const answers = r.result as Answer[];
+        next = { key, answers, error: null };
+        KEPT.delete(keep);
+        if (!answers.some((a) => a.error)) KEPT.set(keep, { answers, at: Date.now(), tick });
+        if (KEPT.size > KEEP) KEPT.delete(KEPT.keys().next().value!);
       } catch (error) {
         next = { key, answers: null, error };
       }
@@ -143,14 +176,16 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   const beside = useRoomFor(shell, 900 + PANEL_WIDTH, !!viewing);
   const [picked, setPicked] = useState<{ id: string; title: string } | null>(null);
   const [memberSearch, setMemberSearch] = useState('');
-  const [filter, setFilter] = useState<JournalFilter>({ search: '', status: 'all', days: '30' });
+  const [filter, setFilter] = useState<JournalFilter>({ ...ANY_JOURNAL, days: '30' });
+  const [stepsAsked, askSteps] = useState(false);
+  const steps = useCallback(() => askSteps(true), []);
   /** The open process, and the tab Back goes to. */
   const [process, setProcess] = useState<(OpenProcess & { from: Tab }) | null>(null);
   const uses = (...tabs: Tab[]) => visible && tabs.includes(prefs.tab);
   const records = useRead({ org, on: uses('overview', 'transactions', 'promotions', 'setup'), tick, busy }, PROCESSES);
   const unread = !!records.error || !!records.answers?.[0]?.error;
   // The steps come in files that take a while, so they're only read for who looks at them.
-  const got = useProcesses({ org, on: uses('transactions', 'setup') || (visible && (!!process || (unread && !noLoyalty(records.error)))), tick, busy });
+  const got = useProcesses({ org, on: uses('setup') || (visible && stepsAsked) || (visible && (!!process || (unread && !noLoyalty(records.error)))), tick, busy });
   const list = useMemo(() => board(records.error ? [] : records.answers, got.files), [records.answers, records.error, got.files]);
   const procs: Procs = { list, error: !list && unread ? (got.error ?? (noLoyalty(records.error) ? records.error : null)) : null, got };
   const shown = process && list?.find((p) => p.key === process.key);
@@ -165,9 +200,10 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   const ctx = (tab: Tab): Ctx => ({
     org,
     procs,
+    steps,
     process: (open) => setProcess({ ...open, from: tab }),
     failed: () => {
-      setFilter({ search: '', status: 'failed', days: '30' });
+      setFilter({ ...ANY_JOURNAL, status: 'failed', days: '30' });
       openTab('transactions');
     },
     on: visible && prefs.tab === tab,
@@ -180,7 +216,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       openTab('members');
     },
     journal: (search) => {
-      setFilter({ search, status: 'all', days: 'all' });
+      setFilter({ ...ANY_JOURNAL, search });
       openTab('transactions');
     },
   });
@@ -288,16 +324,32 @@ interface Item {
   sub: string;
   status: string;
   icon: ReactNode;
+  /** A moment, shown small on the right. */
+  at?: string;
 }
 
-/** A list on the left that fills the panel beside it. */
-function Split({ top, items, picked, onPick, label, error, org, loading, empty, note, children }: { top: ReactNode; items: Item[] | null; picked: string | null; onPick: (id: string) => void; label: string; error: unknown; org: Org; loading: boolean; empty: string; note: string; children: ReactNode }) {
+const LIST = { min: 250, start: 340, max: 900 };
+/** A list on the left that fills the panel beside it. Its edge can be dragged. */
+function Split({ top, items, picked, onPick, label, error, org, loading, empty, note, children }: { top: ReactNode; items: Item[] | null; picked: string | null; onPick: (id: string) => void; label: string; error: unknown; org: Org; loading: boolean; empty: string; note: ReactNode; children: ReactNode }) {
   const { t } = useUi();
   const rows = useMemo(() => items ?? [], [items]);
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
+  const [size, setSize] = useRemembered('mdivo-sf.loyalty-list', (raw) => {
+    const w = Number((raw as { width?: unknown } | null)?.width);
+    return { width: w >= LIST.min && w <= LIST.max ? w : LIST.start };
+  });
+  const left = useRef<HTMLDivElement>(null);
+  const resize = (to: number) => setSize({ width: Math.round(Math.min(LIST.max, Math.max(LIST.min, to))) });
+  const drag = (e: PointerEvent<HTMLDivElement>) => {
+    const from = { x: e.clientX, width: left.current!.offsetWidth };
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = (m) => resize(from.width + m.clientX - from.x);
+    el.onpointerup = el.onpointercancel = () => (el.onpointermove = null);
+  };
   return (
     <div style={SHEETS}>
-      <div style={{ ...sheet(t), flex: '0 1 340px', minWidth: 250 }}>
+      <div ref={left} style={{ ...sheet(t), flex: `0 1 ${size.width}px`, minWidth: LIST.min }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 10px 0' }}>{top}</div>
         <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 31, boxSizing: 'border-box', padding: '6px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
           {loading && <Spinner size={11} />}
@@ -318,13 +370,36 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
                   <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
                   <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
                 </span>
-                {r.status !== 'Active' && r.status !== 'Processed' && <StatusBadge status={r.status} />}
+                <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
+                  {r.at && <time dateTime={r.at} title={new Date(r.at).toLocaleString()} style={{ fontSize: 11.5, lineHeight: '17px', color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{small(r.at)}</time>}
+                  {r.status !== 'Active' && r.status !== 'Processed' && <StatusBadge status={r.status} />}
+                </span>
               </div>
             ))}
           </div>
         )}
       </div>
-      <div style={{ ...sheet(t), flex: '1 1 0' }}>{children}</div>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the list"
+        aria-valuenow={size.width}
+        aria-valuemin={LIST.min}
+        aria-valuemax={LIST.max}
+        tabIndex={0}
+        title="Drag to resize. Double-click for the usual width."
+        onPointerDown={drag}
+        onDoubleClick={() => resize(LIST.start)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          resize(size.width + (e.key === 'ArrowRight' ? 20 : -20));
+        }}
+        style={{ flex: '0 0 auto', width: GAP, margin: `0 -${GAP}px`, display: 'grid', placeItems: 'center', cursor: 'col-resize', touchAction: 'none' }}
+      >
+        <span aria-hidden style={{ width: 4, height: 32, borderRadius: 2, background: t.text2, opacity: 0.55 }} />
+      </div>
+      <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 320 }}>{children}</div>
     </div>
   );
 }
@@ -379,13 +454,37 @@ const DAYS = [
   { value: '30', label: 'Last 30 days' },
   { value: '90', label: 'Last 90 days' },
   { value: 'all', label: 'Any time' },
+  { value: 'day', label: 'On one day…' },
 ] as const;
 
+/** The org's transaction type field and its values, if it has one. */
+function useKinds(c: Ctx): { path: string; values: string[] } | null {
+  const { act } = useStore();
+  const [field, setField] = useState<ReturnType<typeof kindField>>(null);
+  const asked = useRef(-1);
+  useEffect(() => {
+    if (!c.on || asked.current === c.tick) return;
+    asked.current = c.tick;
+    // Without it there's one filter less, which isn't worth an error.
+    act.tool(c.org, '', (b, target) => b.sobjectDescribe(target, 'TransactionJournal', false), true).then((r) => setField(kindField((r.result as ObjectInfo).fields)), () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.on, c.tick]);
+  const inUse = useRead(c, field && !field.values.length ? [kindsQuery(field.path)] : null);
+  const values = field?.values.length ? field.values : (inUse.answers?.[0]?.records ?? []).map((r) => str(r, 'label'));
+  return field && values.length ? { path: field.path, values } : null;
+}
+
 function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
-  const list = useRead(c, [journalsQuery(filter)], filter.search ? 450 : 0);
+  const { t } = useUi();
+  const kinds = useKinds(c);
+  const [types, subtypes] = (useRead(c, TYPES).answers ?? []).map((a) => a.records ?? []);
+  const list = useRead(c, [journalsQuery(filter, kinds?.path)], filter.search ? 300 : 0);
+  const set = (patch: Partial<JournalFilter>) => onFilter({ ...filter, ...patch });
+  const under = (subtypes ?? []).filter((r) => !filter.type || str(r, 'JournalTypeId') === filter.type);
+  const narrowed = JSON.stringify(filter) !== JSON.stringify({ ...ANY_JOURNAL, days: '30' });
   const rows = list.answers?.[0]?.records;
   const [picked, setPicked] = useState<string | null>(null);
-  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name'), sub: [str(r, 'Member.Name'), when(str(r, 'ActivityDate'))].filter(Boolean).join(' · '), status: str(r, 'Status'), icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} /> })) ?? null, [rows]);
+  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name'), sub: [str(r, 'Member.Name'), str(r, 'Name')].filter(Boolean).join(' · '), at: str(r, 'ActivityDate'), status: str(r, 'Status'), icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} /> })) ?? null, [rows]);
   // One result, like a transaction opened from a member, is the one being looked for.
   const only = list.fresh && items?.length === 1 ? items[0].id : null;
   const id = items?.some((i) => i.id === picked) ? picked : only;
@@ -394,10 +493,14 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
     <Split
       top={
         <>
-          <SearchField value={filter.search} onChange={(search) => onFilter({ ...filter, search })} placeholder="Name, external or member number" label="Search transactions" width="100%" />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-            <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => onFilter({ ...filter, status })} options={[{ value: 'all', label: 'Any status' }, { value: 'failed', label: 'All failed' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
-            <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => onFilter({ ...filter, days })} options={[...DAYS]} plain />
+          <SearchField value={filter.search} onChange={(search) => set({ search })} placeholder="Name, external or member number" label="Search transactions" width="100%" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6 }}>
+            <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => set({ status })} options={[{ value: 'all', label: 'Any status' }, { value: 'failed', label: 'All failed' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
+            <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => set({ days, day: days === 'day' ? filter.day || today() : '' })} options={[...DAYS]} plain />
+            <Select label="Type" value={filter.type} onChange={(type) => set({ type, subtype: '' })} options={[{ value: '', label: 'Any type' }, ...(types ?? []).map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name') }))]} />
+            <Select label="Subtype" value={filter.subtype} onChange={(subtype) => set({ subtype })} options={[{ value: '', label: 'Any subtype' }, ...under.map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name'), group: filter.type ? undefined : str(r, 'JournalType.Name') || undefined }))]} />
+            {kinds && <Select label="Transaction type" value={filter.kind} onChange={(kind) => set({ kind })} options={[{ value: '', label: 'Any transaction type' }, ...kinds.values.map((v) => ({ value: v, label: v }))]} />}
+            {filter.days === 'day' && <input type="date" aria-label="The day" value={filter.day} onChange={(e) => set({ day: e.target.value })} style={{ ...fieldStyle(t), width: '100%', minWidth: 0, fontSize: 12.5 }} />}
           </div>
         </>
       }
@@ -409,7 +512,7 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
       org={c.org}
       loading={list.loading}
       empty="No transactions match."
-      note={items ? `${many(items.length, JOURNALS_MAX)} ${items.length === 1 ? 'transaction' : 'transactions'}, newest first` : ''}
+      note={items ? <>{`${many(items.length, JOURNALS_MAX)} ${items.length === 1 ? 'transaction' : 'transactions'}, newest first`}{narrowed && <span style={{ marginLeft: 'auto' }}><Link onClick={() => onFilter({ ...ANY_JOURNAL, days: '30' })}>Clear filters</Link></span>}</> : ''}
     >
       {row ? <JournalTrail key={id} c={c} row={row} /> : <PickHint title="Pick a transaction">You’ll see its way from the request through the rules to its points, and where it stopped.</PickHint>}
     </Split>
