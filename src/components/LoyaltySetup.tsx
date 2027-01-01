@@ -13,7 +13,7 @@ import { errorText, type Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { Failed, Grid, Link, useRead, type Ctx } from './Loyalty';
-import { ProcessesStep, useProcesses } from './LoyaltyProcesses';
+import { ProcessesStep } from './LoyaltyProcesses';
 import { ErrorAlert, Pane, Placeholder, RunError, SHEETS, ToolButton } from './Page';
 import { Section, Select } from './Panels';
 import { SecondaryButton, sheet, Spinner } from './ui';
@@ -25,7 +25,7 @@ export function SetupTab({ c }: { c: Ctx }) {
   const { s, act } = useStore();
   const { answers, error } = useRead(c, SETUP);
   const [step, setStep] = useState<Shown>('program');
-  const processes = useProcesses(c);
+  const processes = c.procs.got;
   const [chosen, setChosen] = useState('');
   const setup = useMemo(() => (answers ? setupOf(answers) : null), [answers]);
   const programs = setup ? rowsOf(setup, 'LoyaltyProgram') : [];

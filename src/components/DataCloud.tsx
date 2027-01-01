@@ -89,9 +89,14 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
     savePrefs({ tab: 'data' });
   };
   const on = (key: Tab) => visible && tab === key;
+  const [traceId, setTraceId] = useState<{ id: string; n: number } | null>(null);
   const [asked, setAsked] = useState<{ other: string; n: number } | null>(null);
   useRequest('datacloud', (r) => {
     if (r.what === 'credits') savePrefs({ tab: 'credits' });
+    if (r.what === 'traceId') {
+      savePrefs({ tab: 'trace' });
+      setTraceId({ id: r.id, n: r.n });
+    }
     if (r.what !== 'compareCloud') return;
     savePrefs({ tab: 'compare' });
     setAsked({ other: r.other, n: r.n });
@@ -126,7 +131,7 @@ function DataCloud({ visible, org }: { visible: boolean; org: Org }) {
       <div role="tabpanel" aria-label="Data" style={{ flex: '1 1 auto', minHeight: 0, display: on('data') ? 'flex' : 'none' }}>
         <Data visible={on('data')} live={live} org={org} tick={tick} picked={picked} onPick={setPicked} follow={prefs.follow} onFollow={(follow) => savePrefs({ follow })} />
       </div>
-      <TraceTab visible={on('trace')} org={org} streams={live.streams} error={live.error} onShow={show} />
+      <TraceTab visible={on('trace')} start={traceId} org={org} streams={live.streams} error={live.error} onShow={show} />
       <MappingsTab visible={on('mappings')} org={org} streams={live.complete ? live.streams : null} error={live.error} tick={tick} onCompare={() => savePrefs({ tab: 'compare' })} />
       <CompareTab visible={on('compare')} org={org} tick={tick} asked={asked} />
       <ProcessingTab visible={on('processing')} org={org} tick={tick} />

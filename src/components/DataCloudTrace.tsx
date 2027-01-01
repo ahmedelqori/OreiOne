@@ -69,11 +69,14 @@ const loadPrefs = (raw: unknown): Prefs => {
   };
 };
 
-export function TraceTab({ visible, org, streams, error, onShow }: { visible: boolean; org: Org; streams: Stream[] | null; error: unknown; onShow: (stream: string) => void }) {
+export function TraceTab({ visible, start, org, streams, error, onShow }: { visible: boolean; /** An ID another page wants followed. It's filled in, not run: that uses credits. */ start: { id: string; n: number } | null; org: Org; streams: Stream[] | null; error: unknown; onShow: (stream: string) => void }) {
   const { t, tone } = useUi();
   const { act } = useStore();
   const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.trace', loadPrefs);
   const [id, setId] = useState('');
+  useEffect(() => {
+    if (start) setId(start.id);
+  }, [start]);
   const [run, setRun] = useState<{ id: string; at: number } | null>(null);
   const [results, setResults] = useState<Record<Key, Result> | null>(null);
   const seq = useRef(0);

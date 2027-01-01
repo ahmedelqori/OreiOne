@@ -13,6 +13,17 @@ export interface Step {
   /** What a condition tests, or what an action is given. */
   detail: string;
   steps: Step[];
+  /** A condition's own tests and the logic between them, by number: “(1 OR 2) AND 3”. */
+  tests?: Test[];
+  criteria?: string;
+  /** What's taken when no condition beside it is met. */
+  otherwise?: boolean;
+}
+export interface Test {
+  n: string;
+  field: string;
+  operator: string;
+  value: string;
 }
 export interface Rule {
   name: string;
@@ -20,6 +31,7 @@ export interface Rule {
   status: string;
   /** When it runs, and the promotion it's for. */
   facts: string[];
+  promotion: string;
   steps: Step[];
 }
 export interface Process {
@@ -29,6 +41,9 @@ export interface Process {
   /** What it runs for: a journal type and subtype, or its own type. */
   runsFor: string;
   journalType: string;
+  journalSubType: string;
+  /** “TransactionJournal”, or what else runs it, like “IssueVoucher”. */
+  type: string;
   execution: string;
   rules: Rule[];
   variables: { name: string; type: string; value: string; description: string }[];
@@ -40,20 +55,24 @@ export interface ProgramFile {
 }
 
 const EXECUTION: Record<string, string> = { RealTime: 'Real time', Batch: 'Batch', BatchAndRealTime: 'Batch and real time' };
-const OPERATORS: Record<string, string> = { Equals: 'is', NotEquals: 'is not', GreaterThan: 'is more than', GreaterThanOrEquals: 'is at least', LessThan: 'is less than', LessThanOrEquals: 'is at most', Contains: 'contains' };
+const OPERATORS: Record<string, string> = { Equals: 'is', NotEquals: 'is not', GreaterThan: 'is more than', GreaterThanOrEquals: 'is at least', LessThan: 'is less than', LessThanOrEquals: 'is at most', Contains: 'contains', DoesNotContain: 'doesn’t contain' };
 /** `{!TransactionJournal.MemberId}` → `MemberId`. */
 const bare = (v: string) => v.replace(/\{!([\w.$]+)\}/g, '$1').replace(/\bTransactionJournal\.(?=\w)/g, '').replace(/ +\)/g, ')');
 
+const EMPTY: Record<string, string> = { IsNull: 'is empty', IsNotNull: 'is not empty' };
+const testsOf = (e: El): Test[] => all(e, 'conditionFilterCriteria').map((c, i) => ({ n: text(c, 'sequence') || String(i + 1), field: text(c, 'sourceFieldName'), operator: text(c, 'operator') || 'Equals', value: text(c, 'value') }));
+/** What a test's value says when it stands for nothing. */
+export const isEmpty = (value: string) => /^(NULL|''|"")?$/i.test(value);
+
 /** The tests of a condition in the order its logic puts them: "(A is 1 or B is 2) and C is 3". */
-function logic(e: El): string {
-  const tests = new Map(
-    all(e, 'conditionFilterCriteria').map((c, i) => {
-      const op = text(c, 'operator');
-      return [text(c, 'sequence') || String(i + 1), `${bare(text(c, 'sourceFieldName'))} ${OPERATORS[op] ?? label(op || 'Equals').toLowerCase()} ${/^(NULL|''|"")?$/.test(text(c, 'value')) ? 'empty' : bare(text(c, 'value'))}`] as const;
-    }),
-  );
-  const criteria = text(e, 'conditionCriteria') || [...tests.keys()].join(' AND ');
-  return criteria.replace(/\d+|\b(AND|OR|NOT)\b/gi, (w) => tests.get(w) ?? w.toLowerCase()).replace(/\s+/g, ' ').replace(/ \)/g, ')');
+function logic(tests: Test[], criteria: string): string {
+  const said = new Map(tests.map((c) => [c.n, `${bare(c.field)} ${EMPTY[c.operator] ?? `${OPERATORS[c.operator] ?? label(c.operator).toLowerCase()} ${isEmpty(c.value) ? 'empty' : bare(c.value)}`}`]));
+  return criteria.replace(/\d+|\b(AND|OR|NOT)\b/gi, (w) => said.get(w) ?? w.toLowerCase()).replace(/\s+/g, ' ').replace(/ \)/g, ')');
+}
+function conditionOf(e: El): Step {
+  const tests = testsOf(e);
+  const criteria = text(e, 'conditionCriteria') || tests.map((c) => c.n).join(' AND ');
+  return { kind: 'if', name: text(e, 'conditionName'), type: '', detail: logic(tests, criteria), steps: [], tests, criteria, otherwise: text(e, 'conditionType') === 'DefaultPath' };
 }
 
 /** What an action is given, and whatever else its file says, like the flow it runs. */
@@ -65,7 +84,7 @@ function given(e: El): string {
 
 function stepsOf(rule: El): Step[] {
   const left = [
-    ...all(rule, 'conditions').map((e): Step => ({ kind: 'if', name: text(e, 'conditionName'), type: '', detail: logic(e), steps: [] })),
+    ...all(rule, 'conditions').map(conditionOf),
     ...all(rule, 'actions').map((e): Step => ({ kind: 'do', name: text(e, 'actionName'), type: text(e, 'actionType') === 'Crud' ? `${label(text(e, 'crudActionType') || 'change')} a record` : label(text(e, 'actionType') || 'Action'), detail: given(e), steps: [] })),
   ];
   const maps = all(rule, 'stepMappings').map((m) => ({ step: text(m, 'associatedStep'), parent: text(m, 'parentStep'), n: Number(text(m, 'sequence')) || 0 })).sort((a, b) => a.n - b.n);
@@ -109,12 +128,15 @@ export function readProgram({ name, xml }: { name: string; xml: string }): Progr
           description: text(p, 'description'),
           status: text(p, 'status'),
           journalType,
+          journalSubType: text(p, 'journalSubType'),
+          type: text(p, 'processType'),
           runsFor: [journalType || label(text(p, 'processType') || 'Any'), text(p, 'journalSubType')].filter(Boolean).join(' / '),
           execution: EXECUTION[execution] ?? execution,
           rules: inOrder(all(p, 'rules')).map((r) => ({
             name: text(r, 'ruleName'),
             description: text(r, 'description'),
             status: text(r, 'status'),
+            promotion: text(r, 'promotion'),
             facts: [text(r, 'isProcessEligibilityRule') === 'true' && 'Decides whether the process runs', text(r, 'promotion') && `For the promotion ${text(r, 'promotion')}`, text(r, 'startDate') && !text(r, 'startDate').startsWith('1970') && `From ${text(r, 'startDate')}`, text(r, 'endDate') && `Until ${text(r, 'endDate')}`].filter((f): f is string => !!f),
             steps: stepsOf(r),
           })),
@@ -125,7 +147,7 @@ export function readProgram({ name, xml }: { name: string; xml: string }): Progr
   };
 }
 
-const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 /** The files of one program, matched by name. `sure` is false when none matches and all are given instead. */
 export function filesOf(files: readonly ProgramFile[], program: string): { files: ProgramFile[]; sure: boolean } {
   const mine = files.filter((f) => [f.label, f.name].some((n) => flat(n) === flat(program)));

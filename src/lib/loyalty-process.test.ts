@@ -13,7 +13,7 @@ describe('loyalty processes', () => {
       ['Reward Redemption', 'Inactive', 'Redemption', 'Real time'],
     ]);
     const accrual = file.processes[1];
-    expect(accrual.rules.map((r) => r.name)).toEqual(['Work out the points', 'Credit points']);
+    expect(accrual.rules.map((r) => r.name)).toEqual(['Work out the points', 'Credit points', 'Weekend bonus']);
     const [tier, gold] = accrual.rules[0].steps;
     expect([tier.type, tier.detail]).toEqual(['Get member tier', 'TierGroupName = Status · TierName = MemberTier']);
     expect(gold.detail).toBe('(MemberTier is Gold or MemberTier is Platinum) and TransactionAmount is more than 0');

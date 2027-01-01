@@ -42,7 +42,9 @@ export const OVERVIEW = [
   'SELECT MemberStatus label, COUNT(Id) n FROM LoyaltyProgramMember GROUP BY MemberStatus',
   'SELECT LoyaltyProgramCurrency.Name label, COUNT(Id) n, SUM(PointsBalance) balance, SUM(TotalPointsAccrued) accrued, SUM(TotalPointsRedeemed) redeemed, SUM(TotalPointsExpired) expired FROM LoyaltyMemberCurrency GROUP BY LoyaltyProgramCurrency.Name',
   'SELECT LoyaltyTier.Name label, COUNT(Id) n FROM LoyaltyMemberTier GROUP BY LoyaltyTier.Name',
-  'SELECT Status label, COUNT(Id) n FROM TransactionJournal WHERE CreatedDate = LAST_N_DAYS:30 GROUP BY Status',
+  'SELECT DAY_ONLY(CreatedDate) day, Status label, COUNT(Id) n FROM TransactionJournal WHERE CreatedDate = LAST_N_DAYS:30 GROUP BY DAY_ONLY(CreatedDate), Status',
+  'SELECT JournalType.Name jtype, JournalSubType.Name jsub, Status label, COUNT(Id) n FROM TransactionJournal WHERE CreatedDate = LAST_N_DAYS:30 GROUP BY JournalType.Name, JournalSubType.Name, Status',
+  "SELECT ErrorDescription label, COUNT(Id) n FROM TransactionJournal WHERE Status IN ('Error', 'ProcessingError') AND CreatedDate = LAST_N_DAYS:30 GROUP BY ErrorDescription ORDER BY COUNT(Id) DESC LIMIT 6",
 ];
 
 export const MEMBERS_MAX = 200;
@@ -56,9 +58,20 @@ const LEDGER = 'SELECT Id, ActivityDate, EventType, Points, LoyaltyProgramCurren
 const JOURNAL = 'SELECT Id, Name, ActivityDate, Status, JournalType.Name, JournalSubType.Name, MemberId, Member.Name, Partner.Name, TransactionAmount, RelatedJournalId, ErrorDescription FROM TransactionJournal';
 export const DETAIL_MAX = 100;
 
+/** Who a member is. FIELDS(STANDARD) leaves out what this user can't see, instead of failing. */
+export const profileQueries = (member: string): string[] => [
+  `SELECT FIELDS(STANDARD), Program.Name FROM LoyaltyProgramMember WHERE Id = '${id(member)}'`,
+  `SELECT FIELDS(STANDARD) FROM Contact WHERE Id IN (SELECT ContactId FROM LoyaltyProgramMember WHERE Id = '${id(member)}')`,
+  `SELECT FIELDS(STANDARD) FROM Account WHERE Id IN (SELECT AccountId FROM LoyaltyProgramMember WHERE Id = '${id(member)}')`,
+  'SELECT Id, Name, LoyaltyTierGroupId, SequenceNumber, MinimumEligibleBalance FROM LoyaltyTier LIMIT 200',
+  `SELECT Id, VoucherCode, Status, FaceValue, ExpirationDate, VoucherDefinition.Name FROM Voucher WHERE LoyaltyProgramMemberId = '${id(member)}' ORDER BY CreatedDate DESC LIMIT ${DETAIL_MAX}`,
+  `SELECT Id, PromotionId, Promotion.Name, Promotion.IsActive FROM LoyaltyProgramMbrPromotion WHERE LoyaltyProgramMemberId = '${id(member)}' LIMIT ${DETAIL_MAX}`,
+  `SELECT Id, LoyaltyProgramBadge.Name, Status, EndDate FROM LoyaltyProgramMemberBadge WHERE LoyaltyProgramMemberId = '${id(member)}' LIMIT ${DETAIL_MAX}`,
+];
+
 export const memberQueries = (member: string): string[] => [
   `SELECT Id, LoyaltyProgramCurrencyId, LoyaltyProgramCurrency.Name, LoyaltyProgramCurrency.CurrencyType, PointsBalance, EscrowPointsBalance, TotalPointsAccrued, TotalPointsRedeemed, TotalPointsExpired FROM LoyaltyMemberCurrency WHERE LoyaltyMemberId = '${id(member)}'`,
-  `SELECT Id, LoyaltyTier.Name, LoyaltyTierGroup.Name, EffectiveDate, TierExpirationDate FROM LoyaltyMemberTier WHERE LoyaltyMemberId = '${id(member)}'`,
+  `SELECT Id, LoyaltyTierId, LoyaltyTier.Name, LoyaltyTierGroupId, LoyaltyTierGroup.Name, EffectiveDate, TierExpirationDate FROM LoyaltyMemberTier WHERE LoyaltyMemberId = '${id(member)}'`,
   `${LEDGER} WHERE LoyaltyProgramMemberId = '${id(member)}' ORDER BY ActivityDate DESC LIMIT ${DETAIL_MAX}`,
   `${JOURNAL} WHERE MemberId = '${id(member)}' ORDER BY ActivityDate DESC LIMIT ${DETAIL_MAX}`,
   sumsQuery([member]),
@@ -68,7 +81,7 @@ export const JOURNALS_MAX = 200;
 export const JOURNAL_STATUSES = ['Pending', 'Processed', 'Cancelled', 'Error', 'ProcessingError'] as const;
 export interface JournalFilter {
   search: string;
-  status: 'all' | (typeof JOURNAL_STATUSES)[number];
+  status: 'all' | 'failed' | (typeof JOURNAL_STATUSES)[number];
   days: '7' | '30' | '90' | 'all';
 }
 /** A search looks at a journal's name and the member's number: Member can point at several objects, whose shared field is Name. */
@@ -76,7 +89,7 @@ export function journalsQuery({ search, status, days }: JournalFilter): string {
   const q = quoted(search);
   const where = [
     q && (isRecordId(q) ? `(Id = '${q}' OR MemberId = '${q}')` : `(Name LIKE '${quoted(search, true)}%' OR ExternalTransactionNumber = '${q}' OR Member.Name = '${q}')`),
-    status !== 'all' && `Status = '${status}'`,
+    status === 'failed' ? "Status IN ('Error', 'ProcessingError')" : status !== 'all' && `Status = '${status}'`,
     days !== 'all' && `ActivityDate = LAST_N_DAYS:${days}`,
   ].filter(Boolean);
   return `${JOURNAL}${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY ActivityDate DESC LIMIT ${JOURNALS_MAX}`;
@@ -109,7 +122,7 @@ export function family(rows: Row[]): { row: Row; depth: number }[] {
   return out;
 }
 
-export const PROMOTIONS = 'SELECT Id, Name, Status, IsActive, LoyaltyPromotionType, StartDate, EndDate, LoyaltyProgram.Name FROM Promotion ORDER BY IsActive DESC, StartDate DESC NULLS LAST LIMIT 500';
+export const PROMOTIONS = 'SELECT Id, Name, Status, IsActive, LoyaltyPromotionType, StartDate, EndDate, LoyaltyProgram.Name, LastModifiedBy.Name, LastModifiedDate FROM Promotion ORDER BY IsActive DESC, StartDate DESC NULLS LAST LIMIT 500';
 
 /** Whether a promotion runs today. Its dates are days, without a time zone. */
 export function promotionState(row: Row, today: string): { label: string; tone: ToneKey } {
