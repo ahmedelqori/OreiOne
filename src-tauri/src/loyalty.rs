@@ -3,13 +3,12 @@
 //! (src/lib/loyalty.ts) and nothing here changes the org.
 //! The Query page's own command can't do this: a new query there stops the last.
 
-use crate::backup::encode;
 use crate::commands::{args, get_sf, AppState, QUICK, R};
 use crate::deploy::{manifest_xml, mdapi_root, members_of, retrieve_messages, Item, WorkDir};
 use crate::devtools::{query, ran, shown_query};
-use crate::direct::{self, Request};
+use crate::direct;
 use crate::jobs::error_json;
-use crate::sf::{self, Ran, Sf, SfError};
+use crate::sf::{self, Ran, SfError};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -19,10 +18,6 @@ use tokio::task::JoinSet;
 /// How many run at a time when each query is an `sf` of its own.
 const AT_ONCE: usize = 4;
 const MOST: usize = 10;
-/// Most records one query reads, as with `sf data query`.
-const ROWS: usize = 10_000;
-/// A longer address than this is refused, so sf sends the query.
-const ADDRESS: usize = 14_000;
 /// The metadata type that holds a program's processes: one file for each program.
 const PROCESSES: &str = "LoyaltyProgramSetup";
 const RETRIEVE: Duration = Duration::from_secs(10 * 60);
@@ -54,51 +49,6 @@ pub async fn loyalty_read(
     read_many(&state, &target, &queries, false).await
 }
 
-/// Runs one query straight over HTTPS: starting `sf` takes longer than most queries do.
-async fn read_one(s: &Sf, target: &str, api: &str, soql: &str, tooling: bool) -> R<Vec<Value>> {
-    let tool = if tooling { "/tooling" } else { "" };
-    let mut path = format!("/{api}{tool}/query?q={}", encode(soql));
-    let mut rows = Vec::new();
-    while path.len() <= ADDRESS {
-        let request = Request {
-            method: "GET".into(),
-            path,
-            ..Default::default()
-        };
-        match direct::call(s, target, request).await {
-            Ok(r) if r.status < 300 && !r.cut => {
-                let (page, next) = page(r.json());
-                rows.extend(page);
-                match next {
-                    Some(next) if rows.len() < ROWS => path = next,
-                    _ => return Ok(rows),
-                }
-            }
-            Ok(r) if r.status < 300 => break,
-            Ok(r) => {
-                let (message, name) = crate::records::http_error(&r.json(), u64::from(r.status));
-                return Err(SfError::Command { message, name });
-            }
-            // No token to use, or a network only sf gets through: sf asks.
-            Err(SfError::Invalid(_) | SfError::Network { .. }) => break,
-            Err(e) => return Err(e),
-        }
-    }
-    query(s, target, soql, tooling, QUICK).await
-}
-
-/// A query answer's records, and the address of the next ones.
-fn page(mut v: Value) -> (Vec<Value>, Option<String>) {
-    let next = v["nextRecordsUrl"]
-        .as_str()
-        .filter(|u| u.starts_with("/services/data/"))
-        .map(str::to_owned);
-    match v["records"].take() {
-        Value::Array(rows) => (rows, next),
-        _ => (Vec::new(), None),
-    }
-}
-
 /// Runs the queries and answers in their order. `tooling`: against the Tooling API.
 pub(crate) async fn read_many(
     state: &State<'_, AppState>,
@@ -118,12 +68,8 @@ pub(crate) async fn read_many(
     let started = Instant::now();
     let shown = shown_query(&t, &queries[0], tooling);
 
-    // Both start sf the first time, so they go together. Later they're remembered.
-    let (api, token) = tokio::join!(
-        crate::orginfo::data_api(&s, &t),
-        direct::token(&s, &t, false)
-    );
-    let quick = token.is_ok();
+    // Signed in, each query goes over HTTPS (see `quick`).
+    let quick = direct::token(&s, &t, false).await.is_ok();
 
     let mut results: Vec<R<Vec<Value>>> = Vec::new();
     results.resize_with(queries.len(), || Ok(Vec::new()));
@@ -132,15 +78,8 @@ pub(crate) async fn read_many(
     loop {
         while running.len() < if quick { MOST } else { AT_ONCE } {
             let Some((i, q)) = waiting.next() else { break };
-            let (s, t, api) = (s.clone(), t.clone(), api.clone());
-            running.spawn(async move {
-                let r = if quick {
-                    read_one(&s, &t, &api, &q, tooling).await
-                } else {
-                    query(&s, &t, &q, tooling, QUICK).await
-                };
-                (i, r)
-            });
+            let (s, t) = (s.clone(), t.clone());
+            running.spawn(async move { (i, query(&s, &t, &q, tooling, QUICK).await) });
         }
         match running.join_next().await {
             Some(done) => {
@@ -268,17 +207,6 @@ mod tests {
         assert_eq!(v[0]["records"][0]["n"], 3);
         assert_eq!(v[1]["error"]["name"], "INVALID_TYPE");
         assert!(answers(vec![Err(missing()), Err(missing())]).is_err());
-    }
-
-    #[test]
-    fn reads_a_page_and_where_the_next_one_is() {
-        let next = "/services/data/v66.0/query/01g-2000";
-        let (rows, more) = page(json!({"records": [{"Id": 1}], "nextRecordsUrl": next}));
-        assert_eq!((rows.len(), more.as_deref()), (1, Some(next)));
-        // Only an address in the org is followed.
-        let (_, more) = page(json!({"records": [], "nextRecordsUrl": "https://evil.example/"}));
-        assert_eq!(more, None);
-        assert_eq!(page(json!({"records": []})), (vec![], None));
     }
 
     #[test]

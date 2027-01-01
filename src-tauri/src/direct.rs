@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Read;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::State;
 use ureq::Agent;
@@ -44,9 +44,21 @@ fn sessions() -> &'static Mutex<HashMap<String, Session>> {
 
 /// After a sign-in, a sign-out or a new alias, a name can mean another org.
 pub fn forget() {
+    crate::quick::forget();
     if let Ok(mut all) = sessions().lock() {
         all.clear();
     }
+}
+
+/// A signed-in org for a test, at an address on this computer.
+#[cfg(test)]
+pub fn pretend(target: &str, base: &str) {
+    let one = Session {
+        base: base.into(),
+        token: Zeroizing::new("token".into()),
+        since: Instant::now(),
+    };
+    sessions().lock().unwrap().insert(target.into(), one);
 }
 
 fn agent() -> &'static Agent {
@@ -65,10 +77,19 @@ fn base_of(url: &str) -> Option<String> {
 }
 
 async fn session(s: &Sf, target: &str, renew: bool) -> R<Session> {
-    // One at a time: requests that start together share one sign-in.
-    static ASKING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    // One at a time for each org: requests that start together share one sign-in,
+    // and when it fails, what went wrong.
+    type Turn = Arc<tokio::sync::Mutex<Option<(Instant, String, Option<String>)>>>;
+    static TURNS: OnceLock<Mutex<HashMap<String, Turn>>> = OnceLock::new();
     let started = Instant::now();
-    let _turn = ASKING.lock().await;
+    let turn = TURNS
+        .get_or_init(Default::default)
+        .lock()
+        .map_err(join_err)?
+        .entry(target.to_owned())
+        .or_default()
+        .clone();
+    let mut failed = turn.lock().await;
     let known = sessions()
         .lock()
         .map_err(join_err)?
@@ -78,6 +99,30 @@ async fn session(s: &Sf, target: &str, renew: bool) -> R<Session> {
     if let Some(k) = known {
         return Ok(k);
     }
+    if let Some((at, message, name)) = failed.as_ref() {
+        if *at > started {
+            return Err(SfError::Command {
+                message: message.clone(),
+                name: name.clone(),
+            });
+        }
+    }
+    let new = sign_in(s, target).await;
+    *failed = match &new {
+        Err(SfError::Command { message, name }) => {
+            Some((Instant::now(), message.clone(), name.clone()))
+        }
+        _ => None,
+    };
+    let new = new?;
+    sessions()
+        .lock()
+        .map_err(join_err)?
+        .insert(target.to_owned(), new.clone());
+    Ok(new)
+}
+
+async fn sign_in(s: &Sf, target: &str) -> R<Session> {
     let show = args(&["org", "display", "--target-org", target, "--json"]);
     let (token, shown) = tokio::join!(
         read_secret(s, target, Secret::Token),
@@ -93,16 +138,11 @@ async fn session(s: &Sf, target: &str, renew: bool) -> R<Session> {
         .and_then(|v| v.pointer("/result/instanceUrl")?.as_str())
         .and_then(base_of)
         .ok_or_else(|| invalid("The Salesforce CLI didn't say where this org is."))?;
-    let new = Session {
+    Ok(Session {
         base,
         token,
         since: Instant::now(),
-    };
-    sessions()
-        .lock()
-        .map_err(join_err)?
-        .insert(target.to_owned(), new.clone());
-    Ok(new)
+    })
 }
 
 #[derive(Debug, Clone, Default)]
@@ -364,7 +404,7 @@ fn check_header(name: &str, value: &str) -> R<()> {
 /// Whether a request can change the org. A GET mostly can't, but anonymous Apex
 /// is one, a class behind Apex REST does what it likes, and the method can be
 /// overridden.
-fn can_change(method: &str, path: &str, headers: &[(String, String)]) -> bool {
+pub(crate) fn can_change(method: &str, path: &str, headers: &[(String, String)]) -> bool {
     // `%65xecuteAnonymous` is the same address.
     let p = percent_decoded(path).to_ascii_lowercase();
     !matches!(method, "GET" | "HEAD")

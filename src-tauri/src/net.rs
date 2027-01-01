@@ -52,6 +52,9 @@ pub fn raw_agent(timeout: Duration) -> Agent {
         .max_redirects(0)
         .max_redirects_will_error(false)
         .allow_non_standard_methods(true)
+        // A page reads several things together; each keeps its connection for the next.
+        .max_idle_connections_per_host(10)
+        .max_idle_connections(30)
         .build()
         .into()
 }

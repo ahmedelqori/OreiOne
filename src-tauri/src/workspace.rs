@@ -40,10 +40,18 @@ fn bad(m: impl Into<String>) -> SfError {
 // What the org holds
 // ---------------------------------------------------------------------------
 
-/// The components in a `listMetadata` answer, by type, as `metadata_members`
-/// gives them and with each one's ID.
-fn listed(xml: &str, kind: &str) -> Value {
-    let raw: Vec<Value> = tag_texts(xml, "result")
+/// The question `listMetadata` answers.
+pub(crate) fn ask(types: &[String], version: &str) -> String {
+    let each: String = types
+        .iter()
+        .map(|k| format!("<queries><type>{}</type></queries>", escape_xml(k)))
+        .collect();
+    format!("<listMetadata xmlns=\"http://soap.sforce.com/2006/04/metadata\">{each}<asOfVersion>{version}</asOfVersion></listMetadata>")
+}
+
+/// The components of one type in a `listMetadata` answer.
+pub(crate) fn listed_raw(xml: &str, kind: &str) -> Vec<Value> {
+    tag_texts(xml, "result")
         .into_iter()
         .filter(|r| tag_texts(r, "type").first() == Some(&kind))
         .map(|r| {
@@ -62,7 +70,12 @@ fn listed(xml: &str, kind: &str) -> Value {
             }
             Value::Object(m)
         })
-        .collect();
+        .collect()
+}
+
+/// The same, as `metadata_members` gives them and with each one's ID.
+fn listed(xml: &str, kind: &str) -> Value {
+    let raw = listed_raw(xml, kind);
     let ids: std::collections::HashMap<&str, &Value> = raw
         .iter()
         .filter_map(|m| Some((m["fullName"].as_str()?, m.get("id")?)))
@@ -93,15 +106,8 @@ pub async fn workspace_list(
     let s = get_sf(&state).await?;
     let api = crate::orginfo::data_api(&s, &t).await;
     let version = api.rsplit('v').next().unwrap_or_default();
-    let ask = |types: &[String]| {
-        let each: String = types
-            .iter()
-            .map(|k| format!("<queries><type>{}</type></queries>", escape_xml(k)))
-            .collect();
-        format!("<listMetadata xmlns=\"http://soap.sforce.com/2006/04/metadata\">{each}<asOfVersion>{version}</asOfVersion></listMetadata>")
-    };
     let read = async |types: &[String]| -> R<String> {
-        let r = crate::direct::metadata(&s, &t, version, &ask(types)).await?;
+        let r = crate::direct::metadata(&s, &t, version, &ask(types, version)).await?;
         if r.cut {
             return Err(bad("The org has more of these than OreiOne can list."));
         }

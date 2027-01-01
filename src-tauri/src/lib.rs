@@ -42,6 +42,7 @@ mod packages;
 mod pardot;
 mod pools;
 mod prod_lock;
+mod quick;
 mod records;
 mod release;
 #[cfg(test)]
