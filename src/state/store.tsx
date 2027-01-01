@@ -132,6 +132,7 @@ export type PageAsk =
   | { what: 'translateCode'; view: 'translate'; code: string; from: From }
   | { what: 'newDrawing'; view: 'drawings'; task: number | null }
   | { what: 'openDrawing'; view: 'drawings'; id: string }
+  | { what: 'traceId'; view: 'datacloud'; id: string }
   | { what: 'newFields'; view: 'fields'; object: string; rows: FieldRow[] };
 export type PageRequest = PageAsk & { n: number };
 

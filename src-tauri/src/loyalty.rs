@@ -6,6 +6,7 @@
 use crate::commands::{args, get_sf, AppState, QUICK, R};
 use crate::deploy::{manifest_xml, mdapi_root, members_of, retrieve_messages, Item, WorkDir};
 use crate::devtools::{query, ran, shown_query};
+use crate::direct;
 use crate::jobs::error_json;
 use crate::sf::{self, Ran, SfError};
 use serde_json::{json, Value};
@@ -14,7 +15,7 @@ use std::time::{Duration, Instant};
 use tauri::State;
 use tokio::task::JoinSet;
 
-/// Each query is an `sf` of its own, so only a few run at a time.
+/// How many run at a time when each query is an `sf` of its own.
 const AT_ONCE: usize = 4;
 const MOST: usize = 10;
 /// The metadata type that holds a program's processes: one file for each program.
@@ -67,12 +68,15 @@ pub(crate) async fn read_many(
     let started = Instant::now();
     let shown = shown_query(&t, &queries[0], tooling);
 
+    // Signed in, each query goes over HTTPS (see `quick`).
+    let quick = direct::token(&s, &t, false).await.is_ok();
+
     let mut results: Vec<R<Vec<Value>>> = Vec::new();
     results.resize_with(queries.len(), || Ok(Vec::new()));
     let mut waiting = queries.into_iter().enumerate();
     let mut running = JoinSet::new();
     loop {
-        while running.len() < AT_ONCE {
+        while running.len() < if quick { MOST } else { AT_ONCE } {
             let Some((i, q)) = waiting.next() else { break };
             let (s, t) = (s.clone(), t.clone());
             running.spawn(async move { (i, query(&s, &t, &q, tooling, QUICK).await) });

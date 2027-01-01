@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { START } from '../lib/api-client';
 import { getBackend, type Backend, type MuleLogs, type MuleRegion } from '../lib/backend';
 import { dateFields, modelSql, streamState, SYSTEM, takesEvents, type Row, type Stream } from '../lib/datacloud';
-import { journalQueries, journalsQuery, noLoyalty, points, str, num, type Answer, type Row as Fields } from '../lib/loyalty';
+import { ANY_JOURNAL, journalQueries, journalsQuery, noLoyalty, points, str, num, type Answer, type Row as Fields } from '../lib/loyalty';
 import { newestVersion } from '../lib/org-version';
 import { columnsSql, findSql, goodId, hitsOf, idColumns, isError, loggedAt, rowsOf, searchPath, stoppedAt, type Hit, type StepState } from '../lib/trace';
 import { errorText, type Org } from '../lib/types';
@@ -69,11 +69,14 @@ const loadPrefs = (raw: unknown): Prefs => {
   };
 };
 
-export function TraceTab({ visible, org, streams, error, onShow }: { visible: boolean; org: Org; streams: Stream[] | null; error: unknown; onShow: (stream: string) => void }) {
+export function TraceTab({ visible, start, org, streams, error, onShow }: { visible: boolean; /** An ID another page wants followed. It's filled in, not run: that uses credits. */ start: { id: string; n: number } | null; org: Org; streams: Stream[] | null; error: unknown; onShow: (stream: string) => void }) {
   const { t, tone } = useUi();
   const { act } = useStore();
   const [prefs, savePrefs] = useRemembered<Prefs>('mdivo-sf.trace', loadPrefs);
   const [id, setId] = useState('');
+  useEffect(() => {
+    if (start) setId(start.id);
+  }, [start]);
   const [run, setRun] = useState<{ id: string; at: number } | null>(null);
   const [results, setResults] = useState<Record<Key, Result> | null>(null);
   const seq = useRef(0);
@@ -329,7 +332,7 @@ async function lookInSalesforce(b: Backend, org: Org, id: string): Promise<Resul
 
 async function lookInLoyalty(b: Backend, org: Org, id: string): Promise<Result> {
   const read = async (queries: string[]) => (await b.loyaltyRead(org.target, queries)).result as Answer[];
-  const [first] = await read([journalsQuery({ search: id, status: 'all', days: 'all' })]);
+  const [first] = await read([journalsQuery({ ...ANY_JOURNAL, search: id })]);
   if (first.error) {
     if (noLoyalty(first.error)) return off('This org has no Loyalty Management, or your user can’t see it.');
     throw { kind: 'command', ...first.error };

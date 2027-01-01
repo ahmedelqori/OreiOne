@@ -16,6 +16,7 @@ const AUDIT: F[] = [
 const OWNED: F[] = [['OwnerId', 'reference', 'User', 'Owner'], ['IsDeleted', 'boolean'], ...AUDIT];
 
 const DATA_FIELDS: Record<string, F[]> = {
+  TransactionJournal: [['Name', 'string'], ['Status', 'picklist'], ['ActivityDate', 'datetime'], ['TransactionType__c', 'string']],
   Account: [
     ['Name', 'string'], ['AccountNumber', 'string'], ['AnnualRevenue', 'currency'], ['BillingStreet', 'textarea'], ['BillingCity', 'string'], ['BillingState', 'string'],
     ['BillingPostalCode', 'string'], ['BillingCountry', 'string'], ['BillingAddress', 'address'], ['Description', 'textarea'], ['Industry', 'picklist'], ['NumberOfEmployees', 'int'],
@@ -139,7 +140,7 @@ const DATA_OBJECTS = [
   'Case', 'CaseComment', 'CaseHistory', 'Contact', 'ContactHistory', 'ContentDocument', 'ContentDocumentLink', 'ContentVersion', 'Contract', 'CronTrigger',
   'Dashboard', 'Document', 'EmailMessage', 'EmailTemplate', 'Event', 'Group', 'GroupMember', 'Lead', 'LeadHistory', 'LoginHistory',
   'Note', 'Opportunity', 'OpportunityContactRole', 'OpportunityHistory', 'OpportunityLineItem', 'Order', 'OrderItem', 'Organization', 'PermissionSet', 'PermissionSetAssignment',
-  'Pricebook2', 'PricebookEntry', 'Product2', 'Profile', 'Quote', 'QuoteLineItem', 'RecordType', 'Report', 'Task', 'User', 'UserRole',
+  'Pricebook2', 'PricebookEntry', 'Product2', 'Profile', 'Quote', 'QuoteLineItem', 'RecordType', 'Report', 'Task', 'TransactionJournal', 'User', 'UserRole',
   'Invoice__c', 'Invoice_Line__c', 'Project__c', 'Shipment__c', 'acme__Subscription__c',
   'AccountChangeEvent', 'CaseFeed', 'CaseShare', 'ContactShare', 'LeadShare', 'OpportunityShare', 'UserFeed', 'NewsFeed',
   'Invoice__History', 'Invoice__Share', 'Invoice__ChangeEvent', 'Region_Setting__mdt', 'Order_Event__e', 'Integration_Settings__c',

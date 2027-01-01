@@ -296,6 +296,15 @@ impl Sf {
         timeout: Duration,
     ) -> Result<RawRun, SfError> {
         self.may_run(args).await?;
+        if let Some(a) = crate::quick::answer(self, args, timeout).await {
+            let a = a?;
+            return Ok(RawRun {
+                ms: a.ms,
+                json: Some(a.json),
+                ok: a.ok,
+                stderr: String::new(),
+            });
+        }
         let out = exec_in(&self.path, args, None, cwd, self.env_path.as_ref(), timeout).await?;
         let json = parse_json(&out.stdout);
         let ok = out.status_ok
@@ -354,6 +363,17 @@ impl Sf {
         output: Output,
     ) -> Result<Ran, SfError> {
         self.may_run(args).await?;
+        if let Some(a) = crate::quick::answer(self, args, timeout).await {
+            let a = a?;
+            if !a.ok {
+                return Err(command_error(Some(&a.json), ""));
+            }
+            return Ok(Ran {
+                command: display_command("sf", args),
+                ms: a.ms,
+                result: result_of(Some(a.json), output),
+            });
+        }
         let out = exec_in(
             &self.path,
             args,

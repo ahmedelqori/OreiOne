@@ -12,13 +12,26 @@ const POINTS = { Name: 'Reward Points', CurrencyType: 'NonQualifying' };
 const members = PEOPLE.map((name, i) => ({ id: sid('0lM', i), number: `MBR-${10021 + i * 7}`, name, status: i === 7 ? 'Inactive' : 'Active' }));
 const TYPES: [string, string | null][] = [['Accrual', 'Purchase'], ['Redemption', 'Gift Card'], ['Accrual', 'Bonus'], ['Accrual Reversal', null]];
 
+const KINDS = [['Accrual', 1], ['Redemption', 2], ['Accrual Reversal', 3], ['Parent', 4]] as const;
+const SUBS = [['Purchase', 1], ['Bonus', 1], ['Gift Card', 2], ['Exchange', 4]] as const;
+const FLOWS = ['EARN', 'REDEEM', 'CAMPAIGN', 'REVERSAL'];
+
 const journals = Array.from({ length: 60 }, (_, i) => {
-  const m = members[(i * 5) % members.length];
+  const m = members[(i * 5 + Math.floor(i / 12)) % members.length];
   const kind = i % 6 === 0 ? (['Parent', 'Exchange'] as const) : TYPES[i % 4];
   const status = i % 23 === 5 ? 'ProcessingError' : i % 19 === 4 ? 'Pending' : 'Processed';
   return { i, m, kind, status, parent: i % 6 === 1 || i % 6 === 2 ? Math.floor(i / 6) * 6 : null };
 }).map((j, _, all) => ({ ...j, m: j.parent === null ? j.m : all[j.parent].m }));
 
+const NO_POINTS = 'The member doesn’t have enough points for this redemption.';
+const grouped = <T,>(rows: T[], by: (r: T) => Row): Row[] => {
+  const out = new Map<string, Row>();
+  for (const r of rows) {
+    const k = JSON.stringify(by(r));
+    out.set(k, { ...by(r), n: Number(out.get(k)?.n ?? 0) + 1 });
+  }
+  return [...out.values()];
+};
 const journalRow = (j: (typeof journals)[number]): Row => ({
   Id: sid('0lV', j.i),
   Name: `TJ-${String(48210 - j.i).padStart(8, '0')}`,
@@ -31,7 +44,7 @@ const journalRow = (j: (typeof journals)[number]): Row => ({
   Partner: j.i % 5 === 0 ? { Name: 'Skyline Travel' } : null,
   TransactionAmount: j.i % 3 ? null : 125.5 + j.i * 10,
   RelatedJournalId: j.parent === null ? null : sid('0lV', j.parent),
-  ErrorDescription: j.status === 'ProcessingError' ? 'The member doesn’t have enough points for this redemption.' : null,
+  ErrorDescription: j.status === 'ProcessingError' ? NO_POINTS : null,
 });
 
 const ledger = journals
@@ -67,6 +80,10 @@ function setup(object: string, other: boolean): Row[] | null {
   return all[object] ?? null;
 }
 
+const PROCESS_ROWS = [['Purchase Accrual', 'Active', 'Accrual', 'Purchase', 'RealTime', 'Dana Whitfield', 700], ['Reward Redemption', 'Inactive', 'Redemption', null, 'RealTime', 'Priya Raman', 52], ['Accrual Reversal', 'Active', 'Accrual Reversal', null, 'BatchAndRealTime', 'Alex Morgan', 1400], ['Birthday voucher', 'Draft', null, null, 'RealTime', 'Maya Chen', 20]] as const;
+const RULE_ROWS = [['Work out the points', 'Active', 0, null], ['Credit points', 'Active', 0, null], ['Weekend bonus', 'Inactive', 0, 'Double points weekend'], ['Take points', 'Active', 1, null], ['Reverse', 'Active', 2, null]] as const;
+const fullJournal = (j: (typeof journals)[number]): Row => ({ ...journalRow(j), ExternalTransactionNumber: `EVT-${90210 + j.i}`, Channel: j.i % 2 ? 'Mobile' : 'Store', CurrencyIsoCode: 'USD', JournalTypeId: sid('0lj', 1), LoyaltyProgramId: sid('0lp', 1), LoyaltyProgram: { Name: 'Acme Rewards' }, IsParentTransaction: j.kind[0] === 'Parent', TransactionAmount: journalRow(j).TransactionAmount ?? 80, Store_Code__c: 'LIS-04', CreatedDate: at(j.i * 9 + 0.99), CreatedBy: { Name: 'Integration User' }, LastModifiedDate: at(j.i * 9 + 0.988), LastModifiedBy: { Name: 'Automated Process' } });
+
 function answer(q: string, other: boolean): Row[] {
   const object = /^SELECT FIELDS\(STANDARD\) FROM (\w+)/.exec(q)?.[1];
   const found = object && setup(object, other);
@@ -79,6 +96,7 @@ function answer(q: string, other: boolean): Row[] {
       return [{ Id: sid('0lp', 1), Name: 'Acme Rewards', Status: 'Active', IsPrimary: true }];
     case 'LoyaltyProgramMember': {
       if (q.includes('GROUP BY')) return counts(members.map((m) => m.status));
+      if (q.includes('FIELDS(STANDARD)')) return members.filter((m) => q.includes(m.id)).map((m) => ({ Id: m.id, MembershipNumber: m.number, MemberStatus: m.status, MemberType: 'Individual', EnrollmentDate: '2025-03-14', EnrollmentChannel: 'Mobile', ReferralCode: `${m.name.split(' ')[0].toUpperCase()}25`, LastActivityDate: at(30).slice(0, 10), Program: { Name: 'Acme Rewards' } }));
       const text = (/LIKE '%(.*?)%'/.exec(q)?.[1] ?? '').replace(/\\/g, '').toLowerCase();
       return members
         .filter((m) => `${m.number} ${m.name}`.toLowerCase().includes(text))
@@ -86,34 +104,72 @@ function answer(q: string, other: boolean): Row[] {
     }
     case 'LoyaltyMemberCurrency':
       if (q.includes('GROUP BY')) return [{ label: POINTS.Name, n: accounts.length, balance: total('PointsBalance'), accrued: total('TotalPointsAccrued'), redeemed: total('TotalPointsRedeemed'), expired: 0 }];
-      return accounts.filter((a) => !member || a.LoyaltyMemberId === member);
+      return [...accounts.filter((a) => !member || a.LoyaltyMemberId === member), ...(member ? [{ Id: sid('0lz', 99), LoyaltyProgramCurrencyId: sid('0lc', 2), LoyaltyProgramCurrency: { Name: 'Tier Points', CurrencyType: 'Qualifying' }, PointsBalance: 12_400, EscrowPointsBalance: 0, TotalPointsAccrued: 12_400, TotalPointsRedeemed: 0, TotalPointsExpired: 0 }] : [])];
     case 'LoyaltyMemberTier':
       if (q.includes('GROUP BY')) return [{ label: 'Silver', n: 7 }, { label: 'Gold', n: 4 }, { label: 'Platinum', n: 1 }];
-      return [{ Id: sid('0ly', 1), LoyaltyTier: { Name: 'Gold' }, LoyaltyTierGroup: { Name: 'Status' }, EffectiveDate: '2026-01-01', TierExpirationDate: '2026-12-31' }];
+      return [{ Id: sid('0ly', 1), LoyaltyTierId: sid('0lt', 2), LoyaltyTierGroupId: sid('0lg', 1), LoyaltyTier: { Name: 'Gold' }, LoyaltyTierGroup: { Name: 'Status' }, EffectiveDate: '2026-01-01', TierExpirationDate: '2026-12-31' }];
     case 'LoyaltyLedger': {
       if (q.includes('GROUP BY')) return members.filter((m) => q.includes(m.id)).flatMap((m) => ['Credit', 'Debit'].map((event) => ({ member: m.id, currency: sid('0lc', 1), event, points: sum(m.id, event) })));
       const ids = /TransactionJournalId IN \((.*?)\)/.exec(q)?.[1];
       return ledger.filter(({ j }) => (member ? j.m.id === member : ids?.includes(sid('0lV', j.i)) || (j.parent !== null && ids?.includes(sid('0lV', j.parent))))).map(ledgerRow).slice(0, limit);
     }
+    case 'JournalType':
+      return KINDS.map(([Name, n]) => ({ Id: sid('0lj', n), Name }));
+    case 'JournalSubType':
+      return SUBS.map(([Name, n], i) => ({ Id: sid('0ls', i), Name, JournalTypeId: sid('0lj', n), JournalType: { Name: KINDS[n - 1][0] } }));
     case 'TransactionJournal': {
+      if (q.startsWith('SELECT COUNT(Id) n')) return [{ n: journals.filter((j) => j.m.id === member).length }];
+      if (q.includes('SELECT TransactionType__c')) return FLOWS.map((label) => ({ label }));
       if (q.includes('NOT IN')) return [{ label: 'Parent', n: 10 }];
-      if (q.includes('GROUP BY')) return counts(journals.map((j) => j.status));
+      if (q.includes('FIELDS(ALL)')) return journals.filter((j) => q.includes(sid('0lV', j.i))).map(fullJournal);
+      if (q.startsWith('SELECT ErrorDescription')) return journals.some((j) => j.status === 'ProcessingError') ? [{ label: NO_POINTS, n: journals.filter((j) => j.status === 'ProcessingError').length }] : [];
+      if (q.includes('jtype')) return grouped(journals, (j) => ({ jtype: j.kind[0], jsub: j.kind[1], label: j.status }));
+      if (q.includes('DAY_ONLY')) return grouped(journals, (j) => ({ day: at(j.i * 9 + 1).slice(0, 10), label: j.status }));
       const ids = /Id IN \((.*?)\)/.exec(q)?.[1] ?? /\(Id = '(\w+)'/.exec(q)?.[1];
       const status = /Status = '(\w+)'/.exec(q)?.[1];
       const text = /Name LIKE '(.*?)%'/.exec(q)?.[1] ?? '';
+      const [type, subtype, flow] = [/JournalTypeId = '(\w+)'/, /JournalSubTypeId = '(\w+)'/, /TransactionType__c = '(\w+)'/].map((re) => re.exec(q)?.[1]);
+      const from = /ActivityDate >= (\S+)/.exec(q)?.[1];
+      const to = /ActivityDate < (\S+)/.exec(q)?.[1];
       return journals
         .filter((j) => (!status || j.status === status) && (!q.includes("Status IN ('Error'") || /Error/.test(j.status)) && (!member || !!ids || j.m.id === member))
         .filter((j) => !ids || ids.includes(sid('0lV', j.i)) || (q.includes('RelatedJournalId IN') && j.parent !== null && ids.includes(sid('0lV', j.parent))))
+        .filter((j) => !type || KINDS.some(([name, n]) => sid('0lj', n) === type && name === j.kind[0]))
+        .filter((j) => !subtype || SUBS.some(([name], n) => sid('0ls', n) === subtype && name === j.kind[1]))
+        .filter((j) => !flow || FLOWS[j.i % 4] === flow)
+        .filter((j) => !from || !to || (Date.parse(at(j.i * 9 + 1)) >= Date.parse(from) && Date.parse(at(j.i * 9 + 1)) < Date.parse(to)))
         .map(journalRow)
         .filter((r) => !text || (/^EVT-\d/.test(text) && r.Id === sid('0lV', 8)) || String(r.Name).startsWith(text) || (r.Member as Row).Name === text)
         .slice(0, limit);
     }
+    case 'Contact': {
+      const m = members.find((x) => q.includes(x.id));
+      return m ? [{ Id: sid('003', 1), Name: m.name, Title: 'Architect', Email: `${m.name.split(' ')[0].toLowerCase()}@example.com`, MobilePhone: '+1 555 0100', Phone: '+1 555 0142', MailingCity: 'Lisbon', MailingCountry: 'Portugal', Birthdate: '1990-05-17' }] : [];
+    }
+    case 'Account':
+      return [];
+    case 'LoyaltyTier':
+      return setup('LoyaltyTier', other) ?? [];
+    case 'Voucher':
+      return q.includes('TransactionJournalId') && !q.includes(sid('0lV', 2)) ? [] : [{ Id: sid('0kD', 1), VoucherCode: 'WELCOME-7Q2X', Status: 'Issued', FaceValue: 25, ExpirationDate: '2027-06-30', VoucherDefinition: { Name: 'Gift card' } }];
+    case 'LoyaltyProgramMbrPromotion':
+      return [{ Id: sid('0mp', 1), PromotionId: sid('0c8', 0), Promotion: { Name: 'Double points weekend', IsActive: true } }];
+    case 'LoyaltyProgramMemberBadge':
+      return [{ Id: sid('0mb', 1), LoyaltyProgramBadge: { Name: 'First purchase' }, Status: 'Active', EndDate: null }];
+    case 'LoyaltyProgramProcess':
+      return PROCESS_ROWS.map(([Name, Status, type, sub, ExecutionType, by, hours], i) => ({ Id: sid('0lq', i), Name, Status, ProcessType: type ? 'TransactionJournal' : 'IssueVoucher', ExecutionType, Description: null, JournalType: type ? { Name: type } : null, JournalSubType: sub ? { Name: sub } : null, LoyaltyProgram: { Name: 'Acme Rewards' }, CreatedBy: { Name: 'Dana Whitfield' }, CreatedDate: at(4000), LastModifiedBy: { Name: by }, LastModifiedDate: at(hours) }));
+    case 'LoyaltyProgramProcessRule':
+      return RULE_ROWS.map(([Name, Status, p, promotion], i) => ({ Id: sid('0lw', i), Name, Status, LoyaltyProgramProcessId: sid('0lq', p), Promotion: promotion ? { Name: promotion } : null, CreatedBy: { Name: 'Dana Whitfield' }, CreatedDate: at(4000), LastModifiedBy: { Name: 'Alex Morgan' }, LastModifiedDate: at(900 + i) }));
+    case 'LoyaltyProgramProcessHistory':
+      return [[0, 'Active', 'Dana Whitfield', 700], [1, 'Inactive', 'Priya Raman', 52]].map(([i, NewValue, by, h]) => ({ LoyaltyProgramProcessId: sid('0lq', Number(i)), NewValue, CreatedBy: { Name: by }, CreatedDate: at(Number(h)) }));
+    case 'LoyaltyProgramProcessRuleHistory':
+      return [{ LoyaltyProgramProcessRuleId: sid('0lw', 0), NewValue: 'Active', CreatedBy: { Name: 'Priya Raman' }, CreatedDate: at(700) }];
     case 'SetupAuditTrail': {
       const since = Date.parse(/CreatedDate >= (\S+)/.exec(q)?.[1] ?? '');
       return ([[3, 'Dana Whitfield', 'Manage Users', 'Assigned the permission set dreamhouse to Sam Okafor'], [26, 'Priya Raman', 'Session Settings', 'Changed the session timeout from 2 hours to 4 hours'], [75, 'Alex Morgan', 'Remote Access', 'Created the connected app Payments Gateway'], [300, null, 'Certificates', 'Renewed the certificate acme_2026']] as const).filter(([h]) => Date.parse(at(h)) >= since).map(([h, by, Section, Display], i) => ({ Id: sid('0Ym', i), CreatedDate: at(h), CreatedBy: by ? { Name: by } : null, Section, Display }));
     }
     case 'Promotion':
-      return ([['Double points weekend', true, '2026-01-10', null], ['Welcome bonus', true, '2025-06-01', null], ['Summer travel', true, '2026-06-01', '2026-08-31'], ['Refer a friend', false, '2025-01-01', null]] as const).map(([Name, IsActive, StartDate, EndDate], i) => ({ Id: sid('0c8', i), Name, Status: null, IsActive, LoyaltyPromotionType: 'Standard', StartDate, EndDate, LoyaltyProgram: { Name: 'Acme Rewards' } }));
+      return ([['Double points weekend', true, '2026-01-10', null], ['Welcome bonus', true, '2025-06-01', null], ['Summer travel', true, '2026-06-01', '2026-08-31'], ['Refer a friend', false, '2025-01-01', null]] as const).map(([Name, IsActive, StartDate, EndDate], i) => ({ Id: sid('0c8', i), Name, Status: null, IsActive, LoyaltyPromotionType: 'Standard', LastModifiedBy: { Name: i % 2 ? 'Priya Raman' : 'Dana Whitfield' }, LastModifiedDate: at(50 + i * 90), StartDate, EndDate, LoyaltyProgram: { Name: 'Acme Rewards' } }));
     default:
       // The names of a record's lookups, which the record viewer reads for any object.
       if (/ WHERE Id = '\w+' LIMIT 1$/.test(q)) return mockQuery(q, false).records;
@@ -138,7 +194,8 @@ export const MOCK_PROCESSES = `<?xml version="1.0" encoding="UTF-8"?>
     'Purchase Accrual', 'Active', 'RealTime', 'Accrual', 'Purchase', 'Gives points for a purchase, and more to Gold and Platinum members.',
     variable('PointsToCredit', 'Numeric', 'Variable', undefined, 'What the member gets') + variable('Multiplier', 'Numeric', 'Constant', '2') + variable('BasePoints', 'Numeric', 'Formula', '{!TransactionJournal.TransactionAmount} * 1') +
       rule('Credit points', when('Has points to give', '1', ['PointsToCredit', 'GreaterThan', '0']) + act('Credit the points', 'CreditPoints', {}, ['ProgramCurrencyName', 'Reward Points'], ['Points', '{!PointsToCredit}']) + act('Check the tier', 'RunProgramProcess', { loyaltyProgramProcess: 'Tier Assessment' }) + step('Has points to give', 1) + step('Credit the points', 1, 'Has points to give') + step('Check the tier', 2), 'Work out the points') +
-      rule('Work out the points', act('Get the tier', 'GetMemberTier', {}, ['TierGroupName', 'Status'], ['TierName', 'MemberTier']) + when('Gold or Platinum purchase', '(1 OR 2) AND 3', ['MemberTier', 'Equals', 'Gold'], ['MemberTier', 'Equals', 'Platinum'], ['TransactionJournal.TransactionAmount', 'GreaterThan', '0']) + act('Double points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints} * {!Multiplier}']) + when('Everyone else', '1', ['MemberTier', 'Equals', 'Silver']) + act('Normal points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints}']) + step('Get the tier', 1) + step('Gold or Platinum purchase', 2) + step('Double points', 1, 'Gold or Platinum purchase') + step('Everyone else', 3) + step('Normal points', 1, 'Everyone else')),
+      rule('Work out the points', act('Get the tier', 'GetMemberTier', {}, ['TierGroupName', 'Status'], ['TierName', 'MemberTier']) + when('Gold or Platinum purchase', '(1 OR 2) AND 3', ['MemberTier', 'Equals', 'Gold'], ['MemberTier', 'Equals', 'Platinum'], ['TransactionJournal.TransactionAmount', 'GreaterThan', '0']) + act('Double points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints} * {!Multiplier}']) + when('Everyone else', '1', ['MemberTier', 'Equals', 'Silver']) + act('Normal points', 'AssignParameterValues', {}, ['PointsToCredit', '{!BasePoints}']) + step('Get the tier', 1) + step('Gold or Platinum purchase', 2) + step('Double points', 1, 'Gold or Platinum purchase') + step('Everyone else', 3) + step('Normal points', 1, 'Everyone else')) +
+      rule('Weekend bonus', when('Big purchase', '1', ['TransactionJournal.TransactionAmount', 'GreaterThanOrEquals', '200']) + act('Add 100', 'AssignParameterValues', {}, ['PointsToCredit', '{!PointsToCredit} + 100']) + step('Big purchase', 1) + step('Add 100', 1, 'Big purchase'), 'Credit points', 'Inactive'),
   ),
   process('Reward Redemption', 'Inactive', 'RealTime', 'Redemption', undefined, 'Takes points off when a member redeems.', rule('Take points', act('Debit the points', 'DebitPoints', {}, ['ProgramCurrencyName', 'Reward Points'], ['Points', '{!TransactionJournal.TransactionAmount}']) + step('Debit the points', 1))),
   process('Accrual Reversal', 'Active', 'BatchAndRealTime', 'Accrual Reversal', undefined, 'Takes back the points of a cancelled purchase.', rule('Reverse', act('Run the reversal flow', 'RunFlow', { flowDefinition: 'Reverse_Accrual' }, ['JournalId', '{!TransactionJournal.Id}']) + step('Run the reversal flow', 1))),

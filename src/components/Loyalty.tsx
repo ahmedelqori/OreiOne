@@ -2,48 +2,54 @@
 // transaction journals with everything that belongs to them, promotions, and checks
 // that find what went wrong. It only reads the org (src/lib/loyalty.ts).
 
-import { CircleCheck, ExternalLink, FileText, RefreshCw, TriangleAlert, UserRound } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CircleCheck, ExternalLink, RefreshCw, TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
   ACCOUNTS_MAX,
+  ANY_JOURNAL,
   CHECK_MAX,
   CHECKS,
   compareBalances,
-  DETAIL_MAX,
-  family,
-  get,
   JOURNAL_STATUSES,
   JOURNALS_MAX,
-  journalQueries,
   journalsQuery,
+  kindField,
+  kindsQuery,
   ledgerSums,
   MEMBERS_MAX,
-  memberQueries,
   membersQuery,
   noLoyalty,
   num,
-  OVERVIEW,
   points,
   PROMOTIONS,
   promotionState,
   statusTone,
   str,
+  TYPES,
   type Answer,
   type JournalFilter,
   type Row,
 } from '../lib/loyalty';
+import { board, PROCESSES, timeline, type BoardProcess } from '../lib/loyalty-debug';
 import { formatDay } from '../lib/orgs';
 import { refreshProps } from '../lib/refresh';
+import type { ObjectInfo } from '../lib/soql';
 import type { Org } from '../lib/types';
 import { cmd, useStore } from '../state/store';
 import { useUi } from '../theme/theme';
 import { useListKeys } from './Jobs';
+import { JournalTrail } from './LoyaltyJournal';
+import { By, Face, Pill, Ring, TypeIcon } from './LoyaltyLook';
+import { MemberProfile } from './LoyaltyMember';
+import { Bars, Overview } from './LoyaltyOverview';
+import { useProcesses, type Processes } from './LoyaltyProcesses';
+import { ProcessView, type OpenProcess } from './LoyaltyRules';
 import { SetupTab } from './LoyaltySetup';
-import { ErrorAlert, NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered, PickHint, SHEETS, ScrollSheets, Pane } from './Page';
-import { Badge, Meter, SearchField, Section, Select, StatCard, Tabs, ago, StatRow } from './Panels';
-import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
-import { IconButton, Spinner, sheet, listRow } from './ui';
+import { NoConnection, PageShell, Placeholder, RunError, ToolButton, useRemembered, PickHint, SHEETS, ScrollSheets, Pane } from './Page';
+import { Badge, SearchField, Select, Tabs, ago } from './Panels';
 import { GAP } from './Sidebar';
+import { PANEL_WIDTH, RecordViewer, useRoomFor, type Viewing } from './RecordViewer';
+import { fieldStyle, IconButton, Spinner, sheet, listRow } from './ui';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -65,17 +71,44 @@ export interface Ctx {
   view: (id: string, object: string) => void;
   member: (id: string, number: string) => void;
   journal: (name: string) => void;
+  /** Shows the failed transactions of the last 30 days. */
+  failed: () => void;
+  process: (open: OpenProcess) => void;
+  /** Asks for the processes' steps, which take a while to read. */
+  steps: () => void;
+  /** The org's own transaction type field, if it has one. */
+  kinds: Kinds;
+  procs: Procs;
+}
+/** The program's processes: who switched them on comes first, their steps once the files are read. */
+export interface Procs {
+  list: BoardProcess[] | null;
+  /** Why there's no list. */
+  error: unknown;
+  got: Processes;
 }
 
 const today = () => new Date().toLocaleDateString('en-CA');
 /** A date and time, in this computer's time zone. The year only when it isn't this one. */
-const when = (iso: string) => {
+export const when = (iso: string) => {
   if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 };
-const inWords = (status: string) => (status === 'ProcessingError' ? 'Processing error' : status);
+/** The same, short enough for a list: the year stands in for the time once it's long ago. */
+const small = (iso: string) => {
+  const d = new Date(iso);
+  const old = Date.now() - d.getTime() > 300 * 86_400_000;
+  return d.toLocaleString(undefined, old ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+export const inWords = (status: string) => (status === 'ProcessingError' ? 'Processing error' : status);
 const many = (n: number, max: number) => `${n.toLocaleString()}${n >= max ? '+' : ''}`;
+
+/** What was read lately, in memory only: going back to something shows it at once. */
+const KEPT = new Map<string, { answers: Answer[]; at: number; tick: number }>();
+const KEEP = 100;
+/** Older than this, it's read again behind what shows. */
+const STALE = 30_000;
 
 /** Runs queries together while the tab shows, again when they change or on refresh. A late answer to an older question is dropped. */
 export function useRead({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>, queries: string[] | null, wait = 0) {
@@ -85,13 +118,26 @@ export function useRead({ org, on, tick, busy }: Pick<Ctx, 'org' | 'on' | 'tick'
   const asked = useRef('');
   useEffect(() => {
     if (!on || !queries || asked.current === key) return;
+    const keep = JSON.stringify([org.username, queries]);
+    const kept = KEPT.get(keep);
+    if (kept) {
+      setGot({ key, answers: kept.answers, error: null });
+      if (kept.tick === tick && Date.now() - kept.at < STALE) {
+        asked.current = key;
+        return;
+      }
+    }
     const timer = window.setTimeout(async () => {
       asked.current = key;
       busy(true);
       let next: typeof got;
       try {
         const r = await act.tool(org, cmd.query(org.target, queries[0], false, false), (b, target) => b.loyaltyRead(target, queries));
-        next = { key, answers: r.result as Answer[], error: null };
+        const answers = r.result as Answer[];
+        next = { key, answers, error: null };
+        KEPT.delete(keep);
+        if (!answers.some((a) => a.error)) KEPT.set(keep, { answers, at: Date.now(), tick });
+        if (KEPT.size > KEEP) KEPT.delete(KEPT.keys().next().value!);
       } catch (error) {
         next = { key, answers: null, error };
       }
@@ -132,13 +178,38 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   const beside = useRoomFor(shell, 900 + PANEL_WIDTH, !!viewing);
   const [picked, setPicked] = useState<{ id: string; title: string } | null>(null);
   const [memberSearch, setMemberSearch] = useState('');
-  const [filter, setFilter] = useState<JournalFilter>({ search: '', status: 'all', days: '30' });
+  const [filter, setFilter] = useState<JournalFilter>({ ...ANY_JOURNAL, days: '30' });
+  const [stepsAsked, askSteps] = useState(false);
+  const steps = useCallback(() => askSteps(true), []);
+  /** The open process, and the tab Back goes to. */
+  const [process, setProcess] = useState<(OpenProcess & { from: Tab }) | null>(null);
+  const uses = (...tabs: Tab[]) => visible && tabs.includes(prefs.tab);
+  const records = useRead({ org, on: uses('overview', 'transactions', 'promotions', 'setup'), tick, busy }, PROCESSES);
+  const kinds = useKinds({ org, on: uses('members', 'transactions'), tick, busy });
+  const unread = !!records.error || !!records.answers?.[0]?.error;
+  // The steps come in files that take a while, so they're only read for who looks at them.
+  const got = useProcesses({ org, on: uses('setup') || (visible && stepsAsked) || (visible && (!!process || (unread && !noLoyalty(records.error)))), tick, busy });
+  const list = useMemo(() => board(records.error ? [] : records.answers, got.files), [records.answers, records.error, got.files]);
+  const procs: Procs = { list, error: !list && unread ? (got.error ?? (noLoyalty(records.error) ? records.error : null)) : null, got };
+  const shown = process && list?.find((p) => p.key === process.key);
   // A tab reads the org once it's opened, and keeps what it read.
   const opened = useRef(new Set<Tab>());
   opened.current.add(prefs.tab);
 
+  const openTab = (tab: Tab) => {
+    setProcess(null);
+    savePrefs({ tab });
+  };
   const ctx = (tab: Tab): Ctx => ({
     org,
+    procs,
+    steps,
+    kinds,
+    process: (open) => setProcess({ ...open, from: tab }),
+    failed: () => {
+      setFilter({ ...ANY_JOURNAL, status: 'failed', days: '30' });
+      openTab('transactions');
+    },
     on: visible && prefs.tab === tab,
     tick,
     busy,
@@ -146,16 +217,16 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
     view: (id, object) => setViewing({ id, object, tooling: false, username: org.username, seq: ++seq.current }),
     member: (id, title) => {
       setPicked({ id, title });
-      savePrefs({ tab: 'members' });
+      openTab('members');
     },
     journal: (search) => {
-      setFilter({ search, status: 'all', days: 'all' });
-      savePrefs({ tab: 'transactions' });
+      setFilter({ ...ANY_JOURNAL, search });
+      openTab('transactions');
     },
   });
   const panel = (tab: Tab, body: (c: Ctx) => ReactNode) =>
     opened.current.has(tab) && (
-      <div role="tabpanel" aria-label={TABS.find((x) => x.key === tab)?.label} style={{ flex: '1 1 auto', minHeight: 0, display: prefs.tab === tab ? 'flex' : 'none', flexDirection: 'column' }}>
+      <div role="tabpanel" aria-label={TABS.find((x) => x.key === tab)?.label} style={{ flex: '1 1 auto', minHeight: 0, display: prefs.tab === tab && !shown ? 'flex' : 'none', flexDirection: 'column' }}>
         {body(ctx(tab))}
       </div>
     );
@@ -170,7 +241,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       side={viewing && <RecordViewer org={org} start={viewing} overlay={!beside} onClose={() => setViewing(null)} />}
       right={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Tabs items={[...TABS]} value={prefs.tab} onChange={(tab) => savePrefs({ tab })} label="Loyalty Cloud" />
+          <Tabs items={[...TABS]} value={prefs.tab} onChange={openTab} label="Loyalty Cloud" />
           <IconButton label="Refresh" {...refreshProps(mac, 'Refresh', { what: 'Refresh this tab' })} onClick={() => setTick((n) => n + 1)} disabled={reading > 0} style={{ width: 28, height: 28, border: t.btnBorder, background: t.btnBg }}>
             {reading > 0 ? <Spinner size={14} /> : <RefreshCw size={15} strokeWidth={2} />}
           </IconButton>
@@ -178,6 +249,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
       }
     >
       <span ref={shell} hidden />
+      {shown && <ProcessView key={shown.key} c={ctx(process!.from)} p={shown} open={process!} onBack={() => setProcess(null)} />}
       {panel('overview', (c) => <Overview c={c} />)}
       {panel('members', (c) => <Members c={c} search={memberSearch} onSearch={setMemberSearch} picked={picked} onPick={setPicked} />)}
       {panel('transactions', (c) => <Transactions c={c} filter={filter} onFilter={setFilter} />)}
@@ -194,17 +266,6 @@ const scroll = { flex: '1 1 auto', minHeight: 0, overflow: 'auto', display: 'fle
 export function Failed({ error, org }: { error: unknown; org: Org }) {
   if (!noLoyalty(error)) return <RunError error={error} org={org} />;
   return <Placeholder>{org.name} has no Loyalty Management, or your user can’t see it. It needs the Loyalty Management license and one of its permission sets.</Placeholder>;
-}
-
-/** One answer of several, or its own error. `panel` gives it a panel of its own. */
-function Part({ title, aside, answer, empty, panel, children }: { panel?: boolean; title: string; aside?: ReactNode; answer: Answer | undefined; empty: string; children: (rows: Row[]) => ReactNode }) {
-  const { t } = useUi();
-  const body = (
-    <Section title={title} aside={aside}>
-      {answer?.error ? <ErrorAlert>{answer.error.message}</ErrorAlert> : answer?.records?.length ? children(answer.records) : <span style={{ fontSize: 12.5, color: t.text2 }}>{answer ? empty : 'Reading…'}</span>}
-    </Section>
-  );
-  return panel ? <div style={{ ...sheet(t), flex: '0 0 auto', padding: '14px 18px 16px' }}>{body}</div> : body;
 }
 
 /** A plain table: names and dates on the left, `right` columns are numbers. */
@@ -261,104 +322,59 @@ const StatusBadge = ({ status }: { status: string }) => (status ? <Badge tone={s
 
 // ---------------------------------------------------------------------------
 
-function Overview({ c }: { c: Ctx }) {
-  const { t } = useUi();
-  const { answers, error } = useRead(c, OVERVIEW);
-  if (error)
-    return (
-      <Pane>
-        <Failed error={error} org={c.org} />
-      </Pane>
-    );
-  const [programs, members, currencies, tiers, journals] = answers ?? [];
-  if (programs?.error && noLoyalty(programs.error))
-    return (
-      <Pane>
-        <Failed error={programs.error} org={c.org} />
-      </Pane>
-    );
-  const total = (a: Answer | undefined) => (a?.records ?? []).reduce((n, r) => n + num(r, 'n'), 0);
-  const count = (a: Answer | undefined, want: (status: string) => boolean) => (a?.records ?? []).filter((r) => want(str(r, 'label'))).reduce((n, r) => n + num(r, 'n'), 0);
-  const shown = (a: Answer | undefined, n: number) => (a?.records ? n.toLocaleString() : '–');
-  const failed = count(journals, (s) => /Error/.test(s));
-  return (
-    <ScrollSheets>
-      <StatRow>
-        <StatCard label="Members" value={shown(members, total(members))} sub={members?.records ? `${count(members, (s) => s === 'Active').toLocaleString()} active` : ' '} />
-        <StatCard label="Transactions" value={shown(journals, total(journals))} sub="Created in the last 30 days" />
-        <StatCard label="Pending" value={shown(journals, count(journals, (s) => s === 'Pending'))} tone={count(journals, (s) => s === 'Pending') ? 'amber' : undefined} sub="In the last 30 days" />
-        <StatCard label="Failed" value={shown(journals, failed)} tone={failed ? 'red' : undefined} sub="In the last 30 days" />
-      </StatRow>
-      <Part panel title="Points" aside="All members together" answer={currencies} empty="No member has a points balance yet.">
-        {(rows) => (
-          <Grid
-            head={['Currency', 'Members', 'Balance', 'Accrued', 'Redeemed', 'Expired']}
-            right={[1, 2, 3, 4, 5]}
-            rows={rows.map((r) => ({ key: str(r, 'label'), cells: [<strong style={{ fontWeight: 600 }}>{str(r, 'label')}</strong>, num(r, 'n').toLocaleString(), points(num(r, 'balance')), points(num(r, 'accrued')), points(num(r, 'redeemed')), points(num(r, 'expired'))] }))}
-          />
-        )}
-      </Part>
-      <div style={{ flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: GAP }}>
-        <Part panel title="Members by tier" answer={tiers} empty="No member has a tier.">
-          {(rows) => <Bars rows={rows} />}
-        </Part>
-        <Part panel title="Transactions by status" aside="Last 30 days" answer={journals} empty="None in the last 30 days.">
-          {(rows) => <Bars rows={rows} />}
-        </Part>
-        <Part panel title="Programs" answer={programs} empty="No loyalty program yet.">
-          {(rows) => (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
-              {rows.map((r) => (
-                <div key={str(r, 'Id')} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Link onClick={() => c.view(str(r, 'Id'), 'LoyaltyProgram')}>{str(r, 'Name')}</Link>
-                  <StatusBadge status={str(r, 'Status')} />
-                  {get(r, 'IsPrimary') === true && <span style={{ fontSize: 12, color: t.text2 }}>Primary</span>}
-                </div>
-              ))}
-            </div>
-          )}
-        </Part>
-      </div>
-    </ScrollSheets>
-  );
-}
-
-/** Counts by name, the biggest first, as bars. */
-function Bars({ rows }: { rows: Row[] }) {
-  const { t } = useUi();
-  const all = rows.reduce((n, r) => n + num(r, 'n'), 0);
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5 }}>
-      {[...rows]
-        .sort((a, b) => num(b, 'n') - num(a, 'n'))
-        .map((r) => (
-          <div key={str(r, 'label')} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 130px) minmax(0, 1fr) 70px', alignItems: 'center', gap: 10 }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inWords(str(r, 'label')) || 'None'}</span>
-            <Meter value={num(r, 'n') / all} tone="accent" />
-            <span style={{ textAlign: 'right', color: t.text2, fontVariantNumeric: 'tabular-nums' }}>{num(r, 'n').toLocaleString()}</span>
-          </div>
-        ))}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-interface Item {
+export interface Item {
   id: string;
   title: string;
   sub: string;
   status: string;
+  icon: ReactNode;
+  /** A moment, shown small on the right. */
+  at?: string;
+  /** What it moved, before the moment. */
+  points?: ReactNode;
 }
 
-/** A list on the left that fills the panel beside it. */
-function Split({ top, items, picked, onPick, label, error, org, loading, empty, note, children }: { top: ReactNode; items: Item[] | null; picked: string | null; onPick: (id: string) => void; label: string; error: unknown; org: Org; loading: boolean; empty: string; note: string; children: ReactNode }) {
+/** What a row of a list says. */
+export function ItemBody({ r }: { r: Item }) {
+  const { t } = useUi();
+  return (
+    <>
+      {r.icon}
+      <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
+        <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
+      </span>
+      {r.points}
+      <span style={{ flex: '0 0 auto', minWidth: r.points ? 102 : undefined, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
+        {r.at && <time dateTime={r.at} title={new Date(r.at).toLocaleString()} style={{ fontSize: 11.5, lineHeight: '17px', color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{small(r.at)}</time>}
+        {r.status !== 'Active' && r.status !== 'Processed' && <StatusBadge status={r.status} />}
+      </span>
+    </>
+  );
+}
+
+const LIST = { min: 250, start: 340, max: 900 };
+/** A list on the left that fills the panel beside it. Its edge can be dragged. */
+function Split({ top, items, picked, onPick, label, error, org, loading, empty, note, children }: { top: ReactNode; items: Item[] | null; picked: string | null; onPick: (id: string) => void; label: string; error: unknown; org: Org; loading: boolean; empty: string; note: ReactNode; children: ReactNode }) {
   const { t } = useUi();
   const rows = useMemo(() => items ?? [], [items]);
   const { box, count, onKeyDown, onScroll } = useListKeys(rows, picked, onPick);
+  const [size, setSize] = useRemembered('mdivo-sf.loyalty-list', (raw) => {
+    const w = Number((raw as { width?: unknown } | null)?.width);
+    return { width: w >= LIST.min && w <= LIST.max ? w : LIST.start };
+  });
+  const left = useRef<HTMLDivElement>(null);
+  const resize = (to: number) => setSize({ width: Math.round(Math.min(LIST.max, Math.max(LIST.min, to))) });
+  const drag = (e: PointerEvent<HTMLDivElement>) => {
+    const from = { x: e.clientX, width: left.current!.offsetWidth };
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = (m) => resize(from.width + m.clientX - from.x);
+    el.onpointerup = el.onpointercancel = () => (el.onpointermove = null);
+  };
   return (
     <div style={SHEETS}>
-      <div style={{ ...sheet(t), flex: '0 1 340px', minWidth: 250 }}>
+      <div ref={left} style={{ ...sheet(t), flex: `0 1 ${size.width}px`, minWidth: LIST.min }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 10px 0' }}>{top}</div>
         <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 31, boxSizing: 'border-box', padding: '6px 16px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
           {loading && <Spinner size={11} />}
@@ -374,17 +390,33 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
           <div ref={box} role="listbox" aria-label={label} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}>
             {rows.slice(0, count).map((r) => (
               <div key={r.id} data-id={r.id} role="option" aria-selected={r.id === picked} className={r.id === picked ? undefined : 'od-row'} onClick={() => onPick(r.id)} style={{ ...listRow(t, r.id === picked), display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px' }}>
-                <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
-                  <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
-                </span>
-                <StatusBadge status={r.status} />
+                <ItemBody r={r} />
               </div>
             ))}
           </div>
         )}
       </div>
-      <div style={{ ...sheet(t), flex: '1 1 0' }}>{children}</div>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the list"
+        aria-valuenow={size.width}
+        aria-valuemin={LIST.min}
+        aria-valuemax={LIST.max}
+        tabIndex={0}
+        title="Drag to resize. Double-click for the usual width."
+        onPointerDown={drag}
+        onDoubleClick={() => resize(LIST.start)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          resize(size.width + (e.key === 'ArrowRight' ? 20 : -20));
+        }}
+        style={{ flex: '0 0 auto', width: GAP, margin: `0 -${GAP}px`, display: 'grid', placeItems: 'center', cursor: 'col-resize', touchAction: 'none' }}
+      >
+        <span aria-hidden style={{ width: 4, height: 32, borderRadius: 2, background: t.text2, opacity: 0.55 }} />
+      </div>
+      <div style={{ ...sheet(t), flex: '1 1 0', minWidth: 320 }}>{children}</div>
     </div>
   );
 }
@@ -395,7 +427,7 @@ function Members({ c, search, onSearch, picked, onPick }: { c: Ctx; search: stri
   const list = useRead(c, [membersQuery(search)], search ? 450 : 0);
   const answer = list.answers?.[0];
   const rows = answer?.records;
-  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: person(r) || str(r, 'MembershipNumber'), sub: [person(r) && str(r, 'MembershipNumber'), str(r, 'LastActivityDate') && `active ${ago(str(r, 'LastActivityDate'))}`].filter(Boolean).join(' · ') || 'No activity yet', status: str(r, 'MemberStatus') })) ?? null, [rows]);
+  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: person(r) || str(r, 'MembershipNumber'), sub: [person(r) && str(r, 'MembershipNumber'), str(r, 'LastActivityDate') && `active ${ago(str(r, 'LastActivityDate'))}`].filter(Boolean).join(' · ') || 'No activity yet', status: str(r, 'MemberStatus'), icon: <Face name={person(r) || str(r, 'MembershipNumber')} size={36} /> })) ?? null, [rows]);
   return (
     <Split
       top={<SearchField value={search} onChange={onSearch} placeholder="Number, name or email" label="Search members" width="100%" />}
@@ -409,121 +441,19 @@ function Members({ c, search, onSearch, picked, onPick }: { c: Ctx; search: stri
       empty={search ? 'No members match.' : 'No members yet.'}
       note={items ? `${many(items.length, MEMBERS_MAX)} ${items.length === 1 ? 'member' : 'members'}, last active first` : ''}
     >
-      {picked ? <MemberDetail key={picked.id} c={c} id={picked.id} title={picked.title} row={rows?.find((r) => str(r, 'Id') === picked.id)} /> : <PickHint title="Pick a member">You’ll see their points, tier, ledger and transactions.</PickHint>}
+      {picked ? <MemberProfile key={picked.id} c={c} id={picked.id} title={picked.title} row={rows?.find((r) => str(r, 'Id') === picked.id)} /> : <PickHint title="Pick a member">You’ll see their profile, tier, points and transactions.</PickHint>}
     </Split>
   );
 }
 
-function DetailHead({ title, status, children }: { title: string; status: string; children?: ReactNode }) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, userSelect: 'text', WebkitUserSelect: 'text' }}>{title}</h2>
-      <StatusBadge status={status} />
-      <span style={{ flex: 1 }} />
-      {children}
-    </div>
-  );
-}
-
-function MemberDetail({ c, id, title, row }: { c: Ctx; id: string; title: string; row: Row | undefined }) {
-  const { t } = useUi();
-  const { answers, error } = useRead(c, useMemo(() => memberQueries(id), [id]));
-  const [balances, tiers, ledger, journals, sums] = answers ?? [];
-  const spend = (balances?.records ?? []).filter((r) => str(r, 'LoyaltyProgramCurrency.CurrencyType') !== 'Qualifying');
-  const check = sums && balances?.records ? compareBalances(spend, [sums], id) : null;
-  const facts = [row && str(row, 'MembershipNumber'), row && str(row, 'Contact.Email'), row && str(row, 'Program.Name'), row && str(row, 'EnrollmentDate') && `joined ${formatDay(str(row, 'EnrollmentDate').slice(0, 10))}`].filter(Boolean).join(' · ');
-  const head = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <DetailHead title={title} status={row ? str(row, 'MemberStatus') : ''}>
-        <ToolButton Icon={FileText} onClick={() => c.view(id, 'LoyaltyProgramMember')}>
-          All fields
-        </ToolButton>
-      </DetailHead>
-      {facts && <span style={{ fontSize: 12.5, color: t.text2, userSelect: 'text', WebkitUserSelect: 'text' }}>{facts}</span>}
-    </div>
-  );
-  if (error)
-    return (
-      <div style={scroll}>
-        {head}
-        <RunError error={error} org={c.org} onRetry={c.again} />
-      </div>
-    );
-  return (
-    <div style={scroll}>
-      {head}
-      {check?.off.map((b) => (
-        <ErrorAlert key={b.id}>
-          {b.currency}: the balance is {points(b.balance)}, but the ledger adds up to {points(b.ledger)}. That’s {points(Math.abs(b.balance - b.ledger))} {b.balance > b.ledger ? 'too many' : 'too few'} in the balance.
-        </ErrorAlert>
-      ))}
-      <Part title="Points" aside={check && !check.off.length && check.checked ? 'The balance matches the ledger' : undefined} answer={balances} empty="No points account.">
-        {(rows) => (
-          <Grid
-            head={['Currency', 'Balance', 'In escrow', 'Accrued', 'Redeemed', 'Expired']}
-            right={[1, 2, 3, 4, 5]}
-            rows={rows.map((r) => ({ key: str(r, 'Id'), cells: [str(r, 'LoyaltyProgramCurrency.Name'), <strong style={{ fontWeight: 600 }}>{points(num(r, 'PointsBalance'))}</strong>, points(num(r, 'EscrowPointsBalance')), points(num(r, 'TotalPointsAccrued')), points(num(r, 'TotalPointsRedeemed')), points(num(r, 'TotalPointsExpired'))] }))}
-          />
-        )}
-      </Part>
-      <Part title="Tiers" answer={tiers} empty="No tier.">
-        {(rows) => (
-          <Grid head={['Tier', 'Group', 'Since', 'Until']} rows={rows.map((r) => ({ key: str(r, 'Id'), cells: [str(r, 'LoyaltyTier.Name'), str(r, 'LoyaltyTierGroup.Name'), formatDay(str(r, 'EffectiveDate').slice(0, 10)), formatDay(str(r, 'TierExpirationDate').slice(0, 10)) || 'No end'] }))} />
-        )}
-      </Part>
-      <Part title="Points ledger" aside={newest(ledger)} answer={ledger} empty="No points in or out yet.">
-        {(rows) => <Ledger c={c} rows={rows} />}
-      </Part>
-      <Part title="Transactions" aside={newest(journals)} answer={journals} empty="No transactions.">
-        {(rows) => <Journals c={c} rows={rows.map((row) => ({ row, depth: 0 }))} />}
-      </Part>
-    </div>
-  );
-}
-
-const newest = (a: Answer | undefined) => ((a?.records?.length ?? 0) >= DETAIL_MAX ? `The newest ${DETAIL_MAX}` : undefined);
-
-function Ledger({ c, rows }: { c: Ctx; rows: Row[] }) {
-  const { tone } = useUi();
-  const more = (e: string) => e === 'Credit' || e === 'DebitCancellation';
-  return (
-    <Grid
-      head={['Date', 'Event', 'Points', 'Currency', 'Transaction', 'Expires']}
-      right={[2]}
-      rows={rows.map((r) => {
-        const event = str(r, 'EventType');
-        const sign = event === 'Transfer' ? '' : more(event) ? '+' : '−';
-        return {
-          key: str(r, 'Id'),
-          cells: [
-            when(str(r, 'ActivityDate')),
-            event,
-            <span style={{ fontWeight: 600, color: sign === '+' ? tone('green')[1] : sign ? tone('red')[1] : undefined }}>
-              {sign}
-              {points(num(r, 'Points'))}
-            </span>,
-            str(r, 'LoyaltyProgramCurrency.Name'),
-            str(r, 'TransactionJournal.Name') && <Link onClick={() => c.journal(str(r, 'TransactionJournalId'))}>{str(r, 'TransactionJournal.Name')}</Link>,
-            formatDay(str(r, 'ExpiryDate').slice(0, 10)),
-          ],
-        };
-      })}
-    />
-  );
-}
-
-function Journals({ c, rows, current }: { c: Ctx; rows: { row: Row; depth: number }[]; current?: string }) {
+function Journals({ c, rows }: { c: Ctx; rows: Row[] }) {
   return (
     <Grid
       head={['Transaction', 'Type', 'Date', 'Status', 'Member']}
-      rows={rows.map(({ row: r, depth }) => ({
+      rows={rows.map((r) => ({
         key: str(r, 'Id'),
-        on: str(r, 'Id') === current,
         cells: [
-          <span style={{ paddingLeft: depth * 16 }}>
-            {depth > 0 && <span aria-hidden>↳ </span>}
-            {str(r, 'Id') === current ? <strong style={{ fontWeight: 600 }}>{str(r, 'Name')}</strong> : <Link onClick={() => c.journal(str(r, 'Id'))}>{str(r, 'Name')}</Link>}
-          </span>,
+          <Link onClick={() => c.journal(str(r, 'Id'))}>{str(r, 'Name')}</Link>,
           [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · '),
           when(str(r, 'ActivityDate')),
           <StatusBadge status={str(r, 'Status')} />,
@@ -541,13 +471,61 @@ const DAYS = [
   { value: '30', label: 'Last 30 days' },
   { value: '90', label: 'Last 90 days' },
   { value: 'all', label: 'Any time' },
+  { value: 'day', label: 'On one day…' },
 ] as const;
 
+type Kinds = { path: string; values: string[] } | null;
+/** The org's transaction type field and its values, if it has one. */
+function useKinds(c: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>): Kinds {
+  const { act } = useStore();
+  const [field, setField] = useState<ReturnType<typeof kindField>>(null);
+  const asked = useRef(-1);
+  useEffect(() => {
+    if (!c.on || asked.current === c.tick) return;
+    asked.current = c.tick;
+    // Without it there's one filter less, which isn't worth an error.
+    act.tool(c.org, '', (b, target) => b.sobjectDescribe(target, 'TransactionJournal', false), true).then((r) => setField(kindField((r.result as ObjectInfo).fields)), () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.on, c.tick]);
+  const inUse = useRead(c, field && !field.values.length ? [kindsQuery(field.path)] : null);
+  const values = field?.values.length ? field.values : (inUse.answers?.[0]?.records ?? []).map((r) => str(r, 'label'));
+  return field && values.length ? { path: field.path, values } : null;
+}
+
+/** What narrows a list of transactions, besides its search field. */
+export function JournalFilters({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
+  const { t } = useUi();
+  const [types, subtypes] = (useRead(c, TYPES).answers ?? []).map((a) => a.records ?? []);
+  const set = (patch: Partial<JournalFilter>) => onFilter({ ...filter, ...patch });
+  const under = (subtypes ?? []).filter((r) => !filter.type || str(r, 'JournalTypeId') === filter.type);
+  return (
+    <>
+      <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => set({ status })} options={[{ value: 'all', label: 'Any status' }, { value: 'failed', label: 'All failed' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
+      <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => set({ days, day: days === 'day' ? filter.day || today() : '' })} options={[...DAYS]} plain />
+      <Select label="Type" value={filter.type} onChange={(type) => set({ type, subtype: '' })} options={[{ value: '', label: 'Any type' }, ...(types ?? []).map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name') }))]} />
+      <Select label="Subtype" value={filter.subtype} onChange={(subtype) => set({ subtype })} options={[{ value: '', label: 'Any subtype' }, ...under.map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name'), group: filter.type ? undefined : str(r, 'JournalType.Name') || undefined }))]} />
+      {c.kinds && <Select label="Transaction type" value={filter.kind} onChange={(kind) => set({ kind })} options={[{ value: '', label: 'Any transaction type' }, ...c.kinds.values.map((v) => ({ value: v, label: v }))]} />}
+      {filter.days === 'day' && <input type="date" aria-label="The day" value={filter.day} onChange={(e) => set({ day: e.target.value })} style={{ ...fieldStyle(t), width: '100%', minWidth: 0, fontSize: 12.5 }} />}
+    </>
+  );
+}
+export const journalTitle = (r: Row) => [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name');
+/** “60 transactions, newest first”, and a way back when filters are on. */
+export function JournalCount({ n, narrowed, onClear }: { n: number; narrowed: boolean; onClear: () => void }) {
+  return (
+    <>
+      {`${many(n, JOURNALS_MAX)} ${n === 1 ? 'transaction' : 'transactions'}, newest first`}
+      {narrowed && <span style={{ marginLeft: 'auto' }}><Link onClick={onClear}>Clear filters</Link></span>}
+    </>
+  );
+}
+const MONTH: JournalFilter = { ...ANY_JOURNAL, days: '30' };
+
 function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
-  const list = useRead(c, [journalsQuery(filter)], filter.search ? 450 : 0);
+  const list = useRead(c, [journalsQuery(filter, c.kinds?.path)], filter.search ? 300 : 0);
   const rows = list.answers?.[0]?.records;
   const [picked, setPicked] = useState<string | null>(null);
-  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name'), sub: [str(r, 'Member.Name'), when(str(r, 'ActivityDate'))].filter(Boolean).join(' · '), status: str(r, 'Status') })) ?? null, [rows]);
+  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: journalTitle(r), sub: [str(r, 'Member.Name'), str(r, 'Name')].filter(Boolean).join(' · '), at: str(r, 'ActivityDate'), status: str(r, 'Status'), icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} /> })) ?? null, [rows]);
   // One result, like a transaction opened from a member, is the one being looked for.
   const only = list.fresh && items?.length === 1 ? items[0].id : null;
   const id = items?.some((i) => i.id === picked) ? picked : only;
@@ -557,9 +535,8 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
       top={
         <>
           <SearchField value={filter.search} onChange={(search) => onFilter({ ...filter, search })} placeholder="Name, external or member number" label="Search transactions" width="100%" />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-            <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => onFilter({ ...filter, status })} options={[{ value: 'all', label: 'Any status' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
-            <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => onFilter({ ...filter, days })} options={[...DAYS]} plain />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6 }}>
+            <JournalFilters c={c} filter={filter} onFilter={onFilter} />
           </div>
         </>
       }
@@ -571,61 +548,18 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
       org={c.org}
       loading={list.loading}
       empty="No transactions match."
-      note={items ? `${many(items.length, JOURNALS_MAX)} ${items.length === 1 ? 'transaction' : 'transactions'}, newest first` : ''}
+      note={items && <JournalCount n={items.length} narrowed={JSON.stringify(filter) !== JSON.stringify(MONTH)} onClear={() => onFilter(MONTH)} />}
     >
-      {row ? <JournalDetail key={id} c={c} row={row} /> : <PickHint title="Pick a transaction">You’ll see its parent, bonuses and reversals, and the points each one moved.</PickHint>}
+      {row ? <JournalTrail key={id} c={c} row={row} /> : <PickHint title="Pick a transaction">You’ll see its way from the request through the rules to its points, and where it stopped.</PickHint>}
     </Split>
-  );
-}
-
-function JournalDetail({ c, row }: { c: Ctx; row: Row }) {
-  const { t } = useUi();
-  const id = str(row, 'Id');
-  const parent = str(row, 'RelatedJournalId');
-  const { answers, error } = useRead(c, useMemo(() => journalQueries(id, parent), [id, parent]));
-  const [related, ledger] = answers ?? [];
-  const amount = get(row, 'TransactionAmount');
-  const facts = [[str(row, 'JournalType.Name'), str(row, 'JournalSubType.Name')].filter(Boolean).join(' · '), when(str(row, 'ActivityDate')), amount !== null && `amount ${points(Number(amount))}`, str(row, 'Partner.Name')].filter(Boolean).join(' · ');
-  const head = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <DetailHead title={str(row, 'Name')} status={str(row, 'Status')}>
-        {str(row, 'MemberId') && (
-          <ToolButton Icon={UserRound} onClick={() => c.member(str(row, 'MemberId'), str(row, 'Member.Name'))}>
-            Member
-          </ToolButton>
-        )}
-        <ToolButton Icon={FileText} onClick={() => c.view(id, 'TransactionJournal')}>
-          All fields
-        </ToolButton>
-      </DetailHead>
-      <span style={{ fontSize: 12.5, color: t.text2 }}>{facts}</span>
-    </div>
-  );
-  if (error)
-    return (
-      <div style={scroll}>
-        {head}
-        {str(row, 'ErrorDescription') && <ErrorAlert>{str(row, 'ErrorDescription')}</ErrorAlert>}
-        <RunError error={error} org={c.org} onRetry={c.again} />
-      </div>
-    );
-  return (
-    <div style={scroll}>
-      {head}
-      {str(row, 'ErrorDescription') && <ErrorAlert>{str(row, 'ErrorDescription')}</ErrorAlert>}
-      <Part title="Belongs together" aside="Parent, accruals, redemptions, bonuses and reversals" answer={related} empty="Nothing else.">
-        {(rows) => <Journals c={c} rows={family(rows)} current={id} />}
-      </Part>
-      <Part title="Points moved" aside="By all of them" answer={ledger} empty="No points were moved.">
-        {(rows) => <Ledger c={c} rows={rows} />}
-      </Part>
-    </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
 function Promotions({ c }: { c: Ctx }) {
+  const { t, tone } = useUi();
+  const [show, setShow] = useState('all');
   const { answers, error, loading } = useRead(c, [PROMOTIONS]);
   const [search, setSearch] = useState('');
   if (error)
@@ -641,30 +575,49 @@ function Promotions({ c }: { c: Ctx }) {
         <Placeholder>{all ? 'No promotions yet.' : loading ? 'Reading the promotions…' : ''}</Placeholder>
       </Pane>
     );
-  const rows = all.filter((r) => str(r, 'Name').toLowerCase().includes(search.trim().toLowerCase()));
   const day = today();
+  const named = all.map((r) => ({ r, state: promotionState(r, day) }));
+  const rows = named.filter(({ r, state }) => (show === 'all' || state.label === show) && str(r, 'Name').toLowerCase().includes(search.trim().toLowerCase()));
+  const line = timeline(day);
+  const COLUMNS = 'minmax(150px, 260px) minmax(160px, 1fr) minmax(0, 210px)';
   return (
     <Pane>
-      <div style={{ ...scroll, gap: 10 }}>
-        <SearchField value={search} onChange={setSearch} placeholder="Search promotions" width={240} />
+      <div style={{ ...scroll, gap: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <Tabs label="Which promotions" value={show} onChange={setShow} items={[{ key: 'all', label: 'All', count: all.length }, ...['Running', 'Not started', 'Ended', 'Off'].map((label) => ({ key: label, label, count: named.filter((x) => x.state.label === label).length }))]} />
+          <SearchField value={search} onChange={setSearch} placeholder="Search promotions" width={220} />
+        </div>
         {rows.length ? (
-          <Grid
-            head={['Promotion', 'State', 'Type', 'Starts', 'Ends', 'Program']}
-            rows={rows.map((r) => {
-              const state = promotionState(r, day);
-              return {
-                key: str(r, 'Id'),
-                cells: [
-                  <Link onClick={() => c.view(str(r, 'Id'), 'Promotion')}>{str(r, 'Name')}</Link>,
-                  <Badge tone={state.tone}>{state.label}</Badge>,
-                  str(r, 'LoyaltyPromotionType'),
-                  formatDay(str(r, 'StartDate')),
-                  formatDay(str(r, 'EndDate')) || 'No end',
-                  str(r, 'LoyaltyProgram.Name'),
-                ],
-              };
+          <div>
+            <div aria-hidden style={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: 14, padding: '0 8px 6px', fontSize: 11.5, color: t.text2 }}>
+              <span />
+              <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>{formatDay(line.from)}</span><strong style={{ fontWeight: 600, color: t.text }}>Today</strong><span>{formatDay(line.to)}</span></span>
+              <span />
+            </div>
+            {rows.map(({ r, state }) => {
+              const bar = line.bar(r);
+              const dates = `${formatDay(str(r, 'StartDate')) || 'No start'} to ${formatDay(str(r, 'EndDate')) || 'no end'}`;
+              const name = str(r, 'Name');
+              const rules = (c.procs.list ?? []).flatMap((p) => p.rules.filter((x) => x.promotion && x.promotion === name).map((x) => ({ p, x })));
+              return (
+                <div key={str(r, 'Id')} className="od-row" style={{ display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center', gap: 14, padding: '10px 8px', borderTop: `1px solid ${t.divider}`, fontSize: 12.5 }}>
+                  <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                    <Link onClick={() => c.view(str(r, 'Id'), 'Promotion')}><strong style={{ fontSize: 13, fontWeight: 600 }}>{name}</strong></Link>
+                    <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 7 }}><Pill tone={state.tone}>{state.label}</Pill><span style={{ color: t.text2 }}>{str(r, 'LoyaltyPromotionType')}</span></span>
+                  </span>
+                  <span role="img" aria-label={dates} title={dates} style={{ position: 'relative', height: 26 }}>
+                    <span style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 2, background: t.divider }} />
+                    {bar && <span style={{ position: 'absolute', left: `${bar.start * 100}%`, width: `max(6px, ${(bar.end - bar.start) * 100}%)`, top: 7, height: 12, borderRadius: bar.open ? '6px 0 0 6px' : 6, background: state.label === 'Off' ? 'transparent' : tone(state.tone)[2], border: `1.5px ${state.label === 'Off' ? 'dashed' : 'solid'} ${tone(state.tone)[2]}`, boxSizing: 'border-box' }} />}
+                    <span style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 2, marginLeft: -1, background: t.text, opacity: 0.55 }} />
+                  </span>
+                  <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                    <By who={{ verb: 'Changed by', by: str(r, 'LastModifiedBy.Name') || 'someone', at: str(r, 'LastModifiedDate') }} size={18} />
+                    {rules.map(({ p, x }) => <Link key={`${p.key} ${x.name}`} title={`In ${p.name}`} onClick={() => c.process({ key: p.key, rule: x.name })}>Rule: {x.name}{x.status !== 'Active' && ` (${x.status.toLowerCase()})`}</Link>)}
+                  </span>
+                </div>
+              );
             })}
-          />
+          </div>
         ) : (
           <Placeholder>No promotions match.</Placeholder>
         )}
@@ -679,7 +632,7 @@ function Promotions({ c }: { c: Ctx }) {
 const LISTED = 20;
 
 function Checks({ c }: { c: Ctx }) {
-  const { t } = useUi();
+  const { t, tone } = useUi();
   const { act } = useStore();
   const { answers, error, fresh } = useRead(c, CHECKS);
   const [failed, pending, unposted, accounts] = answers ?? [];
@@ -700,14 +653,29 @@ function Checks({ c }: { c: Ctx }) {
   const list = (a: Answer | undefined) =>
     a?.records ? (
       <>
-        <Journals c={c} rows={a.records.slice(0, LISTED).map((row) => ({ row, depth: 0 }))} />
+        <Journals c={c} rows={a.records.slice(0, LISTED)} />
         {a.records.length > LISTED && <span style={{ fontSize: 12, color: t.text2 }}>The {LISTED} newest of {many(a.records.length, CHECK_MAX)}. Open in Query shows more.</span>}
       </>
     ) : null;
   const n = (a: Answer | undefined) => a?.records?.length;
+  const states = [result ? (result.skipped && !result.checked ? null : result.off.length) : null, n(failed) ?? null, n(pending) ?? null];
+  const passed = states.filter((x) => x === 0).length;
   const unpostedTotal = (unposted?.records ?? []).reduce((x, r) => x + num(r, 'n'), 0);
   return (
     <ScrollSheets>
+      <div style={{ ...sheet(t), flex: '0 0 auto' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 26px', padding: '16px 20px' }}>
+          <Ring share={passed / states.length} size={72} width={7} tone={passed === states.length ? 'green' : 'amber'} label={`${passed} of ${states.length} checks are fine`}>
+            <strong style={{ fontSize: 17, fontWeight: 650 }}>{passed}/{states.length}</strong>
+          </Ring>
+          {(['Balances off', 'Failed', 'Stuck'] as const).map((label, i) => (
+            <span key={label} style={{ display: 'flex', flexDirection: 'column' }}>
+              <strong style={{ fontSize: 20, fontWeight: 650, color: states[i] ? tone(i === 2 ? 'amber' : 'red')[1] : undefined }}>{states[i] === null ? '–' : many(states[i]!, i ? CHECK_MAX : ACCOUNTS_MAX)}</strong>
+              <span style={{ fontSize: 12, color: t.text2 }}>{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
       <Check
         title="Balances against the ledger"
         help="Adds up each member’s ledger and compares it with the balance on their account, for spendable points. Points earned or spent during the check can show here, so refresh before you act on one."
