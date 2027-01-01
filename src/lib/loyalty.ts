@@ -74,7 +74,7 @@ export const memberQueries = (member: string): string[] => [
   `SELECT Id, LoyaltyProgramCurrencyId, LoyaltyProgramCurrency.Name, LoyaltyProgramCurrency.CurrencyType, PointsBalance, EscrowPointsBalance, TotalPointsAccrued, TotalPointsRedeemed, TotalPointsExpired FROM LoyaltyMemberCurrency WHERE LoyaltyMemberId = '${id(member)}'`,
   `SELECT Id, LoyaltyTierId, LoyaltyTier.Name, LoyaltyTierGroupId, LoyaltyTierGroup.Name, EffectiveDate, TierExpirationDate FROM LoyaltyMemberTier WHERE LoyaltyMemberId = '${id(member)}'`,
   `${LEDGER} WHERE LoyaltyProgramMemberId = '${id(member)}' ORDER BY ActivityDate DESC LIMIT ${DETAIL_MAX}`,
-  `${JOURNAL} WHERE MemberId = '${id(member)}' ORDER BY ActivityDate DESC LIMIT ${DETAIL_MAX}`,
+  `SELECT COUNT(Id) n FROM TransactionJournal WHERE MemberId = '${id(member)}'`,
   sumsQuery([member]),
 ];
 
@@ -115,9 +115,10 @@ function dayRange(day: string): string {
   return `ActivityDate >= ${at(from)} AND ActivityDate < ${at(new Date(y, m - 1, d + 1))}`;
 }
 /** A search looks at a journal's name and the member's number: Member can point at several objects, whose shared field is Name. */
-export function journalsQuery({ search, status, days, day, type, subtype, kind }: JournalFilter, kindPath = ''): string {
+export function journalsQuery({ search, status, days, day, type, subtype, kind }: JournalFilter, kindPath = '', member = ''): string {
   const q = quoted(search);
   const where = [
+    member && `MemberId = '${id(member)}'`,
     q && (isRecordId(q) ? `(Id = '${q}' OR MemberId = '${q}')` : `(Name LIKE '${quoted(search, true)}%' OR ExternalTransactionNumber = '${q}' OR Member.Name = '${q}')`),
     status === 'failed' ? "Status IN ('Error', 'ProcessingError')" : status !== 'all' && `Status = '${status}'`,
     type && `JournalTypeId = '${id(type)}'`,
@@ -127,6 +128,9 @@ export function journalsQuery({ search, status, days, day, type, subtype, kind }
   ].filter(Boolean);
   return `${JOURNAL}${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY ActivityDate DESC LIMIT ${JOURNALS_MAX}`;
 }
+
+/** The ledger entries of these journals. */
+export const entriesQuery = (journals: string[]) => `${LEDGER} WHERE TransactionJournalId IN (${journals.map((j) => `'${id(j)}'`).join(', ')}) LIMIT 2000`;
 
 /** A journal with its parent, the parent's other children, its own children, and all their ledger entries. */
 export function journalQueries(journal: string, parent: string): string[] {

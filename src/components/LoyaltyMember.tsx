@@ -1,22 +1,24 @@
 // One member as a profile: who they are and how to reach them, their tier, and their
-// transactions as tiles. It only reads.
+// transactions as a list to filter. It only reads.
 
-import { AtSign, Award, Cake, Copy, ExternalLink, FileText, Gift, Grid3x3, Mail, MapPin, Phone, ScrollText, Smartphone, Tag, Ticket, UserRound, type LucideIcon } from 'lucide-react';
+import { AtSign, Award, Cake, Copy, ExternalLink, FileText, Gift, List, Mail, MapPin, Phone, ScrollText, Smartphone, Tag, Ticket, UserRound, type LucideIcon } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { compareBalances, DETAIL_MAX, memberQueries, num, points, profileQueries, statusTone, str, type Answer, type Row } from '../lib/loyalty';
+import { ANY_JOURNAL, compareBalances, DETAIL_MAX, entriesQuery, journalsQuery, memberQueries, num, points, profileQueries, statusTone, str, type Answer, type JournalFilter, type Row } from '../lib/loyalty';
 import { balances, moved, plus, signed, towardsNext } from '../lib/loyalty-debug';
 import { formatDay } from '../lib/orgs';
+import { errorText } from '../lib/types';
 import { useStore } from '../state/store';
 import { useUi } from '../theme/theme';
-import { inWords, useRead, when, type Ctx } from './Loyalty';
+import { ItemBody, JournalCount, JournalFilters, journalTitle, useRead, when, type Ctx } from './Loyalty';
 import { BalanceChart, Face, nameGradient, Pill, Ring, TypeIcon } from './LoyaltyLook';
 import { ErrorAlert, RunError, ToolButton, useCopy } from './Page';
-import { lineTab } from './Panels';
+import { lineTab, SearchField } from './Panels';
 import { openInSalesforce } from './RecordViewer';
+import { Spinner } from './ui';
 
 type Shown = 'feed' | 'points' | 'rewards' | 'about';
 const TABS: { key: Shown; label: string; Icon: LucideIcon }[] = [
-  { key: 'feed', label: 'Transactions', Icon: Grid3x3 },
+  { key: 'feed', label: 'Transactions', Icon: List },
   { key: 'points', label: 'Points', Icon: ScrollText },
   { key: 'rewards', label: 'Rewards', Icon: Gift },
   { key: 'about', label: 'About', Icon: UserRound },
@@ -65,7 +67,7 @@ export function MemberProfile({ c, id, title, row }: { c: Ctx; id: string; title
           {tier && <span style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', maxWidth: 116, padding: '2px 10px', borderRadius: 11, border: `2px solid ${t.contentBg}`, background: t.accent, color: '#fff', fontSize: 11.5, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{str(tier, 'LoyaltyTier.Name')}</span>}
         </span>
         <div style={{ flex: '1 1 auto', display: 'flex', justifyContent: 'center', gap: 22, paddingBottom: 6 }}>
-          {stat(most(journals), journals?.records?.length === 1 ? 'transaction' : 'transactions')}
+          {stat(journals?.records ? num(journals.records[0], 'n').toLocaleString() : '–', num(journals?.records?.[0], 'n') === 1 ? 'transaction' : 'transactions')}
           {stat(spend.length ? points(num(spend[0], 'PointsBalance')) : '–', spend.length ? str(spend[0], 'LoyaltyProgramCurrency.Name') : 'points')}
           {stat(most(vouchers), vouchers?.records?.length === 1 ? 'voucher' : 'vouchers')}
         </div>
@@ -93,13 +95,13 @@ export function MemberProfile({ c, id, title, row }: { c: Ctx; id: string; title
           <ErrorAlert key={b.id}>{b.currency}: the balance is {points(b.balance)}, but the ledger adds up to {points(b.ledger)}. That’s {points(Math.abs(b.balance - b.ledger))} {b.balance > b.ledger ? 'too many' : 'too few'} in the balance.</ErrorAlert>
         ))}
       </div>
-      <div role="tablist" aria-label="About this member" style={{ display: 'flex', justifyContent: 'center', gap: 28, borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}` }}>
+      <div role="tablist" aria-label="About this member" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0 24px', borderTop: `1px solid ${t.divider}`, borderBottom: `1px solid ${t.divider}` }}>
         {TABS.map(({ key, label, Icon }) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={lineTab(t, tab === key, 40)}><Icon size={14} strokeWidth={2} aria-hidden /> {label}</button>
         ))}
       </div>
       <div role="tabpanel" aria-label={TABS.find((x) => x.key === tab)!.label} style={{ padding: '16px 22px 24px' }}>
-        {tab === 'feed' && <Some a={journals} empty="No transactions yet.">{(rows) => <Feed c={c} rows={rows} ledger={ledger?.records ?? []} />}</Some>}
+        {tab === 'feed' && <MemberJournals c={c} member={id} />}
         {tab === 'points' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
             <Some a={held} empty="No points account.">{(rows) => rows.map((r) => <Wallet key={str(r, 'Id')} r={r} ledger={ledger?.records ?? []} ok={!!check?.checked && !check.off.length && str(r, 'LoyaltyProgramCurrency.CurrencyType') !== 'Qualifying'} />)}</Some>
@@ -145,31 +147,49 @@ function Some({ a, empty, children }: { a: Answer | undefined; empty: string; ch
   return a?.records?.length ? <>{children(a.records)}</> : <span style={{ fontSize: 12.5, color: t.text2 }}>{a ? empty : 'Reading…'}</span>;
 }
 
-/** Each transaction as a tile: what it was, and the points it moved. */
-function Feed({ c, rows, ledger }: { c: Ctx; rows: Row[]; ledger: Row[] }) {
+/** Their transactions, with the filters of the Transactions tab and the points each one moved. */
+function MemberJournals({ c, member }: { c: Ctx; member: string }) {
   const { t, tone } = useUi();
-  // Only the newest entries are read, so an older tile without points may just not have them here.
-  const cut = ledger.length >= DETAIL_MAX ? str(ledger[ledger.length - 1], 'ActivityDate') : '';
+  const [filter, setFilter] = useState<JournalFilter>(ANY_JOURNAL);
+  const list = useRead(c, [journalsQuery(filter, c.kinds?.path, member)], filter.search ? 300 : 0);
+  const answer = list.answers?.[0];
+  const rows = answer?.records;
+  const entries = useRead(c, rows?.length ? [entriesQuery(rows.map((r) => str(r, 'Id')))] : null);
+  const ledger = entries.fresh ? entries.answers?.[0]?.records : undefined;
+  const gave = (r: Row) => moved((ledger ?? []).filter((l) => str(l, 'TransactionJournalId') === str(r, 'Id')));
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
-      {rows.map((r) => {
-        const got = moved(ledger.filter((l) => str(l, 'TransactionJournalId') === str(r, 'Id')))[0];
-        const status = str(r, 'Status');
-        const s = tone(statusTone(status));
-        return (
-          <button key={str(r, 'Id')} type="button" className="od-act" onClick={() => c.journal(str(r, 'Id'))} title={`${str(r, 'Name')}${str(r, 'ErrorDescription') && `: ${str(r, 'ErrorDescription')}`}`} style={{ minWidth: 0, aspectRatio: '1', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 12, border: `1px solid ${/Error/.test(status) ? s[2] : t.divider}`, borderRadius: 10, background: t.codeBg, color: t.text, textAlign: 'left' }}>
-            <span style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <TypeIcon type={str(r, 'JournalType.Name')} size={30} />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: s[1] }}><span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: s[2] }} />{status !== 'Processed' && inWords(status)}</span>
-            </span>
-            <span style={{ width: '100%' }}>
-              <strong style={{ display: 'block', fontSize: 18, fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>{got ? plus(got.n) : cut && str(r, 'ActivityDate') < cut ? ' ' : '–'}</strong>
-              <span style={{ display: 'block', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{str(r, 'JournalSubType.Name') || str(r, 'JournalType.Name')}</span>
-              <span style={{ display: 'block', fontSize: 11.5, color: t.text2 }}>{formatDay(str(r, 'ActivityDate').slice(0, 10))}</span>
-            </span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 6 }}>
+        <SearchField value={filter.search} onChange={(search) => setFilter({ ...filter, search })} placeholder="TJ or external no." label="Search their transactions" width="100%" />
+        <JournalFilters c={c} filter={filter} onFilter={setFilter} />
+      </div>
+      <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 24, padding: '2px 10px 4px', borderBottom: `1px solid ${t.divider}`, fontSize: 12, color: t.text2 }}>
+        {list.loading ? <><Spinner size={11} /> Reading…</> : rows && <JournalCount n={rows.length} narrowed={JSON.stringify(filter) !== JSON.stringify(ANY_JOURNAL)} onClear={() => setFilter(ANY_JOURNAL)} />}
+      </div>
+      {list.error || answer?.error ? <RunError error={list.error ?? answer?.error} org={c.org} onRetry={c.again} /> : null}
+      {entries.error ? <ErrorAlert>The points couldn’t be read: {errorText(entries.error)}</ErrorAlert> : null}
+      {rows && !rows.length && !list.loading && <span style={{ padding: '6px 10px', fontSize: 12.5, color: t.text2 }}>No transactions match.</span>}
+      <div style={{ opacity: list.loading ? 0.6 : 1 }}>
+        {rows?.map((r) => (
+          <button key={str(r, 'Id')} type="button" className="od-row" onClick={() => c.journal(str(r, 'Id'))} title={str(r, 'ErrorDescription') || undefined} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', border: 0, borderRadius: t.rowRadius, color: t.text, textAlign: 'left' }}>
+            <ItemBody
+              r={{
+                id: str(r, 'Id'),
+                title: journalTitle(r),
+                sub: [str(r, 'Name'), str(r, 'Partner.Name'), str(r, 'ErrorDescription')].filter(Boolean).join(' · '),
+                status: str(r, 'Status'),
+                at: str(r, 'ActivityDate'),
+                icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} />,
+                points: (
+                  <span style={{ flex: '0 0 auto', textAlign: 'right', fontSize: 13.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                    {gave(r).map((m, _, all) => <span key={m.currency} title={m.currency} style={{ display: 'block', color: tone(m.n < 0 ? 'red' : 'green')[1] }}>{plus(m.n)}{all.length > 1 && <span style={{ fontSize: 11.5, fontWeight: 400 }}> {m.currency}</span>}</span>)}
+                  </span>
+                ),
+              }}
+            />
           </button>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

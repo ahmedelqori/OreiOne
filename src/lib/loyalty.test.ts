@@ -16,6 +16,7 @@ describe('loyalty', () => {
     expect(one).toContain("JournalTypeId = '0lj5j0000000001AAA' AND TransactionType__c = 'IT\\'S' AND ActivityDate >= ");
     const [from, to] = [...one.matchAll(/ActivityDate [<>]=? (\S+)/g)].map((m) => new Date(m[1]));
     expect([from.getDate(), from.getHours(), to.getDate(), to.getHours()]).toEqual([30, 0, 31, 0]);
+    expect(journalsQuery({ ...ANY_JOURNAL, search: 'TJ-1' }, '', '0lM5j0000000001AAA')).toContain("WHERE MemberId = '0lM5j0000000001AAA' AND (Name LIKE 'TJ-1%' OR ");
     // A day that isn't typed in full yet filters nothing.
     expect(journalsQuery({ ...ANY_JOURNAL, days: 'day', day: '' })).not.toContain('WHERE');
     expect(() => journalQueries("' OR Id != '", '')).toThrow();

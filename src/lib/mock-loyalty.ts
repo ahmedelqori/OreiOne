@@ -17,7 +17,7 @@ const SUBS = [['Purchase', 1], ['Bonus', 1], ['Gift Card', 2], ['Exchange', 4]] 
 const FLOWS = ['EARN', 'REDEEM', 'CAMPAIGN', 'REVERSAL'];
 
 const journals = Array.from({ length: 60 }, (_, i) => {
-  const m = members[(i * 5) % members.length];
+  const m = members[(i * 5 + Math.floor(i / 12)) % members.length];
   const kind = i % 6 === 0 ? (['Parent', 'Exchange'] as const) : TYPES[i % 4];
   const status = i % 23 === 5 ? 'ProcessingError' : i % 19 === 4 ? 'Pending' : 'Processed';
   return { i, m, kind, status, parent: i % 6 === 1 || i % 6 === 2 ? Math.floor(i / 6) * 6 : null };
@@ -118,6 +118,7 @@ function answer(q: string, other: boolean): Row[] {
     case 'JournalSubType':
       return SUBS.map(([Name, n], i) => ({ Id: sid('0ls', i), Name, JournalTypeId: sid('0lj', n), JournalType: { Name: KINDS[n - 1][0] } }));
     case 'TransactionJournal': {
+      if (q.startsWith('SELECT COUNT(Id) n')) return [{ n: journals.filter((j) => j.m.id === member).length }];
       if (q.includes('SELECT TransactionType__c')) return FLOWS.map((label) => ({ label }));
       if (q.includes('NOT IN')) return [{ label: 'Parent', n: 10 }];
       if (q.includes('FIELDS(ALL)')) return journals.filter((j) => q.includes(sid('0lV', j.i))).map(fullJournal);

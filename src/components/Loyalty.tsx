@@ -76,6 +76,8 @@ export interface Ctx {
   process: (open: OpenProcess) => void;
   /** Asks for the processes' steps, which take a while to read. */
   steps: () => void;
+  /** The org's own transaction type field, if it has one. */
+  kinds: Kinds;
   procs: Procs;
 }
 /** The program's processes: who switched them on comes first, their steps once the files are read. */
@@ -183,6 +185,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
   const [process, setProcess] = useState<(OpenProcess & { from: Tab }) | null>(null);
   const uses = (...tabs: Tab[]) => visible && tabs.includes(prefs.tab);
   const records = useRead({ org, on: uses('overview', 'transactions', 'promotions', 'setup'), tick, busy }, PROCESSES);
+  const kinds = useKinds({ org, on: uses('members', 'transactions'), tick, busy });
   const unread = !!records.error || !!records.answers?.[0]?.error;
   // The steps come in files that take a while, so they're only read for who looks at them.
   const got = useProcesses({ org, on: uses('setup') || (visible && stepsAsked) || (visible && (!!process || (unread && !noLoyalty(records.error)))), tick, busy });
@@ -201,6 +204,7 @@ function Loyalty({ visible, org }: { visible: boolean; org: Org }) {
     org,
     procs,
     steps,
+    kinds,
     process: (open) => setProcess({ ...open, from: tab }),
     failed: () => {
       setFilter({ ...ANY_JOURNAL, status: 'failed', days: '30' });
@@ -318,7 +322,7 @@ const StatusBadge = ({ status }: { status: string }) => (status ? <Badge tone={s
 
 // ---------------------------------------------------------------------------
 
-interface Item {
+export interface Item {
   id: string;
   title: string;
   sub: string;
@@ -326,6 +330,27 @@ interface Item {
   icon: ReactNode;
   /** A moment, shown small on the right. */
   at?: string;
+  /** What it moved, before the moment. */
+  points?: ReactNode;
+}
+
+/** What a row of a list says. */
+export function ItemBody({ r }: { r: Item }) {
+  const { t } = useUi();
+  return (
+    <>
+      {r.icon}
+      <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
+        <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
+      </span>
+      {r.points}
+      <span style={{ flex: '0 0 auto', minWidth: r.points ? 102 : undefined, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
+        {r.at && <time dateTime={r.at} title={new Date(r.at).toLocaleString()} style={{ fontSize: 11.5, lineHeight: '17px', color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{small(r.at)}</time>}
+        {r.status !== 'Active' && r.status !== 'Processed' && <StatusBadge status={r.status} />}
+      </span>
+    </>
+  );
 }
 
 const LIST = { min: 250, start: 340, max: 900 };
@@ -365,15 +390,7 @@ function Split({ top, items, picked, onPick, label, error, org, loading, empty, 
           <div ref={box} role="listbox" aria-label={label} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '6px 0', outline: 'none' }}>
             {rows.slice(0, count).map((r) => (
               <div key={r.id} data-id={r.id} role="option" aria-selected={r.id === picked} className={r.id === picked ? undefined : 'od-row'} onClick={() => onPick(r.id)} style={{ ...listRow(t, r.id === picked), display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px' }}>
-                {r.icon}
-                <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <strong style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</strong>
-                  <span style={{ fontSize: 12, color: t.text2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub}</span>
-                </span>
-                <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
-                  {r.at && <time dateTime={r.at} title={new Date(r.at).toLocaleString()} style={{ fontSize: 11.5, lineHeight: '17px', color: t.text2, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{small(r.at)}</time>}
-                  {r.status !== 'Active' && r.status !== 'Processed' && <StatusBadge status={r.status} />}
-                </span>
+                <ItemBody r={r} />
               </div>
             ))}
           </div>
@@ -457,8 +474,9 @@ const DAYS = [
   { value: 'day', label: 'On one day…' },
 ] as const;
 
+type Kinds = { path: string; values: string[] } | null;
 /** The org's transaction type field and its values, if it has one. */
-function useKinds(c: Ctx): { path: string; values: string[] } | null {
+function useKinds(c: Pick<Ctx, 'org' | 'on' | 'tick' | 'busy'>): Kinds {
   const { act } = useStore();
   const [field, setField] = useState<ReturnType<typeof kindField>>(null);
   const asked = useRef(-1);
@@ -474,17 +492,40 @@ function useKinds(c: Ctx): { path: string; values: string[] } | null {
   return field && values.length ? { path: field.path, values } : null;
 }
 
-function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
+/** What narrows a list of transactions, besides its search field. */
+export function JournalFilters({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
   const { t } = useUi();
-  const kinds = useKinds(c);
   const [types, subtypes] = (useRead(c, TYPES).answers ?? []).map((a) => a.records ?? []);
-  const list = useRead(c, [journalsQuery(filter, kinds?.path)], filter.search ? 300 : 0);
   const set = (patch: Partial<JournalFilter>) => onFilter({ ...filter, ...patch });
   const under = (subtypes ?? []).filter((r) => !filter.type || str(r, 'JournalTypeId') === filter.type);
-  const narrowed = JSON.stringify(filter) !== JSON.stringify({ ...ANY_JOURNAL, days: '30' });
+  return (
+    <>
+      <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => set({ status })} options={[{ value: 'all', label: 'Any status' }, { value: 'failed', label: 'All failed' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
+      <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => set({ days, day: days === 'day' ? filter.day || today() : '' })} options={[...DAYS]} plain />
+      <Select label="Type" value={filter.type} onChange={(type) => set({ type, subtype: '' })} options={[{ value: '', label: 'Any type' }, ...(types ?? []).map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name') }))]} />
+      <Select label="Subtype" value={filter.subtype} onChange={(subtype) => set({ subtype })} options={[{ value: '', label: 'Any subtype' }, ...under.map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name'), group: filter.type ? undefined : str(r, 'JournalType.Name') || undefined }))]} />
+      {c.kinds && <Select label="Transaction type" value={filter.kind} onChange={(kind) => set({ kind })} options={[{ value: '', label: 'Any transaction type' }, ...c.kinds.values.map((v) => ({ value: v, label: v }))]} />}
+      {filter.days === 'day' && <input type="date" aria-label="The day" value={filter.day} onChange={(e) => set({ day: e.target.value })} style={{ ...fieldStyle(t), width: '100%', minWidth: 0, fontSize: 12.5 }} />}
+    </>
+  );
+}
+export const journalTitle = (r: Row) => [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name');
+/** “60 transactions, newest first”, and a way back when filters are on. */
+export function JournalCount({ n, narrowed, onClear }: { n: number; narrowed: boolean; onClear: () => void }) {
+  return (
+    <>
+      {`${many(n, JOURNALS_MAX)} ${n === 1 ? 'transaction' : 'transactions'}, newest first`}
+      {narrowed && <span style={{ marginLeft: 'auto' }}><Link onClick={onClear}>Clear filters</Link></span>}
+    </>
+  );
+}
+const MONTH: JournalFilter = { ...ANY_JOURNAL, days: '30' };
+
+function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; onFilter: (f: JournalFilter) => void }) {
+  const list = useRead(c, [journalsQuery(filter, c.kinds?.path)], filter.search ? 300 : 0);
   const rows = list.answers?.[0]?.records;
   const [picked, setPicked] = useState<string | null>(null);
-  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: [str(r, 'JournalType.Name'), str(r, 'JournalSubType.Name')].filter(Boolean).join(' · ') || str(r, 'Name'), sub: [str(r, 'Member.Name'), str(r, 'Name')].filter(Boolean).join(' · '), at: str(r, 'ActivityDate'), status: str(r, 'Status'), icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} /> })) ?? null, [rows]);
+  const items = useMemo(() => rows?.map((r) => ({ id: str(r, 'Id'), title: journalTitle(r), sub: [str(r, 'Member.Name'), str(r, 'Name')].filter(Boolean).join(' · '), at: str(r, 'ActivityDate'), status: str(r, 'Status'), icon: <TypeIcon type={str(r, 'JournalType.Name')} size={34} /> })) ?? null, [rows]);
   // One result, like a transaction opened from a member, is the one being looked for.
   const only = list.fresh && items?.length === 1 ? items[0].id : null;
   const id = items?.some((i) => i.id === picked) ? picked : only;
@@ -493,14 +534,9 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
     <Split
       top={
         <>
-          <SearchField value={filter.search} onChange={(search) => set({ search })} placeholder="Name, external or member number" label="Search transactions" width="100%" />
+          <SearchField value={filter.search} onChange={(search) => onFilter({ ...filter, search })} placeholder="Name, external or member number" label="Search transactions" width="100%" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6 }}>
-            <Select<JournalFilter['status']> label="Status" value={filter.status} onChange={(status) => set({ status })} options={[{ value: 'all', label: 'Any status' }, { value: 'failed', label: 'All failed' }, ...JOURNAL_STATUSES.map((v) => ({ value: v, label: inWords(v) }))]} />
-            <Select<JournalFilter['days']> label="Period" value={filter.days} onChange={(days) => set({ days, day: days === 'day' ? filter.day || today() : '' })} options={[...DAYS]} plain />
-            <Select label="Type" value={filter.type} onChange={(type) => set({ type, subtype: '' })} options={[{ value: '', label: 'Any type' }, ...(types ?? []).map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name') }))]} />
-            <Select label="Subtype" value={filter.subtype} onChange={(subtype) => set({ subtype })} options={[{ value: '', label: 'Any subtype' }, ...under.map((r) => ({ value: str(r, 'Id'), label: str(r, 'Name'), group: filter.type ? undefined : str(r, 'JournalType.Name') || undefined }))]} />
-            {kinds && <Select label="Transaction type" value={filter.kind} onChange={(kind) => set({ kind })} options={[{ value: '', label: 'Any transaction type' }, ...kinds.values.map((v) => ({ value: v, label: v }))]} />}
-            {filter.days === 'day' && <input type="date" aria-label="The day" value={filter.day} onChange={(e) => set({ day: e.target.value })} style={{ ...fieldStyle(t), width: '100%', minWidth: 0, fontSize: 12.5 }} />}
+            <JournalFilters c={c} filter={filter} onFilter={onFilter} />
           </div>
         </>
       }
@@ -512,7 +548,7 @@ function Transactions({ c, filter, onFilter }: { c: Ctx; filter: JournalFilter; 
       org={c.org}
       loading={list.loading}
       empty="No transactions match."
-      note={items ? <>{`${many(items.length, JOURNALS_MAX)} ${items.length === 1 ? 'transaction' : 'transactions'}, newest first`}{narrowed && <span style={{ marginLeft: 'auto' }}><Link onClick={() => onFilter({ ...ANY_JOURNAL, days: '30' })}>Clear filters</Link></span>}</> : ''}
+      note={items && <JournalCount n={items.length} narrowed={JSON.stringify(filter) !== JSON.stringify(MONTH)} onClear={() => onFilter(MONTH)} />}
     >
       {row ? <JournalTrail key={id} c={c} row={row} /> : <PickHint title="Pick a transaction">You’ll see its way from the request through the rules to its points, and where it stopped.</PickHint>}
     </Split>
