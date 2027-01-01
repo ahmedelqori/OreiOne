@@ -39,7 +39,7 @@ export function JournalTrail({ c, row: listed }: { c: Ctx; row: Row }) {
   const stages = stagesOf(trail);
   const findings = answers ? findingsOf(trail) : [];
   const [picked, setPicked] = useState<StageKey | null>(null);
-  const shown = picked ?? findings[0]?.at ?? 'points';
+  const shown = picked ?? 'points';
   const p = list && processFor(list, str(row, 'JournalType.Name'), str(row, 'JournalSubType.Name'), str(row, 'LoyaltyProgram.Name'));
   const amount = get(row, 'TransactionAmount');
   const status = str(row, 'Status');
